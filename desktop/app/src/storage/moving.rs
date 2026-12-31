@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Whether files are being copied from or to a phone's folder, or deleted there, or synced, so that
-//! an automatic update waits for them. Only what moved in the last minute counts: a copy that hangs,
+//! Whether files are being copied from or to a phone's folder, in File Explorer or on the Files page,
+//! or deleted there, or synced, so that an automatic update waits for them. Only what moved in the last minute counts: a copy that hangs,
 //! or that waits for a phone, holds nothing back.
 
 use std::{
@@ -11,7 +11,7 @@ use std::{
 
 const LATELY: Duration = Duration::from_secs(60);
 
-/// The phone's folder in File Explorer. The next file of a copy comes after a moment, so this goes
+/// The phone's folder in File Explorer, and the Files page. The next file of a copy comes after a moment, so this goes
 /// on for [`LATELY`] after one.
 pub(crate) static FOLDER: Moving = Moving::new(true);
 /// Folder sync. Over with the pass: a folder with a file that changes all the time is synced every

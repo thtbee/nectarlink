@@ -222,7 +222,7 @@
     <string name="see_screen_keyboard">键盘</string>
     <string name="see_screen_close">关闭</string>
     <string name="see_screen_type">在 %1$s 上输入</string>
-    <string name="see_screen_view_only">仅可查看。请在 %1$s 上开启控制</string>
+    <string name="see_screen_view_only">仅可查看。如需操作，请在 %1$s 上开启 Assist，然后再次请求</string>
     <string name="see_screen_ask_again">再次请求</string>
     <string name="see_screen_stop_mine">停止共享</string>
     <string name="see_screen_refused">%1$s 拒绝了</string>
@@ -950,7 +950,6 @@
     <string name="continuity_camera_shutter_scan">拍摄文档</string>
     <string name="continuity_camera_preview_desc">已拍摄预览</string>
     <string name="continuity_camera_corners_desc">拖动边角以调整文档边缘</string>
-    <string name="continuity_camera_permission_denied">手机上已拒绝相机权限</string>
     <string name="continuity_camera_not_sent">图片未发送</string>
     <string name="continuity_camera_kept">%1$s 没有收到图片。图片在这部手机的 Pictures/Nectarlink 中。</string>
     <string name="continuity_camera_lost">%1$s 没有收到图片，图片也无法保存到本手机。</string>

@@ -230,7 +230,7 @@
     <string name="see_screen_keyboard">Teclado</string>
     <string name="see_screen_close">Cerrar</string>
     <string name="see_screen_type">Escribe en %1$s</string>
-    <string name="see_screen_view_only">Solo ver. Activa el control en %1$s</string>
+    <string name="see_screen_view_only">Solo ver. Para usarlo, activa Assist en %1$s y vuelve a preguntar</string>
     <string name="see_screen_ask_again">Preguntar otra vez</string>
     <string name="see_screen_stop_mine">Dejar de compartir</string>
     <string name="see_screen_refused">%1$s dijo que no</string>
@@ -990,7 +990,6 @@
     <string name="continuity_camera_shutter_scan">Capturar documento</string>
     <string name="continuity_camera_preview_desc">Vista previa capturada</string>
     <string name="continuity_camera_corners_desc">Arrastra las esquinas para ajustar los bordes del documento</string>
-    <string name="continuity_camera_permission_denied">Permiso de cámara denegado en el teléfono</string>
     <string name="continuity_camera_not_sent">Imagen no enviada</string>
     <string name="continuity_camera_kept">%1$s no recibió la imagen. Está en este teléfono, en Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s no recibió la imagen y no se pudo guardar en este teléfono.</string>

@@ -29915,6 +29915,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">돌아가기</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>마우스를 해당 가장자리 밖으로 옮기면 그 PC를 사용합니다. 돌아오려면 마우스를 다시 옮기거나 Control+Option+Esc를 누르세요. 처음에는 그 PC에서 묻습니다.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>마우스를 해당 가장자리 밖으로 옮기면 휴대폰을 사용합니다. 돌아오려면 마우스를 다시 옮기거나 Control+Option+Esc를 누르세요. Elevated가 필요합니다.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -30567,6 +30575,10 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>개인정보 보호 세부정보</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>휴대폰의 문자와 통화 백업도 삭제됩니다. 보관하려면 먼저 NectarLink를 열고 설정 › 메시지 › 파일로 저장을 선택하세요.</translation>
     </message>
 </context>
 <context>

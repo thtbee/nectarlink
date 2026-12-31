@@ -30480,6 +30480,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">退回</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>将鼠标移过那侧边缘，即可使用那台电脑。移回鼠标或按 Control+Option+Esc 即可返回。那台电脑首次会询问。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>将鼠标移过那侧边缘，即可使用手机。移回鼠标或按 Control+Option+Esc 即可返回。需要 Elevated。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31144,6 +31152,10 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>隐私详情</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>手机短信和通话的备份也会被删除。如需保留，请先打开 NectarLink，选择“设置 › 消息 › 保存为文件”。</translation>
     </message>
 </context>
 <context>

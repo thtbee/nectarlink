@@ -30570,6 +30570,14 @@ Voraussetzungen
         <source>Go back</source>
         <translation type="vanished">Zurückgehen</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Beweg die Maus über diesen Rand, um jenen PC zu nutzen. Beweg sie zurück oder drücke Control+Option+Esc, um zurückzukehren. Jener PC fragt beim ersten Mal.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Beweg die Maus über diesen Rand, um das Telefon zu nutzen. Beweg sie zurück oder drücke Control+Option+Esc, um zurückzukehren. Braucht Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31234,6 +31242,10 @@ Voraussetzungen
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Details zum Datenschutz</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Die Sicherung der SMS und Anrufe deines Telefons wird auch gelöscht. Wenn du sie behalten willst, öffne vorher NectarLink und wähle Einstellungen › Nachrichten › Als Datei speichern.</translation>
     </message>
 </context>
 <context>

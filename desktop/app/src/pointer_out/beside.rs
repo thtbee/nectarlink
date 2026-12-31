@@ -196,13 +196,13 @@ fn refresh() {
                     hooks = running.is_some(),
                     "watching the mouse for the devices beside the PC"
                 );
-                #[cfg(target_os = "macos")]
-                if running.is_none() {
-                    try_again_later();
-                }
             } else if !wanted && let Some(hooks) = running.take() {
                 hooks::stop_hooks(hooks);
                 tracing::debug!("not watching the mouse any more");
+            }
+            #[cfg(target_os = "macos")]
+            if running.is_none() && somebody_is_there(&AROUND.places(), device_is_there) {
+                try_again_later();
             }
         },
     );
@@ -229,7 +229,16 @@ fn look_until_known() {
     });
 }
 
-/// macOS doesn't allow it yet: the user may be on the way to System Settings.
+/// Whether one of the devices around the monitors could take the mouse.
+#[cfg(any(target_os = "macos", test))]
+fn somebody_is_there(places: &[Place], is_there: impl Fn(DeviceId) -> bool) -> bool {
+    places.iter().any(|place| place.on && is_there(place.device))
+}
+
+/// Looks again until the hooks run, for as long as a device is there. macOS may not allow them
+/// yet, with the user on the way to System Settings. Or there was no edge: its displays were
+/// asleep as the device connected, or the one it sits at wasn't plugged in. While the hooks don't
+/// run nobody here hears that the displays changed.
 #[cfg(target_os = "macos")]
 fn try_again_later() {
     static WAITING: AtomicBool = AtomicBool::new(false);
@@ -306,6 +315,17 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pointer_flow::Side;
+
+    #[test]
+    fn the_mac_goes_on_looking_only_for_a_device_that_is_there() {
+        let (here, away) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let place = |device, on| Place { device, side: Side::Left, monitor: None, on };
+        let is_there = |device: DeviceId| device == here;
+        assert!(somebody_is_there(&[place(away, true), place(here, true)], is_there));
+        assert!(!somebody_is_there(&[place(away, true), place(here, false)], is_there));
+        assert!(!somebody_is_there(&[], is_there));
+    }
 
     #[test]
     fn a_flow_that_crashed_isnt_heard_any_more() {

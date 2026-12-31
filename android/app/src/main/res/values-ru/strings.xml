@@ -222,7 +222,7 @@
     <string name="see_screen_keyboard">Клавиатура</string>
     <string name="see_screen_close">Закрыть</string>
     <string name="see_screen_type">Печатать на %1$s</string>
-    <string name="see_screen_view_only">Только просмотр. Включите управление на %1$s</string>
+    <string name="see_screen_view_only">Только просмотр. Чтобы управлять, включите Assist на %1$s и спросите ещё раз</string>
     <string name="see_screen_ask_again">Спросить ещё раз</string>
     <string name="see_screen_stop_mine">Остановить показ</string>
     <string name="see_screen_refused">%1$s: отказ</string>
@@ -965,7 +965,6 @@
     <string name="continuity_camera_shutter_scan">Снять документ</string>
     <string name="continuity_camera_preview_desc">Снятое превью</string>
     <string name="continuity_camera_corners_desc">Перетащите углы, чтобы подогнать края документа</string>
-    <string name="continuity_camera_permission_denied">На телефоне отказано в доступе к камере</string>
     <string name="continuity_camera_not_sent">Снимок не отправлен</string>
     <string name="continuity_camera_kept">Снимок не дошёл до %1$s. Он на этом телефоне в Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">Снимок не дошёл до %1$s, и его не удалось сохранить на этом телефоне.</string>

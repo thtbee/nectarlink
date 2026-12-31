@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
-import QtQuick.Dialogs
 import app.nectarlink
 
 // The Files toolbar: the path bar (or a field to type a path), search, sort
@@ -12,7 +11,6 @@ Item {
     required property Item folderPane
     required property ListView fileList
     required property ContextMenu menu
-    required property FileDialog addFilesPicker
 
     property alias crumbArea: crumbArea
     property alias pathField: pathField
@@ -371,7 +369,7 @@ Item {
             iconPath: Icons.plus
             text: qsTranslate("PhoneFilesPane", "Add files")
             enabled: pane.canChange
-            onClicked: addFilesPicker.open()
+            onClicked: pane.chooseFiles()
         }
     }
 

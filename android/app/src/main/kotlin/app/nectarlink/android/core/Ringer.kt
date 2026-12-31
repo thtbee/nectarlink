@@ -18,12 +18,16 @@ import android.os.VibratorManager
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Rings and vibrates for up to a minute, temporarily raising the alarm volume.
  * Restores the original volume once on stop, timeout or failure, or next launch
  * after a crash. Android's Do Not Disturb policy stays in charge. Plays the
- * sound picked in Settings, or the default alarm sound ([RingSound]).
+ * sound picked in Settings, or the default alarm sound ([RingSound]). Where Android
+ * mutes the app, the ringing notification's channel plays it instead ([SystemRing]).
  */
 class Ringer(context: Context) {
     private val context = context.applicationContext
@@ -36,6 +40,14 @@ class Ringer(context: Context) {
     private var fallback: RingSound.Fallback? = null
     private val checkRingtone = Runnable { checkRingtoneNow() }
     private val tracker = RingPolicy.OverrideTracker()
+
+    /** Who makes the sound of a ring: this app, or Android with the notification on [channel]. */
+    data class Source(val channel: String?)
+
+    private val _source = MutableStateFlow<Source?>(null)
+
+    /** Who makes the sound now, or null while nothing rings. */
+    val source: StateFlow<Source?> = _source.asStateFlow()
 
     private val audio: AudioManager? get() = context.getSystemService(AudioManager::class.java)
     private val notifications: NotificationManager?
@@ -55,13 +67,23 @@ class Ringer(context: Context) {
 
     private fun startRingingNow() {
         main.removeCallbacks(timeout)
-        if (player != null || ringtone != null) {
+        if (player != null || ringtone != null || _source.value?.channel != null) {
             // Overlapping ring request: keep the original saved
             // volume and the player, just extend the bound.
             main.postDelayed(timeout, MAX_RING_MS)
             return
         }
         beginOverride()
+        // Never both: once Android rings, it does until the end, also when the app opens meanwhile.
+        val channel = audio?.takeIf { SystemRing.isMuted(it, AudioManager.STREAM_ALARM) }
+            ?.let { SystemRing.channel(context, ringSound(context)) }
+        _source.value = Source(channel)
+        if (channel != null) {
+            Log.i(TAG, "Android mutes the app in the background; the notification rings")
+            startVibrating()
+            main.postDelayed(timeout, MAX_RING_MS)
+            return
+        }
         val default = (
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -69,7 +91,7 @@ class Ringer(context: Context) {
         val systemCanLoop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         fallback = RingSound.Fallback(RingSound.attempts(ringSound(context), default, systemCanLoop))
         startNextSound()
-        runCatching { vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) }
+        startVibrating()
         // Vibration must also stop on the bound when the audio player fails.
         main.postDelayed(timeout, MAX_RING_MS)
         if (player == null && ringtone == null) {
@@ -77,6 +99,10 @@ class Ringer(context: Context) {
             Log.w(TAG, "no alarm player could start; restoring the alarm volume")
             restoreOverride()
         }
+    }
+
+    private fun startVibrating() {
+        runCatching { vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) }
     }
 
     /** Starts the next sound that will start; false when none is left. */
@@ -168,6 +194,7 @@ class Ringer(context: Context) {
         player = null
         ringtone?.let { current -> runCatching { current.stop() } }
         ringtone = null
+        _source.value = null
         runCatching { vibrator()?.cancel() }
         restoreOverride()
     }

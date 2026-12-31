@@ -19,10 +19,12 @@ internal class PhoneScreenSession(
     private val scope: CoroutineScope,
     /** How a look at that phone ended, from the core. */
     overs: Flow<PhoneScreenEnd>,
-    /** Asks it: null once someone there is asked. */
-    private val askThere: suspend () -> PhoneScreenEnd?,
+    /** Asks it, while the question is still wanted: null once someone there is asked. */
+    private val askThere: suspend (wanted: () -> Boolean) -> PhoneScreenEnd?,
     /** Leaves, or stops waiting. */
     private val leaveThere: () -> Unit,
+    /** Whether that phone takes touches and keys now. */
+    private val takesTouch: () -> Boolean,
 ) {
     sealed interface State {
         /** Someone there has to tap Allow. */
@@ -37,21 +39,40 @@ internal class PhoneScreenSession(
     private val _state = MutableStateFlow<State>(State.Asking)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    private val _usable = MutableStateFlow(false)
+
+    /**
+     * Whether that phone took touches and keys as it was asked. Its question said so, and that
+     * holds until the end: what's turned on there meanwhile counts from the next question on.
+     */
+    val usable: StateFlow<Boolean> = _usable.asStateFlow()
+
     /** Which question the answers are for: an older one's come too late. */
-    private var round = 0
+    @Volatile private var round = 0
+
+    /** The question that went out last. What ends before the newest one does is an older one's. */
+    @Volatile private var out = 0
 
     init {
         // Listening before the first question goes out.
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { overs.collect { over(it) } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { overs.collect { if (out == round) over(it) } }
     }
 
     fun ask() {
         val mine = ++round
         _state.value = State.Asking
+        _usable.value = takesTouch()
         scope.launch {
-            val refused = askThere() ?: return@launch
+            val refused = askThere { goesOn(mine) } ?: return@launch
             if (round == mine) over(refused)
         }
+    }
+
+    /** Whether someone here still waits for [question], as it goes out and once it's there. */
+    private fun goesOn(question: Int): Boolean {
+        if (round != question) return false
+        out = question
+        return true
     }
 
     /** Its first picture is on the screen. */

@@ -36,6 +36,16 @@ const _: () = assert!(2 * REST_KEEP_ALIVE_ASLEEP.as_secs() < REST_IDLE.as_secs()
 /// The most packets, both ways, in one look ([`EVIDENCE_WINDOW`]) at a link nothing runs
 /// over: a few keep-alives and small messages. A transfer, sound or a picture has hundreds.
 const QUIET_PACKETS: u64 = 20;
+/// How long an active link must be quiet before `warm_link` sends a ping.
+const WARM_QUIET: Duration = Duration::from_secs(15);
+/// Minimum quiet period on a resting link before `warm_link` sends another ping,
+/// so lingering near a taskbar does not repeatedly wake a sleeping peer.
+const WARM_RESTING_QUIET: Duration = Duration::from_secs(10);
+
+pub(crate) fn should_warm(resting: bool, quiet_for: Duration) -> bool {
+    let threshold = if resting { WARM_RESTING_QUIET } else { WARM_QUIET };
+    quiet_for >= threshold
+}
 
 /// Whether and why a session's link rests.
 #[derive(Default)]
@@ -183,6 +193,11 @@ impl Session {
         self.rest.on.load(Ordering::Relaxed)
     }
 
+    /// Whether a pre-warm ping is worthwhile before a pointer handoff.
+    pub(crate) fn needs_warm(&self) -> bool {
+        should_warm(self.is_resting(), self.quiet_for())
+    }
+
     /// Rests this side of the link, or ends that, by what the last look found (`quiet`).
     /// Only on the local network: a cable charges the phone, Bluetooth has its own ways to
     /// save, and a router on the way to the internet forgets a link this quiet.
@@ -283,5 +298,14 @@ mod tests {
         stats.frame_tx.stream += 1;
         let told = Carried::from_stats(&stats);
         assert_eq!(silence(true, told.asked_since(pinged), false), Silence::Waiting);
+    }
+
+    #[test]
+    fn warm_link_pings_only_when_resting_or_quiet() {
+        assert!(!should_warm(false, Duration::ZERO));
+        assert!(!should_warm(false, Duration::from_secs(14)));
+        assert!(should_warm(false, Duration::from_secs(15)));
+        assert!(!should_warm(true, Duration::from_secs(9)));
+        assert!(should_warm(true, Duration::from_secs(10)));
     }
 }

@@ -30417,6 +30417,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Go back</source>
         <translation type="vanished">戻す</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>その端の先へマウスを動かすと、その PC を使えます。マウスを戻すか Control+Option+Esc で戻ります。初回はその PC で確認されます。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>その端の先へマウスを動かすと、スマートフォンを使えます。マウスを戻すか Control+Option+Esc で戻ります。Elevated が必要です。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31069,6 +31077,10 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>プライバシーの詳細</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>スマートフォンの SMS と通話のバックアップも削除されます。残しておくには、先に NectarLink を開き、設定 › メッセージ › ファイルに保存 を選んでください。</translation>
     </message>
 </context>
 <context>

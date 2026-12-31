@@ -30476,6 +30476,14 @@ Neler gerekir
         <source>Go back</source>
         <translation type="vanished">Geri dön</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>O bilgisayarı kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Control+Option+Esc&apos;ye basın. O bilgisayar ilk seferde sorar.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Telefonu kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Control+Option+Esc&apos;ye basın. Elevated gerekir.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31140,6 +31148,10 @@ Neler gerekir
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Gizlilik ayrıntıları</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Telefonunuzun mesaj ve arama yedeği de silinir. Saklamak için önce NectarLink&apos;i açıp Ayarlar › Mesajlar › Dosya olarak kaydet&apos;i seçin.</translation>
     </message>
 </context>
 <context>

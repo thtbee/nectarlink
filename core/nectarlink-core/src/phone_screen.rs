@@ -559,7 +559,7 @@ impl Shared {
         let platform = self.platform.clone();
         drop(self.runtime.spawn_blocking(move || platform.phone_screen_over(&peer, shown.ask, why)));
         // Not even looked for when there's nothing to say: a lost connection is ended with the
-        // sessions locked.
+        // sessions locked. So `Lost` must never get a notice.
         if let Some(code) = why.notice()
             && let Some(session) = self.session(&peer)
         {
@@ -570,7 +570,8 @@ impl Shared {
         true
     }
 
-    /// Ends what `peer` has to do with it, on either side: the switch went
+    /// Ends what `peer` has to do with it, on either side (with the sessions locked, only for a
+    /// reason without a notice): the switch went
     /// off, the connection went or it was unpaired.
     pub(crate) fn end_phone_screen_with(&self, peer: &DeviceId, why: PhoneScreenEnd) {
         let (shown, seen) = {
@@ -1000,6 +1001,12 @@ mod tests {
 
     const A: DeviceId = DeviceId([1; 32]);
     const B: DeviceId = DeviceId([2; 32]);
+
+    /// It's said with the sessions locked, where sending a notice would wait for itself.
+    #[test]
+    fn a_lost_connection_sends_no_notice() {
+        assert_eq!(PhoneScreenEnd::Lost.notice(), None);
+    }
 
     #[test]
     fn each_no_in_a_row_makes_the_next_question_wait_longer() {

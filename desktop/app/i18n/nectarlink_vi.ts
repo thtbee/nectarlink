@@ -30433,6 +30433,14 @@ Nó cần gì
         <source>Go back</source>
         <translation type="vanished">Quay về</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Đưa chuột vượt qua cạnh đó để dùng PC kia. Đưa chuột trở lại, hoặc nhấn Control+Option+Esc, để quay về. PC kia sẽ hỏi lần đầu.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Đưa chuột vượt qua cạnh đó để dùng điện thoại. Đưa chuột trở lại, hoặc nhấn Control+Option+Esc, để quay về. Cần Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31085,6 +31093,10 @@ Nó cần gì
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Chi tiết quyền riêng tư</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Bản sao lưu tin nhắn và cuộc gọi của điện thoại cũng bị xóa. Để giữ lại, trước tiên hãy mở NectarLink và chọn Cài đặt › Tin nhắn › Lưu thành tệp.</translation>
     </message>
 </context>
 <context>

@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Klawiatura</string>
     <string name="see_screen_close">Zamknij</string>
     <string name="see_screen_type">Pisz na urządzeniu %1$s</string>
-    <string name="see_screen_view_only">Tylko podgląd. Włącz sterowanie na urządzeniu %1$s</string>
+    <string name="see_screen_view_only">Tylko podgląd. Aby sterować, włącz Assist na urządzeniu %1$s i zapytaj ponownie</string>
     <string name="see_screen_ask_again">Zapytaj ponownie</string>
     <string name="see_screen_stop_mine">Zatrzymaj udostępnianie</string>
     <string name="see_screen_refused">%1$s: odmowa</string>
@@ -995,7 +995,6 @@
     <string name="continuity_camera_shutter_scan">Zrób zdjęcie dokumentu</string>
     <string name="continuity_camera_preview_desc">Podgląd zrobionego zdjęcia</string>
     <string name="continuity_camera_corners_desc">Przeciągnij narożniki, aby dopasować krawędzie dokumentu</string>
-    <string name="continuity_camera_permission_denied">Odmówiono dostępu do aparatu w telefonie</string>
     <string name="continuity_camera_not_sent">Zdjęcie nie zostało wysłane</string>
     <string name="continuity_camera_kept">Zdjęcie nie dotarło na %1$s. Jest na tym telefonie w Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">Zdjęcie nie dotarło na %1$s i nie udało się go zapisać na tym telefonie.</string>

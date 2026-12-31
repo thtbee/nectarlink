@@ -1995,7 +1995,8 @@ Item {
                 "media:phoneSoundOnPc",
                 "media:hideUntilNext",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
 
             island.runMenuAction("media:playPause")
@@ -2007,6 +2008,9 @@ Item {
             island.runMenuAction("media:phoneSoundOnPc")
             compare(MediaList.lastPhoneSound.device, "phone1")
             compare(MediaList.lastPhoneSound.on, true)
+            const quits = AppController.quitAppCalls
+            island.runMenuAction("app:quit")
+            compare(AppController.quitAppCalls, quits + 1)
             island.runMenuAction("island:settings")
             compare(AppController.highlightTarget, "settings:general:island")
             compare(activateSpy.count, 1)
@@ -2052,7 +2056,8 @@ Item {
                     "call:end",
                     "call:hide",
                     "island:hideHour",
-                    "island:settings"
+                    "island:settings",
+                    "app:quit"
                 ])
                 island.runMenuAction("call:answer")
                 compare(PhoneCall.answers, 1)
@@ -2071,7 +2076,8 @@ Item {
                     "call:end",
                     "call:hide",
                     "island:hideHour",
-                    "island:settings"
+                    "island:settings",
+                    "app:quit"
                 ])
                 island.runMenuAction("call:mute")
                 verify(PhoneCall.muted)
@@ -2113,7 +2119,8 @@ Item {
                 "transfer:cancel",
                 "transfer:hide",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("transfer:hide")
             compare(island.mode, "idle")
@@ -2133,7 +2140,8 @@ Item {
                 "transfer:showInFolder",
                 "transfer:hideDone",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("transfer:open")
             compare(TransferList.openedIds, ["t1"])
@@ -2161,7 +2169,8 @@ Item {
                 "notification:open",
                 "notification:dismiss",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("notification:open")
             compare(NotificationList.markSeenCalls.length, 1)
@@ -2187,7 +2196,8 @@ Item {
                 "app:open",
                 "app:toggleNotifications",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("app:toggleNotifications")
             verify(AppController.notificationsPaused)
@@ -2198,7 +2208,8 @@ Item {
             compare(entryKeys(island.menuEntries()), [
                 "app:open",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
         }
 

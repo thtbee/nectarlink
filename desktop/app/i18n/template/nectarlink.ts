@@ -24883,6 +24883,14 @@ What it needs
         <source>Fuller and a little louder on a phone&apos;s own speaker. Leave it off for headphones.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -25494,6 +25502,10 @@ What it needs
     <message>
         <location filename="../../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

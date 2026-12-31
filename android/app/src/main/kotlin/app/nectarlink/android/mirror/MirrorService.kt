@@ -84,6 +84,9 @@ class MirrorService : Service() {
         /** What the next helper is asked for now, through [startElevated] as every start. */
         var next: MirrorRequest? = null
 
+        /** Whether the PC gets the sound too. It waits on its own, and may give up just before the picture does. */
+        @Volatile var sound = false
+
         /** Android's own capture is on its way to take over. */
         @Volatile var androidTakesOver = false
     }
@@ -529,6 +532,7 @@ class MirrorService : Service() {
     ): Kept? = withContext(Dispatchers.Main) {
         if (elevatedSocket !== socket || pcId != pc || current !== this@MirrorService || stoppedFor != null) return@withContext null
         val waiting = Kept(stream, request, ShareStops.count(pc, ScreenYes.Sight.SCREEN))
+        waiting.sound = sound != null
         kept = waiting
         elevatedSocket = null
         runCatching { socket.close() }
@@ -557,7 +561,7 @@ class MirrorService : Service() {
                 if (startElevated(this@MirrorService, request, waiting.stops)) return@withContext
             }
             waiting.androidTakesOver = !runs && wanted() && MirrorRequests.sharesUnasked(this@MirrorService)
-            if (waiting.androidTakesOver && MirrorRequests.shareUnasked(this@MirrorService, request, pcName)) {
+            if (waiting.androidTakesOver && MirrorRequests.shareUnasked(this@MirrorService, request.copy(audio = sound != null || waiting.sound), pcName)) {
                 main.postDelayed({ if (kept === waiting) stopSharing() }, ANDROID_TAKES_MS)
                 return@withContext
             }
@@ -771,13 +775,8 @@ class MirrorService : Service() {
     private fun soundComesBack(pc: String, helper: Long, capture: () -> SoundCapture?): Boolean {
         val waiting = capture() ?: return false
         val stops = ShareStops.count(pc, ScreenYes.Sight.SCREEN)
-        PhoneSoundPause.onSoundStopped(
-            context = this,
-            hadActiveSound = waiting.sentSound,
-            lastSoundAtMs = waiting.lastSoundAtMs,
-            replaced = false,
-            pcSpeakerPlaying = (application as? NectarlinkApplication)?.core?.isPcSpeakerPlaying == true,
-        )
+        // Once: what's played here by hand meanwhile goes on when no other helper comes.
+        pausePhoneMediaOnce(waiting, replaced = false)
         return CableReturn.comesBack(helper, NectarlinkServiceContract.CAP_DEVICE_AUDIO) {
             sound === waiting && CableReturn.allowed(this, pc, ScreenYes.Sight.SCREEN, stops)
         }
@@ -1256,6 +1255,7 @@ class MirrorService : Service() {
                     service.soundStarts.cancel()
                     val activeSound = service.sound
                     service.sound = null
+                    service.kept?.sound = false
                     val paused = service.pausePhoneMediaOnce(activeSound, replaced = false)
                     activeSound?.stop()
                     service.stopAudioOutputWatch()

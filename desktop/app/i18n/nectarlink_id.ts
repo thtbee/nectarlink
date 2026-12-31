@@ -30329,6 +30329,14 @@ Kebutuhannya
         <source>Go back</source>
         <translation type="vanished">Kembali</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Gerakkan mouse melewati tepi itu untuk memakai PC tersebut. Gerakkan kembali, atau tekan Control+Option+Esc, untuk kembali. PC tersebut bertanya pertama kali.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Gerakkan mouse melewati tepi itu untuk memakai ponsel. Gerakkan kembali, atau tekan Control+Option+Esc, untuk kembali. Memerlukan Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -30981,6 +30989,10 @@ Kebutuhannya
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Detail privasi</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Cadangan SMS dan panggilan ponsel Anda juga dihapus. Untuk menyimpannya, buka NectarLink dulu lalu pilih Pengaturan › Pesan › Simpan sebagai berkas.</translation>
     </message>
 </context>
 <context>

@@ -30,6 +30,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.service.ForegroundServiceStart
@@ -583,7 +584,7 @@ class RecorderService : Service() {
         fun addMarker(label: String? = null) {
             _session.update { s ->
                 if (!s.active) return@update s
-                val cleaned = label?.trim()?.take(80)?.ifEmpty { null }
+                val cleaned = label?.trim()?.take(80)?.whole()?.ifEmpty { null }
                 val marker = RecordingMarker(atMs = s.elapsedMs.coerceAtLeast(0L).toULong(), label = cleaned)
                 s.copy(markers = s.markers + marker)
             }

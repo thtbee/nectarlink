@@ -55,8 +55,9 @@ class PhoneScreenActivity : ComponentActivity() {
         val session = look.session ?: PhoneScreenSession(
             scope = look.viewModelScope,
             overs = core.phoneScreenOver.filter { it.first == device.id }.map { it.second },
-            askThere = { core.phoneScreenAsk(device.id, longSide()) },
+            askThere = { wanted -> core.phoneScreenAsk(device.id, longSide(), wanted) },
             leaveThere = { core.phoneScreenLeave(device.id) },
+            takesTouch = { core.phoneTakes(device.id).touch },
         ).also {
             look.session = it
             it.ask()
@@ -72,10 +73,11 @@ class PhoneScreenActivity : ComponentActivity() {
             val state by session.state.collectAsStateWithLifecycle()
             val touchBlocked by core.phoneScreenTouchBlocked.collectAsStateWithLifecycle()
             val live = state == PhoneScreenSession.State.Live
-            // Read again when that phone says it can do more or less, as when Assist goes on there.
+            val usable by session.usable.collectAsStateWithLifecycle()
+            // Read again when that phone says it can do more or less, as when Assist goes off there.
             val offered by offers.collectAsStateWithLifecycle(null)
             val takes = remember(state, offered) { core.phoneTakes(device.id) }
-            val touch = takes.touch && touchBlocked != device.id
+            val touch = usable && takes.touch && touchBlocked != device.id
             // This device's own back gesture is Back over there while its screen shows; Close leaves.
             BackHandler(enabled = live && touch) { core.phoneScreenInput(device.id, MirrorInputEvent.Key("back")) }
             NectarlinkTheme(appearance) {

@@ -1089,6 +1089,45 @@ fn wayland_capture_can_return_to_pipewire_without_looping() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn gamescopes_screen_is_never_read_through_opengl() {
+    let mut tried = vec![WaylandCaptureMode::PipeWire];
+    while let Some(next) = tried.last().unwrap().gamescope_fallback() {
+        tried.push(next);
+    }
+    assert_eq!(tried, [WaylandCaptureMode::PipeWire, WaylandCaptureMode::RetryPipeWire]);
+}
+
+/// Gamescope's capture is asked to end first (#1890): one that doesn't is still gone in the end.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_capture_is_asked_to_end_before_it_is_killed() {
+    use std::io::Read;
+    // Up once it has written a byte: its `trap` is in place then.
+    let start = |script: &str| {
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdout.as_mut().unwrap().read_exact(&mut [0; 1]).unwrap();
+        child
+    };
+    let mut willing = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Asked);
+    assert!(willing.wait().unwrap().success(), "it ended by itself");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Already);
+
+    let mut stuck = start("trap '' INT; echo; exec sleep 30");
+    assert_eq!(end_pipeline(&mut stuck, true), PipelineEnd::Killed);
+    assert!(stuck.try_wait().unwrap().is_some());
+
+    let mut elsewhere = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut elsewhere, false), PipelineEnd::Killed, "a portal's, as before");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn the_drawn_pointer_shows_while_it_moves() {
     let mut pointer = DrawnPointer::default();
     let start = Instant::now();

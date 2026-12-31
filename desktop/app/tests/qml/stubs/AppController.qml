@@ -286,6 +286,7 @@ QtObject {
     function askProximityOnPhone(deviceId) {}
     function canAskProximityOnPhone(deviceId) { return false }
     property int currentDevice: 0
+    property string selectedDeviceId: ""
     property string deviceName: "Desk PC"
     function hotspotNetwork(device) { return "" }
     function setHotspotNetwork(device, network) {}

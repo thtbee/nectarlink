@@ -657,6 +657,9 @@ impl<O: Os> Flow<O> {
         }
         let mut over = None;
         for (edge, watch) in self.edges.list.iter().zip(&mut self.watches) {
+            if self.edges.distance(edge, x, y) <= 64 {
+                self.os.warm_link(edge.device);
+            }
             if watch.moved(x, y, ms, &facing(&self.os, &self.edges, edge, x, y)) {
                 over = over.or(Some((*edge, watch.pushed_ms())));
             }

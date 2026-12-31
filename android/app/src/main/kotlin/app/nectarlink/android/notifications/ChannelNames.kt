@@ -46,6 +46,7 @@ internal object ChannelNames {
         "report_replies" to R.string.channel_report_replies,
         "report_requests" to R.string.channel_report_requests,
         "ringing" to R.string.channel_ringing,
+        "ringing_alarm" to R.string.channel_ringing,
         "screen_seen" to R.string.channel_screen_seen,
         "transfers" to R.string.channel_transfers,
         "unlock_requests" to R.string.channel_unlock_requests,
@@ -58,7 +59,7 @@ internal object ChannelNames {
     fun refresh(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         for (channel in manager.notificationChannels) {
-            val name = context.getString(names[channel.id] ?: continue)
+            val name = context.getString(names[channel.id.substringBefore(':')] ?: continue)
             if (channel.name?.toString() == name) continue
             channel.name = name
             manager.createNotificationChannel(channel)

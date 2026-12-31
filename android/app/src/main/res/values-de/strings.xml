@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Tastatur</string>
     <string name="see_screen_close">Schließen</string>
     <string name="see_screen_type">Auf %1$s schreiben</string>
-    <string name="see_screen_view_only">Nur ansehen. Schalte die Steuerung auf %1$s ein</string>
+    <string name="see_screen_view_only">Nur ansehen. Zum Bedienen schalte Assist auf %1$s ein und frag dann noch einmal</string>
     <string name="see_screen_ask_again">Noch einmal fragen</string>
     <string name="see_screen_stop_mine">Freigabe beenden</string>
     <string name="see_screen_refused">%1$s hat abgelehnt</string>
@@ -242,7 +242,7 @@
     <string name="see_screen_left">Du hast den Bildschirm von %1$s verlassen</string>
     <string name="see_screen_lost">Verbindung zu %1$s verloren</string>
     <string name="see_screen_again_text">Es muss dort erneut erlaubt werden.</string>
-    <string name="see_screen_far">Nutzt dasselbe WLAN</string>
+    <string name="see_screen_far">Nutze dasselbe WLAN</string>
     <string name="see_screen_far_text">Das geht nur, solange beide im selben Netzwerk sind.</string>
     <string name="see_screen_failed">%1$s konnte seinen Bildschirm nicht zeigen</string>
     <string name="see_screen_paused">Warte, bevor du noch einmal fragst</string>
@@ -981,7 +981,6 @@
     <string name="continuity_camera_shutter_scan">Dokument erfassen</string>
     <string name="continuity_camera_preview_desc">Aufnahmevorschau</string>
     <string name="continuity_camera_corners_desc">Ziehe die Ecken, um die Dokumentränder anzupassen</string>
-    <string name="continuity_camera_permission_denied">Kameraberechtigung auf dem Telefon verweigert</string>
     <string name="continuity_camera_not_sent">Bild nicht gesendet</string>
     <string name="continuity_camera_kept">%1$s hat das Bild nicht erhalten. Es liegt auf diesem Telefon in Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s hat das Bild nicht erhalten, und es konnte nicht auf diesem Telefon gespeichert werden.</string>

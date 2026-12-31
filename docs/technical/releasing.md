@@ -353,7 +353,7 @@ An update that breaks can't be fixed by an update, so each step waits for the on
 3. In the draft: the notes, all files (`gh release view v<version> --json assets --jq '.assets | length'` is one more
    than `SHA256SUMS.txt` has lines), **Set as the latest release** ticked, **Set as a pre-release** not.
    In the notes, and in the release post: how much free space the update needs on Windows. That's twice what the
-   build's log says after `Staged`, plus 50 MB, on the drive with Windows (about 410 MB for 0.1.8). With less, 0.1.7
+   build's log says after `Staged`, plus 50 MB, on the drive with Windows (about 380 MB for 0.1.8). With less, 0.1.7
    stops installing updates by itself until somebody clicks **Update**, or runs the installer, with enough room.
    Don't change a file: `channels.yml` refuses a release whose files aren't the ones that were built.
 4. **Publish.** Nobody is offered it yet, but the download page and `install.sh` have it.
@@ -372,6 +372,11 @@ AppImage managers take that one), then run `Channels` by hand with it: `gh workf
 and approve it. Who hasn't updated yet stays where they are, after five minutes at most. Who has, keeps the new version
 until a newer one is out, so the fix needs a higher number. Any other run that would point a feed at an older version is
 refused (`publish-feed.sh`).
+
+An app on 0.1.7 that has already found the new version still installs it when somebody clicks **Update**. Once the
+stable feed names the older version again, and not before, make the release a draft too
+(`gh release edit v1.2.3 --draft`), so there's no file to download. Then set `Cargo.toml` to the next number before another nightly:
+`nightly.yml` doesn't count a draft as released.
 
 **After a Nightly that was cut off** between its release and its feed, use **Re-run failed jobs** within a day: it goes on
 with the same files. Later, start a new one with **force**.

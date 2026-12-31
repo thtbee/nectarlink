@@ -2099,6 +2099,25 @@ Item {
             Preferences.besideOptions = "{}"
         }
 
+        // Ctrl+Alt+Esc has other names on a Mac's keyboard, and Command isn't one of them.
+        function test_a_mac_names_its_own_keys_to_bring_the_mouse_back() {
+            AppController.sendsMouseForTest = true
+            for (const other of [{}, { deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" }]) {
+                DeviceList.clear()
+                addPhone(other)
+                const page = make()
+                page.showSection("control")
+                tryVerify(() => page.sectionItem("control").loaded)
+                const row = findChild(page, "besideThisPcRow")
+                compare(row.macKeys, Qt.platform.os === "osx")
+                row.macKeys = true
+                verify(row.description.indexOf("press Control+Option+Esc,") > 0, row.description)
+                verify(row.description.indexOf("Ctrl") < 0, row.description)
+                row.macKeys = false
+                verify(row.description.indexOf("press Ctrl+Alt+Esc,") > 0, row.description)
+            }
+        }
+
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {
             AppController.sendsMouseForTest = true
             addPhone()

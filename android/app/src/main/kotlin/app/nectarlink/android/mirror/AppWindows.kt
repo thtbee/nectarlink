@@ -43,6 +43,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -110,6 +111,8 @@ class AppWindows(
         @Volatile var cableHelper: Long? = null
         /** Its helper went with the cable, and no picture has come from another yet. */
         @Volatile var away = false
+        /** Ends the window when its last return shows nothing ([watchReturn]). */
+        @Volatile var returnWatch: Job? = null
         /** Why the window ended, when the phone says so rather than its helper. */
         @Volatile var endReason: String? = null
         /** Notifications clicked on the PC (their keys), to open here in turn (#879). */
@@ -264,6 +267,8 @@ class AppWindows(
         val options = window.options ?: return false
         if (!window.shown) return false
         window.display = -1
+        // The return before this one is over: its time doesn't count for this wait.
+        window.returnWatch?.cancel()
         window.away = true
         val wanted = {
             windows[window.pc to window.session] === window &&
@@ -291,10 +296,13 @@ class AppWindows(
         return true
     }
 
+    /** How long an app may take to show again. Tests set a shorter one. */
+    internal var returnWaitMs = LOCKED_START_WAIT_MS
+
     /** An app that doesn't come up again, as on a phone locked meanwhile, doesn't leave its last picture standing. */
     private fun watchReturn(window: Window) {
-        scope.launch(Dispatchers.IO) {
-            delay(LOCKED_START_WAIT_MS)
+        window.returnWatch = scope.launch(Dispatchers.IO) {
+            delay(returnWaitMs)
             if (!window.away || windows[window.pc to window.session] !== window) return@launch
             if (locked()) window.endReason = context.getString(R.string.app_window_locked)
             close(window)

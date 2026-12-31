@@ -232,7 +232,7 @@
     <string name="see_screen_keyboard">키보드</string>
     <string name="see_screen_close">닫기</string>
     <string name="see_screen_type">%1$s에 입력</string>
-    <string name="see_screen_view_only">보기 전용입니다. %1$s에서 제어를 켜세요</string>
+    <string name="see_screen_view_only">보기 전용입니다. 사용하려면 %1$s에서 Assist를 켠 다음 다시 요청하세요</string>
     <string name="see_screen_ask_again">다시 요청</string>
     <string name="see_screen_stop_mine">공유 중지</string>
     <string name="see_screen_refused">%1$s에서 거절했습니다</string>
@@ -978,7 +978,6 @@
     <string name="continuity_camera_shutter_scan">문서 촬영</string>
     <string name="continuity_camera_preview_desc">촬영한 미리보기</string>
     <string name="continuity_camera_corners_desc">모서리를 드래그하여 문서 가장자리를 조정하세요</string>
-    <string name="continuity_camera_permission_denied">휴대폰에서 카메라 권한이 거부됨</string>
     <string name="continuity_camera_not_sent">사진을 보내지 못함</string>
     <string name="continuity_camera_kept">%1$s에서 사진을 받지 못했습니다. 사진은 이 휴대폰의 Pictures/Nectarlink에 있습니다.</string>
     <string name="continuity_camera_lost">%1$s에서 사진을 받지 못했고, 이 휴대폰에도 저장할 수 없었습니다.</string>

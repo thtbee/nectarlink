@@ -27968,6 +27968,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">برگشت</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>برای کار با آن کامپیوتر، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. آن کامپیوتر بار اول می‌پرسد.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. به Elevated نیاز دارد.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -28604,6 +28612,10 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>جزئیات حریم خصوصی</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>پشتیبان پیامک‌ها و تماس‌های گوشی‌تان هم پاک می‌شود. برای نگه داشتن آن، اول NectarLink را باز کنید و تنظیمات › پیام‌ها › ذخیره به‌صورت فایل را انتخاب کنید.</translation>
     </message>
 </context>
 <context>

@@ -371,6 +371,10 @@ class PhoneSoundPauseTest {
         assertTrue(gate.runOnce { calls.incrementAndGet(); false })
         assertEquals(1, calls.get())
 
+        gate.playsAgain()
+        assertTrue("a sound that went on pauses at its next end", gate.runOnce { calls.incrementAndGet(); true })
+        assertEquals(2, calls.get())
+
         val notPausedGate = PhoneSoundPause.EndPauseGate()
         assertFalse(notPausedGate.runOnce { false })
         assertFalse(notPausedGate.shouldDelayUnmute)

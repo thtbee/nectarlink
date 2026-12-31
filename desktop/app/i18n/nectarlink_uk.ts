@@ -30509,6 +30509,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">Повернутися</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Відведіть мишу за цей край, щоб керувати тим ПК. Повернутися можна, відвівши її назад або натиснувши Control+Option+Esc. Першого разу той ПК запитає.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Відведіть мишу за цей край, щоб керувати телефоном. Повернутися можна, відвівши її назад або натиснувши Control+Option+Esc. Потрібен Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31161,6 +31169,10 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Подробиці конфіденційності</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Резервну копію SMS і дзвінків телефону теж буде видалено. Щоб зберегти її, спершу відкрийте NectarLink і виберіть Налаштування › Повідомлення › Зберегти у файл.</translation>
     </message>
 </context>
 <context>

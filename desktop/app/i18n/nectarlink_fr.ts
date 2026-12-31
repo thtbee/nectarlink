@@ -29916,6 +29916,14 @@ Ce qu&apos;il vous faut
         <source>Go back</source>
         <translation type="vanished">Revenir</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Passez la souris au-delà de ce bord pour utiliser cet autre PC. Ramenez-la, ou appuyez sur Control+Option+Esc, pour revenir. Il demande la première fois.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Passez la souris au-delà de ce bord pour utiliser le téléphone. Ramenez-la, ou appuyez sur Control+Option+Esc, pour revenir. Nécessite Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -30568,6 +30576,10 @@ Ce qu&apos;il vous faut
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>Détails de confidentialité</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>La sauvegarde des SMS et appels de votre téléphone est supprimée aussi. Pour la garder, ouvrez d&apos;abord NectarLink et choisissez Paramètres › Messages › Enregistrer dans un fichier.</translation>
     </message>
 </context>
 <context>

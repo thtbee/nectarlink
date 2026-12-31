@@ -30352,6 +30352,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">رجوع</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>حرّك الماوس متجاوزًا تلك الحافة لاستخدام ذلك الكمبيوتر. أعِده، أو اضغط Control+Option+Esc، للرجوع. يسأل ذلك الكمبيوتر في المرة الأولى.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>حرّك الماوس متجاوزًا تلك الحافة لاستخدام الهاتف. أعِده، أو اضغط Control+Option+Esc، للرجوع. يحتاج إلى Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
@@ -31004,6 +31012,10 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="641"/>
         <source>Privacy details</source>
         <translation>تفاصيل الخصوصية</translation>
+    </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>تُحذف أيضًا النسخة الاحتياطية لرسائل هاتفك ومكالماته. للاحتفاظ بها، افتح NectarLink أولًا واختر الإعدادات › الرسائل › الحفظ كملف.</translation>
     </message>
 </context>
 <context>

@@ -161,6 +161,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
     private val ringer = Ringer(this.context)
+
+    /** Who makes the sound while a PC rings this phone. */
+    val ringSource: StateFlow<Ringer.Source?> get() = ringer.source
     private val pcNotificationPoster = PcNotificationPoster(this.context)
 
     /** Shows and takes away other devices' notifications one after the other, as they came: a removal never overtakes its post. */
@@ -542,7 +545,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         // Headphones unplugged while this phone plays a PC's sound mute it.
         scope.launch(Dispatchers.Default) {
-            pcSpeakerPlayer.playing.collect { app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it) }
+            pcSpeakerPlayer.playing.collect {
+                app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it)
+                app.nectarlink.android.audio.PcSoundInBackground.onPlaying(this@Core.context, it)
+            }
         }
         // Phone as speaker turned off: turned on again, it's meant to be heard.
         scope.launch(Dispatchers.Default) {
@@ -1138,7 +1144,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun notificationRemoved(key: String) {
         // Posted again later, it goes after this.
         waitingPosts.settle(key)
-        enqueueNotificationOp { it.notificationRemoved(key) }
+        enqueueNotificationOp { it.notificationRemoved(key.whole()) }
     }
 
     fun notificationsRefreshed(showing: List<Notification>) {
@@ -3836,17 +3842,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _phoneScreenTouchBlocked = MutableStateFlow<String?>(null)
     val phoneScreenTouchBlocked: StateFlow<String?> = _phoneScreenTouchBlocked.asStateFlow()
 
-    /** The last leave on its way: a new question waits for it, or it would be taken for that one's. */
-    @Volatile private var phoneScreenLeaving: Job? = null
+    private val screenAsks = ScreenAsks(scope)
 
     /**
      * Asks [id], a paired phone or tablet, for its screen. Null once someone is asked there:
      * [phoneScreenOver] says how it ends, and the picture comes as a PC's does ([pcMirrorPackets]).
-     * Otherwise why nobody is asked.
+     * Otherwise why nobody is asked. [wanted]: whether someone here still waits for it. A question
+     * that was left before it went out is taken back.
      */
-    suspend fun phoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
-        phoneScreenLeaving?.join()
+    suspend fun phoneScreenAsk(id: String, maxSize: Int, wanted: () -> Boolean): app.nectarlink.core.PhoneScreenEnd? {
         startJob?.join()
+        return screenAsks.ask(wanted, ask = { sendPhoneScreenAsk(id, maxSize) }, leave = { leavePhoneScreen(id) })
+    }
+
+    private suspend fun sendPhoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
         _phoneScreenTouchBlocked.value = null
         clearPcMirrorVideo(id)
         val node = node ?: return app.nectarlink.core.PhoneScreenEnd.LOST
@@ -3862,11 +3871,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Stops looking at [id]'s screen, or waiting for it. */
-    fun phoneScreenLeave(id: String) {
-        phoneScreenLeaving = scope.launch(Dispatchers.IO) {
-            runCatching { node?.phoneScreenLeave(id) }
-            clearPcMirrorVideo(id)
-        }
+    fun phoneScreenLeave(id: String) = screenAsks.leave { leavePhoneScreen(id) }
+
+    private suspend fun leavePhoneScreen(id: String) {
+        runCatching { node?.phoneScreenLeave(id) }
+        clearPcMirrorVideo(id)
     }
 
     /** A finger, a key or text for the phone shown here, in order with everything else sent to it. */

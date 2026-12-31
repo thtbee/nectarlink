@@ -78,7 +78,7 @@ Turn either setting off in **Settings › Updates** on the PC, or **Settings ›
 
 ### The Google Play and F-Droid builds
 
-The phone app also comes from Google Play and F-Droid ([the three builds](../technical/app-stores.md)).
+The phone app is also built for Google Play and F-Droid, which don't have it for everybody yet ([the three builds](../technical/app-stores.md)).
 Neither checks for updates or downloads anything from GitHub or `downloads.nectarlink.org`: the store updates it.
 
 - **F-Droid** is otherwise the GitHub app, except that its daily count starts **off** and it has no **Back up texts and calls on this PC**.

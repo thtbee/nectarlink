@@ -1005,6 +1005,15 @@ impl WaylandCaptureMode {
             Self::LastOpenGl => None,
         }
     }
+
+    /// What to try next for Gamescope's own screen: the same once more. It
+    /// always has the picture in system memory, so OpenGL gets none that this
+    /// doesn't. Each change is one more client that leaves, and one that can't
+    /// agree on a format ends Gamescope's stream for good
+    /// (<https://github.com/OpenGamingCollective/gamescope/issues/27>).
+    pub(super) fn gamescope_fallback(self) -> Option<Self> {
+        (self == Self::PipeWire).then_some(Self::RetryPipeWire)
+    }
 }
 
 /// A black desktop can be legitimate. Use this only to trigger one retry,
@@ -1030,19 +1039,115 @@ pub(super) struct WaylandScreenCaster {
     pub(super) mode: WaylandCaptureMode,
     /// Until the first picture from Gamescope, which sends none of a still screen by itself.
     first_picture: Option<platform::gamescope_pointer::FirstPicture>,
+    /// Gamescope's own screen, not a portal's: how its capture ends matters ([`end_pipeline`]).
+    gamescope: bool,
 }
 
 #[cfg(target_os = "linux")]
 impl Drop for WaylandScreenCaster {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.end();
     }
+}
+
+/// Has the log's latest lines written to the disk: a PC that hangs loses what
+/// only the system's cache has.
+#[cfg(target_os = "linux")]
+fn write_log_out() {
+    if let Some(log) = nectarlink_core::diag::ring::active_files().first()
+        && let Ok(file) = std::fs::File::open(log)
+    {
+        let _ = file.sync_data();
+    }
+}
+
+/// How long a capture that was asked to end may take before it's killed.
+#[cfg(target_os = "linux")]
+const ENDS_WITHIN: Duration = Duration::from_millis(1500);
+
+/// How a capture's process ended.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PipelineEnd {
+    /// It had ended before.
+    Already,
+    /// It ended when asked to.
+    Asked,
+    Killed,
+}
+
+/// Ends a gst-launch process: at once, or with `ask` by SIGINT first, the only
+/// signal it ends its pipeline for. The pipeline then pauses its PipeWire
+/// stream before it leaves.
+///
+/// Gamescope needs that. When a client that streams just goes away, Gamescope
+/// frees the stream's buffers while its other thread still takes one of them,
+/// frees it twice, and the whole session crashes
+/// (<https://github.com/ValveSoftware/gamescope/issues/2641>). Once the stream
+/// is paused, that thread takes none.
+#[cfg(target_os = "linux")]
+pub(super) fn end_pipeline(child: &mut std::process::Child, ask: bool) -> PipelineEnd {
+    if matches!(child.try_wait(), Ok(Some(_))) {
+        return PipelineEnd::Already;
+    }
+    if ask {
+        // SAFETY: the process wasn't waited for yet, so its ID is still its own.
+        let asked = unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGINT) } == 0;
+        let until = Instant::now() + ENDS_WITHIN;
+        while asked && Instant::now() < until {
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                return PipelineEnd::Asked;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    PipelineEnd::Killed
 }
 
 impl WaylandScreenCaster {
     /// The fd number the portal's PipeWire connection gets in the capture process.
     const REMOTE_FD: i32 = 3;
+
+    /// Ends the running pipeline.
+    fn end(&mut self) {
+        if !self.gamescope {
+            end_pipeline(&mut self.child, false);
+            return;
+        }
+        // Gamescope or the whole PC has hung or crashed around here: the last
+        // of these lines on the disk says how far this got.
+        tracing::info!(
+            state = ?self.mode,
+            pictures = self.latest_at().is_some(),
+            secs = self.started.elapsed().as_secs(),
+            "ending the capture of Gamescope's screen"
+        );
+        write_log_out();
+        let asked = Instant::now();
+        let how = end_pipeline(&mut self.child, true);
+        tracing::info!(
+            state = ?how,
+            elapsed_ms = asked.elapsed().as_millis() as u64,
+            "the capture of Gamescope's screen ended"
+        );
+        write_log_out();
+    }
+
+    /// Notes the start of a capture of Gamescope's screen, after it.
+    fn note_start(&self) {
+        if self.gamescope {
+            tracing::info!(
+                state = ?self.mode,
+                width = self.size.0,
+                height = self.size.1,
+                asked_for_picture = self.first_picture.is_some(),
+                "started a capture of Gamescope's screen"
+            );
+            write_log_out();
+        }
+    }
 
     /// Starts gst-launch reading the portal's stream and writing
     /// raw BGRx frames of `dst_w` x `dst_h` to its stdout.
@@ -1146,10 +1251,22 @@ impl WaylandScreenCaster {
         ask_size: Option<(u32, u32)>,
     ) -> anyhow::Result<Self> {
         let mode = WaylandCaptureMode::PipeWire;
-        let first_picture =
-            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
+        let gamescope = portal.draws_pointer();
+        let first_picture = gamescope.then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, ask_size, mode)?;
-        Ok(Self { target, started: Instant::now(), child, latest_frame, size, ask_size, mode, first_picture })
+        let caster = Self {
+            target,
+            started: Instant::now(),
+            child,
+            latest_frame,
+            size,
+            ask_size,
+            mode,
+            first_picture,
+            gamescope,
+        };
+        caster.note_start();
+        Ok(caster)
     }
 
     pub(super) fn recover(
@@ -1158,7 +1275,8 @@ impl WaylandScreenCaster {
         portal: &ScreenPortal,
         reason: &str,
     ) -> anyhow::Result<bool> {
-        let next = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed());
+        let next = if self.gamescope { self.mode.gamescope_fallback() } else { self.mode.fallback() };
+        let next = next.filter(|next| !next.uses_gl() || gl_elements_installed());
         let next = match (next, self.ask_size.take_if(|_| next.is_none())) {
             (Some(next), _) => next,
             // The desktop doesn't make a screen of that size: the one it makes, from the start.
@@ -1167,17 +1285,16 @@ impl WaylandScreenCaster {
         };
         tracing::warn!(target = %self.target, from = ?self.mode, to = ?next, reason,
             "switching Wayland screen capture pipeline");
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.end();
         // Gamescope's picture went to the pipeline that failed, if any came: ask for another.
-        self.first_picture =
-            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
+        self.first_picture = self.gamescope.then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) =
             Self::spawn_pipeline(runtime, portal, &self.target, self.size, self.ask_size, next)?;
         self.child = child;
         self.latest_frame = latest_frame;
         self.started = Instant::now();
         self.mode = next;
+        self.note_start();
         Ok(false)
     }
 
@@ -1194,6 +1311,10 @@ impl WaylandScreenCaster {
     ) -> anyhow::Result<bool> {
         const FRAME_TIMEOUT: Duration = Duration::from_secs(8);
         const TRY_GL_AFTER: Duration = Duration::from_secs(3);
+        // Gamescope before 3.17 sends nothing until its screen changes. Two of
+        // these are as long as all the other attempts together.
+        const GAMESCOPE_FIRST_FRAME: Duration = Duration::from_secs(14);
+        let first_frame = if self.gamescope { GAMESCOPE_FIRST_FRAME } else { FRAME_TIMEOUT };
         if let Some(status) = self.child.try_wait()? {
             return self.recover(runtime, portal, &format!("GStreamer capture exited ({status})"));
         }
@@ -1211,8 +1332,8 @@ impl WaylandScreenCaster {
                 self.first_picture = None;
                 return Ok(true);
             }
-            None if self.started.elapsed() >= FRAME_TIMEOUT => "capture supplied no frames",
-            None if !self.mode.uses_gl() && self.started.elapsed() >= TRY_GL_AFTER => {
+            None if self.started.elapsed() >= first_frame => "capture supplied no frames",
+            None if !self.gamescope && !self.mode.uses_gl() && self.started.elapsed() >= TRY_GL_AFTER => {
                 drop(latest);
                 if !gl_elements_installed()
                     || self.latest_frame.lock().unwrap_or_else(|e| e.into_inner()).is_some()

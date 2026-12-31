@@ -222,7 +222,7 @@
     <string name="see_screen_keyboard">鍵盤</string>
     <string name="see_screen_close">關閉</string>
     <string name="see_screen_type">在 %1$s 上輸入</string>
-    <string name="see_screen_view_only">僅可查看。請在 %1$s 上開啟控制</string>
+    <string name="see_screen_view_only">僅可查看。如需操作，請在 %1$s 上開啟 Assist，然後再次要求</string>
     <string name="see_screen_ask_again">再次要求</string>
     <string name="see_screen_stop_mine">停止分享</string>
     <string name="see_screen_refused">%1$s 拒絕了</string>
@@ -950,7 +950,6 @@
     <string name="continuity_camera_shutter_scan">拍攝文件</string>
     <string name="continuity_camera_preview_desc">已拍攝預覽</string>
     <string name="continuity_camera_corners_desc">拖曳邊角以調整文件邊緣</string>
-    <string name="continuity_camera_permission_denied">手機上已拒絕相機權限</string>
     <string name="continuity_camera_not_sent">圖片未傳送</string>
     <string name="continuity_camera_kept">%1$s 沒有收到圖片。圖片在這支手機的 Pictures/Nectarlink 中。</string>
     <string name="continuity_camera_lost">%1$s 沒有收到圖片，圖片也無法儲存到本手機。</string>

@@ -1671,6 +1671,8 @@ Item {
                 objectName: "besideThisPcRow"
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                // A Mac's own names for the keys. Not Format.withKeys: Ctrl isn't Command here.
+                property bool macKeys: page.onMac
                 visible: !platformExcluded && deviceCard.peerCanTakePointer
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
@@ -1680,7 +1682,11 @@ Item {
                         ? qsTr("Update NectarLink on that PC to use this edge.")
                         : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
-                    ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.")
+                    ? (macKeys
+                        ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.")
+                        : qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time."))
+                    : macKeys
+                    ? qsTr("Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.")
                     : qsTr("Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Row {
                     spacing: 10
@@ -1736,7 +1742,7 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 readonly property string howLong: qsTr("How long to push against the edge.")
-                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                description: deviceCard.isLevel && deviceCard.besideDwellMs > 0 && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 Row {

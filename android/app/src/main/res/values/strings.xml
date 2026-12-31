@@ -245,7 +245,7 @@
     <string name="see_screen_keyboard">Keyboard</string>
     <string name="see_screen_close">Close</string>
     <string name="see_screen_type">Type on %1$s</string>
-    <string name="see_screen_view_only">View only. Turn on control on %1$s</string>
+    <string name="see_screen_view_only">View only. To use it, turn on Assist on %1$s, then ask again</string>
     <string name="see_screen_ask_again">Ask again</string>
     <string name="see_screen_stop_mine">Stop sharing</string>
     <string name="see_screen_refused">%1$s said no</string>
@@ -1016,7 +1016,6 @@
     <string name="continuity_camera_shutter_scan">Capture document</string>
     <string name="continuity_camera_preview_desc">Captured preview</string>
     <string name="continuity_camera_corners_desc">Drag corners to adjust document edges</string>
-    <string name="continuity_camera_permission_denied">Camera permission denied on phone</string>
     <string name="continuity_camera_not_sent">Picture not sent</string>
     <string name="continuity_camera_kept">%1$s didn\'t get the picture. It\'s on this phone, in Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s didn\'t get the picture, and it couldn\'t be saved on this phone.</string>

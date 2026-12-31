@@ -200,7 +200,7 @@ private fun ViewOnly(name: String, modifier: Modifier) {
         color = OnBlack,
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
-        modifier = modifier.clip(CircleShape).background(Color(0xE017130E)).padding(horizontal = 14.dp, vertical = 6.dp),
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xE017130E)).padding(horizontal = 14.dp, vertical = 6.dp),
     )
 }
 

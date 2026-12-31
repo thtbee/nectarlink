@@ -219,7 +219,7 @@
     <string name="see_screen_keyboard">Bàn phím</string>
     <string name="see_screen_close">Đóng</string>
     <string name="see_screen_type">Nhập trên %1$s</string>
-    <string name="see_screen_view_only">Chỉ xem. Bật điều khiển trên %1$s</string>
+    <string name="see_screen_view_only">Chỉ xem. Để sử dụng, hãy bật Assist trên %1$s rồi hỏi lại</string>
     <string name="see_screen_ask_again">Hỏi lại</string>
     <string name="see_screen_stop_mine">Dừng chia sẻ</string>
     <string name="see_screen_refused">%1$s đã từ chối</string>
@@ -968,7 +968,6 @@
 <string name="continuity_camera_shutter_scan">Chụp tài liệu</string>
 <string name="continuity_camera_preview_desc">Ảnh xem trước đã chụp</string>
 <string name="continuity_camera_corners_desc">Kéo các góc để điều chỉnh cạnh tài liệu</string>
-<string name="continuity_camera_permission_denied">Quyền máy ảnh bị từ chối trên điện thoại</string>
     <string name="continuity_camera_not_sent">Chưa gửi được ảnh</string>
     <string name="continuity_camera_kept">%1$s chưa nhận được ảnh. Ảnh ở trên điện thoại này, trong Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s chưa nhận được ảnh và không thể lưu ảnh trên điện thoại này.</string>

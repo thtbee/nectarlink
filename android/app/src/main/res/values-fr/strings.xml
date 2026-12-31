@@ -224,7 +224,7 @@
     <string name="see_screen_keyboard">Clavier</string>
     <string name="see_screen_close">Fermer</string>
     <string name="see_screen_type">Écrire sur %1$s</string>
-    <string name="see_screen_view_only">Affichage seul. Activez le contrôle sur %1$s</string>
+    <string name="see_screen_view_only">Affichage seul. Pour l\'utiliser, activez Assist sur %1$s, puis redemandez</string>
     <string name="see_screen_ask_again">Redemander</string>
     <string name="see_screen_stop_mine">Arrêter le partage</string>
     <string name="see_screen_refused">%1$s a dit non</string>
@@ -920,7 +920,6 @@
     <string name="continuity_camera_shutter_scan">Capturer le document</string>
     <string name="continuity_camera_preview_desc">Aperçu de la capture</string>
     <string name="continuity_camera_corners_desc">Glissez les coins pour ajuster les bords du document</string>
-    <string name="continuity_camera_permission_denied">Autorisation de la caméra refusée sur le téléphone</string>
     <string name="continuity_camera_not_sent">Image non envoyée</string>
     <string name="continuity_camera_kept">%1$s n\'a pas reçu l\'image. Elle est sur ce téléphone, dans Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s n\'a pas reçu l\'image, et elle n\'a pas pu être enregistrée sur ce téléphone.</string>

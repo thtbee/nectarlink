@@ -157,6 +157,7 @@ const QML: &[&str] = &[
     "qml/components/DeviceMenu.qml",
     "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/ShownDevice.qml",
     "qml/components/RailDevice.qml",
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",

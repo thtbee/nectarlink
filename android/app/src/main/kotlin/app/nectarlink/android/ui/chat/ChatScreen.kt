@@ -80,6 +80,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -139,6 +141,12 @@ import kotlinx.coroutines.withContext
 
 /** How many entries the chat reads at first, and how many more each time it's asked. */
 private const val NOTES_STEP = 250
+
+/** Keeps the chat's box when Android makes the screen anew. */
+private val DraftSaver: Saver<ChatDraft, Any> = listSaver(
+    save = { listOf(it.text, it.editing, it.kept) },
+    restore = { (text, editing, kept) -> ChatDraft(text.orEmpty(), editing, kept.orEmpty()) },
+)
 
 /**
  * The chat with one paired device (#698): notes typed here show there and
@@ -211,8 +219,8 @@ fun ChatScreen(
 
     // Known from what it offered when it connected, or from a note it turned down.
     val tooOld = device.id in unsupported || (device.online && !core.chatOffered(device.id))
-    var draft by rememberSaveable(device.id) { mutableStateOf("") }
-    var editingId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
+    var draft by rememberSaveable(device.id, stateSaver = DraftSaver) { mutableStateOf(ChatDraft()) }
+    val editingId = draft.editing
     val editingNote = editingId?.let { id -> items.firstOrNull { it is ChatNote && it.noteId == id } as ChatNote? }
     val block = composerBlock(online = device.online, tooOld = tooOld, editing = editingNote)
     var sending by remember { mutableStateOf(false) }
@@ -224,11 +232,8 @@ fun ChatScreen(
 
     // The note being changed is gone (deleted on the other device): nothing left to change.
     LaunchedEffect(items, loaded) {
-        val id = editingId ?: return@LaunchedEffect
-        if (loaded && items.none { it is ChatNote && it.noteId == id }) {
-            editingId = null
-            draft = ""
-        }
+        val id = draft.editing ?: return@LaunchedEffect
+        if (loaded && items.none { it is ChatNote && it.noteId == id }) draft = draft.stopEditing()
     }
 
     val listState = rememberLazyListState()
@@ -253,9 +258,9 @@ fun ChatScreen(
     LaunchedEffect(atEnd) { if (atEnd) moreBelow = false }
 
     fun send() {
-        val text = noteText(draft)
+        val text = noteText(draft.text)
         if (!sendable(text) || sending) return
-        val editing = editingId
+        val editing = draft.editing
         sending = true
         scope.launch {
             val ok = if (editing != null) {
@@ -264,11 +269,8 @@ fun ChatScreen(
                 core.sendChat(device.id, text)
             }
             sending = false
-            if (ok) {
-                // What was typed while it was on its way is the next message.
-                draft = draftAfterSend(draft, text)
-                editingId = null
-            }
+            // What was typed while it was on its way is the next message.
+            if (ok) draft = draft.arrived(editing, text)
         }
     }
 
@@ -347,10 +349,7 @@ fun ChatScreen(
                                     NoteAction.Copy -> PhoneClipboard.write(context, note.text)
                                     NoteAction.Select -> selecting = note
                                     NoteAction.Retry -> core.retryChat(device.id, note.noteId)
-                                    NoteAction.Edit -> {
-                                        editingId = note.noteId
-                                        draft = note.text
-                                    }
+                                    NoteAction.Edit -> draft = draft.edit(note.noteId, note.text)
                                     NoteAction.Delete -> deleting = note
                                 }
                             },
@@ -408,13 +407,10 @@ fun ChatScreen(
         }
         Composer(
             device = device,
-            draft = draft,
-            onDraft = { draft = it },
+            draft = draft.text,
+            onDraft = { draft = draft.copy(text = it) },
             editing = editingId != null,
-            onCancelEdit = {
-                editingId = null
-                draft = ""
-            },
+            onCancelEdit = { draft = draft.stopEditing() },
             block = block,
             waits = !device.online && block == null,
             sending = sending,
@@ -441,8 +437,7 @@ fun ChatScreen(
             confirm = stringResource(R.string.chat_clear),
             onConfirm = {
                 askClear = false
-                if (editingId != null) draft = ""
-                editingId = null
+                draft = draft.stopEditing()
                 core.clearChat(device.id)
             },
             onDismiss = { askClear = false },
@@ -471,10 +466,7 @@ fun ChatScreen(
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
-                    if (editingId == note.noteId) {
-                        editingId = null
-                        draft = ""
-                    }
+                    if (editingId == note.noteId) draft = draft.stopEditing()
                     core.deleteChat(device.id, note.noteId)
                 }) { Text(stringResource(R.string.chat_action_delete)) }
             },

@@ -62,6 +62,29 @@ fn an_open_conversation_that_could_not_be_read_is_told_from_an_empty_one() {
 }
 
 #[test]
+fn a_list_the_phone_is_late_with_leaves_the_one_shown_usable() {
+    let after = |threads: Vec<SmsThread>, status, error| {
+        let mut s = State { status, threads, ..State::default() };
+        note_unlisted(&mut s, error);
+        assert!(s.threads_error.is_some(), "asked for again when that can help");
+        s.status
+    };
+    let listed = || vec![sms_thread("1", "Ada", "+100", "Hi", 10)];
+    for error in [Error::Timeout, Error::Busy, Error::Protocol("no answer".into())] {
+        assert_eq!(after(listed(), Status::Ready, error), Status::Ready);
+    }
+    // Connected again, and late with the first list since.
+    assert_eq!(after(listed(), Status::Offline, Error::Timeout), Status::Ready);
+    // These are about the phone, not about one answer.
+    assert_eq!(after(listed(), Status::Ready, Error::Denied), Status::Off);
+    assert_eq!(after(listed(), Status::Ready, Error::Unsupported), Status::Unsupported);
+    assert_eq!(after(listed(), Status::Ready, Error::Offline), Status::Offline);
+    // With nothing shown, the page says why.
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Timeout), Status::Offline);
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Busy), Status::Failed);
+}
+
+#[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
     let message = super::SmsMessage {

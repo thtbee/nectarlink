@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">کیبورد</string>
     <string name="see_screen_close">بستن</string>
     <string name="see_screen_type">روی %1$s تایپ کنید</string>
-    <string name="see_screen_view_only">فقط تماشا. کنترل را روی %1$s روشن کنید</string>
+    <string name="see_screen_view_only">فقط تماشا. برای استفاده، Assist را روی %1$s روشن کنید و دوباره بپرسید</string>
     <string name="see_screen_ask_again">دوباره بپرس</string>
     <string name="see_screen_stop_mine">توقف اشتراک</string>
     <string name="see_screen_refused">‏%1$s نه گفت</string>
@@ -961,7 +961,6 @@
     <string name="continuity_camera_shutter_scan">گرفتن تصویر سند</string>
     <string name="continuity_camera_preview_desc">پیش‌نمایش تصویر گرفته‌شده</string>
     <string name="continuity_camera_corners_desc">برای تنظیم لبه‌های سند، گوشه‌ها را بکشید</string>
-    <string name="continuity_camera_permission_denied">اجازه دوربین در گوشی داده نشد</string>
     <string name="continuity_camera_not_sent">عکس ارسال نشد</string>
     <string name="continuity_camera_kept">عکس به %1$s نرسید. روی همین گوشی در Pictures/Nectarlink است.</string>
     <string name="continuity_camera_lost">عکس به %1$s نرسید و روی این گوشی هم ذخیره نشد.</string>
