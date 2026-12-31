@@ -391,3 +391,25 @@ fn only_a_clear_no_to_an_answer_counts() {
         assert!(!super::state::answer_refused(&unknown), "{unknown}");
     }
 }
+
+/// An app's call, and a phone call that came and went during it: music isn't for in between.
+#[test]
+fn pc_media_waits_for_the_last_call_of_a_phone() {
+    let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut calls = OngoingCalls::default();
+    let rings = |calls: &mut OngoingCalls, device: DeviceId, id: &str| {
+        calls.ongoing(device, id, CallMedia::Pause, true, false)
+    };
+    assert_eq!(rings(&mut calls, phone, "app:1"), Some(CallMedia::Pause));
+    assert_eq!(rings(&mut calls, phone, "7"), None, "seen to already");
+    assert!(!calls.ended(phone, Some("7")), "the app's goes on");
+    assert!(!calls.ended(phone, Some("7")), "said twice");
+    assert_eq!(rings(&mut calls, other, "7"), Some(CallMedia::Pause));
+    assert!(!calls.ended(phone, Some("app:1")), "the other phone's goes on");
+    assert!(calls.ended(other, Some("7")));
+    // The phone went, with all of them.
+    rings(&mut calls, phone, "app:1");
+    rings(&mut calls, phone, "7");
+    assert!(calls.ended(phone, None));
+    assert!(!calls.ended(phone, None) && !calls.ended(phone, Some("7")));
+}

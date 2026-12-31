@@ -524,10 +524,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             let shows = shared.we_offer(calls::SHOW);
             if shows && call.is_valid() && shared.toggle_on(&peer, TOGGLE) {
-                for over in shared.shown_calls.note(peer, session.epoch, &call) {
+                let over = shared.shown_calls.note(peer, session.epoch, &call);
+                // The one there is first: an app that hears of the end alone would take the
+                // phone as free, and a call that only got another ID as a new one.
+                shared.emit(NodeEvent::Call { device: peer, call });
+                for over in over {
                     shared.emit(NodeEvent::Call { device: peer, call: over });
                 }
-                shared.emit(NodeEvent::Call { device: peer, call });
                 if shared.shown_calls.has_unnamed(peer, session.epoch) {
                     let (node, epoch) = (shared.clone(), session.epoch);
                     shared.runtime.spawn(async move {
