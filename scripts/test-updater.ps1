@@ -676,7 +676,14 @@ switch ($Part) {
         Offer (Setup '0.1.11')
         Update
         WaitFor '0.1.11 runs well' 60 { (Installed) -eq '0.1.11' -and (Value 'RanWell') -eq 1 -and (UsesUpdater 'b') }
-        WaitFor 'no other is left' 30 { @(Get-ChildItem (Join-Path $dir 'updater')).Count -eq 1 }
+        # The one that handed over did it itself, so it's still there, set aside.
+        $left = @(Get-ChildItem (Join-Path $dir 'updater') | ForEach-Object Name)
+        Check "at most the last one is left beside it ($($left -join ', '))" ($left.Count -le 2 -and
+            @($left | Where-Object { $_ -like '*.exe' }).Count -eq 1)
+        WaitUntil 'the updaters end' 60 { -not (Get-Process nectarlink-updater* -ErrorAction SilentlyContinue) }
+        # As at the next start or sign-in.
+        RunTask 'Nectarlink Finish Update'
+        WaitFor 'no other is left after the next start' 30 { @(Get-ChildItem (Join-Path $dir 'updater')).Count -eq 1 }
         CheckWhole '0.1.11'
 
         # The app is there without its core, so it's neither good nor bad and the old updater stays.
