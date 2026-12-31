@@ -102,7 +102,7 @@ Files go the other way too: from the phone onto your desktop, into a folder, or 
 - **Photos**: the phone's 30 latest photos and videos.
 - **Downloads**: the 30 newest files in the phone's `Download` folder.
 
-Press a tile and drag it where you want it. A file that isn't on the PC yet comes over first: the tile shows how far along it is, and the drag starts as soon as it's here, even if you're still holding it. Small files come over when you rest the pointer on them, so they're usually ready before you press. Hover a tile that's coming over and click the **x** to stop it. Closing the tray stops what's still on its way.
+Press a tile and drag it where you want it. A file that isn't on the PC yet comes over first: the tile shows how far along it is, and the drag starts as soon as it's here, even if you're still holding it. Small files come over when you rest the pointer on them, so they're usually ready before you press. Hover a tile that's coming over and click the **x** to stop it. If the phone goes away while a file from **Downloads** that you pressed is coming over, it waits up to a minute and goes on where it was. Closing the tray stops what's still on its way.
 
 When the phone sends a file while its window is open, a chip with its name shows over the picture for a moment. Drag the chip straight onto your PC, or click it to open the tray.
 
