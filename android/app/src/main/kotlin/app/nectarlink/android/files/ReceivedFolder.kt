@@ -18,8 +18,9 @@ import java.io.File
 /**
  * Where files from a PC are, shown in the file manager the user picked
  * (#1162): Download/Nectarlink, or the folder that came, opened in that app.
- * With none picked, or the picked one gone, it's Android's Downloads list, or
- * for files saved in another folder ([ReceiveDestination]) any app that shows it.
+ * With none picked, or the picked one gone, any app that shows folders opens
+ * that folder directly, falling back to Android's Downloads list when none
+ * handles folders.
  *
  * There's no one intent for "show this folder": file managers take a folder
  * as a view of its document with one of a few types. The picker lists the
@@ -181,23 +182,22 @@ internal object ReceivedFolder {
 
     /**
      * What shows [folder] of [place] (`null`: [place] itself): the picked app,
-     * if it's still there and still takes folders, or else Android's Downloads
-     * list. That list doesn't have the files of another folder, so for one of
-     * those it's the app Android has for folders.
+     * if it's still there and still takes folders, or else any app Android has
+     * for folders, falling back to Android's Downloads list when none handles
+     * folders.
      */
     fun intent(context: Context, folder: String?, place: Place = defaultPlace(context)): Intent {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val uri = folderUri(place, folder)
-        val chosen = chosen(context) ?: return anyApp(context, place, uri)
+        val chosen = chosen(context) ?: return anyApp(context, uri)
         val handledBy = FOLDER_TYPES.associateWith { type ->
             handlers(context, uri, type).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString() }.toSet()
         }
-        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return anyApp(context, place, uri)
+        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return anyApp(context, uri)
         return viewIntent(uri, type).setComponent(chosen)
     }
 
-    private fun anyApp(context: Context, place: Place, uri: Uri): Intent {
-        if (place == placeAt(DEFAULT_FOLDER)) return downloads()
+    private fun anyApp(context: Context, uri: Uri): Intent {
         val type = FOLDER_TYPES.firstOrNull { handlers(context, uri, it).isNotEmpty() } ?: return downloads()
         return viewIntent(uri, type)
     }
