@@ -776,6 +776,10 @@ impl Event {
             NodeEvent::PadRumble { device, strong, weak } => {
                 Event::PadRumble { id: device.to_string(), strong, weak }
             }
+            NodeEvent::PcBacklights { device, backlights } => Event::PcBacklights {
+                id: device.to_string(),
+                backlights: backlights.into_iter().map(Into::into).collect(),
+            },
             NodeEvent::StorageRequested { device } => Event::StorageRequested { id: device.to_string() },
             NodeEvent::StorageChanged { device, path } => {
                 Event::StorageChanged { id: device.to_string(), path }

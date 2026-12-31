@@ -237,6 +237,7 @@ private fun rememberHomeActions(
                 onSetReconnect = core::setReconnect,
                 onSetPcAudio = core::setPcAudio,
                 onSetPcRadio = core::setPcRadio,
+                onSetPcBrightness = core::setPcBrightness,
                 onStopKeyboardFromPc = core::stopKeyboardFromPc,
             ),
             open = HomeOpenActions(

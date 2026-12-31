@@ -246,6 +246,12 @@ pub enum Event {
         strong: u8,
         weak: u8,
     },
+    /// The screens of a paired PC this phone looks at (`watch_pc_backlights`),
+    /// each with its brightness (phones only).
+    PcBacklights {
+        id: String,
+        backlights: Vec<PcBacklight>,
+    },
     /// A paired phone's camera started or stopped streaming as a webcam
     /// (PCs only).
     Webcam {

@@ -706,7 +706,25 @@ class HomeLayoutTest {
         assertEquals(arranged.cards, load(arranged).cards)
 
         val hidden = savedByVersionTwo { if (it.id == HomeCardIds.CONTROL || it.id == HomeCardIds.SEND) it.copy(hidden = true) else it }
-        assertEquals(hidden.cards, load(hidden).cards)
+        assertEquals(hidden.cards.map { withBrightness(it) }, load(hidden).cards)
+    }
+
+    private fun withBrightness(card: HomeCardEntry): HomeCardEntry = if (card.id == HomeCardIds.SYSTEM_POWER) {
+        card.copy(items = listOf("radios", "brightness") + card.items.orEmpty().drop(1))
+    } else {
+        card
+    }
+
+    @Test
+    fun aHomeFromBeforeThePcsBrightnessGetsItUnlessItsItemsWerePicked() {
+        fun items(layout: HomeLayout) = layout.cards.single { it.id == HomeCardIds.SYSTEM_POWER }.items
+        val defaults = HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)!!.defaultItems
+        assertEquals(defaults, items(load(savedByVersionTwo().copy(v = 4))))
+        assertEquals("0.1.8 saved version 5", defaults, items(load(savedByVersionTwo().copy(v = 5))))
+        val picked = listOf("lock", "radios")
+        val own = savedByVersionTwo { if (it.id == HomeCardIds.SYSTEM_POWER) it.copy(items = picked) else it }
+        assertEquals(picked, items(load(own.copy(v = 4))))
+        assertEquals(defaults - "brightness", items(load(savedByVersionTwo().copy(v = 6))))
     }
 
     @Test
