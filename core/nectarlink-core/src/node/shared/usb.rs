@@ -421,6 +421,9 @@ impl Shared {
                 if !stays && on_old_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session)) {
                     session.close(CLOSE_NORMAL, b"tunnel replaced");
                 } else {
+                    if !self.is_bt_port(bridge_port) {
+                        session.note_cable_in();
+                    }
                     self.publish_online(&session);
                 }
             }
@@ -623,6 +626,8 @@ impl Shared {
             session.close(CLOSE_NORMAL, USB_ONLY);
         } else {
             self.publish_online(session);
+            // How near the device is goes by the cable, also when it's shown on Wi-Fi already.
+            self.proximity_link_changed(session.peer);
         }
     }
 

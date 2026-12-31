@@ -1215,6 +1215,49 @@ async fn a_cable_plugged_in_and_pulled_moves_a_wifi_session_there_and_back() {
     }
 }
 
+/// A cable goes in, but the session stays on Wi-Fi, as with an older app on the other side: it
+/// says USB only for the moment the cable has to take over, which the phone starts Elevated by,
+/// and then Wi-Fi. It said USB for as long as the cable was in (#1876).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_stays_on_wifi_beside_a_cable_says_so() {
+    use nectarlink_core::ConnectionPath;
+    // Pinned: each keeps the session on the path it began on.
+    let start =
+        |name, kind, usb_port| start_usb_node(tempfile::tempdir().unwrap(), name, kind, usb_port, &[], true);
+    let mut phone = start("Pixel", DeviceKind::Phone, Some(0)).await;
+    let mut pc = start("Desktop", DeviceKind::Desktop, None).await;
+    pair_qr(&mut pc, &mut phone).await;
+    // Two dials that crossed settle on one session.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let before = sessions(&pc, &phone);
+    let shows = |path: ConnectionPath| shown_path(&pc) == Some(path) && shown_path(&phone) == Some(path);
+    assert!(shows(ConnectionPath::Lan));
+
+    let cable = plug_in(&pc, &phone).await;
+    until("the cable to be noticed", || shows(ConnectionPath::Usb)).await;
+    until("what carries it", || shows(ConnectionPath::Lan)).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(pc.node.link_on_cable(&phone_id), Some(false));
+    assert_eq!(phone.node.link_on_cable(&pc_id), Some(false));
+    // Past the next heartbeat.
+    for _ in 0..160 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(shows(ConnectionPath::Lan), "and it stays with that");
+    }
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("it runs");
+    assert_eq!(test.path, ConnectionPath::Lan, "what it measured");
+
+    cable.pulled.cancel();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(shows(ConnectionPath::Lan));
+    assert_eq!(sessions(&pc, &phone), before);
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// A session that began on the cable goes on over the network too once the cable is pulled.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_session_that_began_on_the_cable_goes_on_without_it() {

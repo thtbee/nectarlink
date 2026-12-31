@@ -633,6 +633,9 @@ with **+**.
   screen and app windows close when you pull it. Both devices need 0.1.8 for that
   ([#1868](https://github.com/thtbee/nectarlink/issues/1868),
   [#1877](https://github.com/thtbee/nectarlink/issues/1877)).
+- **NectarLink says USB only when the cable carries the connection.** With an older version on the other device, it can
+  stay on Wi-Fi with the cable in. Home and Connection Doctor said USB all the same
+  ([#1876](https://github.com/thtbee/nectarlink/issues/1876)).
 - **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
   the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
   mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).

@@ -153,7 +153,7 @@ impl Shared {
         }
         self.dialed_as_paired(peer);
 
-        tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
+        tracing::info!(peer = %peer.short(), path = ?session.carried_by(), "connected");
         let allow_wan = self.away_mode();
         let addrs: Vec<SocketAddr> = session
             .remote_ip_addrs()

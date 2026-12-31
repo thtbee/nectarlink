@@ -106,7 +106,7 @@ impl Shared {
     fn say_online(&self, session: &Session, new_session: bool) {
         // Worked out first: it can read this device's networks, and everything that
         // looks for a session waits for the lock.
-        let link = LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() };
+        let link = LinkState::Online { path: session.shown_path(), rtt_ms: session.rtt_ms() };
         let sessions = lock(&self.sessions);
         if sessions
             .get(&session.peer)
@@ -156,7 +156,7 @@ impl Shared {
         let Ok(peers) = self.store.list_peers() else { return false };
         let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
         let paths: Vec<Option<ConnectionPath>> =
-            kept.iter().map(|id| self.session(id).map(|s| s.path())).collect();
+            kept.iter().map(|id| self.session(id).map(|s| s.shown_path())).collect();
         all_local(&paths)
     }
 

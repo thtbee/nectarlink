@@ -349,6 +349,8 @@ missing.
   Android 阻止联网或 USB 手机未就绪时会明确提示
 - A USB cable is used as soon as it's plugged in
   插入 USB 线后立即通过 USB 传输
+- NectarLink says USB only when the cable carries the connection
+  只有真正通过数据线传输时才显示 USB
 - A phone on a cable no longer disconnects every minute
   用数据线连接的手机不再每分钟断开一次
 - NectarLink always comes back after an update on Windows
