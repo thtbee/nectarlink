@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! The brightness of this PC's screens, for a phone (`pc.backlights`): the
+//! kernel's backlights, read from sysfs and set through logind, which lets the
+//! session's own user do it. External monitors are among them only with the
+//! `ddcci` kernel driver.
 
 use std::path::Path;
 
@@ -12,6 +16,7 @@ fn read() -> Vec<Backlight> {
     backlights(Path::new(BACKLIGHTS))
 }
 
+/// The screens whose brightness can be set now, the laptop's own first.
 pub fn displays() -> Vec<PcBacklight> {
     read()
         .into_iter()
@@ -24,6 +29,7 @@ pub fn displays() -> Vec<PcBacklight> {
         .collect()
 }
 
+/// Sets `id`, one of [`displays`], to `percent`.
 pub fn set(id: &str, percent: u8) -> Result<(), String> {
     let light = read().into_iter().find(|light| light.name == id).ok_or("no such backlight")?;
     let level = light.levels.at(percent);
@@ -43,4 +49,5 @@ pub fn set(id: &str, percent: u8) -> Result<(), String> {
     })
 }
 
+/// Nothing is kept here: sysfs answers at once.
 pub fn forget() {}

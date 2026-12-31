@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+//! The brightness of this PC's screens, for a phone (`pc.backlights`).
+//!
+//! A laptop's own panel is set through WMI (`WmiMonitorBrightness`), external
+//! monitors through DDC/CI. A monitor answers slowly, so what it said is kept
+//! for a while ([`Said`]). One that can't be told from another it mirrors is
+//! left out, so the wrong one is never set.
 
 #![allow(unsafe_code)]
 
@@ -33,13 +39,17 @@ use windows::{
 
 use super::displays;
 
+/// How long WMI may take for each row.
 const WMI_ANSWER_MS: i32 = 3_000;
 
+/// What the external monitors said, by device path.
 static SAID: Mutex<Said> = Mutex::new(Said::new());
 
+/// The WMI namespace the panel's brightness is in, with calls made as this user.
 fn wmi() -> windows::core::Result<IWbemServices> {
     super::keep_mta();
     let none = BSTR::new();
+    // SAFETY: COM is up (`keep_mta`), and every argument outlives its call.
     unsafe {
         let locator: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER)?;
         let services =
@@ -58,9 +68,12 @@ fn wmi() -> windows::core::Result<IWbemServices> {
     }
 }
 
+/// The active instances of a WMI `class` of ours, never of a name from outside.
 fn rows(services: &IWbemServices, class: &str) -> windows::core::Result<Vec<IWbemClassObject>> {
     let query = BSTR::from(format!("SELECT * FROM {class} WHERE Active = TRUE"));
     let mut rows = Vec::new();
+    // SAFETY: `services` is a live interface, and `row` and `got` outlive each `Next`,
+    // which writes at most the one row there's a place for.
     unsafe {
         let found = services.ExecQuery(
             &BSTR::from("WQL"),
@@ -80,6 +93,7 @@ fn rows(services: &IWbemServices, class: &str) -> windows::core::Result<Vec<IWbe
 
 fn value(row: &IWbemClassObject, name: PCWSTR) -> windows::core::Result<VARIANT> {
     let mut value = VARIANT::default();
+    // SAFETY: `row` is a live interface, `name` a NUL-terminated literal, and `value` outlives the call.
     unsafe { row.Get(name, 0, &mut value, None, None)? };
     Ok(value)
 }
@@ -88,6 +102,7 @@ fn string(row: &IWbemClassObject, name: PCWSTR) -> windows::core::Result<String>
     Ok(String::from_utf16_lossy(&BSTR::try_from(&value(row, name)?)?))
 }
 
+/// The PC's own panels: each one's WMI instance name and its brightness.
 fn panels() -> windows::core::Result<Vec<(String, u8)>> {
     rows(&wmi()?, "WmiMonitorBrightness")?
         .iter()
@@ -98,6 +113,7 @@ fn panels() -> windows::core::Result<Vec<(String, u8)>> {
         .collect()
 }
 
+/// Sets the panel with the WMI instance name `id`; `false` when there's none.
 fn set_panel(id: &str, percent: u8) -> windows::core::Result<bool> {
     const CLASS: &str = "WmiMonitorBrightnessMethods";
     let services = wmi()?;
@@ -107,6 +123,8 @@ fn set_panel(id: &str, percent: u8) -> windows::core::Result<bool> {
             continue;
         }
         let path = BSTR::try_from(&value(&row, w!("__PATH"))?)?;
+        // SAFETY: all interfaces are live, the names are NUL-terminated literals, and the out
+        // values outlive their calls. `GetMethod` takes a null for the output nobody wants.
         unsafe {
             let (mut class, mut takes) = (None, None);
             services.GetObject(&BSTR::from(CLASS), Default::default(), None, Some(&mut class), None)?;
@@ -130,11 +148,14 @@ fn set_panel(id: &str, percent: u8) -> windows::core::Result<bool> {
     Ok(set)
 }
 
+/// The physical monitors behind a screen, closed when it's dropped.
 struct Handles(Vec<PHYSICAL_MONITOR>);
 
 impl Handles {
     fn of(monitor: HMONITOR) -> Self {
         let mut count = 0;
+        // SAFETY: Windows validates the handle, `count` outlives the call, and `found` has room
+        // for as many monitors as Windows just said.
         unsafe {
             if GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count).is_err() {
                 return Self(Vec::new());
@@ -147,15 +168,18 @@ impl Handles {
         }
     }
 
+    /// The one that takes DDC/CI, with its levels; `None` when several do.
     fn only_answer(&self) -> Option<(HANDLE, Levels)> {
         only(self.0.iter().filter_map(|monitor| {
             let handle = monitor.hPhysicalMonitor;
             let (mut min, mut current, mut max) = (0, 0, 0);
+            // SAFETY: the handle is open until `self` is dropped, and the out values outlive the call.
             let answered = unsafe { GetMonitorBrightness(handle, &mut min, &mut current, &mut max) };
             (answered != 0).then(|| Levels::new(min, current, max)).flatten().map(|levels| (handle, levels))
         }))
     }
 
+    /// The one to set: the only one there, or the only one that answers.
     fn only_handle(&self) -> Option<HANDLE> {
         match self.0.as_slice() {
             [monitor] => Some(monitor.hPhysicalMonitor),
@@ -167,17 +191,22 @@ impl Handles {
 impl Drop for Handles {
     fn drop(&mut self) {
         if !self.0.is_empty() {
+            // SAFETY: these came from `GetPhysicalMonitorsFromHMONITOR` and are closed only here.
             let _ = unsafe { DestroyPhysicalMonitors(&self.0) };
         }
     }
 }
 
+/// What `found` has when that's one thing.
 fn only<T>(mut found: impl Iterator<Item = T>) -> Option<T> {
     let first = found.next()?;
     found.next().is_none().then_some(first)
 }
 
+/// The external monitor that shows a screen, when it's sure which: the only one
+/// of `behind` that isn't one of `panels`, and with a path to know it by.
 fn only_external(behind: Vec<displays::Behind>, panels: &[(String, u8)]) -> Option<displays::Behind> {
+    // WMI's instance name is the monitor's instance ID with `_0` after it.
     let is_panel = |path: &str| {
         displays::instance_id(path).is_some_and(|id| {
             panels.iter().any(|(panel, _)| {
@@ -188,6 +217,7 @@ fn only_external(behind: Vec<displays::Behind>, panels: &[(String, u8)]) -> Opti
     only(behind.into_iter().filter(|behind| !is_panel(&behind.path))).filter(|behind| !behind.path.is_empty())
 }
 
+/// The external monitors that can be told apart, each with its screen's handle.
 fn externals(panels: &[(String, u8)]) -> Vec<(displays::Behind, HMONITOR)> {
     displays::list()
         .into_iter()
@@ -195,6 +225,7 @@ fn externals(panels: &[(String, u8)]) -> Vec<(displays::Behind, HMONITOR)> {
         .collect()
 }
 
+/// [`panels`], or none: a desktop PC has none, and WMI then answers with an error.
 fn known_panels() -> Vec<(String, u8)> {
     panels().unwrap_or_else(|e| {
         tracing::debug!(error = %e, "no panel with a brightness to set");
@@ -202,6 +233,7 @@ fn known_panels() -> Vec<(String, u8)> {
     })
 }
 
+/// The screens whose brightness can be set now, the laptop's own first.
 pub fn displays() -> Vec<PcBacklight> {
     let panels = known_panels();
     let externals = externals(&panels);
@@ -230,7 +262,9 @@ pub fn displays() -> Vec<PcBacklight> {
         .collect()
 }
 
+/// Sets `id`, one of [`displays`], to `percent`.
 pub fn set(id: &str, percent: u8) -> Result<(), String> {
+    // Only an external monitor's ID is a device path.
     if !id.starts_with(r"\\?\") {
         return match set_panel(id, percent) {
             Ok(true) => Ok(()),
@@ -249,6 +283,7 @@ pub fn set(id: &str, percent: u8) -> Result<(), String> {
         .ok_or("the monitor doesn't let its brightness be set")?;
     let handle = handles.only_handle().ok_or("no such monitor")?;
     let level = levels.at(percent);
+    // SAFETY: `handles` keeps the handle open until this returns.
     if unsafe { SetMonitorBrightness(handle, level) } == 0 {
         return Err(windows::core::Error::from_thread().to_string());
     }
@@ -256,6 +291,7 @@ pub fn set(id: &str, percent: u8) -> Result<(), String> {
     Ok(())
 }
 
+/// Asks every external monitor again the next time.
 pub fn forget() {
     SAID.lock().unwrap_or_else(|e| e.into_inner()).forget();
 }

@@ -246,12 +246,17 @@ pub fn monitors_unknown() -> bool {
     UNKNOWN.load(Ordering::Acquire)
 }
 
+/// A monitor that shows one of the PC's screens.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Behind {
+    /// Its device path, which stays when it's unplugged and comes back.
     pub path: String,
+    /// Its own name.
     pub name: Option<String>,
 }
 
+/// The monitors that show `display`: several when they mirror each other, none
+/// while Windows doesn't say.
 pub fn behind(display: Display) -> Vec<Behind> {
     let Some(device) = device_name(display.monitor) else { return Vec::new() };
     let paths = active_paths().unwrap_or_default();
