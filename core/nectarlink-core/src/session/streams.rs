@@ -159,7 +159,9 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
                     let sample_rate = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
                     let channels = bytes[8];
                     let pcm = bytes[10..].to_vec();
-                    if shared.toggle_on(&session.peer, crate::media::TOGGLE)
+                    // The same sound as `audio.pcm`, with its rules.
+                    if shared.takes_message(&session.peer, types::AUDIO_PCM)
+                        && shared.toggle_on(&session.peer, crate::media::TOGGLE)
                         && pcm_frame_ok(sample_rate, channels, pcm.len())
                     {
                         shared.emit(NodeEvent::PcAudioFrame {
