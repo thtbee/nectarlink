@@ -417,6 +417,12 @@
       "needed_by": ["pc.screen: peer"]
     },
     {
+      "id": "mirror.capture.phone",
+      "doc": "Can be asked to show its screen on another phone or tablet: its user answers each time",
+      "sent_by": ["phone/android"],
+      "needed_by": ["pair.screen: peer"]
+    },
+    {
       "id": "mirror.capture.sound",
       "doc": "Sends its sound with its screen to a phone that views it and asks (Sound on phone)",
       "sent_by": ["pc/windows", "pc/linux"]
@@ -517,6 +523,12 @@
       "doc": "Shows another device's screen",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["mirroring.view: desktop", "mirror.windows: phone", "mirror.camera: phone", "mirroring.control: desktop", "mirroring.app_windows: desktop", "mirroring.key_mapping: desktop", "camera.webcam_screen: desktop", "pc.screen: here"]
+    },
+    {
+      "id": "mirror.view.phone",
+      "doc": "Shows the screen of another phone or tablet, once that one's user allowed it",
+      "sent_by": ["phone/android"],
+      "needed_by": ["pair.screen: here"]
     },
     {
       "id": "mirror.virtual_display",

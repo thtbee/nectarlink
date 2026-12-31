@@ -390,6 +390,9 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("toggles", true),
     ("pc_actions", true),
     ("mirroring", true),
+    // Another phone or tablet may ask for this one's screen: its user still
+    // answers each time, and `mirroring` says nothing about a phone.
+    ("phone_screen", true),
     ("webcam", true),
     // The phone asks its user each time a PC wants its microphone.
     ("mic", true),

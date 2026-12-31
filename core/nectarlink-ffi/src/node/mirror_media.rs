@@ -14,6 +14,53 @@ impl NectarlinkNode {
         self.run(async move { Ok(Arc::new(MirrorStream(node.mirror_open(id).await?))) }).await
     }
 
+    /// Asks a paired phone or tablet for its screen (docs/protocol/mirror.md
+    /// §10). Null once it asks its user: its picture then comes as a PC's
+    /// does, and `PhoneScreenOver` says when it's over. Otherwise why nobody
+    /// is asked there.
+    pub async fn phone_screen_ask(&self, peer_id: String, max_size: u32) -> Result<Option<PhoneScreenEnd>> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_ask(id, max_size).await?.map(Into::into)) }).await
+    }
+
+    /// Stops looking at that phone's screen, or waiting for it.
+    pub async fn phone_screen_leave(&self, peer_id: String) -> Result<()> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.phone_screen_leave(id).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// A finger, a key or text for the phone shown here.
+    pub async fn phone_screen_input(&self, peer_id: String, input: MirrorInputEvent) -> Result<()> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_input(id, input.into()).await?) }).await
+    }
+
+    /// Someone on this phone answered question `ask`. True when a yes counts:
+    /// ask Android for the capture then.
+    pub async fn phone_screen_answer(&self, ask: u64, yes: bool) -> Result<bool> {
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_answer(ask, yes).await) }).await
+    }
+
+    /// Opens this phone's screen stream for `ask`, after its yes and Android's.
+    pub async fn phone_screen_open(&self, ask: u64) -> Result<Arc<MirrorStream>> {
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.phone_screen_open(ask).await?))) }).await
+    }
+
+    /// Ends showing this phone's screen, or the question about it: `ask`, or
+    /// whichever there is.
+    pub fn phone_screen_end(&self, ask: Option<u64>, why: PhoneScreenStop) {
+        self.node.phone_screen_end(ask, why.into());
+    }
+
     /// Opens this phone's sound stream to a PC that asked for it with the
     /// screen.
     pub async fn mirror_open_audio(&self, pc_id: String) -> Result<Arc<MirrorStream>> {

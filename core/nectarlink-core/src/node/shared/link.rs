@@ -37,12 +37,20 @@ impl Shared {
     pub(crate) fn takes_message(&self, peer: &DeviceId, t: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_message(here, there, t)
+            || (features::are_phones(here, there) && self.phone_screen_takes(peer, t))
+    }
+
+    /// Whether this device and `peer` are phones or tablets both.
+    pub(crate) fn both_phones(&self, peer: &DeviceId) -> bool {
+        let (here, there) = self.roles(peer);
+        features::are_phones(here, there)
     }
 
     /// Whether this device takes a stream of service `svc` from a device of `peer`'s kind.
     pub(crate) fn takes_stream(&self, peer: &DeviceId, svc: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_stream(here, there, svc)
+            || (features::are_phones(here, there) && self.phone_screen_takes_stream(peer, svc))
     }
 
     /// The capabilities this device offers right now.

@@ -123,6 +123,9 @@ impl Shared {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
             lock(&self.remote).session_over(&peer);
+            // A phone's question or view was for that connection alone. Said here on both sides:
+            // the one that asked would wait for an answer that no longer comes.
+            self.end_phone_screen_with(&peer, crate::PhoneScreenEnd::Lost);
         }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
@@ -282,6 +285,7 @@ impl Shared {
     pub(in crate::node) fn forget_session_state(&self, peer: &DeviceId) {
         self.clear_remote_ring(*peer, None);
         self.lose_one_time_view(peer, self.store.is_paired(peer).unwrap_or(false));
+        self.end_phone_screen_with(peer, crate::PhoneScreenEnd::Lost);
         lock(&self.pc_views).remove(peer);
         lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.pc_camera_views).remove(peer);

@@ -486,6 +486,38 @@ pub trait Platform: Send + Sync + 'static {
         false
     }
 
+    /// Whether this phone may be asked about or shown to another one now:
+    /// unlocked, saying who looks, and used by someone here. Asked before a
+    /// question goes up, when it's answered, and twice a second while the
+    /// other one sees this screen; anything but `Ready` ends that.
+    fn phone_screen_look(&self) -> crate::PhoneScreenLook {
+        crate::PhoneScreenLook::Locked
+    }
+    /// Another phone or tablet asks to see this one's screen: ask this phone's
+    /// user, then answer with
+    /// [`Node::phone_screen_answer`](crate::Node::phone_screen_answer). After a
+    /// yes, ask Android for the capture and stream it with
+    /// [`Node::phone_screen_open`](crate::Node::phone_screen_open).
+    fn phone_screen_asked(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _question: crate::PhoneScreenQuestion,
+    ) -> crate::PhoneScreenAsk {
+        crate::PhoneScreenAsk::CantAsk
+    }
+    /// The question or view `ask` is over: take the question away, stop the
+    /// capture and lift every finger. May come for one that never went up.
+    fn phone_screen_over(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _ask: u64,
+        _why: crate::PhoneScreenEnd,
+    ) {
+    }
+    /// A finger, a key or text from the device that sees this screen (checked,
+    /// and only while it does). In order; must return quickly.
+    fn phone_screen_input(&self, _peer: &nectarlink_protocol::DeviceId, _input: crate::MirrorInput) {}
+
     /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
         Vec::new()

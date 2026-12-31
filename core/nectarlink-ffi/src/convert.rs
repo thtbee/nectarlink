@@ -679,6 +679,12 @@ impl Event {
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
             }
+            NodeEvent::PhoneScreenOver { device, why } => {
+                Event::PhoneScreenOver { id: device.to_string(), why: why.into() }
+            }
+            NodeEvent::PhoneScreenTouchBlocked { device } => {
+                Event::PhoneScreenTouchBlocked { id: device.to_string() }
+            }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureReceived { .. }

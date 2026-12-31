@@ -270,6 +270,17 @@ pub trait Platform: Send + Sync {
     /// on a display of its own and stream it with `mirror_open`, its config
     /// packets carrying the session. False if it can't.
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
+    /// Whether this phone's screen may be asked about or shown to another
+    /// phone now. Asked twice a second while one asks or looks. Return quickly.
+    fn phone_screen_look(&self) -> PhoneScreenLook;
+    /// Another phone or tablet asks for this one's screen: ask the user, and
+    /// answer with `phone_screen_answer`. Never answer it any other way.
+    fn phone_screen_asked(&self, peer_id: String, question: PhoneScreenQuestion) -> PhoneScreenAsk;
+    /// The question or view `ask` is over: take the question away and stop the
+    /// capture. May come for one that never went up.
+    fn phone_screen_over(&self, peer_id: String, ask: u64, why: PhoneScreenEnd);
+    /// A finger, a key or text from the device that sees this screen. Return quickly.
+    fn phone_screen_input(&self, peer_id: String, input: MirrorInputEvent);
     /// A PC asked to uninstall `pkg` (D349): true once it's gone.
     fn app_uninstall_requested(&self, pc_id: String, pkg: String) -> bool;
     /// A PC asked to do `action` (`info`, `force_stop`, `clear_data`, `off`

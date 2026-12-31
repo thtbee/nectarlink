@@ -423,6 +423,8 @@ pub(crate) struct Shared {
     /// The PCs whose screen this PC asked for or shows, each with the number
     /// of its newest ask, so the end of an older view doesn't end a newer one.
     pub(crate) pc_views: Mutex<HashMap<DeviceId, u64>>,
+    /// This phone's screen asked for or shown on another one, and the other way round.
+    pub(crate) phone_screens: Mutex<crate::phone_screen::PhoneScreens>,
     /// Phones allowed to view this PC's webcam for this connection only.
     pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,

@@ -13,6 +13,106 @@ pub enum ScreenLit {
     Alert,
 }
 
+/// Why another phone's screen isn't shown (docs/protocol/mirror.md §10), or
+/// this one isn't shown there any more. As `core::PhoneScreenEnd`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenEnd {
+    Refused,
+    NoAnswer,
+    Locked,
+    Stopped,
+    TimeUp,
+    Left,
+    NotLocal,
+    Failed,
+    Lost,
+    Paused,
+    Busy,
+    SeesYours,
+    CantAsk,
+    Off,
+    TooOld,
+}
+
+impl From<core::PhoneScreenEnd> for PhoneScreenEnd {
+    fn from(why: core::PhoneScreenEnd) -> Self {
+        use core::PhoneScreenEnd as End;
+        match why {
+            End::Refused => Self::Refused,
+            End::NoAnswer => Self::NoAnswer,
+            End::Locked => Self::Locked,
+            End::Stopped => Self::Stopped,
+            End::TimeUp => Self::TimeUp,
+            End::Left => Self::Left,
+            End::NotLocal => Self::NotLocal,
+            End::Failed => Self::Failed,
+            End::Lost => Self::Lost,
+            End::Paused => Self::Paused,
+            End::Busy => Self::Busy,
+            End::SeesYours => Self::SeesYours,
+            End::CantAsk => Self::CantAsk,
+            End::Off => Self::Off,
+            End::TooOld => Self::TooOld,
+        }
+    }
+}
+
+/// Why this phone ends showing its screen itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenStop {
+    /// Its user stopped it, or said no to Android's question.
+    Refused,
+    Stopped,
+    /// It's being locked.
+    Locked,
+    /// Android's capture failed.
+    Failed,
+}
+
+impl From<PhoneScreenStop> for core::PhoneScreenEnd {
+    fn from(why: PhoneScreenStop) -> Self {
+        match why {
+            PhoneScreenStop::Refused => Self::Refused,
+            PhoneScreenStop::Stopped => Self::Stopped,
+            PhoneScreenStop::Locked => Self::Locked,
+            PhoneScreenStop::Failed => Self::Failed,
+        }
+    }
+}
+
+/// Another phone or tablet asks for this one's screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneScreenQuestion {
+    /// The question's number, which its answer names.
+    pub ask: u64,
+    /// The picture's longer side, at most.
+    pub max_size: u32,
+    pub fps: u32,
+    pub bitrate: u32,
+}
+
+/// How this phone is right now, for showing its screen to another one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenLook {
+    Ready,
+    /// Locked, its screen off, or another of its users in front.
+    Locked,
+    /// Its sign that says who looks is turned off or silent.
+    NoSign,
+    /// Only the viewer touched it for as long as its screen stays on.
+    Untouched,
+}
+
+/// What became of a [`PhoneScreenQuestion`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenAsk {
+    Asking,
+    /// The screen is shared with a PC already.
+    Busy,
+    /// Nothing can be shown now.
+    CantAsk,
+}
+
 /// A button on a notification.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct NotificationAction {
