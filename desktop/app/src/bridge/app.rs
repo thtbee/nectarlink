@@ -1607,8 +1607,9 @@ impl qobject::AppController {
                 let _ = qt.queue(move |object| object.niri_window_found(QString::from(&title), floating));
             });
         }
+        // The signal is there everywhere: the QML that listens is the same.
         #[cfg(not(target_os = "linux"))]
-        let _ = title;
+        let _ = (title, qobject::AppController::niri_window_found);
     }
 
     pub fn place_island_on_hyprland(

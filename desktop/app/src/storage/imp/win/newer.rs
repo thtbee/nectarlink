@@ -67,7 +67,7 @@ pub(super) async fn bring(root: &Arc<ActiveRoot>, rel: &str, version: PhoneVersi
         if came == version {
             tokio::fs::rename(&part, &to).await?;
         }
-        nectarlink_core::Result::Ok(came == version)
+        Ok::<bool, nectarlink_core::Error>(came == version)
     };
     let brought = brought.await;
     if let Err(error) = &brought {

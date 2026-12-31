@@ -596,6 +596,12 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             ignore_patterns: vec!["*.tmp".into()],
             include_dotfiles: true,
         }],
+        app_groups: vec![AppGroup {
+            id: "updates".into(),
+            device: "abc".into(),
+            name: "Updates".into(),
+            apps: vec!["com.example.a".into()],
+        }],
         adb_commands: true,
         adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
             id: "adb-1".into(),

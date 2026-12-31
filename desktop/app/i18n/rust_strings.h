@@ -1287,19 +1287,28 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "1 file never reached %1"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Another program deleted the folder without looking inside. To delete it with everything in it, delete it again."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Both versions are kept. The one from this PC is now “%1”."), // desktop/app/src/storage/imp/saving.rs
+    QT_TRANSLATE_NOOP("Storage", "Downloaded files from %1 stay"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "Files in “%1” aren't on %2 any more"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "NectarLink sends what's waiting as soon as the phone can take it."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "No room to keep files from %1 on this PC"), // desktop/app/src/storage/imp/win/space.rs
     QT_TRANSLATE_NOOP("Storage", "On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC's folders” for this one."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On the phone, allow All files access for NectarLink."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "On the phone, turn on Browse this phone's storage for this PC in NectarLink."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Some files weren't copied. Make room on the phone, then copy them again."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "Still on this PC, in %1."), // desktop/app/src/linux/storage/kept.rs
+    QT_TRANSLATE_NOOP("Storage", "The one you downloaded before is in %1."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "The phone's folder isn't available"), // desktop/app/src/storage/imp/mod.rs
     QT_TRANSLATE_NOOP("Storage", "There's no room left on %1"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "Unsaved file"), // desktop/app/src/linux/storage/kept.rs
+    QT_TRANSLATE_NOOP("Storage", "What was downloaded from it stays on this PC. If you don't need it, delete the folder here."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "What you downloaded stays on this PC. Delete it here if you don't need it."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "You can open and copy its files. What you add or change stays on this PC."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Your version is saved. The phone's is now “%1”."), // desktop/app/src/storage/imp/saving.rs
+    QT_TRANSLATE_NOOP("Storage", "“%1” is another file on %2 now"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "“%1” is still on %2"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "“%1” isn't on %2 any more"), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "“Always keep on this device” leaves %1 GB free for Windows and goes on once there's more room. What's here stays."), // desktop/app/src/storage/imp/win/space.rs
     QT_TRANSLATE_NOOP("StoredData", "A newer version changed your data, so this one can't read it. The next update brings it back."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Changes since then are missing, and so are chats from your phone's apps. Unsent items are paused."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Check your settings"), // desktop/app/src/stored_data.rs

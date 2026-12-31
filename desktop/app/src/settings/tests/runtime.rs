@@ -108,15 +108,15 @@ fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
     set_hidden_apps_all(std::collections::HashMap::new());
     set_app_hidden("phone", "com.a", true);
     set_app_hidden("phone", "com.a", true);
-    set_app_hidden("phone", "com.b@10", true);
+    set_app_hidden("phone", "com.b.10", true);
     set_app_hidden("tablet", "com.a", true);
-    assert_eq!(hidden_apps("phone"), ["com.a", "com.b@10"]);
+    assert_eq!(hidden_apps("phone"), ["com.a", "com.b.10"]);
     assert_eq!(hidden_apps("tablet"), ["com.a"]);
     set_app_hidden("phone", "", true);
     set_app_hidden("", "com.c", true);
     assert_eq!(hidden_apps("phone").len(), 2, "no blank key or phone");
     set_app_hidden("phone", "com.a", false);
-    set_app_hidden("phone", "com.b@10", false);
+    set_app_hidden("phone", "com.b.10", false);
     assert!(!hidden_apps_all().contains_key("phone"), "a phone with none is left out");
     assert_eq!(hidden_apps("tablet"), ["com.a"]);
     set_hidden_apps_all(std::collections::HashMap::new());
@@ -129,7 +129,7 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     let paired = keys(&["phone", "tablet"]);
     set_hidden_apps_all(
         [
-            ("phone".into(), keys(&["com.a", "com.b@10"])),
+            ("phone".into(), keys(&["com.a", "com.b.10"])),
             ("tablet".into(), keys(&["com.c", "com.a"])),
             ("gone".into(), keys(&["com.old"])),
         ]
@@ -139,14 +139,14 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     // On: joined, without the list of a phone that's no longer paired.
     set_hide_apps_everywhere(&paired, true);
     for device in ["phone", "tablet", "paired-later"] {
-        assert_eq!(hidden_apps(device), ["com.a", "com.b@10", "com.c"], "{device}");
+        assert_eq!(hidden_apps(device), ["com.a", "com.b.10", "com.c"], "{device}");
     }
     // Hiding and showing reach every phone. A work profile's copy is its own app.
     set_app_hidden("tablet", "com.d", true);
     set_app_hidden("tablet", "com.d", true);
     set_app_hidden("phone", "com.a", false);
     set_app_hidden("phone", "com.b", true);
-    assert_eq!(hidden_apps("phone"), ["com.b@10", "com.c", "com.d", "com.b"]);
+    assert_eq!(hidden_apps("phone"), ["com.b.10", "com.c", "com.d", "com.b"]);
     assert_eq!(hidden_apps("tablet"), hidden_apps("phone"));
     // On again changes nothing.
     set_hide_apps_everywhere(&paired, true);
@@ -155,7 +155,7 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     set_hide_apps_everywhere(&paired, false);
     assert_eq!(shared_hidden_apps(), None);
     for device in ["phone", "tablet", "gone"] {
-        assert_eq!(hidden_apps(device), ["com.b@10", "com.c", "com.d", "com.b"], "{device}");
+        assert_eq!(hidden_apps(device), ["com.b.10", "com.c", "com.d", "com.b"], "{device}");
     }
     set_app_hidden("phone", "com.c", false);
     assert_eq!(hidden_apps("tablet").len(), 4);
@@ -204,7 +204,7 @@ fn app_groups_are_kept_whole_or_not_at_all() {
     let many: Vec<String> = (0..MAX_GROUP_APPS + 3).map(|n| format!("com.example.a{n}")).collect();
     let many: Vec<&str> = many.iter().map(String::as_str).collect();
     let kept = normalize_app_groups(vec![
-        group("a", "phone", "  Updates\n", &["com.a", "com.a", "not a key", "com.b@10"]),
+        group("a", "phone", "  Updates\n", &["com.a", "com.a", "not a key", "com.b.10"]),
         group("a", "phone", "Twice", &["com.a"]),
         group("b", "phone", " ", &["com.a"]),
         group("c", "phone", "Empty", &[]),
@@ -213,7 +213,7 @@ fn app_groups_are_kept_whole_or_not_at_all() {
         group("e", "phone", "Many", &many),
     ]);
     assert_eq!(kept.len(), 2);
-    assert_eq!(kept[0], group("a", "phone", "Updates", &["com.a", "com.b@10"]));
+    assert_eq!(kept[0], group("a", "phone", "Updates", &["com.a", "com.b.10"]));
     assert_eq!(kept[1].apps.len(), MAX_GROUP_APPS, "as many as the phone opens");
 }
 
