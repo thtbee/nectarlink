@@ -4,6 +4,27 @@
 
 use super::new_rule_id;
 
+/// The code of the method `name` in `source`, without its comment lines.
+fn method(source: &str, name: &str) -> String {
+    let code = source.split(&format!("\n    fn {name}(")).nth(1);
+    let code = code.or_else(|| source.split(&format!("\n    pub(super) fn {name}(")).nth(1));
+    let code = code.unwrap_or_else(|| panic!("no fn {name}")).split("\n    }\n").next().unwrap();
+    code.lines().filter(|line| !line.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n")
+}
+
+/// Every name in `code` that comes right after `before`, with what follows it.
+fn names_after<'a>(code: &'a str, before: &str) -> Vec<(&'a str, &'a str)> {
+    let in_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    code.match_indices(before)
+        // `p.` isn't the end of `map.`.
+        .filter(|(at, _)| !before.starts_with(in_name) || !code[..*at].ends_with(in_name))
+        .map(|(at, _)| {
+            let rest = &code[at + before.len()..];
+            rest.split_at(rest.find(|c: char| !in_name(c)).unwrap_or(rest.len()))
+        })
+        .collect()
+}
+
 /// The object needs a running Qt to be built, so this reads the source. A
 /// handler connected before the settings are loaded saves them as they load,
 /// and one never connected loses every change made in that part of Settings.
@@ -23,8 +44,7 @@ fn the_settings_load_before_any_handler_and_every_handler_is_connected() {
     assert!(!steps[first..].iter().any(|s| s.starts_with("project_") || s.starts_with("set_")), "{steps:?}");
 
     let init = sources(&["src/bridge/prefs/init.rs"]);
-    let load = init.split("fn project_settings(").nth(1).expect("the settings are loaded in a step");
-    let load = load.split("\n    }\n").next().unwrap();
+    let load = method(&init, "project_settings");
     assert!(load.contains("set_theme(") && !load.contains("_changed("), "loading connects no handler");
     let mut made: Vec<&str> = init
         .lines()
@@ -35,6 +55,39 @@ fn the_settings_load_before_any_handler_and_every_handler_is_connected() {
     made.sort_unstable();
     connected.sort_unstable();
     assert_eq!(connected, made, "each once");
+}
+
+/// Saving writes every setting. One that's saved from the object but never
+/// loaded onto it shows its default, and the next save of anything else puts
+/// that default in the file. The compiler can't see it, so this reads the
+/// source. Settings kept elsewhere aren't read from `p.` and don't count.
+#[test]
+fn every_setting_saved_from_the_object_is_loaded_onto_it() {
+    use crate::bridge::pins::sources;
+    use std::collections::BTreeSet;
+    let prefs = sources(&["src/bridge/prefs.rs"]);
+    let mut load = method(&sources(&["src/bridge/prefs/init.rs"]), "project_settings");
+    // Some are set by a method that also shows more about them.
+    let shown: Vec<String> = names_after(&load, ".show_")
+        .iter()
+        .filter(|(_, rest)| rest.starts_with('('))
+        .map(|(name, _)| method(&prefs, &format!("show_{name}")))
+        .collect();
+    load.push_str(&shown.concat());
+
+    // `.set_`, since `crate::..::set_` hands the value to another part of the app.
+    let mut loaded: BTreeSet<&str> = names_after(&load, ".set_").into_iter().map(|(name, _)| name).collect();
+    loaded.extend(
+        names_after(&load, ".rust_mut().")
+            .into_iter()
+            .filter(|(_, rest)| rest.starts_with(" = "))
+            .map(|(name, _)| name),
+    );
+    let save = method(&prefs, "current_settings");
+    let saved: BTreeSet<&str> = names_after(&save, "p.").into_iter().map(|(name, _)| name).collect();
+    assert!(saved.len() > 150, "only {} settings found: {saved:?}", saved.len());
+    let forgotten: Vec<&&str> = saved.difference(&loaded).collect();
+    assert!(forgotten.is_empty(), "saved but not loaded in `project_settings`: {forgotten:?}");
 }
 
 #[test]
