@@ -240,6 +240,11 @@ mod windows_side {
         to_watch(&installed, previous::put_in_place().as_deref(), &previous).then_some(installed)
     }
 
+    /// Whether the installed version is still to be watched.
+    pub fn is_watched() -> bool {
+        watched().is_some()
+    }
+
     /// Opens the app. `None` when Windows can't start it: it's gone, or something blocks it.
     fn open_app(dir: &Path, data: &Path, shown: bool) -> Option<Process> {
         // From the start before: it would count for this one until the app is that far.

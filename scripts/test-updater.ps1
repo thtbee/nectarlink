@@ -972,6 +972,27 @@ switch ($Part) {
         CheckWhole $old
         CheckTheirs 'taken back'
 
+        Write-Host '== cut off on the way back, long after the update'
+        StopMine
+        Start-Process (Setup '0.1.10') -ArgumentList '/S', '/ONLYME' -Wait
+        Check "0.1.10 is installed, and $old is kept" ((Installed) -eq '0.1.10' -and (Value 'Previous') -eq $old)
+        # Windows takes it out when it runs it.
+        Remove-ItemProperty $runOnce 'NectarLink Update'
+        Start-Process $exe
+        WaitFor 'while it is watched, each next sign-in goes on with that' 20 {
+            (Value 'NectarLink Update' $runOnce) -eq "`"$(InUse)`" --sign-in" }
+        StopMine
+        Remove-ItemProperty $runOnce 'NectarLink Update'
+        Start-Process $exe -ArgumentList '--go-back', $old -Wait
+        Set-Content (Join-Path $feedDir 'stop-after') 3
+        RunTask
+        Check 'it was cut off' ((Value 'Updating') -eq 3)
+        Check 'the next sign-in goes on with it' ((Value 'NectarLink Update' $runOnce) -eq "`"$(InUse)`" --sign-in")
+        Start-Process (InUse) -ArgumentList '--sign-in'
+        WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') -and (Installed) -eq $old }
+        CheckWhole $old
+        CheckTheirs 'cut off on the way back'
+
         Write-Host "== a version that doesn't run"
         StopMine
         Start-Process $exe
