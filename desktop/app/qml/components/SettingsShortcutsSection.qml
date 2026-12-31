@@ -12,10 +12,15 @@ SettingsSection {
     // Only Windows has these: macOS has no global shortcuts yet.
     readonly property bool besidePhone: Qt.platform.os === "windows"
 
+    // Whether the desktop keeps the global shortcuts itself, as DesktopShortcutRows has it.
+    readonly property bool keptByDesktop: {
+        try { return JSON.parse(Preferences.desktopShortcutsJson || "null") !== null } catch (e) { return false }
+    }
+
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
         // The desktop has its own keys for these, or there are none (macOS).
-        const noGlobal = page.onMac || desktopShortcuts.shown
+        const noGlobal = page.onMac || keptByDesktop
         return [
             { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette"), off: noGlobal },
             { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf"), off: noGlobal },
