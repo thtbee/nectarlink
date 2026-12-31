@@ -410,7 +410,7 @@ pub fn keep(channels: Option<u8>) -> bool {
         return false;
     };
     if sources.kept.as_ref().is_some_and(|kept| locked(kept).output_channels == channels)
-        && source_index().is_some()
+        && source_index() != Ok(None)
     {
         return false;
     }
@@ -438,10 +438,25 @@ pub fn clear_kept() {
     }
 }
 
+/// `pactl` said nothing, as on a PC that's busy: that isn't a no.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NoAnswer;
+
+/// Asks `pactl` something an app's microphone depends on. Nobody waits for this, so it may
+/// take its time, and it's asked twice. What it lists, or `None` when it couldn't.
+pub fn ask(args: &[&str]) -> Result<Option<String>, NoAnswer> {
+    let once = || super::run_cmd_timeout("pactl", args, std::time::Duration::from_secs(4));
+    let out = twice(once)?;
+    Ok(out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+fn twice<T>(mut once: impl FnMut() -> Option<T>) -> Result<T, NoAnswer> {
+    once().or_else(once).ok_or(NoAnswer)
+}
+
 /// The virtual microphone's number for the sound server, while it's there.
-pub fn source_index() -> Option<String> {
-    let out = super::run_cmd_timeout("pactl", &["list", "sources", "short"], PACTL_TIMEOUT)?;
-    parse_source_index(&String::from_utf8_lossy(&out.stdout)).filter(|_| out.status.success())
+pub fn source_index() -> Result<Option<String>, NoAnswer> {
+    Ok(ask(&["list", "sources", "short"])?.as_deref().and_then(parse_source_index))
 }
 
 fn parse_source_index(short: &str) -> Option<String> {
@@ -596,6 +611,17 @@ mod tests {
                      51\tNectarLink_Virtual_Mic\tPipeWire\ts16le 1ch 48000Hz\tIDLE\n";
         assert_eq!(parse_source_index(short).as_deref(), Some("51"));
         assert_eq!(parse_source_index("34\tauto_null.monitor\tPipeWire\n"), None);
+    }
+
+    #[test]
+    fn a_sound_server_that_is_slow_once_is_asked_again() {
+        let mut asked = 0;
+        let slow_once = twice(|| {
+            asked += 1;
+            (asked == 2).then_some("51")
+        });
+        assert_eq!(slow_once, Ok("51"));
+        assert_eq!(twice(|| None::<u32>), Err(NoAnswer), "and that's no answer, not a no");
     }
 
     #[test]
