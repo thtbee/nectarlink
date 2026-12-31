@@ -113,7 +113,7 @@ jobs:
       - name: The updater can tell that this version knows administrator prompts
         run: python3 scripts/check-prompts-mark.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
+        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll (Get-Item target/package/updater/*.exe)
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
@@ -218,7 +218,7 @@ jobs:
       - name: The updater can tell that this version knows administrator prompts
         run: python3 scripts/check-prompts-mark.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
+        run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll (Get-Item target/package/updater/*.exe)
       - name: Check the packaged QML modules have what they import
         run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Check the staged Qt notices
