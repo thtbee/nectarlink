@@ -1204,52 +1204,30 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) {
             try {
                 while (refreshAccessPending.compareAndSet(true, false)) {
-                    val granted = NotificationListener.hasAccess(context)
+                    val access = PhoneAccess.read(context)
+                    val granted = access.notificationAccess
                     val sensitive = granted && NotificationListener.canReadSensitive(context)
                     val becameSensitive = sensitive && !lastSensitiveAccess
                     lastSensitiveAccess = sensitive
-                    val unrestricted = BackgroundAccess.isUnrestricted(context)
-                    val companionAssociated = PcCompanion.isAssociated(context)
-                    if (companionAssociated) {
+                    if (access.companionAssociated) {
                         PcCompanion.startObservingPresence(context)
                     }
-                    val photoAccess = RecentPhotos.hasAccess(context)
-                    val photoPartialAccess = RecentPhotos.hasPartialAccess(context)
-                    val callAccess = PhoneCalls.hasAll(context)
-                    val contactsAccess = PhoneContacts.canRead(context)
-                    val smsAccess = PhoneSms.hasAll(context)
-                    val overlayAccess = android.provider.Settings.canDrawOverlays(context)
                     app.nectarlink.android.notifications.PermissionAsks.settleAsked(
                         context,
                         buildSet {
-                            if (smsAccess) add("sms")
-                            if (callAccess) add("phone")
-                            if (contactsAccess) add("contacts")
-                            if (photoAccess) add("photos")
+                            if (access.smsAccess) add("sms")
+                            if (access.callAccess) add("phone")
+                            if (access.contactsAccess) add("contacts")
+                            if (access.photoAccess) add("photos")
                         },
                     )
-                    val inputEnabled = InputService.enabled(context)
-                    val elevated = Elevated.helperRunning
-                    val romServiceAvailable = Elevated.romServiceActive
-                    val romServiceCapabilities = Elevated.romServiceCapabilities
-                    if (Elevated.hasSystemService(context) && !romServiceAvailable) {
+                    if (Elevated.hasSystemService(context) && !access.romServiceAvailable) {
                         scope.launch { Elevated.start() }
                     }
-                    val inputAccess = InputService.running ||
-                        Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
-                        inputEnabled
-                    val assistBlocked = HarmonyOs.assistBlocked(context)
-                    val dndAccess = PhoneToggles.hasDndAccess(context)
-                    val writeSettingsAccess = PhoneToggles.hasWriteSettings(context)
-                    val storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context)
-                    val storageSafFolders = PhoneStorage.safFolders(context).map { it.name }
-                    if (!storageAllFilesAccess) storage.stopWatching()
+                    if (!access.storageAllFilesAccess) storage.stopWatching()
                     // The picked folder may have been removed, or be there again.
                     if (app.nectarlink.android.files.ReceiveDestination.chosen(context) != null) refreshReceiveFolder()
-                    val localNetwork = LocalNetwork.granted(context)
-                    val closedOften = BackgroundAccess.oemGuideResId() != null &&
-                        app.nectarlink.android.diag.Crashes.closedOften(context)
-                    if (localNetwork && !_state.value.localNetwork) {
+                    if (access.localNetwork && !_state.value.localNetwork) {
                         // Just allowed: reach the PCs now rather than at the next retry.
                         scope.launch { whileOpen { node?.networkChanged() } }
                     }
@@ -1258,29 +1236,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val currentNode = node
                     val pcToggles = currentNode?.let { perPcToggles(it, _state.value.devices.map { d -> d.id }) }
                     _state.update {
-                        it.copy(
-                            notificationAccess = granted,
-                            backgroundUnrestricted = unrestricted,
-                            closedOften = closedOften,
-                            companionAssociated = companionAssociated,
-                            photoAccess = photoAccess,
-                            photoPartialAccess = photoPartialAccess,
-                            callAccess = callAccess,
-                            contactsAccess = contactsAccess,
-                            smsAccess = smsAccess,
-                            overlayAccess = overlayAccess,
-                            inputAccess = inputAccess,
-                            assistBlocked = assistBlocked,
-                            harmonyNext = HarmonyOs.isNext,
-                            elevated = elevated,
-                            romServiceAvailable = romServiceAvailable,
-                            romServiceCapabilities = romServiceCapabilities,
-                            remoteInputRequested = if (inputAccess || assistBlocked) false else it.remoteInputRequested,
-                            dndAccess = dndAccess,
-                            writeSettingsAccess = writeSettingsAccess,
-                            storageAllFilesAccess = storageAllFilesAccess,
-                            storageSafFolders = storageSafFolders,
-                            localNetwork = localNetwork,
+                        it.withAccess(access).copy(
                             devices = if (pcToggles != null) {
                                 it.devices.map { d ->
                                     d.copy(
@@ -1315,13 +1271,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             if (granted) phoneMedia.start() else phoneMedia.stop()
                             if (!anyOnline) storage.stopWatching()
                             if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start() else calls.stop()
-                            applyWatchers(PhoneWatchers.of(anyOnline, photoAccess, contactsAccess, PhoneSms.canRead(context)))
+                            applyWatchers(PhoneWatchers.of(anyOnline, access.photoAccess, access.contactsAccess, PhoneSms.canRead(context)))
                         }
                         enqueueNotificationOp {
                             it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
-                            if (photoAccess && (!prevPhotos || photoPartialAccess)) it.photosChanged()
+                            if (access.photoAccess && (!prevPhotos || access.photoPartialAccess)) it.photosChanged()
                             // What may be read of the wallpaper follows these (PhoneWallpaper.blockedBy).
-                            if (photoAccess != prevPhotos || storageAllFilesAccess != prevAllFiles) it.wallpaperChanged()
+                            if (access.photoAccess != prevPhotos || access.storageAllFilesAccess != prevAllFiles) it.wallpaperChanged()
                         }
                     }
                 }
