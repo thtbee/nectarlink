@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -345,7 +346,12 @@ class AppWindows(
             applyPower()
             if (seesNone(window.pc)) ScreenYes.ended(window.pc, ScreenYes.Sight.APP_WINDOWS)
             window.keeping = scope.launch(Dispatchers.IO) {
-                while (LostViews.comesBack(context, window.pc, window.view, open = false)) delay(keepLookMs)
+                while (true) {
+                    val stops = ShareStops.made.value
+                    if (!LostViews.comesBack(context, window.pc, window.view, open = false)) break
+                    // The time and a pause are looked at now and then. A stop ends it at once.
+                    withTimeoutOrNull(keepLookMs) { ShareStops.made.first { it != stops } }
+                }
                 if (window.kept) close(window)
             }
         }
@@ -917,6 +923,11 @@ class AppWindows(
         /** Closes the app windows of [pc]. */
         fun closeFor(pc: String) {
             instance?.let { it.windows.values.filter { window -> window.pc == pc }.forEach(it::close) }
+        }
+
+        /** Ends the desktop that waits for [pc], or for any PC when null: this phone's user tapped Stop. */
+        fun closeKept(pc: String? = null) {
+            instance?.let { it.windows.values.filter { window -> window.kept && (pc == null || window.pc == pc) }.forEach(it::close) }
         }
 
         /** The link to [pc] dropped: its windows that wait for Elevated aren't opened again. The others end with their streams. */

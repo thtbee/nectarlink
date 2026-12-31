@@ -251,6 +251,9 @@ impl core::Platform for PlatformAdapter {
     fn mirror_run_stopped(&self, peer: &DeviceId, session: u32, run: u64, asked_here: bool) {
         self.0.mirror_run_stopped(peer.to_string(), session, run, asked_here);
     }
+    fn mirror_forbidden(&self, peer: &DeviceId) {
+        self.0.mirror_forbidden(peer.to_string());
+    }
     fn mirror_keyframe_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_keyframe_requested(peer.to_string(), session);
     }

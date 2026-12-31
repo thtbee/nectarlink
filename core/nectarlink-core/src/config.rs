@@ -624,6 +624,12 @@ pub trait Platform: Send + Sync + 'static {
         self.mirror_stop_requested(peer, session);
     }
 
+    /// This phone's user doesn't let `peer` see it now: its mirroring was switched off, or the phone
+    /// moved away from a PC that may only while it's near. What ran is stopped as always
+    /// ([`Self::mirror_stop_requested`]), and nothing is kept for `peer` to come back to, as after
+    /// a lost connection.
+    fn mirror_forbidden(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
     /// A paired PC asked to uninstall `pkg` (`mirror.apps.uninstall`, D349).
     /// `Ok` once it's gone; `Err` (a reason for logs) when it can't.
     fn app_uninstall_requested(

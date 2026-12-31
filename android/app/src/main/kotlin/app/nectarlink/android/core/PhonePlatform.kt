@@ -503,6 +503,9 @@ internal class PhonePlatform(
         MirrorService.stop(pcId, run)
     }
 
+    /** That PC may not see this phone now: a desktop that runs on for it ends, and nothing comes back by itself. */
+    override fun mirrorForbidden(pcId: String) = ShareStops.stopAll(pcId)
+
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
         if (session == SCREEN) {
             MirrorService.keyframe(pcId)

@@ -313,6 +313,10 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
     pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == nectarlink_core::ProximityState::Near).await;
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.expect("starts while near");
 
+    let forbidden =
+        || phone.platform.mirror_asks.lock().unwrap().iter().filter(|ask| *ask == "forbidden").count();
+    let while_near = forbidden();
+
     // Away again: the phone says why by code, then stops with no reason
     // text, and the PC's "moves away" rules run for a confirmed move.
     phone.node.set_proximity_settings(pc_id, control_room).unwrap();
@@ -332,6 +336,12 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
     .await;
     assert_eq!(notice.as_deref(), Some(nectarlink_core::proximity::NOTICE_PHONE_AWAY));
     assert_eq!(walked, Some(true), "moved away");
+    until("the phone's app keeps nothing for it", || forbidden() > while_near).await;
+    // Its switch says the same, also with the PC gone.
+    pc.node.shutdown().await;
+    let while_away = forbidden();
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    until("nor with its switch off", || forbidden() > while_away).await;
 }
 
 /// New texts, calls and photos stay on the phone while it's away, older ones

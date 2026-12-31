@@ -275,7 +275,11 @@ impl Node {
             }
             let platform = self.shared.platform.clone();
             let local_sessions = sessions_to_stop.clone();
+            let forbidden = self.shared.is_phone();
             drop(self.shared.runtime.spawn_blocking(move || {
+                if forbidden {
+                    platform.mirror_forbidden(&peer);
+                }
                 for s in local_sessions {
                     platform.mirror_stop_requested(&peer, s);
                 }

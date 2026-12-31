@@ -1172,6 +1172,7 @@ class MirrorService : Service() {
                 // One Allow was for both, so one Stop is too. A PC that needn't ask keeps its app windows.
                 MirrorEndReason.STOPPED_HERE -> {
                     ScreenYes.takeBack(pcId)
+                    AppWindows.closeKept(pcId)
                     if (MirrorAsk.asks(context, pcId)) {
                         ShareStops.stop(ScreenYes.Sight.APP_WINDOWS, pcId)
                         AppWindows.closeFor(pcId)
@@ -1249,7 +1250,10 @@ class MirrorService : Service() {
             val service = current
             if (service == null) {
                 // One may be about to start.
-                if (reason == MirrorEndReason.STOPPED_HERE) ShareStops.stop(ScreenYes.Sight.SCREEN)
+                if (reason == MirrorEndReason.STOPPED_HERE) {
+                    ShareStops.stop(ScreenYes.Sight.SCREEN)
+                    AppWindows.closeKept()
+                }
                 return
             }
             service.main.post { service.stopSharing(reason) }
