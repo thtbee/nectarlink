@@ -37,6 +37,19 @@ class AppDisplayLaunchTest {
         }
     }
 
+    /** As a home screen does it: the app's icon on the phone then goes on where the window was. */
+    @Test
+    fun theAppStartsAsFromItsIcon() {
+        for (activity in listOf<String?>("com.example/.Main", null)) {
+            val command = AppDisplay.launchCommand("com.example", 7, 0) { _, _ -> activity }.toList()
+            assertTrue(listOf("-a", "android.intent.action.MAIN") in command.windowed(2))
+            assertTrue(listOf("-c", "android.intent.category.LAUNCHER") in command.windowed(2))
+            // Android compares the package too, and a home screen names only the activity.
+            assertEquals(activity == null, "-p" in command)
+            assertEquals(activity != null, "-n" in command)
+        }
+    }
+
     @Test
     fun unresolvedWorkActivityKeepsTheWorkUser() {
         val pkg = "com.example"
