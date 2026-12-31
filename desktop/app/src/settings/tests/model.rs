@@ -323,6 +323,7 @@ fn round_trips_and_defaults() {
         beside_left_hotkey: "Ctrl+Alt+[".into(),
         beside_right_hotkey: "Ctrl+Alt+]".into(),
         beside_top_hotkey: "Ctrl+Alt+'".into(),
+        mouse_stays_hotkey: "Ctrl+Alt+L".into(),
         lock_phone_hotkey: "Ctrl+Alt+K".into(),
         mirror_back_hotkey: "Alt+B".into(),
         mirror_home_hotkey: "Alt+H".into(),
@@ -367,6 +368,7 @@ fn round_trips_and_defaults() {
         phone_beside_last: "abc".into(),
         hide_cursor_on_phone: false,
         beside_options: std::collections::HashMap::from([(
+        mouse_stays_here: true,
             "abc".to_owned(),
             BesideDeviceOptions {
                 zone_position: "middle".into(),
@@ -941,6 +943,19 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
 }
 
 #[test]
+#[test]
+fn a_macs_keys_on_a_pc_are_as_on_the_mac_unless_picked() {
+    use crate::pointer_flow::PcKeys;
+    let read = |json: &str| {
+        let mut options: BesideDeviceOptions = serde_json::from_str(json).unwrap();
+        options.normalize();
+        options
+    };
+    assert_eq!(read("{}").pc_keys(), PcKeys::AsOnAMac);
+    assert_eq!(read(r#"{ "pcKeys": "amiga" }"#), BesideDeviceOptions::default());
+    assert_eq!(read(r#"{ "pcKeys": "pc" }"#).pc_keys(), PcKeys::AsOnAPc);
+}
+
 fn the_keys_on_a_mac_are_as_on_windows_unless_picked() {
     use crate::pointer_flow::{MacKey, MacKeys};
     let read = |json: &str| {

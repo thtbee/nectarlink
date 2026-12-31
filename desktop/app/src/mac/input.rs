@@ -414,6 +414,11 @@ pub fn pointer_screens() -> Vec<Screen> {
         .collect()
 }
 
+/// Where the cursor is, in the same points.
+pub fn pointer_at() -> Option<(i32, i32)> {
+    cursor_at().map(|(x, y)| (x.round() as i32, y.round() as i32))
+}
+
 /// Puts the cursor on the point (`x`, `y`) of the displays' shared space (D432).
 pub fn put_pointer_at(x: i32, y: i32) {
     if can_inject() {

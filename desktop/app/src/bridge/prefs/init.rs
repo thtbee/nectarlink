@@ -206,6 +206,7 @@ impl qobject::Preferences {
         self.as_mut().set_beside_left_hotkey(QString::from(&settings.beside_left_hotkey));
         self.as_mut().set_beside_right_hotkey(QString::from(&settings.beside_right_hotkey));
         self.as_mut().set_beside_top_hotkey(QString::from(&settings.beside_top_hotkey));
+        self.as_mut().set_mouse_stays_hotkey(QString::from(&settings.mouse_stays_hotkey));
         self.as_mut().set_lock_phone_hotkey(QString::from(&settings.lock_phone_hotkey));
         self.as_mut().set_mirror_back_hotkey(QString::from(&settings.mirror_back_hotkey));
         self.as_mut().set_mirror_home_hotkey(QString::from(&settings.mirror_home_hotkey));
@@ -265,6 +266,7 @@ impl qobject::Preferences {
             &serde_json::to_string(&settings.beside_places).unwrap_or_else(|_| "[]".into()),
         ));
         self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
+        self.as_mut().set_mouse_stays_here(settings.mouse_stays_here);
         self.as_mut().set_beside_options(QString::from(
             &serde_json::to_string(&settings.beside_options).unwrap_or_else(|_| "{}".into()),
         ));
@@ -912,7 +914,9 @@ impl qobject::Preferences {
             left: String::from(&self.beside_left_hotkey),
             right: String::from(&self.beside_right_hotkey),
             top: String::from(&self.beside_top_hotkey),
+            stay: String::from(&self.mouse_stays_hotkey),
         });
+        crate::settings::set_mouse_stays_keys(&String::from(&self.mouse_stays_hotkey));
         self.save();
     }
 
@@ -922,6 +926,7 @@ impl qobject::Preferences {
         self.as_mut().on_beside_left_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_right_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_top_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_mouse_stays_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_lock_phone_hotkey_changed(Self::beside_hotkeys_changed).release();
         // Their windows look at these themselves: nothing to register.
         self.as_mut().on_mirror_back_hotkey_changed(|p| p.save()).release();
@@ -1211,6 +1216,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_hide_cursor_on_phone_changed(|p| {
                 crate::settings::set_hide_cursor_on_phone(p.hide_cursor_on_phone);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_mouse_stays_here_changed(|p| {
+                crate::settings::set_mouse_stays_here(p.mouse_stays_here);
                 p.save();
             })
             .release();

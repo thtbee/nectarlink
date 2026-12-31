@@ -2322,6 +2322,33 @@ Item {
 
         function test_sidebar_pages_row_reorders_and_resets_order() {
             const page = make()
+        // And a Mac's on a PC (#1807), never on another Mac or a phone.
+        function test_a_pc_beside_a_mac_has_its_keys() {
+            AppController.sendsMouseForTest = true
+            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
+            Preferences.besideOptions = "{}"
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = findChild(page, "besidePcKeysRow")
+            verify(row !== null)
+            compare(row.fromAMac, Qt.platform.os === "osx")
+            row.fromAMac = true
+            tryVerify(() => row.visible)
+            const keys = findChild(row, "besidePcKeys")
+            compare(keys.value, "mac", "as it always was")
+            const before = row.description
+            keys.picked("pc")
+            compare(JSON.parse(Preferences.besideOptions)["pc-1"].pcKeys, "pc")
+            compare(keys.value, "pc")
+            verify(row.description !== before)
+            row.fromAMac = false
+            verify(!row.visible)
+            Preferences.besideOptions = "{}"
+            Preferences.besidePlaces = "[]"
+        }
+
             page.showSection("appearance")
             tryVerify(() => page.sectionItem("appearance").loaded)
             const reorderBtn = findChild(page, "reorderRailPagesBtn")

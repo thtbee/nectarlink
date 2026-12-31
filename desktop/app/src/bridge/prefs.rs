@@ -312,6 +312,7 @@ pub mod qobject {
         #[qproperty(QString, beside_left_hotkey, cxx_name = "besideLeftHotkey")]
         #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
         #[qproperty(QString, beside_top_hotkey, cxx_name = "besideTopHotkey")]
+        #[qproperty(QString, mouse_stays_hotkey, cxx_name = "mouseStaysHotkey")]
         #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
         /// The keys for the phone's own buttons in a mirroring or app window
         /// that has the keyboard (#1857), empty until set. Never global.
@@ -406,6 +407,8 @@ pub mod qobject {
         #[qproperty(QString, beside_places, cxx_name = "besidePlaces")]
         /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
         #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
+        /// The mouse goes over to no device beside this PC.
+        #[qproperty(bool, mouse_stays_here, cxx_name = "mouseStaysHere")]
         /// Per-device options for Beside this PC (#1462), as JSON object keyed by device ID.
         #[qproperty(QString, beside_options, cxx_name = "besideOptions")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
@@ -1114,6 +1117,7 @@ pub struct PreferencesRust {
     beside_left_hotkey: QString,
     beside_right_hotkey: QString,
     beside_top_hotkey: QString,
+    mouse_stays_hotkey: QString,
     lock_phone_hotkey: QString,
     mirror_back_hotkey: QString,
     mirror_home_hotkey: QString,
@@ -1164,6 +1168,7 @@ pub struct PreferencesRust {
     forward_pc_notifications_to_phone: bool,
     beside_places: QString,
     hide_cursor_on_phone: bool,
+    mouse_stays_here: bool,
     beside_options: QString,
     away_mode: bool,
     network_interface: QString,
@@ -1288,6 +1293,20 @@ pub fn toggle_beside(side: &'static str) {
     let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(qt) = qt {
         let _ = qt.queue(move |p| p.toggle_beside_on(side));
+    }
+}
+
+/// Keeps the mouse on this PC, or lets it go over again, and says which, from any thread.
+#[cfg(windows)]
+pub fn toggle_mouse_stays() {
+    let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(qt) = qt {
+        let _ = qt.queue(|p| {
+            let stays = !*p.mouse_stays_here();
+            // Its handler does and saves it.
+            p.set_mouse_stays_here(stays);
+            crate::beside_shortcuts::tell_whether_it_stays(stays);
+        });
     }
 }
 
@@ -2782,6 +2801,7 @@ impl qobject::Preferences {
             beside_left_hotkey: String::from(&p.beside_left_hotkey),
             beside_right_hotkey: String::from(&p.beside_right_hotkey),
             beside_top_hotkey: String::from(&p.beside_top_hotkey),
+            mouse_stays_hotkey: String::from(&p.mouse_stays_hotkey),
             lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
             mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
             mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
@@ -2856,6 +2876,7 @@ impl qobject::Preferences {
             phone_beside_side,
             phone_beside_last: crate::settings::phone_beside_last(),
             hide_cursor_on_phone: p.hide_cursor_on_phone,
+            mouse_stays_here: p.mouse_stays_here,
             beside_options: crate::settings::beside_options_all(),
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),
