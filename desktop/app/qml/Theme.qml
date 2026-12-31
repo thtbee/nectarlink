@@ -454,6 +454,9 @@ QtObject {
     readonly property real textScale: Preferences.textSize > 0 ? Preferences.textSize / 100 : 1
     // A design size in pixels at the picked text size, for text outside Txt.
     function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
+    // How far Arabic and Persian letters at `px` pixels reach below their line, which is
+    // as tall as in other languages: what cuts text off at its edge leaves this much more.
+    function belowLine(px) { return arabic ? Math.ceil(px * 0.22) : 0 }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
     readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0
