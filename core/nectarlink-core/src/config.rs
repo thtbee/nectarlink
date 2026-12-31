@@ -1078,6 +1078,12 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// What tells the storage `path` is on from another one, such as an SD card's own ID: two
+    /// cards can have the same name. `None` when that can't be told.
+    fn storage_id(&self, _path: &str) -> Option<String> {
+        None
+    }
+
     /// Open a file in this phone's shared storage for ranged reading (`storage.read`).
     fn storage_open_read(&self, _path: &str) -> Result<crate::StorageReadFile, crate::StorageError> {
         Err(crate::StorageError::Unsupported)

@@ -25,12 +25,16 @@ pub(crate) async fn list(
     }
     // Page by page: a folder of thousands of photos doesn't fit one answer.
     let mut all: Vec<StorageEntry> = Vec::new();
+    let mut storage: Option<String> = None;
     let complete = loop {
         let offset = all.len() as u64;
         let req = Envelope::new(types::STORAGE_LIST, &StorageList { path: path.clone(), offset })?;
         let reply = session.request(req, REQUEST_TIMEOUT).await?;
         let body: StorageEntries = reply.expect_body(types::STORAGE_ENTRIES)?;
         let got = body.entries.len();
+        let on = body.storage_id().map(str::to_owned);
+        // Pages of two storages aren't one folder's.
+        storage = if offset == 0 { on } else { storage.filter(|id| on.as_ref() == Some(id)) };
         all.extend(body.entries);
         if !body.more {
             break true;
@@ -40,7 +44,7 @@ pub(crate) async fn list(
         }
     };
     let entries = all.into_iter().filter_map(StorageEntry::sanitized).collect();
-    Ok(StorageFolder { entries, complete })
+    Ok(StorageFolder { entries, complete, storage })
 }
 
 pub(crate) async fn mkdir(shared: &Arc<Shared>, session: &Arc<Session>, path: String) -> Result<()> {

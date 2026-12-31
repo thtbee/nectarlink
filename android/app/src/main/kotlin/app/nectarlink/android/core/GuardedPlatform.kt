@@ -352,6 +352,8 @@ internal class GuardedPlatform internal constructor(
         inner.storageList(path)
     }
 
+    override fun storageId(path: String): String? = guard("storageId", null) { inner.storageId(path) }
+
     override fun storageOpenRead(path: String): StorageReadFile = guardStorage("storageOpenRead") {
         inner.storageOpenRead(path)
     }

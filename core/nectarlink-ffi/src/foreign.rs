@@ -507,6 +507,9 @@ pub trait Platform: Send + Sync {
     fn linux_unlock_forget(&self, pc: String, uid: Option<u32>);
     /// A PC asked to list a folder in this phone's storage (`""` is root).
     fn storage_list(&self, path: String) -> Result<Vec<StorageEntry>, StorageFailure>;
+    /// What tells the storage `path` is on from another, such as an SD card's own ID, or
+    /// none when Android doesn't say.
+    fn storage_id(&self, path: String) -> Option<String>;
     /// A PC asked to open a file in this phone's storage for ranged reading.
     fn storage_open_read(&self, path: String) -> Result<StorageReadFile, StorageFailure>;
     /// A folder on the same storage as `path` to keep an upload in until it's
