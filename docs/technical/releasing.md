@@ -123,7 +123,7 @@ Installs follow a channel, picked in Settings: **Stable** (releases) or
 (`stable.sig.json`, `nightly.sig.json`), carrying the newest build's version,
 name, notes page, each file's download address and SHA-256, and its monotonic
 `seq` and `signed_at` timestamp (`.github/scripts/write-feed.py`; the format
-and verification are in `desktop/app/src/feed.rs` and
+and verification are in `desktop/update/src/feed.rs` and
 `core/nectarlink-feed-signature`). Current apps read only the signed
 `<channel>.sig.json` feed with a conditional request (`If-None-Match`), so an
 unchanged feed costs a few hundred bytes; they verify both Ed25519 and ML-DSA-65
@@ -302,7 +302,7 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 
 ## How the apps update
 
-- **Windows** (`desktop/app/src/updater/`): checks its channel's feed 30
+- **Windows** (`desktop/app/src/updater/` and `desktop/update/`): checks its channel's feed 30
   seconds after start, then every 12 hours on Stable and every hour on
   Nightly (twice as long on battery), sooner after a check that failed, when
   the window opens, and when a phone tells it of a
@@ -314,10 +314,12 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
   `stage_ahead`), waits until nobody has used the PC for a few minutes
   (`quiet_for`) and nothing is in
   progress, then starts the **Nectarlink Update** task that the installer
-  registers (`desktop/installer/nectarlink.nsi`). The task runs as SYSTEM,
-  downloads and checks the installer itself, and runs it silently; a hidden
-  relauncher reopens the app afterwards. The task logs to `update.log` in the
-  install folder. Details and the security reasoning:
+  registers (`desktop/installer/nectarlink.nsi`). It runs a small program of its
+  own, `nectarlink-updater.exe`, as SYSTEM, which downloads and checks the
+  installer itself, has it unpacked beside the running version, waits until the
+  app tried that (`--trial`), and then installs it. The same program, left
+  waiting as the user, reopens the app. The task logs to `update.log` in the
+  install folder and writes the result to `update-result.json`. Details and the security reasoning:
   [security model](security-model.md#automatic-updates-and-release-verification).
 - **Android** (`update/AppUpdater.kt`): hears of new builds from its PC
   (`onHint`), and checks on its own daily on Stable or every hour on
@@ -325,7 +327,42 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
   Android 12 and later skip the confirmation once NectarLink installed the
   running version itself; the first update after a manual install asks once.
 
+**Going back.** `.github/scripts/oldest-ok.txt` is the oldest version a PC may go back
+to; it goes into every feed as `oldest_ok`, and into setup, for a PC updated by hand. Raise it to the fixed
+version when a release closes a security hole, to the first nightly that has the fix if there is one: a release
+counts as newer than its own nightlies. A number above the feed's own version is ignored.
+A later version can come without the updater: its setup, its own task and `winget` work over one that has it, and
+the updater leaves such a version alone (`PutInPlace`; the part `without` of `scripts/test-updater.ps1`). A PC never takes a lower one again. What setup changes besides the files (folder rights, tasks, the
+registry) isn't undone when a PC goes back, so it has to stay readable by the version before.
+
+**The updater itself** goes into use last: setup puts a new one beside the old one, and the task points to it
+once the new version ran properly: it takes the other's name, so the tasks stay as setup registered them.
+The updater must never register a task itself (Defender takes that for malware). When a definition in
+`desktop/update/src/tasks.rs` changes, raise `TASKS_LEVEL` in `nectarlink.nsi`, and the next setup registers them anew. Antivirus programs and Smart App
+Control judge an unsigned program by its reputation, so the fewer different updaters there are, the better:
+its version number is its own and nothing from the app's goes into it. `scripts/build-updater.ps1` builds it with
+the C runtime in it, as it runs where the app's copy isn't, and `package.ps1` stops when it needs a DLL that
+doesn't come with Windows.
+
+For now it's still rebuilt with every release, and a rebuild isn't the same file: the compiler, a dependency or
+another crate's version number changes a few bytes. To ship the same file until its code changes:
+
+1. A file in the repository, `desktop/update/shipped.json`, names for x64 and ARM64 the updater in use: the
+   release it's attached to, its SHA-256, and a hash of what it was built from (`desktop/update/`,
+   `core/nectarlink-feed-signature/`, their dependencies in `Cargo.lock` and `rust-toolchain.toml`).
+2. `scripts/package.ps1` works that hash out again. The same: it downloads that updater, checks its SHA-256 and
+   packs it. Different: it builds a new one. A download that fails or doesn't match stops the build and never
+   falls back to a rebuilt one.
+3. A release with a new updater attaches it as a file of its own, listed in `SHA256SUMS.txt`, and a commit
+   afterwards updates `shipped.json`. Nightlies in between build theirs, as nobody keeps those for long.
+4. A security fix in a dependency changes the hash, so it's never held back by this. CI builds the updater from
+   source either way, so its tests always run on the code in the repository.
+
 ## Testing an update before publishing
+
+`.github/workflows/updater.yml` (started by hand) runs whole updates on Windows with builds that crash, hang,
+miss a DLL or can't use the data, cuts the swap and the way back off at every step, checks what the task
+refuses, and installs on a Windows without the Visual C++ runtime.
 
 CI runs `scripts/smoke-update-arrives.ps1` on each Windows build: it installs the build, leaves it alone, and
 waits until the app has found the newest published version in the real feed, downloaded it before a quiet moment,
