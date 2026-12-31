@@ -33,7 +33,7 @@ windows = { workspace = true, features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 serde.workspace = true
 tokio.workspace = true
-zbus.workspace = true
+zbus = { workspace = true, features = ["object-manager"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 nectarlink-iphone-bt = { workspace = true, features = ["fake"] }

@@ -564,7 +564,7 @@ mod tests {
     fn a_visit_takes_whats_small_and_tells_of_the_rest() {
         const MB: u64 = 1024 * 1024;
         let failed = QueueItem {
-            status: QueueStatus::Failed { error: "no".into() },
+            status: QueueStatus::Failed { why: "no".into() },
             ..item("failed", QueueKind::Link, 0, &[])
         };
         let items = [
