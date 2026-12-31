@@ -1455,7 +1455,11 @@ fn placeholder_metadata(is_dir: bool, size: u64, modified: i64) -> CF_FS_METADAT
 /// What the placeholder of a listed file or folder carries.
 #[cfg(windows)]
 fn identity_for(entry: &StorageEntry) -> Vec<u8> {
-    identity_of((!entry.is_dir).then(|| PhoneVersion::listed(entry)))
+    if entry.is_dir {
+        return identity_of(None);
+    }
+    let version = PhoneVersion::listed(entry);
+    identity_with_size(Some(version), version.size)
 }
 
 #[cfg(windows)]
@@ -2314,7 +2318,7 @@ fn restore_placeholders(made_plain: &[MadePlain]) {
             && *id == file_id(path)
             && stamp.is_some_and(|was| file_stamp(path).is_some_and(|now| now.same_content(was)));
         if same {
-            mark_path_in_sync(path, false);
+            mark_path_in_sync(path, *stamp);
         }
     }
 }
@@ -3252,9 +3256,20 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
 #[cfg(windows)]
 struct PlaceholderInfo {
     in_sync: bool,
+    /// [`size_in`].
+    noted: Option<u64>,
     /// The user chose "Always keep on this device".
     pinned: bool,
     version: Option<PhoneVersion>,
+}
+
+#[cfg(windows)]
+impl PlaceholderInfo {
+    /// [`was_appended_to`], with the file like `stamp`.
+    fn appended_to(&self, stamp: FileStamp) -> bool {
+        let modified = filetime_ticks_to_unix_ms(stamp.written as i64);
+        was_appended_to(self.noted, self.version, PhoneVersion { size: stamp.size, modified })
+    }
 }
 
 #[cfg(windows)]
@@ -3289,6 +3304,7 @@ fn read_placeholder_info(handle: HANDLE) -> windows::core::Result<PlaceholderInf
     Ok(PlaceholderInfo {
         in_sync: info.InSyncState == CF_IN_SYNC_STATE_IN_SYNC,
         pinned: info.PinState == CF_PIN_STATE_PINNED,
+        noted: size_in(bytes),
         version: version_in(bytes),
     })
 }
@@ -3296,17 +3312,21 @@ fn read_placeholder_info(handle: HANDLE) -> windows::core::Result<PlaceholderInf
 /// The phone's version the placeholder at `path` was made from.
 #[cfg(windows)]
 fn placeholder_version(path: &Path) -> Option<PhoneVersion> {
+    look_into(path)?.0.version
+}
+
+/// What the placeholder at `path` says, and how the file is.
+#[cfg(windows)]
+fn look_into(path: &Path) -> Option<(PlaceholderInfo, Option<FileStamp>)> {
     // Looking is enough by itself; reading is asked for where it isn't.
-    [FILE_READ_ATTRIBUTES.0, FILE_READ_ATTRIBUTES.0 | FILE_READ_DATA.0]
-        .into_iter()
-        .find_map(|access| {
-            let handle = open_file(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)?;
-            let info = placeholder_info(handle);
-            // SAFETY: handle came from CreateFileW.
-            let _ = unsafe { CloseHandle(handle) };
-            info
-        })?
-        .version
+    [FILE_READ_ATTRIBUTES.0, FILE_READ_ATTRIBUTES.0 | FILE_READ_DATA.0].into_iter().find_map(|access| {
+        let handle = open_file(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)?;
+        let info = placeholder_info(handle);
+        let stamp = stamp_of(handle);
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        Some((info?, stamp))
+    })
 }
 
 /// Why a file still shows the version it had.
@@ -3384,12 +3404,18 @@ fn show_version_in(
         (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) == 0
             || (state.0 & CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK.0) != 0
     });
+    // Nothing that didn't go out is dropped, also if Windows calls it in sync. Asked by the path:
+    // a [`Yielding`] handle is good for the Cloud Files calls only. Whoever opens the file to write
+    // after this makes the call below fail.
+    if sent.is_none() && has_data && file_stamp(path).is_none_or(|stamp| info.appended_to(stamp)) {
+        return Err(NotShown::Kept);
+    }
     if has_data && info.pinned {
         tracing::debug!("a file kept on this PC changed on the phone; it stays as it is here");
         return Err(NotShown::Kept);
     }
     let metadata = placeholder_metadata(false, version.size, version.modified);
-    let identity = identity_of(Some(version));
+    let identity = identity_with_size(Some(version), version.size);
     let flags = if has_data {
         CF_UPDATE_FLAG_MARK_IN_SYNC | CF_UPDATE_FLAG_DEHYDRATE
     } else {
@@ -4064,11 +4090,25 @@ enum LocalState {
 
 #[cfg(windows)]
 fn local_state(full_path: &Path) -> LocalState {
-    match placeholder_state(full_path) {
-        None | Some(CF_PLACEHOLDER_STATE_INVALID) => LocalState::Unknown,
-        Some(state) if (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) == 0 => LocalState::NeedsUpload,
-        Some(state) if (state.0 & CF_PLACEHOLDER_STATE_IN_SYNC.0) == 0 => LocalState::NeedsUpload,
-        Some(_) => LocalState::Mirror,
+    let Some((attributes, tag)) = find_attributes(full_path) else { return LocalState::Unknown };
+    // SAFETY: plain values read by FindFirstFileW.
+    let state = unsafe { CfGetPlaceholderStateFromAttributeTag(attributes, tag) };
+    if state == CF_PLACEHOLDER_STATE_INVALID {
+        return LocalState::Unknown;
+    }
+    if (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) == 0 || (state.0 & CF_PLACEHOLDER_STATE_IN_SYNC.0) == 0
+    {
+        return LocalState::NeedsUpload;
+    }
+    let is_dir = attributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
+    if is_dir || file_data(state, attributes) != FileData::Here {
+        return LocalState::Mirror;
+    }
+    // In sync, says Windows, which doesn't notice one kind of write.
+    match look_into(full_path) {
+        Some((info, Some(stamp))) if !info.appended_to(stamp) => LocalState::Mirror,
+        Some((_, Some(_))) => LocalState::NeedsUpload,
+        _ => LocalState::Unknown,
     }
 }
 
@@ -4238,6 +4278,10 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
     if is_removing(root, rel) || !full_path.exists() || !needs_upload(full_path) {
         return Sent::Done;
     }
+    // Windows may drop the data of what it calls in sync, by itself after a while.
+    if !full_path.is_dir() && look_into(full_path).is_some_and(|(info, _)| info.in_sync) {
+        mark_changed(full_path);
+    }
     let Some(node) = core_host::node() else { return Sent::Waiting };
     if waits_for_its_card(root, rel) {
         return Sent::Waiting;
@@ -4268,7 +4312,7 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
                 }
             }
         }
-        mark_path_in_sync(full_path, true);
+        mark_path_in_sync(full_path, None);
         return Sent::Done;
     }
     // A copy the phone may not have any more isn't sent back to it.
@@ -4276,8 +4320,18 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
         return sent;
     }
     let Some(before) = file_stamp(full_path) else { return Sent::Busy };
+    // The phone has just this, and it couldn't be marked then.
     if lock(&root.unmarked).get(rel) == Some(&before) {
-        return Sent::Done;
+        let Some(version) = lock(&root.known).get(rel) else { return Sent::Done };
+        return match mark_sent(full_path, before, Some(version)) {
+            Marked::Yes => {
+                lock(&root.unmarked).remove(rel);
+                Sent::Done
+            }
+            Marked::ChangedSince => Sent::Changed,
+            Marked::InUse => Sent::Busy,
+            Marked::No => Sent::Done,
+        };
     }
     // Never closed, so there's always a permit to wait for.
     let slot = root.upload_slots.acquire().await;
@@ -4374,12 +4428,13 @@ fn on_phone_now(
             Sent::Done
         }
         Marked::ChangedSince => Sent::Changed,
-        Marked::No => {
-            tracing::debug!("a file sent to the phone couldn't be marked as in sync");
+        Marked::InUse | Marked::No => {
+            tracing::debug!(?marked, "a file sent to the phone couldn't be marked as in sync");
             // As it is after noting the version, which moved the journal on.
             let stamp = file_stamp(full_path).filter(|now| now.same_content(before)).unwrap_or(before);
             lock(&root.unmarked).insert(rel.to_owned(), stamp);
-            Sent::Done
+            // Windows doesn't say when the program closes it: it's looked at again in a while.
+            if marked == Marked::InUse { Sent::Busy } else { Sent::Done }
         }
     }
 }
@@ -4565,6 +4620,8 @@ enum Marked {
     Yes,
     /// It was saved again since `before`: the phone has the older version.
     ChangedSince,
+    /// A program has it open to write to it.
+    InUse,
     /// Windows wouldn't.
     No,
 }
@@ -4579,6 +4636,7 @@ fn mark_sent(path: &Path, before: FileStamp, version: Option<PhoneVersion>) -> M
     let Some(handle) = opened else {
         return match file_stamp(path) {
             Some(now) if now != before => Marked::ChangedSince,
+            _ if placeholder => Marked::InUse,
             _ => Marked::No,
         };
     };
@@ -4617,7 +4675,7 @@ fn mark_open_file_sent(
     // Windows does the rest only while the file is at this place in the
     // journal, so a save that lands in between counts as one.
     let mut usn = before.usn;
-    let identity = identity_of(version);
+    let identity = identity_with_size(version, before.size);
     if !placeholder {
         // SAFETY: handle is open with write access; identity and usn are valid for the call.
         let converted = unsafe {
@@ -4674,8 +4732,10 @@ fn being_written(path: &Path) -> bool {
     std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).open(path).is_err()
 }
 
+/// Marks a folder as the phone's, or with `file` a file that was the phone's copy like that.
 #[cfg(windows)]
-fn mark_path_in_sync(full_path: &Path, is_dir: bool) {
+fn mark_path_in_sync(full_path: &Path, file: Option<FileStamp>) {
+    let is_dir = file.is_none();
     let wide = wide_path(full_path);
     let flags = if is_dir { FILE_FLAG_BACKUP_SEMANTICS } else { Default::default() };
     // SAFETY: wide is a valid null-terminated path.
@@ -4694,7 +4754,7 @@ fn mark_path_in_sync(full_path: &Path, is_dir: bool) {
     if handle == INVALID_HANDLE_VALUE {
         return;
     }
-    let identity = identity_of(None);
+    let identity = file.map_or_else(|| identity_of(None), |stamp| identity_with_size(None, stamp.size));
     // SAFETY: handle is open with read/write access; identity is valid for the call.
     let converted = unsafe {
         CfConvertToPlaceholder(
