@@ -143,6 +143,11 @@ class ContinuityCameraActivity : ComponentActivity() {
         }
     }
 
+    private fun askForCamera() {
+        cameraAskedAt = SystemClock.elapsedRealtime()
+        permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -162,12 +167,9 @@ class ContinuityCameraActivity : ComponentActivity() {
         val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         cameraPermissionGranted.value = hasPerm
-        if (!hasPerm) {
-            cameraAskedAt = SystemClock.elapsedRealtime()
-            permissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+        // Turning the phone doesn't ask again: the question already open answers here.
+        if (!hasPerm && savedInstanceState == null) askForCamera()
 
-        val app = application as NectarlinkApplication
         val preferences = Preferences(this)
         val model = ViewModelProvider(this)[CaptureModel::class.java]
 
@@ -209,7 +211,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                         completedOrCancelled = true
                                         ContinuityCameraRequests.clear(pcId, requestId)
                                         ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
-                                        app.core.sendCameraCaptureResult(
+                                        (application as NectarlinkApplication).core.sendCameraCaptureResult(
                                             pcId = pcId,
                                             requestId = requestId,
                                             mode = mode,
@@ -244,7 +246,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                     OutlinedButton(onClick = { cancelAndFinish(getString(R.string.continuity_camera_cancelled)) }) {
                                         Text(stringResource(R.string.action_cancel))
                                     }
-                                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                                    Button(onClick = ::askForCamera) {
                                         Text(stringResource(R.string.action_allow_camera))
                                     }
                                 }
