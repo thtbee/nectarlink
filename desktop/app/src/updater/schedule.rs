@@ -372,7 +372,7 @@ fn check(told: bool, asked: bool) -> Option<String> {
         }
         Ok(None) => {
             nothing_newer();
-            told.then(|| tr!("Updater", "NectarLink is up to date."))
+            told.then(|| nothing_newer_text(went_back_from().as_deref(), env!("CARGO_PKG_VERSION")))
         }
         Err(e) => {
             CHECK_FAILED.store(true, Ordering::Relaxed);

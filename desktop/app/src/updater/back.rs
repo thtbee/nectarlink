@@ -155,6 +155,15 @@ pub(super) fn went_back_from() -> Option<String> {
     None
 }
 
+/// What a check the user asked for says when `current` has nothing to update to: a newer version it
+/// `went_back_from` is there, and only held back.
+pub(super) fn nothing_newer_text(went_back_from: Option<&str>, current: &str) -> String {
+    match went_back_from.filter(|version| is_newer(version, current)) {
+        Some(version) => tr!("Updater", "It waits for the next version after %1.", version),
+        None => tr!("Updater", "NectarLink is up to date."),
+    }
+}
+
 /// The version before was kept long enough: the task removes it.
 pub(super) fn tidy() {
     #[cfg(windows)]
@@ -300,6 +309,16 @@ mod tests {
         };
         assert!(why_stuck(&stuck(false)).is_empty());
         assert!(!why_stuck(&stuck(true)).is_empty());
+    }
+
+    #[test]
+    fn a_version_thats_held_back_isnt_up_to_date() {
+        let waits = "It waits for the next version after 0.1.10.";
+        assert_eq!(nothing_newer_text(Some("0.1.10"), "0.1.9"), waits);
+        let up_to_date = "NectarLink is up to date.";
+        assert_eq!(nothing_newer_text(None, "0.1.9"), up_to_date);
+        // The next one was installed since.
+        assert_eq!(nothing_newer_text(Some("0.1.10"), "0.1.11"), up_to_date);
     }
 
     #[test]
