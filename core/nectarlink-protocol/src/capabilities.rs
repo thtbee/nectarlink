@@ -374,6 +374,10 @@ pub const MIRROR_POINTER_MOTION: &str = "mirror.pointer.motion";
 /// the window's logical size and no `dpi`. Sent by phone/android.
 pub const MIRROR_RESIZE_DPI: &str = "mirror.resize.dpi";
 
+/// Shows a PC again what it saw until the connection was lost, its screen or an app window, without
+/// asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+pub const MIRROR_RESUME: &str = "mirror.resume";
+
 /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
 /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
 pub const MIRROR_SCREEN_PICKUP: &str = "mirror.screen.pickup";
@@ -749,6 +753,7 @@ pub const ALL: &[&str] = &[
     MIRROR_POINTER_EDGES,
     MIRROR_POINTER_MOTION,
     MIRROR_RESIZE_DPI,
+    MIRROR_RESUME,
     MIRROR_SCREEN_PICKUP,
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,

@@ -118,6 +118,7 @@ rest on a server.
 | `mirror.notification_link` | Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`, [mirroring](mirror.md) §6) | Elevated, Android 12+ |
 | `mirror.app_continue` | An app window can go on with what its app has open on the phone, and gives it back when it closes (`continue_open`, [mirroring](mirror.md) §6); Android 12 or newer, with Elevated through the shell helper | app update; offered with `mirror.virtual_display` |
 | `mirror.desktop` | Shows its whole desktop (Samsung DeX, Android's desktop mode) in a window, with its apps as windows in it (`app` `app.nectarlink.desktop`, [mirroring](mirror.md) §6); Android 16 or newer, with Elevated through the shell helper, where the phone says it has one | app update; offered with `mirror.virtual_display` |
+| `mirror.resume` | Shows a PC again what it saw until the connection was lost, its screen or an app window, without asking anyone, or refuses (`no_prompt`, [mirroring](mirror.md) §2) | Elevated |
 | `mirror.resize.dpi` | Sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels; a PC sends a phone without it twice the window's logical size and no `dpi` ([mirroring](mirror.md) §2) | app update; offered with `mirror.virtual_display` |
 | `mirror.audio` | Streams all audio while mirrored | Elevated |
 | `mirror.audio.playback` | Streams audio from apps that allow playback capture | app update |
