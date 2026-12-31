@@ -19,6 +19,7 @@ KCM.SimpleKCM {
     property alias cfg_showRing: ring.checked
     property alias cfg_showClipboard: clipboard.checked
     property alias cfg_showFiles: files.checked
+    property alias cfg_showClear: clear.checked
     property alias cfg_showMedia: media.checked
 
     // Plasma sets these too.
@@ -29,6 +30,7 @@ KCM.SimpleKCM {
     property bool cfg_showRingDefault
     property bool cfg_showClipboardDefault
     property bool cfg_showFilesDefault
+    property bool cfg_showClearDefault
     property bool cfg_showMediaDefault
 
     // The paired devices, and the chosen one even while NectarLink is closed.
@@ -109,6 +111,10 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: files
             text: i18nc("@option:check", "Send files")
+        }
+        QQC2.CheckBox {
+            id: clear
+            text: i18nc("@option:check", "Clear notifications")
         }
         QQC2.CheckBox {
             id: media
