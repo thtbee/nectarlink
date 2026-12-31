@@ -24,14 +24,6 @@
         <translation>Эта страница не выполняет команду %1.</translation>
     </message>
     <message>
-        <source>%1 isn&apos;t run here: NectarLink and other apps share this PC&apos;s adb server.</source>
-        <translation type="vanished">%1 здесь не выполняется: сервер adb на этом ПК общий для NectarLink и других приложений.</translation>
-    </message>
-    <message>
-        <source>%1 isn&apos;t run here: it changes which phones adb is connected to, or how.</source>
-        <translation type="vanished">%1 здесь не выполняется: это меняет, к каким телефонам и как подключён adb.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="14"/>
         <source>--incremental can&apos;t be used here. Leave it out.</source>
         <translation>--incremental здесь не работает. Уберите его.</translation>
@@ -92,10 +84,6 @@
         <translation>Обновите NectarLink на %1, чтобы пользоваться этой страницей.</translation>
     </message>
     <message>
-        <source>adb on this PC isn&apos;t paired with %1. Pair them with adb pair in a terminal, or use a cable.</source>
-        <translation type="vanished">adb на этом ПК не связан с %1. Свяжите их командой adb pair в терминале или используйте кабель.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="20"/>
         <source>In %1&apos;s Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.</source>
         <translation>В параметрах разработчика на %1 включите отладку по USB и подключите кабель или включите отладку по Wi-Fi.</translation>
@@ -131,18 +119,6 @@
         <translation>NectarLink ещё не готов.</translation>
     </message>
     <message>
-        <source>NectarLink isn&apos;t using adb. Turn on Use USB debugging in Settings, then restart NectarLink.</source>
-        <translation type="vanished">NectarLink не использует adb. Включите «Использовать отладку по USB» в настройках и перезапустите NectarLink.</translation>
-    </message>
-    <message>
-        <source>NectarLink on %1 is too old to show adb which phone it is. Update it.</source>
-        <translation type="vanished">NectarLink на %1 слишком старый и не может показать adb, какой это телефон. Обновите его.</translation>
-    </message>
-    <message>
-        <source>NectarLink on the phone uses that port for the cable. Choose another.</source>
-        <translation type="vanished">NectarLink на телефоне использует этот порт для кабеля. Выберите другой.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="28"/>
         <source>NectarLink uses that port. Choose another.</source>
         <translation>Этот порт использует NectarLink. Выберите другой.</translation>
@@ -153,10 +129,6 @@
         <translation>Не удалось сохранить весь вывод.</translation>
     </message>
     <message>
-        <source>Start with the command, not %1. NectarLink chooses the phone and the adb server itself.</source>
-        <translation type="vanished">Начните с команды, а не с %1. Телефон и сервер adb NectarLink выбирает сам.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="31"/>
         <source>That command is too long.</source>
         <translation>Эта команда слишком длинная.</translation>
@@ -165,18 +137,6 @@
         <location filename="rust_strings.h" line="33"/>
         <source>That port is forwarded to another device. Choose another.</source>
         <translation>Этот порт перенаправлен на другое устройство. Выберите другой.</translation>
-    </message>
-    <message>
-        <source>The adb running on this PC is another version than the one NectarLink found, and running this would restart it. Close the other app that uses adb, or make both the same version.</source>
-        <translation type="vanished">Версия adb, работающего на этом ПК, отличается от версии, которую нашёл NectarLink, и эта команда перезапустила бы его. Закройте другое приложение, использующее adb, или установите одинаковые версии.</translation>
-    </message>
-    <message>
-        <source>The adb running on this PC is too old for this page. Update Android&apos;s platform-tools, then restart this PC.</source>
-        <translation type="vanished">adb, работающий на этом ПК, слишком старый для этой страницы. Обновите platform-tools Android и перезагрузите этот ПК.</translation>
-    </message>
-    <message>
-        <source>The phone doesn&apos;t answer adb. Unplug it and plug it in again, or turn Wireless debugging off and on.</source>
-        <translation type="vanished">Телефон не отвечает adb. Отключите и снова подключите его или выключите и включите отладку по Wi-Fi.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="39"/>
@@ -204,21 +164,9 @@
         <translation>Включите «Использовать отладку по USB» в Настройках и перезапустите NectarLink.</translation>
     </message>
     <message>
-        <source>This page runs one command, not a terminal. Type what to run after it.</source>
-        <translation type="vanished">Эта страница выполняет одну команду, это не терминал. Введите после неё, что выполнить.</translation>
-    </message>
-    <message>
-        <source>This would remove every device&apos;s forwards, NectarLink&apos;s cable connection too. Remove one by its port.</source>
-        <translation type="vanished">Это удалило бы перенаправления всех устройств, включая кабельное подключение NectarLink. Удалите одно, указав его порт.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="44"/>
         <source>Type a command, such as shell getprop.</source>
         <translation>Введите команду, например shell getprop.</translation>
-    </message>
-    <message>
-        <source>Wireless debugging is on, but adb on this PC isn&apos;t paired with %1. Pair them once with adb pair in a terminal, or use a cable.</source>
-        <translation type="vanished">Отладка по Wi-Fi включена, но adb на этом ПК не связан с %1. Свяжите их один раз командой adb pair в терминале или используйте кабель.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="51"/>
@@ -251,10 +199,6 @@
         <translation>Команды adb выключены в настройках.</translation>
     </message>
     <message>
-        <source>adb doesn&apos;t see %1. In its Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.</source>
-        <translation type="vanished">adb не видит %1. В параметрах разработчика на телефоне включите отладку по USB и подключите кабель или включите отладку по Wi-Fi.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="58"/>
         <source>adb isn&apos;t answering. NectarLink is starting it.</source>
         <translation>adb не отвечает. NectarLink его запускает.</translation>
@@ -263,10 +207,6 @@
         <location filename="rust_strings.h" line="59"/>
         <source>adb isn&apos;t answering. Try again in a moment.</source>
         <translation>adb не отвечает. Повторите попытку чуть позже.</translation>
-    </message>
-    <message>
-        <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
-        <translation type="vanished">adb видит телефон, но NectarLink на нём не сообщил, какой это телефон. Разблокируйте %1 и откройте на нём NectarLink.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="24"/>
@@ -372,8 +312,8 @@
     </message>
     <message>
         <location filename="../qml/components/AdbListSheet.qml" line="49"/>
-        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
-        <translation>По одной команде в строке, как после adb. Они выполняются по очереди до первой неудачной.</translation>
+        <source>One on each line, as typed after adb. They stop at the first that fails.</source>
+        <translation>По одной в строке, как после adb. Они останавливаются на первой неудачной.</translation>
     </message>
     <message>
         <location filename="../qml/components/AdbListSheet.qml" line="94"/>
@@ -474,10 +414,6 @@
         <translation>От длинного вывода остаётся только конец.</translation>
     </message>
     <message>
-        <source>Pair your phone to run adb commands on it from here.</source>
-        <translation type="vanished">Свяжите телефон, чтобы выполнять на нём команды adb отсюда.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AdbPage.qml" line="294"/>
         <source>adb commands are for Android phones. Choose one at the top.</source>
         <translation>Команды adb работают с телефонами Android. Выберите телефон вверху.</translation>
@@ -534,10 +470,6 @@
         <translation>Если не указать место на этом ПК, файлы попадут в %1.</translation>
     </message>
     <message>
-        <source>What a command prints shows here.</source>
-        <translation type="vanished">Здесь появится то, что выведет команда.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AdbPage.qml" line="690"/>
         <source>Show new output</source>
         <translation>Показать новый вывод</translation>
@@ -581,10 +513,6 @@
         <location filename="../qml/pages/AdbPage.qml" line="773"/>
         <source>Show lines with…</source>
         <translation>Показать строки с…</translation>
-    </message>
-    <message>
-        <source>Only the end is kept: the last 2,000 lines, 256 KB at most.</source>
-        <translation type="vanished">Хранится только конец: последние 2000 строк, не больше 256 КБ.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AdbPage.qml" line="847"/>
@@ -681,8 +609,8 @@
     </message>
     <message>
         <location filename="../qml/components/AdbShortcutRows.qml" line="24"/>
-        <source>Run one from any app, on the phone NectarLink shows. A notification says when it&apos;s done.</source>
-        <translation>Запускайте их из любого приложения на телефоне, который показан в NectarLink. Уведомление сообщит, когда команда завершится.</translation>
+        <source>From any app, on the phone NectarLink shows.</source>
+        <translation>Из любого приложения, на телефоне, который показан в NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/AdbShortcutRows.qml" line="34"/>
@@ -836,10 +764,6 @@
         <location filename="../qml/components/AgentConfirmSheet.qml" line="86"/>
         <source>Getting the pictures from the phone…</source>
         <translation>Получение изображений с телефона…</translation>
-    </message>
-    <message>
-        <source>Without a picture to show: %1. Deny it if you aren&apos;t sure which they are.</source>
-        <translation type="vanished">Без изображения для показа: %1. Откажите, если не уверены, какие это.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="137"/>
@@ -1132,10 +1056,6 @@
         <translation>%1 просит разрешения</translation>
     </message>
     <message>
-        <source>%1 isn&apos;t waiting any more, so nothing was done. Ask it to try again.</source>
-        <translation type="vanished">%1 больше не ждёт, поэтому ничего не сделано. Попросите повторить попытку.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="63"/>
         <source>%1. Open NectarLink to allow or deny it.</source>
         <translation>%1. Откройте NectarLink, чтобы разрешить или отклонить.</translation>
@@ -1216,26 +1136,6 @@
         <translation>Вводит текст</translation>
     </message>
     <message>
-        <source>Claude Code isn&apos;t installed on this PC.</source>
-        <translation type="vanished">Claude Code не установлен на этом ПК.</translation>
-    </message>
-    <message>
-        <source>Its settings file has comments or something NectarLink can&apos;t safely change. Paste the lines below into it instead.</source>
-        <translation type="vanished">В файле настроек есть комментарии или то, что NectarLink не может безопасно изменить. Вставьте в него строки ниже сами.</translation>
-    </message>
-    <message>
-        <source>The app doesn&apos;t seem to be installed on this PC.</source>
-        <translation type="vanished">Похоже, это приложение не установлено на этом ПК.</translation>
-    </message>
-    <message>
-        <source>This app has to be set up by hand.</source>
-        <translation type="vanished">Это приложение нужно настроить вручную.</translation>
-    </message>
-    <message>
-        <source>Your user folders couldn&apos;t be found.</source>
-        <translation type="vanished">Не удалось найти папки пользователя.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="69"/>
         <source>Opens apps from the phone</source>
         <translation>Открывает приложения с телефона</translation>
@@ -1243,10 +1143,6 @@
 </context>
 <context>
     <name>AgentsSection</name>
-    <message>
-        <source>Script or CLI</source>
-        <translation type="vanished">Скрипт или CLI</translation>
-    </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="33"/>
         <source>Devices</source>
@@ -1370,8 +1266,9 @@
         <translation>Вставьте это своему агенту. Он настроит себя сам.</translation>
     </message>
     <message>
-        <source>allowed too late</source>
-        <translation type="vanished">разрешено слишком поздно</translation>
+        <location filename="../qml/components/AgentsSection.qml" line="448"/>
+        <source>A device&apos;s own permissions still apply.</source>
+        <translation>Разрешения самого устройства по-прежнему действуют.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="120"/>
@@ -1425,10 +1322,6 @@
         <translation>Разрешить ИИ-агентам использовать NectarLink</translation>
     </message>
     <message>
-        <source>On. Agents only get the permissions you give each one, and sensitive actions always ask you first.</source>
-        <translation type="vanished">Включено. У агентов есть только те разрешения, которые вы дали каждому, а важные действия всегда сначала спрашивают вас.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="144"/>
         <source>AI assistants on this PC can read and act through NectarLink, with your approval.</source>
         <translation>ИИ-ассистенты на этом ПК могут читать и действовать через NectarLink с вашего разрешения.</translation>
@@ -1447,10 +1340,6 @@
         <location filename="../qml/components/AgentsSection.qml" line="225"/>
         <source>Create</source>
         <translation>Создать</translation>
-    </message>
-    <message>
-        <source>Paste this into your agent. It sets itself up and checks that it works.</source>
-        <translation type="vanished">Вставьте это в своего агента. Он настроится сам и проверит, что всё работает.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="295"/>
@@ -1518,11 +1407,6 @@
         <translation>только выбранные устройства</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="448"/>
-        <source>A device&apos;s own permissions still apply. Sensitive actions always ask you.</source>
-        <translation>Разрешения самого устройства по-прежнему действуют. Перед важными действиями всегда спрашивается ваше согласие.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="504"/>
         <source>Folders agents can send files from</source>
         <translation>Папки, из которых агенты могут отправлять файлы</translation>
@@ -1533,26 +1417,14 @@
         <translation>Каждый агент, которому можно отправлять файлы, может отправлять содержимое этих папок без запроса. О любом другом файле NectarLink сначала спросит вас.</translation>
     </message>
     <message>
-        <source>None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what&apos;s in it without asking.</source>
-        <translation type="vanished">Пока нет. NectarLink спрашивает вас, прежде чем агент отправит любой файл с этого ПК. Добавьте папку, чтобы агенты могли отправлять её содержимое без запроса.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="511"/>
         <source>Add folder</source>
         <translation>Добавить папку</translation>
     </message>
     <message>
-        <source>Remove %1</source>
-        <translation type="vanished">Удалить %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="595"/>
         <source>Show more</source>
         <translation>Показать ещё</translation>
-    </message>
-    <message>
-        <source>Claude Code, Codex, Cursor and other AI assistants on this PC can read and act through NectarLink, with your approval.</source>
-        <translation type="vanished">Claude Code, Codex, Cursor и другие ИИ-помощники на этом ПК могут читать и действовать через NectarLink с вашего разрешения.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="156"/>
@@ -1571,10 +1443,6 @@
         <translation>Добавить агента</translation>
     </message>
     <message>
-        <source>Works with any assistant that runs on this PC. Name it, choose what it may do, then paste one prompt into it.</source>
-        <translation type="vanished">Работает с любым ассистентом на этом ПК. Дайте ему имя, выберите, что ему можно, и вставьте один промпт.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="191"/>
         <location filename="../qml/components/AgentsSection.qml" line="227"/>
         <source>My agent</source>
@@ -1586,58 +1454,14 @@
         <translation>Имя агента</translation>
     </message>
     <message>
-        <source>Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change the phone&apos;s quick settings. Sending a text, replying, calling or deleting always asks you first.</source>
-        <translation type="vanished">Читает всё, кроме буфера обмена и одноразовых кодов. Может отправлять сообщения, файлы и уведомления, управлять медиа, копировать фото, открывать приложения телефона на этом ПК и менять быстрые настройки телефона. Перед отправкой SMS, ответом, звонком или удалением всегда сначала спрашивает.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="219"/>
         <source>Reads devices, notifications, messages, calls, contacts, photos, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
         <translation>Читает устройства, уведомления, сообщения, звонки, контакты, фото, файлы и медиа. Ничего не может менять. Буфер обмена и одноразовые коды остаются приватными.</translation>
     </message>
     <message>
-        <source>Reads everything except the clipboard and one-time codes, and can send messages, files and notifications, and control media. Sending a text, replying, calling or deleting always asks you first.</source>
-        <translation type="vanished">Читает всё, кроме буфера обмена и одноразовых кодов, может отправлять сообщения, файлы и уведомления и управлять воспроизведением. Отправка SMS, ответ, звонок или удаление всегда сначала спрашивают вас.</translation>
-    </message>
-    <message>
-        <source>Reads devices, notifications, messages, calls, contacts, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
-        <translation type="vanished">Читает устройства, уведомления, сообщения, звонки, контакты, файлы и медиа. Ничего не может менять. Буфер обмена и одноразовые коды остаются приватными.</translation>
-    </message>
-    <message>
-        <source>Add %1</source>
-        <translation type="vanished">Добавить %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AgentsSection.qml" line="259"/>
         <source>Connect %1</source>
         <translation>Подключить %1</translation>
-    </message>
-    <message>
-        <source>Add to %1</source>
-        <translation type="vanished">Добавить в %1</translation>
-    </message>
-    <message>
-        <source>Done. Restart %1 so it picks up NectarLink.</source>
-        <translation type="vanished">Готово. Перезапустите %1, чтобы он подключил NectarLink.</translation>
-    </message>
-    <message>
-        <source>Or add it yourself:</source>
-        <translation type="vanished">Или добавьте сами:</translation>
-    </message>
-    <message>
-        <source>Run this in a terminal:</source>
-        <translation type="vanished">Выполните это в терминале:</translation>
-    </message>
-    <message>
-        <source>Add this to ~/.codex/config.toml:</source>
-        <translation type="vanished">Добавьте это в ~/.codex/config.toml:</translation>
-    </message>
-    <message>
-        <source>Run commands like this one. `nectarlink-agent actions` lists the rest.</source>
-        <translation type="vanished">Запускайте команды вроде этой. `nectarlink-agent actions` покажет остальные.</translation>
-    </message>
-    <message>
-        <source>Add this to the app&apos;s MCP settings:</source>
-        <translation type="vanished">Добавьте это в настройки MCP приложения:</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="364"/>
@@ -1658,10 +1482,6 @@
         <location filename="../qml/components/AgentsSection.qml" line="397"/>
         <source>paused</source>
         <translation>на паузе</translation>
-    </message>
-    <message>
-        <source>read-only</source>
-        <translation type="vanished">только чтение</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="402"/>
@@ -1697,10 +1517,6 @@
         <location filename="../qml/components/AgentsSection.qml" line="430"/>
         <source>Remove</source>
         <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Each area can only narrow what a device&apos;s own permissions allow. Sensitive actions still ask you every time.</source>
-        <translation type="vanished">Каждый пункт может только сузить то, что разрешают собственные разрешения устройства. Важные действия по-прежнему каждый раз требуют подтверждения.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="470"/>
@@ -1763,10 +1579,6 @@
         <translation>Скопировано в буфер обмена.</translation>
     </message>
     <message>
-        <source>Could not copy to the clipboard.</source>
-        <translation type="vanished">Не удалось скопировать в буфер обмена.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="94"/>
         <source>Couldn&apos;t check for updates. Try again.</source>
         <translation>Не удалось проверить обновления. Попробуйте ещё раз.</translation>
@@ -1780,10 +1592,6 @@
         <location filename="rust_strings.h" line="98"/>
         <source>Downloading the update…</source>
         <translation>Загрузка обновления…</translation>
-    </message>
-    <message>
-        <source>Find my phone</source>
-        <translation type="vanished">Найти телефон</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="106"/>
@@ -1923,10 +1731,6 @@
         <translation>Сделать фото телефоном</translation>
     </message>
     <message>
-        <source>That file is no longer in its saved location.</source>
-        <translation type="vanished">Этого файла больше нет там, где он был сохранён.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="139"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не удалось скопировать фото в буфер обмена.</translation>
@@ -2017,10 +1821,6 @@
         <translation>Веб-камерой остаётся другой телефон, пока вы не переключите.</translation>
     </message>
     <message>
-        <source>Another phone is the webcam now. It stays the webcam until you switch.</source>
-        <translation type="vanished">Сейчас веб-камерой служит другой телефон, и так будет, пока вы не переключите.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="95"/>
         <source>Couldn&apos;t copy to the clipboard.</source>
         <translation>Не удалось скопировать в буфер обмена.</translation>
@@ -2076,10 +1876,6 @@
         <translation>Этот ПК</translation>
     </message>
     <message>
-        <source>Island settings</source>
-        <translation type="vanished">Настройки Island</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="89"/>
         <source>Cancel transfer</source>
         <translation>Отменить передачу</translation>
@@ -2129,11 +1925,6 @@
         <translation>Изменить группу приложений</translation>
     </message>
     <message>
-        <location filename="../qml/components/AppGroupSheet.qml" line="76"/>
-        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
-        <translation>Один щелчок открывает эти приложения, каждое в своём окне. Их может открыть и плитка Deck.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/AppGroupSheet.qml" line="136"/>
         <source>%1 of %2 apps, opened in this order</source>
         <translation>Приложений: %1 из %2, открываются в этом порядке</translation>
@@ -2142,6 +1933,11 @@
         <location filename="../qml/components/AppGroupSheet.qml" line="135"/>
         <source>%1 of %1 apps: a phone opens no more at once.</source>
         <translation>Приложений: %1 из %1. Больше телефон сразу не открывает.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AppGroupSheet.qml" line="76"/>
+        <source>Opens these apps with one click, each in a window of its own.</source>
+        <translation>Открывает эти приложения одним щелчком, каждое в своём окне.</translation>
     </message>
     <message>
         <location filename="../qml/components/AppGroupSheet.qml" line="256"/>
@@ -2330,10 +2126,6 @@
         <translation>Открывать приложения %1 здесь</translation>
     </message>
     <message>
-        <source>Pair your phone to open its apps in windows on this PC.</source>
-        <translation type="vanished">Свяжите телефон, чтобы открывать его приложения в окнах на этом ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AppsPage.qml" line="271"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>Этот телефон не поддерживает открытие приложений в окнах.</translation>
@@ -2342,10 +2134,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="273"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>Для открытия приложений в окнах на телефоне нужен Android %1 или новее.</translation>
-    </message>
-    <message>
-        <source>Opening apps in windows needs Elevated running on the phone.</source>
-        <translation type="vanished">Для открытия приложений в окнах на телефоне должен работать Elevated.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="278"/>
@@ -2393,10 +2181,6 @@
         <translation>Системные приложения</translation>
     </message>
     <message>
-        <source>Lists every app on %1, preinstalled ones too</source>
-        <translation type="vanished">Показывает все приложения на %1, в том числе предустановленные</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AppsPage.qml" line="543"/>
         <source>Install an app (.apk) on %1</source>
         <translation>Установить приложение (.apk) на %1</translation>
@@ -2410,10 +2194,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="560"/>
         <source>More</source>
         <translation>Ещё</translation>
-    </message>
-    <message>
-        <source>Right-click an app, or press and hold it, for what you can do with it.</source>
-        <translation type="vanished">Нажмите на приложение правой кнопкой мыши или нажмите и удерживайте его, чтобы увидеть, что с ним можно сделать.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="657"/>
@@ -2584,6 +2364,11 @@
         <translation>Удалено, но данные ещё на телефоне.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/AppsPage.qml" line="1509"/>
+        <source>It&apos;s back on the phone when you close the window.</source>
+        <translation>Когда вы закроете окно, оно вернётся на телефон.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/AppsPage.qml" line="1652"/>
         <source>Deletes its accounts, settings and files on the phone. This can&apos;t be undone.</source>
         <translation>Удаляет его аккаунты, настройки и файлы на телефоне. Это нельзя отменить.</translation>
@@ -2602,18 +2387,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="1743"/>
         <source>Its settings and files stay on the phone.</source>
         <translation>Его настройки и файлы остаются на телефоне.</translation>
-    </message>
-    <message>
-        <source>Turned off on %1. Turn it on to open it.</source>
-        <translation type="vanished">Отключено на %1. Включите, чтобы открыть.</translation>
-    </message>
-    <message>
-        <source>Removed from %1. Restore it to use it again.</source>
-        <translation type="vanished">Удалено с %1. Восстановите его, чтобы снова пользоваться.</translation>
-    </message>
-    <message>
-        <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
-        <translation type="vanished">Удалено с сохранением данных. Установите снова, чтобы вернуть его таким, каким оно было.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1497"/>
@@ -2716,10 +2489,6 @@
         <translation>Очистить хранилище</translation>
     </message>
     <message>
-        <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
-        <translation type="vanished">Его аккаунты, настройки и файлы на телефоне будут удалены. Это нельзя отменить.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AppsPage.qml" line="1661"/>
         <source>Turn off %1</source>
         <translation>Отключить %1</translation>
@@ -2728,10 +2497,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="1662"/>
         <source>Turn off</source>
         <translation>Отключить</translation>
-    </message>
-    <message>
-        <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
-        <translation type="vanished">Оно останется на телефоне, но не будет запускаться и показываться, пока вы его снова не включите.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1682"/>
@@ -2759,18 +2524,10 @@
         <translation>Удалить</translation>
     </message>
     <message>
-        <source>Android keeps a copy, so you can restore it from System apps.</source>
-        <translation type="vanished">Android хранит копию, поэтому его можно восстановить в разделе «Системные приложения».</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AppsPage.qml" line="1742"/>
         <location filename="../qml/pages/AppsPage.qml" line="1747"/>
         <source>Keep its data</source>
         <translation>Сохранить его данные</translation>
-    </message>
-    <message>
-        <source>Its settings and files stay on the phone, for when it comes back.</source>
-        <translation type="vanished">Его настройки и файлы остаются на телефоне на случай, если оно вернётся.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1758"/>
@@ -2782,10 +2539,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="1202"/>
         <source>%1 (Work)</source>
         <translation>%1 (Рабочий)</translation>
-    </message>
-    <message>
-        <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
-        <translation type="vanished">Для открытия приложений в окнах на телефоне должен работать Elevated. Настройте его в NectarLink на телефоне или подключите телефон к этому ПК с включённой отладкой по USB. Для кабеля на этом ПК также нужен adb: его загрузит Настройки › Установить на телефон.</translation>
     </message>
     <message>
         <location filename="../qml/components/AppGroupSheet.qml" line="168"/>
@@ -2833,11 +2586,6 @@
         <location filename="../qml/pages/AppsPage.qml" line="1513"/>
         <source>Continue what&apos;s open on the phone</source>
         <translation>Продолжать то, что открыто на телефоне</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1509"/>
-        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
-        <translation>Приложение переходит с телефона в окно. Закройте окно, и оно вернётся на телефон.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="451"/>
@@ -2923,68 +2671,63 @@
         <translation>Ваше собственное правило</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="97"/>
-        <source>Choose what happens on the phone, and what this PC does then.</source>
-        <translation>Выберите, что происходит на телефоне и что тогда делает этот ПК.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="103"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="102"/>
         <source>New rule</source>
         <translation>Новое правило</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="112"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="111"/>
         <source>When</source>
         <translation>Когда</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="144"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="143"/>
         <source>Do</source>
         <translation>Сделать</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="158"/>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="173"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="157"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="172"/>
         <source>Command</source>
         <translation>Команда</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="159"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="158"/>
         <source>Runs as you, without asking, each time this happens.</source>
         <translation>Выполняется от вашего имени, без запроса, каждый раз, когда это происходит.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="183"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="182"/>
         <source>Deck tile</source>
         <translation>Плитка Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="184"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="183"/>
         <source>The Deck has no tiles yet. Add one on the Deck page first.</source>
         <translation>В Deck пока нет плиток. Сначала добавьте плитку на странице Deck.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="198"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="197"/>
         <source>adb command</source>
         <translation>Команда adb</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="199"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="198"/>
         <source>No command is saved yet. Save one on the adb page first.</source>
         <translation>Сохранённых команд пока нет. Сначала сохраните команду на странице adb.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="200"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="199"/>
         <source>Runs on the phone this happens on, without asking, if adb reaches it then.</source>
         <translation>Выполняется без запроса на телефоне, с которым это произошло, если adb в этот момент до него достаёт.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="219"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="218"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../qml/components/AutomationRuleEditor.qml" line="226"/>
+        <location filename="../qml/components/AutomationRuleEditor.qml" line="225"/>
         <source>Add rule</source>
         <translation>Добавить правило</translation>
     </message>
@@ -3014,10 +2757,6 @@
 </context>
 <context>
     <name>Automations</name>
-    <message>
-        <source>Triggered by %1</source>
-        <translation type="vanished">Сработало от %1</translation>
-    </message>
     <message>
         <location filename="rust_strings.h" line="180"/>
         <source>The rule &quot;%1&quot; ran a moment ago, so it didn&apos;t run again.</source>
@@ -3187,14 +2926,6 @@
         <translation>Проверить звук звонков</translation>
     </message>
     <message>
-        <source>Not a real call: nobody is called and nothing is saved.</source>
-        <translation type="vanished">Это не настоящий звонок: никому не звоним и ничего не сохраняем.</translation>
-    </message>
-    <message>
-        <source>Through your phone: your voice goes to the phone, plays on its speaker and comes back here.</source>
-        <translation type="vanished">Через телефон: ваш голос идёт на телефон, звучит из его динамика и возвращается сюда.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="183"/>
         <source>This PC only: no phone is connected. It records 5 seconds, then plays them back.</source>
         <translation>Только этот ПК: телефон не подключён. Записываются 5 секунд, затем они воспроизводятся.</translation>
@@ -3203,10 +2934,6 @@
         <location filename="../qml/components/CallAudioTestCard.qml" line="185"/>
         <source>This PC only: the phone didn&apos;t take the test. It records 5 seconds, then plays them back.</source>
         <translation>Только этот ПК: телефон не принял проверку. Записываются 5 секунд, затем они воспроизводятся.</translation>
-    </message>
-    <message>
-        <source>This PC only: the phone&apos;s NectarLink doesn&apos;t offer this test (update it, or check that calls through this PC are on for it). It records 5 seconds, then plays them back.</source>
-        <translation type="vanished">Только этот ПК: NectarLink на телефоне не поддерживает эту проверку (обновите его или убедитесь, что звонки через этот ПК для него включены). Записываются 5 секунд, затем они воспроизводятся.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="195"/>
@@ -3262,10 +2989,6 @@
         <location filename="../qml/components/CallAudioTestCard.qml" line="233"/>
         <source>Played back</source>
         <translation>Воспроизведено</translation>
-    </message>
-    <message>
-        <source>Loudness / peak, in dBFS (0 is the loudest). Speaking normally reads about -30 to -12.</source>
-        <translation type="vanished">Громкость / пик в dBFS (0 — самый громкий). Обычная речь даёт примерно от -30 до -12.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="160"/>
@@ -3354,26 +3077,18 @@
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="303"/>
-        <source>A Bluetooth headset&apos;s microphone sounds poor, and worse while it plays sound. A wired or built-in one is better.</source>
-        <translation>Микрофон Bluetooth-гарнитуры звучит плохо, а при воспроизведении звука ещё хуже. Проводной или встроенный лучше.</translation>
+        <source>A Bluetooth headset&apos;s microphone sounds poor. A wired or built-in one is better.</source>
+        <translation>Микрофон Bluetooth-гарнитуры звучит плохо. Проводной или встроенный лучше.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="318"/>
-        <source>Speak now and hear what comes back from the phone. Use headphones, or the speakers feed back into the microphone.</source>
-        <translation>Говорите и слушайте, что вернётся с телефона. Наденьте наушники, иначе звук динамиков попадёт в микрофон.</translation>
-    </message>
-    <message>
-        <source>The microphone is almost silent. Check the input volume, that it isn&apos;t muted, and that it&apos;s the microphone you mean.</source>
-        <translation type="vanished">Микрофон почти ничего не слышит. Проверьте громкость входа, не отключён ли он и тот ли это микрофон.</translation>
+        <source>Speak now and hear it come back from the phone. Use headphones, or it echoes.</source>
+        <translation>Говорите и слушайте, как голос вернётся с телефона. Наденьте наушники, иначе будет эхо.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="302"/>
         <source>The sound is cut off at its loudest. Lower the microphone&apos;s input volume.</source>
         <translation>Звук обрезается на самых громких местах. Уменьшите громкость входа микрофона.</translation>
-    </message>
-    <message>
-        <source>A Bluetooth headset&apos;s microphone is low quality (8 or 16 kHz), and playing sound on it at the same time makes the call sound worse. A wired or built-in microphone sounds better.</source>
-        <translation type="vanished">Микрофон Bluetooth-гарнитуры низкого качества (8 или 16 кГц), а одновременное воспроизведение через неё ухудшает звук звонка. Проводной или встроенный микрофон звучит лучше.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="304"/>
@@ -3389,10 +3104,6 @@
         <location filename="../qml/components/CallAudioTestCard.qml" line="306"/>
         <source>Sound came back late or not at all: the connection to the phone is slow or unstable.</source>
         <translation>Звук вернулся с опозданием или не вернулся: соединение с телефоном медленное или нестабильное.</translation>
-    </message>
-    <message>
-        <source>Speak now. Your phone plays what it hears, and what comes back plays on this PC. Use headphones here, or the speakers will feed back into the microphone.</source>
-        <translation type="vanished">Говорите. Телефон воспроизводит то, что слышит, а вернувшийся звук звучит на этом ПК. Используйте здесь наушники, иначе динамики будут заводить микрофон.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="329"/>
@@ -3504,10 +3215,6 @@
         <translation>Для выключения микрофона, динамика и клавиатуры на телефоне нужен Elevated (Android 12 или новее).</translation>
     </message>
     <message>
-        <source>The call&apos;s sound stays on the phone: this phone doesn&apos;t let apps reach it.</source>
-        <translation type="vanished">Звук звонка остаётся на телефоне: этот телефон не даёт приложениям доступ к нему.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/CallCard.qml" line="472"/>
         <source>Connect PC audio</source>
         <translation>Подключить звук ПК</translation>
@@ -3566,17 +3273,9 @@
         <translation>Если телефон не звонит, медиа здесь играет, пока вы не ответите.</translation>
     </message>
     <message>
-        <source>While your phone rings or is in a call. Paused media plays again and the volume goes back when it ends.</source>
-        <translation type="vanished">Пока телефон звонит или идёт разговор. Когда он закончится, приостановленное продолжит играть, а громкость вернётся.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/CallMediaRows.qml" line="36"/>
         <source>On a Mac, NectarLink can lower the volume but can&apos;t pause playback.</source>
         <translation>На Mac NectarLink может убавить громкость, но не может приостановить воспроизведение.</translation>
-    </message>
-    <message>
-        <source>NectarLink can lower the volume on macOS but cannot pause playback.</source>
-        <translation type="vanished">В macOS NectarLink может уменьшить громкость, но не может приостановить воспроизведение.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallMediaRows.qml" line="37"/>
@@ -3587,10 +3286,6 @@
         <location filename="../qml/components/CallMediaRows.qml" line="53"/>
         <source>Not for calls my phone keeps quiet</source>
         <translation>Кроме звонков, которые телефон не озвучивает</translation>
-    </message>
-    <message>
-        <source>When Do Not Disturb, vibrate or silent keeps a call from ringing on your phone, media here keeps playing until you answer.</source>
-        <translation type="vanished">Если из-за режима «Не беспокоить», вибрации или беззвучного режима звонок на телефоне не звучит, медиа здесь продолжают играть, пока вы не ответите.</translation>
     </message>
 </context>
 <context>
@@ -3639,10 +3334,6 @@
         <location filename="rust_strings.h" line="213"/>
         <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
         <translation>Телефону не удалось перенести сюда звук этого приложения.</translation>
-    </message>
-    <message>
-        <source>The voice chat&apos;s sound went back to the phone: the app left the chat, or the phone stopped sending it.</source>
-        <translation type="vanished">Звук голосового чата вернулся на телефон: приложение вышло из чата или телефон перестал его передавать.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="217"/>
@@ -3745,10 +3436,6 @@
         <translation>Телефону не удалось совершить этот вызов.</translation>
     </message>
     <message>
-        <source>The phone doesn&apos;t place calls for this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation type="vanished">Телефон не совершает вызовы для этого ПК. Разрешите это в приложении NectarLink на телефоне.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="215"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
@@ -3778,14 +3465,6 @@
 <context>
     <name>CallsPage</name>
     <message>
-        <source>Today</source>
-        <translation type="vanished">Сегодня</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation type="vanished">Вчера</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/CallsPage.qml" line="126"/>
         <source>%1s</source>
         <translation>%1 с</translation>
@@ -3801,14 +3480,6 @@
         <location filename="../qml/pages/CallsPage.qml" line="430"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не подключён</translation>
-    </message>
-    <message>
-        <source>Pair your phone to view calls and contacts.</source>
-        <translation type="vanished">Свяжите телефон, чтобы видеть вызовы и контакты.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to view calls and contacts.</source>
-        <translation type="vanished">Подключите %1, чтобы видеть вызовы и контакты.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="270"/>
@@ -3860,22 +3531,6 @@
         <translation>Не удалось загрузить недавние вызовы</translation>
     </message>
     <message>
-        <source>Enable Calls in Settings.</source>
-        <translation type="vanished">Включите «Вызовы» в настройках.</translation>
-    </message>
-    <message>
-        <source>Grant call log permission on %1.</source>
-        <translation type="vanished">Дайте разрешение на журнал вызовов на %1.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to view recent calls.</source>
-        <translation type="vanished">Подключите %1, чтобы видеть недавние вызовы.</translation>
-    </message>
-    <message>
-        <source>Unable to load call log.</source>
-        <translation type="vanished">Не удалось загрузить журнал вызовов.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/CallsPage.qml" line="363"/>
         <location filename="../qml/pages/CallsPage.qml" line="437"/>
         <source>Try again</source>
@@ -3907,33 +3562,9 @@
         <translation>Не удалось загрузить контакты</translation>
     </message>
     <message>
-        <source>Enable Contacts in Settings.</source>
-        <translation type="vanished">Включите «Контакты» в настройках.</translation>
-    </message>
-    <message>
-        <source>Grant contacts permission on %1.</source>
-        <translation type="vanished">Дайте разрешение на контакты на %1.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to view contacts.</source>
-        <translation type="vanished">Подключите %1, чтобы видеть контакты.</translation>
-    </message>
-    <message>
-        <source>Unable to load contacts.</source>
-        <translation type="vanished">Не удалось загрузить контакты.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/CallsPage.qml" line="358"/>
         <source>Turn on Calls in Settings.</source>
         <translation>Включите «Вызовы» в настройках.</translation>
-    </message>
-    <message>
-        <source>Allow the call log on %1.</source>
-        <translation type="vanished">Разрешите доступ к истории звонков на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load recent calls.</source>
-        <translation type="vanished">Не удалось загрузить недавние вызовы.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="404"/>
@@ -3944,14 +3575,6 @@
         <location filename="../qml/pages/CallsPage.qml" line="432"/>
         <source>Turn on Contacts in Settings.</source>
         <translation>Включите «Контакты» в настройках.</translation>
-    </message>
-    <message>
-        <source>Allow contacts on %1.</source>
-        <translation type="vanished">Разрешите доступ к контактам на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load contacts.</source>
-        <translation type="vanished">Не удалось загрузить контакты.</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="236"/>
@@ -4095,10 +3718,6 @@
             <numerusform>Ещё %n</numerusform>
             <numerusform>Ещё %n</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
-        <translation type="vanished">ещё %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="224"/>
@@ -4453,14 +4072,6 @@
         <translation>Обновите NectarLink на %1, чтобы переписываться</translation>
     </message>
     <message>
-        <source>Today</source>
-        <translation type="vanished">Сегодня</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation type="vanished">Вчера</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/ChatPage.qml" line="168"/>
         <source>Copy text</source>
         <translation>Копировать текст</translation>
@@ -4513,14 +4124,6 @@
         <translation>Удаляет заметки на этом ПК. Файлы останутся, а %1 сохранит свою копию.</translation>
     </message>
     <message>
-        <source>What you write here shows on %1, and the other way round.</source>
-        <translation type="vanished">Что вы напишете здесь, появится на %1, и наоборот.</translation>
-    </message>
-    <message>
-        <source>Notes wait here and go out when %1 connects.</source>
-        <translation type="vanished">Заметки ждут здесь и отправятся, когда подключится %1.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/ChatPage.qml" line="515"/>
         <location filename="../qml/pages/ChatPage.qml" line="580"/>
         <source>Editing note</source>
@@ -4552,10 +4155,6 @@
         <location filename="../qml/pages/ChatPage.qml" line="758"/>
         <source>Clear chat with %1?</source>
         <translation>Очистить чат с %1?</translation>
-    </message>
-    <message>
-        <source>Deletes the notes on this PC. Files you sent each other stay, and %1 keeps its copy.</source>
-        <translation type="vanished">Удаляет заметки на этом ПК. Отправленные файлы останутся, а у %1 останется своя копия.</translation>
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="767"/>
@@ -4718,21 +4317,9 @@
         <translation>Буфер обмена отключён для %1.</translation>
     </message>
     <message>
-        <source>There&apos;s no text, image, or file on the clipboard.</source>
-        <translation type="vanished">В буфере обмена нет текста, изображения или файла.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="255"/>
         <source>Update NectarLink on %1 to send it images.</source>
         <translation>Обновите NectarLink на %1, чтобы отправлять туда изображения.</translation>
-    </message>
-    <message>
-        <source>What you copied came from an excluded app, so it wasn&apos;t sent.</source>
-        <translation type="vanished">Скопированное взято из исключённого приложения, поэтому не отправлено.</translation>
-    </message>
-    <message>
-        <source>What you copied is marked private by its app, so it wasn&apos;t sent.</source>
-        <translation type="vanished">Скопированное помечено приложением как личное, поэтому оно не отправлено.</translation>
     </message>
 </context>
 <context>
@@ -4745,33 +4332,9 @@
         <translation>Приложения вне истории буфера обмена</translation>
     </message>
     <message>
-        <source>Copies from listed apps are never saved to clipboard history or sent to your other devices.</source>
-        <translation type="vanished">Скопированное в этих приложениях никогда не сохраняется в истории буфера обмена и не отправляется на другие устройства.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n on the list. What you copy there isn&apos;t saved or sent.</source>
-        <translation type="vanished">
-            <numerusform>%n приложение в списке. Скопированное в нём не сохраняется и не отправляется.</numerusform>
-            <numerusform>%n приложения в списке. Скопированное в них не сохраняется и не отправляется.</numerusform>
-            <numerusform>%n приложений в списке. Скопированное в них не сохраняется и не отправляется.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Copies from listed apps are never saved to clipboard history. Choose for each one whether it still syncs.</source>
-        <translation type="vanished">Скопированное в этих приложениях никогда не сохраняется в истории буфера обмена. Выберите для каждого, синхронизировать ли его.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n on the list. Copies from these apps stay out of history.</source>
-        <translation type="vanished">
-            <numerusform>%n приложение в списке. Скопированное в нём не попадает в историю.</numerusform>
-            <numerusform>%n приложения в списке. Скопированное в них не попадает в историю.</numerusform>
-            <numerusform>%n приложений в списке. Скопированное в них не попадает в историю.</numerusform>
-        </translation>
-    </message>
-    <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="37"/>
-        <source>Copies from these apps are never saved. Choose for each one whether it still syncs.</source>
-        <translation>Скопированное в этих приложениях никогда не сохраняется. Выберите для каждого, синхронизировать ли его.</translation>
+        <source>Never saved. You choose whether each one still syncs.</source>
+        <translation>Никогда не сохраняется. Для каждого вы выбираете, синхронизировать ли его.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="38"/>
@@ -4817,14 +4380,6 @@
         <translation>Приложения вне истории буфера обмена</translation>
     </message>
     <message>
-        <source>Copies from these apps are never saved to clipboard history or sent to your other devices.</source>
-        <translation type="vanished">Скопированное в этих приложениях никогда не сохраняется в истории буфера обмена и не отправляется на другие устройства.</translation>
-    </message>
-    <message>
-        <source>Excluded: not saved to history and not sent to your other devices. History only: not saved to history on either device, but the latest copy still syncs.</source>
-        <translation type="vanished">Исключено: не сохраняется в истории и не отправляется на другие устройства. Только история: не сохраняется в истории ни на одном устройстве, но последняя копия по-прежнему синхронизируется.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="118"/>
         <source>Excluded: not saved and not sent to your other devices. History only: not saved on either device, but the latest copy still syncs.</source>
         <translation>Исключено: не сохраняется и не отправляется на другие ваши устройства. Только история: не сохраняется ни на одном устройстве, но последняя копия синхронизируется.</translation>
@@ -4860,13 +4415,9 @@
         <translation>Пока нет. То, что менеджеры паролей помечают как личное, и так пропускается.</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="420"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="412"/>
         <source>No other apps with a window are running.</source>
         <translation>Других запущенных приложений с окнами нет.</translation>
-    </message>
-    <message>
-        <source>No apps added yet. Password managers that mark copies private are already skipped.</source>
-        <translation type="vanished">Приложений пока нет. Менеджеры паролей, которые помечают скопированное как личное, уже пропускаются.</translation>
     </message>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="270"/>
@@ -4884,26 +4435,17 @@
         <translation>Добавить приложение</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="297"/>
-        <source>Pick a running app, or browse for its program file (.exe).</source>
-        <translation>Выберите запущенное приложение или найдите его файл программы (.exe).</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="318"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="310"/>
         <source>Running apps</source>
         <translation>Запущенные приложения</translation>
     </message>
     <message>
-        <source>No other running apps with windows were found.</source>
-        <translation type="vanished">Других запущенных приложений с окнами не найдено.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="430"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="422"/>
         <source>Browse for .exe…</source>
         <translation>Найти файл .exe…</translation>
     </message>
     <message>
-        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="436"/>
+        <location filename="../qml/components/ClipboardExcludedAppsSheet.qml" line="428"/>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
@@ -4924,18 +4466,6 @@
         <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
         <source>Your desktop has no system tray, so closing the window quits NectarLink.</source>
         <translation>В вашей среде рабочего стола нет трея, поэтому закрытие окна завершает NectarLink.</translation>
-    </message>
-    <message>
-        <source>Keep NectarLink running in the background, or quit it.</source>
-        <translation type="vanished">Оставить NectarLink работать в фоне или выйти из него.</translation>
-    </message>
-    <message>
-        <source>Keep NectarLink running in the menu bar, or quit it.</source>
-        <translation type="vanished">Оставить NectarLink работать в строке меню или выйти из него.</translation>
-    </message>
-    <message>
-        <source>Keep NectarLink running in the tray, or quit it.</source>
-        <translation type="vanished">Оставить NectarLink работать в трее или выйти из него.</translation>
     </message>
     <message>
         <location filename="../qml/components/CloseChoiceRow.qml" line="38"/>
@@ -4960,10 +4490,6 @@
 </context>
 <context>
     <name>CommandPalette</name>
-    <message>
-        <source>Type a command, contact, or app…</source>
-        <translation type="vanished">Введите команду, контакт или приложение…</translation>
-    </message>
     <message>
         <location filename="../qml/components/CommandPalette.qml" line="175"/>
         <source>Type a command, setting, contact or app…</source>
@@ -5005,14 +4531,6 @@
         <translation>↑↓ — выбор · Enter — выполнить · Esc — закрыть</translation>
     </message>
     <message>
-        <source>%1 · %2 ms</source>
-        <translation type="vanished">%1 · %2 мс</translation>
-    </message>
-    <message>
-        <source>Browse all 28 features, live capability status, and where to find them</source>
-        <translation type="vanished">Все 28 функций, их текущее состояние и где их найти</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="267"/>
         <source>Browse phone storage in File Explorer</source>
         <translation>Открыть хранилище телефона в Проводнике</translation>
@@ -5041,10 +4559,6 @@
         <location filename="rust_strings.h" line="274"/>
         <source>Camera</source>
         <translation>Камера</translation>
-    </message>
-    <message>
-        <source>Capture a photo on your phone and paste it into the active window</source>
-        <translation type="vanished">Сделать фото на телефоне и вставить его в активное окно</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="277"/>
@@ -5107,10 +4621,6 @@
         <translation>Найти %1</translation>
     </message>
     <message>
-        <source>Find my phone</source>
-        <translation type="vanished">Найти телефон</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="301"/>
         <source>From %1</source>
         <translation>С %1</translation>
@@ -5161,14 +4671,6 @@
         <translation>Скрыть Shelf</translation>
     </message>
     <message>
-        <source>Make %1 ring at full volume</source>
-        <translation type="vanished">Заставить %1 звонить на полной громкости</translation>
-    </message>
-    <message>
-        <source>Make phone ring at full volume</source>
-        <translation type="vanished">Заставить телефон звонить на полной громкости</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="324"/>
         <source>Mirror %1</source>
         <translation>Показать экран %1</translation>
@@ -5189,10 +4691,6 @@
         <translation>Переместить, изменить размер, скрыть или добавить карточки на главной</translation>
     </message>
     <message>
-        <source>Mute %1&apos;s ringer</source>
-        <translation type="vanished">Выключить звонок на %1</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="331"/>
         <source>No physical network adapter found for Wake-on-LAN.</source>
         <translation>Не найден физический сетевой адаптер для Wake-on-LAN.</translation>
@@ -5208,21 +4706,9 @@
         <translation>Открыть %1</translation>
     </message>
     <message>
-        <source>Open %1 in a window from %2</source>
-        <translation type="vanished">Открыть %1 в окне с %2</translation>
-    </message>
-    <message>
-        <source>Open %1&apos;s Cloud Files folder in Explorer</source>
-        <translation type="vanished">Открыть папку %1 в Проводнике</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="337"/>
         <source>Open Shelf</source>
         <translation>Открыть Shelf</translation>
-    </message>
-    <message>
-        <source>Open conversation on %1</source>
-        <translation type="vanished">Открыть переписку на %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="338"/>
@@ -5245,22 +4731,6 @@
         <translation>Открыть последнее фото с %1</translation>
     </message>
     <message>
-        <source>Open newest photo or screenshot</source>
-        <translation type="vanished">Открыть последнее фото или скриншот</translation>
-    </message>
-    <message>
-        <source>Open the newest photo or screenshot from %1</source>
-        <translation type="vanished">Открыть последнее фото или скриншот с %1</translation>
-    </message>
-    <message>
-        <source>Open voice recordings folder for %1</source>
-        <translation type="vanished">Открыть папку с голосовыми записями для %1</translation>
-    </message>
-    <message>
-        <source>Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.</source>
-        <translation type="vanished">Открыта папка «Записи». Начните голосовую заметку в NectarLink на %1, чтобы отправить её сюда.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="344"/>
         <source>Pair a new phone</source>
         <translation>Связать новый телефон</translation>
@@ -5271,21 +4741,9 @@
         <translation>Приостановить уведомления телефона</translation>
     </message>
     <message>
-        <source>Place a phone call or open in dialer</source>
-        <translation type="vanished">Позвонить или открыть в номеронабирателе</translation>
-    </message>
-    <message>
-        <source>Place call on %1</source>
-        <translation type="vanished">Позвонить с %1</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="350"/>
         <source>Quick Toggles</source>
         <translation>Быстрые переключатели</translation>
-    </message>
-    <message>
-        <source>Re-open the step-by-step setup walkthrough</source>
-        <translation type="vanished">Снова открыть пошаговую настройку</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="352"/>
@@ -5296,14 +4754,6 @@
         <location filename="rust_strings.h" line="353"/>
         <source>Recent Activity</source>
         <translation>Недавние действия</translation>
-    </message>
-    <message>
-        <source>Reconnect paired phones and refresh notifications and media</source>
-        <translation type="vanished">Переподключить связанные телефоны и обновить уведомления и медиа</translation>
-    </message>
-    <message>
-        <source>Record voice</source>
-        <translation type="vanished">Записать голос</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="357"/>
@@ -5331,21 +4781,9 @@
         <translation>Звонок на %1…</translation>
     </message>
     <message>
-        <source>Run one adb command on the phone, or a saved one</source>
-        <translation type="vanished">Выполнить на телефоне одну команду adb или сохранённую</translation>
-    </message>
-    <message>
-        <source>Scan a document on your phone and paste it into the active window</source>
-        <translation type="vanished">Отсканировать документ телефоном и вставить его в активное окно</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="367"/>
         <source>Scan document with phone</source>
         <translation>Сканировать документ телефоном</translation>
-    </message>
-    <message>
-        <source>Send a document to %1 and open it automatically upon arrival</source>
-        <translation type="vanished">Отправить документ на %1 и открыть его сразу после получения</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="369"/>
@@ -5356,26 +4794,6 @@
         <location filename="rust_strings.h" line="370"/>
         <source>Send clipboard to %1</source>
         <translation>Отправить буфер обмена на %1</translation>
-    </message>
-    <message>
-        <source>Send copied text or image</source>
-        <translation type="vanished">Отправить скопированный текст или изображение</translation>
-    </message>
-    <message>
-        <source>Send copied text or image to %1</source>
-        <translation type="vanished">Отправить скопированный текст или изображение на %1</translation>
-    </message>
-    <message>
-        <source>Send live keystrokes and text to %1 without screen mirroring</source>
-        <translation type="vanished">Набирать текст на %1 в реальном времени без показа экрана</translation>
-    </message>
-    <message>
-        <source>Set %1&apos;s ringer mode to normal sound</source>
-        <translation type="vanished">Включить на %1 звонок со звуком</translation>
-    </message>
-    <message>
-        <source>Set %1&apos;s ringer mode to vibrate</source>
-        <translation type="vanished">Включить на %1 вибрацию</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="372"/>
@@ -5393,10 +4811,6 @@
         <translation>Поделиться по QR-коду</translation>
     </message>
     <message>
-        <source>Share files with a phone or computer nearby through its browser</source>
-        <translation type="vanished">Поделиться файлами с телефоном или компьютером рядом через его браузер</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="376"/>
         <source>Show Nectar Island</source>
         <translation>Показать Nectar Island</translation>
@@ -5407,17 +4821,9 @@
         <translation>Показать QR-код и код связи, чтобы связать ещё один телефон</translation>
     </message>
     <message>
-        <source>Show pop-ups again.</source>
-        <translation type="vanished">Снова показывать всплывающие уведомления.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="378"/>
         <source>Slide-out edge panel with latest photo, screenshot, clipboard, and recent files</source>
         <translation>Выдвижная панель с последним фото, скриншотом, буфером обмена и недавними файлами</translation>
-    </message>
-    <message>
-        <source>Start a new message conversation</source>
-        <translation type="vanished">Начать новую переписку</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="379"/>
@@ -5428,10 +4834,6 @@
         <location filename="rust_strings.h" line="380"/>
         <source>Stop phone webcam</source>
         <translation>Остановить веб-камеру телефона</translation>
-    </message>
-    <message>
-        <source>Stop pop-ups for a while. They still collect on Home.</source>
-        <translation type="vanished">Ненадолго скрыть всплывающие уведомления. Они по-прежнему собираются на главной.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="381"/>
@@ -5459,33 +4861,9 @@
         <translation>Ваши плитки</translation>
     </message>
     <message>
-        <source>Stream %1&apos;s camera into the NectarLink virtual webcam</source>
-        <translation type="vanished">Передавать камеру %1 в виртуальную веб-камеру NectarLink</translation>
-    </message>
-    <message>
-        <source>Stream %1&apos;s screen in a desktop window</source>
-        <translation type="vanished">Показывать экран %1 в окне на ПК</translation>
-    </message>
-    <message>
-        <source>Switch Bluetooth on %1</source>
-        <translation type="vanished">Переключить Bluetooth на %1</translation>
-    </message>
-    <message>
-        <source>Switch Do Not Disturb on %1</source>
-        <translation type="vanished">Переключить «Не беспокоить» на %1</translation>
-    </message>
-    <message>
-        <source>Switch Wi-Fi on %1</source>
-        <translation type="vanished">Переключить Wi-Fi на %1</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="383"/>
         <source>Switch to %1</source>
         <translation>Перейти к %1</translation>
-    </message>
-    <message>
-        <source>Switch torch / flashlight on %1</source>
-        <translation type="vanished">Переключить фонарик на %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="384"/>
@@ -5506,10 +4884,6 @@
         <location filename="rust_strings.h" line="387"/>
         <source>Text %1</source>
         <translation>Написать %1</translation>
-    </message>
-    <message>
-        <source>That file is no longer in its saved location.</source>
-        <translation type="vanished">Этого файла больше нет там, где он был сохранён.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="390"/>
@@ -5537,26 +4911,14 @@
         <translation>Переключить Wi-Fi</translation>
     </message>
     <message>
-        <source>Turn %1&apos;s flashlight on or off</source>
-        <translation type="vanished">Включить или выключить фонарик на %1</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="395"/>
         <source>Type on phone with PC keyboard</source>
         <translation>Печатать на телефоне с клавиатуры ПК</translation>
     </message>
     <message>
-        <source>Use %1&apos;s camera as NectarLink Webcam</source>
-        <translation type="vanished">Использовать камеру %1 как NectarLink Webcam</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="396"/>
         <source>Use phone as webcam</source>
         <translation>Телефон как веб-камера</translation>
-    </message>
-    <message>
-        <source>Wake-on-LAN is ready on %1 (phones can wake this PC).</source>
-        <translation type="vanished">Wake-on-LAN готов на %1 (телефоны могут будить этот ПК).</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="258"/>
@@ -5604,10 +4966,6 @@
         <translation>Bluetooth включён</translation>
     </message>
     <message>
-        <source>Bring back the Island you hid</source>
-        <translation type="vanished">Снова показать скрытую Island</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="266"/>
         <source>Browse every feature, live capability status, and where to find them</source>
         <translation>Все функции, их текущее состояние и где их найти</translation>
@@ -5641,10 +4999,6 @@
         <location filename="rust_strings.h" line="279"/>
         <source>Connected</source>
         <translation>Подключено</translation>
-    </message>
-    <message>
-        <source>Continuity</source>
-        <translation type="vanished">Камера телефона</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="285"/>
@@ -5697,10 +5051,6 @@
         <translation>Фонарик включён</translation>
     </message>
     <message>
-        <source>Go to Apps &amp; Mirroring</source>
-        <translation type="vanished">Перейти к приложениям и показу экрана</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="304"/>
         <source>Go to Calls</source>
         <translation>Перейти к вызовам</translation>
@@ -5714,10 +5064,6 @@
         <location filename="rust_strings.h" line="308"/>
         <source>Go to Home</source>
         <translation>Перейти на главную</translation>
-    </message>
-    <message>
-        <source>Go to Media &amp; Deck</source>
-        <translation type="vanished">Перейти к медиа и Deck</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="309"/>
@@ -5783,10 +5129,6 @@
         <location filename="rust_strings.h" line="330"/>
         <source>New</source>
         <translation>Новое</translation>
-    </message>
-    <message>
-        <source>Now Playing controls and audio output switcher</source>
-        <translation type="vanished">Управление воспроизведением и выбор аудиовыхода</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="333"/>
@@ -5879,10 +5221,6 @@
         <translation>Обзор всех функций, значков состояния и сочетаний клавиш с поиском</translation>
     </message>
     <message>
-        <source>Send a web URL, video with timestamp, or map location on your clipboard to your phone</source>
-        <translation type="vanished">Отправить на телефон веб-ссылку, видео с отметкой времени или место на карте из буфера обмена</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="371"/>
         <source>Setup</source>
         <translation>Настройка</translation>
@@ -5891,10 +5229,6 @@
         <location filename="rust_strings.h" line="375"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
-    </message>
-    <message>
-        <source>Unified history of files, photos, clips, and calls</source>
-        <translation type="vanished">Общая история файлов, фото, фрагментов и вызовов</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="397"/>
@@ -5930,10 +5264,6 @@
         <location filename="rust_strings.h" line="351"/>
         <source>Quit NectarLink</source>
         <translation>Выйти из NectarLink</translation>
-    </message>
-    <message>
-        <source>Stop running on this PC until you open it again</source>
-        <translation type="vanished">Прекращает работу на этом ПК, пока вы снова его не откроете</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="256"/>
@@ -6025,18 +5355,6 @@
         <translation>На %1 отказано в доступе к камере.</translation>
     </message>
     <message>
-        <source>Couldn’t copy image to clipboard: %1</source>
-        <translation type="vanished">Не удалось скопировать изображение в буфер обмена: %1</translation>
-    </message>
-    <message>
-        <source>Couldn’t open camera on %1: %2</source>
-        <translation type="vanished">Не удалось открыть камеру на %1: %2</translation>
-    </message>
-    <message>
-        <source>Image is on your clipboard. Press Ctrl+V in your target app.</source>
-        <translation type="vanished">Изображение в буфере обмена. Нажмите Ctrl+V в нужном приложении.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="421"/>
         <source>Opening camera on %1…</source>
         <translation>Открытие камеры на %1…</translation>
@@ -6067,26 +5385,6 @@
         <translation>Сделайте фото на %1…</translation>
     </message>
     <message>
-        <source>%1 doesn’t support Continuity Camera yet.</source>
-        <translation type="vanished">%1 пока не поддерживает камеру телефона.</translation>
-    </message>
-    <message>
-        <source>%1 is not connected.</source>
-        <translation type="vanished">%1 не подключён.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is no longer open, so NectarLink didn&apos;t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press %3 anywhere.</source>
-        <translation type="vanished">«%1» больше не открыто, поэтому NectarLink не вставил автоматически. Перейдите в окно, куда нужно вставить фото с %2, и нажмите «Вставить в активное окно» или нажмите %3 где угодно.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is no longer open, so NectarLink didn&apos;t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press %3 anywhere.</source>
-        <translation type="vanished">«%1» больше не открыто, поэтому NectarLink не вставил автоматически. Перейдите в окно, куда нужно вставить отсканированный документ с %2, и нажмите «Вставить в активное окно» или нажмите %3 где угодно.</translation>
-    </message>
-    <message>
-        <source>%1 can&apos;t take photos for this PC yet. Update NectarLink on it.</source>
-        <translation type="vanished">%1 пока не может делать фото для этого ПК. Обновите NectarLink на этом устройстве.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="414"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 не подключён.</translation>
@@ -6095,10 +5393,6 @@
         <location filename="rust_strings.h" line="419"/>
         <source>Couldn&apos;t open the camera on %1.</source>
         <translation>Не удалось открыть камеру на %1.</translation>
-    </message>
-    <message>
-        <source>Image is on your clipboard. Press %1 in your target app.</source>
-        <translation type="vanished">Изображение в буфере обмена. Нажмите %1 в нужном приложении.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="420"/>
@@ -6160,21 +5454,9 @@
         <source>“%1” was closed. Open the window you want it in, then press %2.</source>
         <translation>Окно «%1» закрыто. Откройте окно, куда вставить, и нажмите %2.</translation>
     </message>
-    <message>
-        <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
-        <translation type="vanished">«%1» больше не открыто, поэтому NectarLink не вставил автоматически. Перейдите в окно, куда нужно вставить фото с %2, и нажмите «Вставить в активное окно» или нажмите Ctrl+V где угодно.</translation>
-    </message>
-    <message>
-        <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
-        <translation type="vanished">«%1» больше не открыто, поэтому NectarLink не вставил автоматически. Перейдите в окно, куда нужно вставить отсканированный документ с %2, и нажмите «Вставить в активное окно» или нажмите Ctrl+V где угодно.</translation>
-    </message>
 </context>
 <context>
     <name>CoreHost</name>
-    <message>
-        <source>Dropped %1 queued item(s) for %2 (device unpaired).</source>
-        <translation type="vanished">Удалено элементов в очереди для %2: %1 (устройство отвязано).</translation>
-    </message>
     <message>
         <location filename="rust_strings.h" line="438"/>
         <source>%2 is unpaired. Removed from what was waiting to send: %1.</source>
@@ -6188,10 +5470,6 @@
 </context>
 <context>
     <name>CoreStop</name>
-    <message>
-        <source>It had stopped. Your phones reconnect on their own.</source>
-        <translation type="vanished">Приложение остановилось. Телефоны переподключатся сами.</translation>
-    </message>
     <message>
         <location filename="rust_strings.h" line="440"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
@@ -6228,10 +5506,6 @@
         <translation>Телефоны переподключатся сами.</translation>
     </message>
     <message>
-        <source>Windows ran out of system resources. Your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="vanished">В Windows закончились системные ресурсы. Телефоны переподключатся сами. Если это повторяется, перезагрузите ПК.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="446"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
         <translation>Телефоны не смогут подключиться, пока вы снова не откроете NectarLink.</translation>
@@ -6265,26 +5539,6 @@
         <translation>Если это повторяется, перезагрузите ПК.</translation>
     </message>
     <message>
-        <source>Windows ran out of system resources, and the connection to your phones stopped.</source>
-        <translation type="vanished">В Windows закончились системные ресурсы, и связь с телефонами прервалась.</translation>
-    </message>
-    <message>
-        <source>The connection to your phones stopped and can&apos;t start again by itself.</source>
-        <translation type="vanished">Связь с телефонами прервалась и не может восстановиться сама.</translation>
-    </message>
-    <message>
-        <source>Your settings are saved. Your phones reconnect on their own.</source>
-        <translation type="vanished">Настройки сохранены. Телефоны переподключатся сами.</translation>
-    </message>
-    <message>
-        <source>Reopen NectarLink, and your phones reconnect on their own. If it keeps happening, restart the PC.</source>
-        <translation type="vanished">Откройте NectarLink снова, и телефоны переподключатся сами. Если это повторяется, перезагрузите ПК.</translation>
-    </message>
-    <message>
-        <source>Reopen NectarLink, and your phones reconnect on their own.</source>
-        <translation type="vanished">Откройте NectarLink снова, и телефоны переподключатся сами.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="56"/>
         <source>Reopen</source>
         <translation>Открыть снова</translation>
@@ -6303,25 +5557,9 @@
         <translation>NectarLink неожиданно закрылся</translation>
     </message>
     <message>
-        <source>The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.</source>
-        <translation type="vanished">Сбой произошёл внутри %1, который загружается в другие программы, а не в NectarLink. Если это повторяется, обновите %1 или исключите в нём NectarLink.</translation>
-    </message>
-    <message>
-        <source>This crash is fixed in NectarLink %1. Update to get the fix.</source>
-        <translation type="vanished">Этот сбой исправлен в NectarLink %1. Обновитесь, чтобы получить исправление.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/CrashCard.qml" line="97"/>
         <source>The crash report couldn&apos;t be sent. Use Look first to send it another way.</source>
         <translation>Не удалось отправить отчёт о сбое. Нажмите «Сначала посмотреть», чтобы отправить его иначе.</translation>
-    </message>
-    <message>
-        <source>A crash report helps fix it. It says where in NectarLink it happened and which versions you run, nothing personal.</source>
-        <translation type="vanished">Отчёт о сбое помогает его исправить. В нём только то, где в NectarLink произошёл сбой и какие версии вы используете, ничего личного.</translation>
-    </message>
-    <message>
-        <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
-        <translation type="vanished">Отчёт о сбое помогает его исправить. Он публикуется как открытый issue на GitHub: где в NectarLink произошёл сбой, версии, системы и модели ваших устройств, результаты их проверок и как работали функции.</translation>
     </message>
     <message>
         <location filename="../qml/components/CrashCard.qml" line="93"/>
@@ -6452,14 +5690,6 @@
         <translation>Выберите приложение (.exe или .lnk) на этом ПК.</translation>
     </message>
     <message>
-        <source>Could not run the tile: %1</source>
-        <translation type="vanished">Не удалось запустить плитку: %1</translation>
-    </message>
-    <message>
-        <source>Deck is not ready.</source>
-        <translation type="vanished">Deck не готов.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="469"/>
         <source>Enter a command to run on this PC.</source>
         <translation>Введите команду для запуска на этом ПК.</translation>
@@ -6473,10 +5703,6 @@
         <location filename="rust_strings.h" line="471"/>
         <source>Enter an http:// or https:// web address.</source>
         <translation>Введите веб-адрес, начинающийся с http:// или https://.</translation>
-    </message>
-    <message>
-        <source>Enter the text snippet to type.</source>
-        <translation type="vanished">Введите текст, который нужно напечатать.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="473"/>
@@ -6559,10 +5785,6 @@
         <translation>Тачпад открывается на телефоне.</translation>
     </message>
     <message>
-        <source>This page already has the maximum number of tiles (24).</source>
-        <translation type="vanished">На этой странице уже максимум плиток (24).</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="499"/>
         <source>Tile not found.</source>
         <translation>Плитка не найдена.</translation>
@@ -6586,10 +5808,6 @@
         <location filename="rust_strings.h" line="505"/>
         <source>Web address must start with http:// or https://.</source>
         <translation>Веб-адрес должен начинаться с http:// или https://.</translation>
-    </message>
-    <message>
-        <source>Choose what turning it on does, and what turning it off does.</source>
-        <translation type="vanished">Выберите, что делает включение и что делает выключение.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="449"/>
@@ -6647,10 +5865,6 @@
         <translation>Не удаётся прочитать это изображение. Попробуйте PNG или JPEG.</translation>
     </message>
     <message>
-        <source>That picture has too much detail to send to a phone. Try a simpler one.</source>
-        <translation type="vanished">В этом изображении слишком много деталей, чтобы отправить его на телефон. Попробуйте попроще.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="460"/>
         <source>Can&apos;t save the picture.</source>
         <translation>Не удаётся сохранить изображение.</translation>
@@ -6691,10 +5905,6 @@
         <translation>Основное</translation>
     </message>
     <message>
-        <source>On macOS, Deck works locally only. Keyboard and media keys are unavailable.</source>
-        <translation type="vanished">В macOS Deck работает только локально. Ввод с клавиатуры и мультимедийные клавиши недоступны.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/DeckPage.qml" line="150"/>
         <source>Media</source>
         <translation>Медиа</translation>
@@ -6714,10 +5924,6 @@
         <location filename="../qml/pages/DeckPage.qml" line="119"/>
         <source>Next track</source>
         <translation>Следующий трек</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation type="vanished">Звук</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="120"/>
@@ -6740,10 +5946,6 @@
         <location filename="../qml/pages/DeckPage.qml" line="123"/>
         <source>Mute microphone</source>
         <translation>Выключить микрофон</translation>
-    </message>
-    <message>
-        <source>System</source>
-        <translation type="vanished">Система</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="124"/>
@@ -6784,10 +5986,6 @@
         <translation>Выключить экраны</translation>
     </message>
     <message>
-        <source>Custom</source>
-        <translation type="vanished">Своё</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/DeckPage.qml" line="135"/>
         <source>Keyboard shortcut</source>
         <translation>Сочетание клавиш</translation>
@@ -6797,14 +5995,6 @@
         <location filename="../qml/pages/DeckPage.qml" line="182"/>
         <source>Open website</source>
         <translation>Открыть сайт</translation>
-    </message>
-    <message>
-        <source>Type text snippet</source>
-        <translation type="vanished">Напечатать текст</translation>
-    </message>
-    <message>
-        <source>Apps</source>
-        <translation type="vanished">Приложения</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="138"/>
@@ -6862,16 +6052,9 @@
         <translation>Выключить ПК</translation>
     </message>
     <message>
-        <source>Settings › Control › Run Deck shell commands</source>
-        <translation type="vanished">Настройки › Управление › Выполнять команды Deck</translation>
-    </message>
-    <message>
-        <source>Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don&apos;t show this tile.</source>
-        <translation type="vanished">Открывает на телефоне небольшой тачпад для этого ПК поверх Deck. На телефонах с NectarLink до версии 0.1.8 эта плитка не показывается.</translation>
-    </message>
-    <message>
-        <source>The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.</source>
-        <translation type="vanished">Шаги выполняются по порядку. До 16, с ожиданием до 10 секунд после каждого и до 30 всего.</translation>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="494"/>
+        <source>Needs NectarLink 0.1.8 on the phone.</source>
+        <translation>Нужен NectarLink 0.1.8 на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="549"/>
@@ -6930,11 +6113,6 @@
         <translation>Телефоны могут запускать это, только если в разделе «Настройки › Управление» включено «Выполнять команды Deck».</translation>
     </message>
     <message>
-        <location filename="../qml/components/DeckEditorSheet.qml" line="494"/>
-        <source>Opens a touchpad on the phone. Needs NectarLink 0.1.8 there.</source>
-        <translation>Открывает на телефоне тачпад. Там нужен NectarLink 0.1.8.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="511"/>
         <source>Each press runs the other one.</source>
         <translation>Каждое нажатие выполняет другое действие из двух.</translation>
@@ -6958,10 +6136,6 @@
         <location filename="../qml/components/DeckEditorSheet.qml" line="727"/>
         <source>The phone asks first. Apps with unsaved work can still stop it.</source>
         <translation>Сначала телефон спросит. Приложения с несохранённой работой могут это остановить.</translation>
-    </message>
-    <message>
-        <source>The phone asks before it does it. Apps with unsaved work can still stop it.</source>
-        <translation type="vanished">Телефон спросит перед этим. Приложения с несохранённой работой ещё могут это остановить.</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="323"/>
@@ -7119,10 +6293,6 @@
         <translation>Пульт Deck</translation>
     </message>
     <message>
-        <source>Drag to reorder · click to edit.</source>
-        <translation type="vanished">Перетащите, чтобы изменить порядок · нажмите, чтобы изменить.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DeckHeaderCard.qml" line="40"/>
         <source>Reset defaults</source>
         <translation>Сбросить</translation>
@@ -7134,10 +6304,6 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="298"/>
         <source>Add tile</source>
         <translation>Добавить плитку</translation>
-    </message>
-    <message>
-        <source>Click a tile to run it. The pencil edits it, and dragging moves it.</source>
-        <translation type="vanished">Нажмите плитку, чтобы запустить её. Карандаш открывает изменение, а перетаскивание перемещает.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckHeaderCard.qml" line="73"/>
@@ -7222,17 +6388,9 @@
         <translation>Удалить страницу</translation>
     </message>
     <message>
-        <source>Test %1</source>
-        <translation type="vanished">Проверить %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="171"/>
         <source>Edit tile</source>
         <translation>Изменить плитку</translation>
-    </message>
-    <message>
-        <source>Phones see only each tile&apos;s label, icon and picture. Paths and commands stay on this PC.</source>
-        <translation type="vanished">Телефоны видят только подпись, значок и картинку плитки. Пути и команды остаются на этом ПК.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="241"/>
@@ -7310,10 +6468,6 @@
         <translation>Адрес сайта (https://…):</translation>
     </message>
     <message>
-        <source>Text snippet to type:</source>
-        <translation type="vanished">Текст, который нужно напечатать:</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="389"/>
         <source>Application or launcher path (/usr/bin/…, .desktop, or .AppImage):</source>
         <translation>Путь к приложению или ярлыку запуска (/usr/bin/…, .desktop или .AppImage):</translation>
@@ -7337,10 +6491,6 @@
         <location filename="../qml/components/DeckEditorSheet.qml" line="446"/>
         <source>Browse…</source>
         <translation>Обзор…</translation>
-    </message>
-    <message>
-        <source>Requires &quot;Allow running Deck commands&quot; to be turned on for the phone in Settings → Devices.</source>
-        <translation type="vanished">Нужно включить «Разрешить команды Deck» для телефона в Настройки → Устройства.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="734"/>
@@ -7405,8 +6555,8 @@
     </message>
     <message>
         <location filename="../qml/components/DeckResetSheet.qml" line="26"/>
-        <source>This replaces your custom pages and tiles with the default 11-tile Deck.</source>
-        <translation>Ваши страницы и плитки заменятся стандартным Deck из 11 плиток.</translation>
+        <source>Your own pages and tiles are deleted.</source>
+        <translation>Ваши собственные страницы и плитки будут удалены.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckResetSheet.qml" line="34"/>
@@ -7417,10 +6567,6 @@
         <location filename="../qml/pages/DeckPage.qml" line="142"/>
         <source>On / off (two actions in turn)</source>
         <translation>Вкл. / выкл. (два действия по очереди)</translation>
-    </message>
-    <message>
-        <source>Each press runs one, then the other the next time. The tile on the phone shows whether it&apos;s on.</source>
-        <translation type="vanished">Каждое нажатие выполняет одно действие, а в следующий раз — другое. Плитка на телефоне показывает, включено ли.</translation>
     </message>
     <message>
         <location filename="../qml/components/DeckEditorSheet.qml" line="551"/>
@@ -7551,14 +6697,9 @@
         <translation>Этими сочетаниями клавиш управляет среда рабочего стола</translation>
     </message>
     <message>
-        <location filename="../qml/components/DesktopShortcutRows.qml" line="72"/>
-        <source>On Wayland the keys are set in your desktop&apos;s settings, not here.</source>
-        <translation>В Wayland клавиши задаются в настройках окружения рабочего стола, а не здесь.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="73"/>
-        <source>On Wayland the keys are set in your desktop&apos;s settings or its config file, not here.</source>
-        <translation>В Wayland клавиши задаются в настройках окружения рабочего стола или в его файле конфигурации, а не здесь.</translation>
+        <source>Set them in its settings or its config file.</source>
+        <translation>Задайте их в его настройках или файле конфигурации.</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="79"/>
@@ -7608,18 +6749,6 @@
         <location filename="../qml/components/DeviceMenu.qml" line="325"/>
         <source>Share by QR code</source>
         <translation>Поделиться по QR-коду</translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <translation type="vanished">не в сети</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new</source>
-        <translation type="vanished">
-            <numerusform>%n новое</numerusform>
-            <numerusform>%n новых</numerusform>
-            <numerusform>%n новых</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/DeviceMenu.qml" line="246"/>
@@ -7724,10 +6853,6 @@
         <translation>Discord обложка альбома</translation>
     </message>
     <message>
-        <source>Discord shows the title and artist to people who can see your status.</source>
-        <translation type="vanished">Discord показывает название и исполнителя тем, кто видит ваш статус.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DiscordPresenceRow.qml" line="32"/>
         <source>Discord status Rich Presence</source>
         <translation>Discord статус Rich Presence</translation>
@@ -7754,21 +6879,9 @@
 <context>
     <name>Doctor</name>
     <message>
-        <source>%1 Open NectarLink on the phone and keep both on the same network. If the phone asks to run in the background, allow it.</source>
-        <translation type="vanished">%1 Откройте NectarLink на телефоне и держите оба устройства в одной сети. Если телефон спросит о работе в фоне, разрешите.</translation>
-    </message>
-    <message>
-        <source>%1 announces itself at %2, which isn&apos;t in a private range such as 192.168.x.x. NectarLink connects on such a network once both apps are up to date. Until then, turn on Connect over mobile data on both, or connect with a USB cable.</source>
-        <translation type="vanished">%1 сообщает адрес %2, который не входит в частный диапазон вроде 192.168.x.x. NectarLink подключается в такой сети, когда оба приложения обновлены. До тех пор включите «Подключаться через мобильные данные» на обоих или подключитесь по USB-кабелю.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="513"/>
         <source>%1 days ago</source>
         <translation>%1 дн. назад</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t have this PC in its list of devices any more, so this PC stopped connecting to it. Pair them again, or remove %1 on this PC too.</source>
-        <translation type="vanished">На %1 этого ПК больше нет в списке устройств, поэтому этот ПК перестал к нему подключаться. Свяжите их заново или удалите %1 и на этом ПК.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="514"/>
@@ -7786,30 +6899,14 @@
         <translation>%1: соединение через интернет, а не напрямую</translation>
     </message>
     <message>
-        <source>%1 is on this Wi-Fi at an address outside the usual home ranges</source>
-        <translation type="vanished">%1 в этой сети Wi-Fi, но с адресом вне обычных домашних диапазонов</translation>
-    </message>
-    <message>
-        <source>%1 is on this Wi-Fi, but the router blocks direct connections (AP isolation)</source>
-        <translation type="vanished">%1 в этой сети Wi-Fi, но роутер блокирует прямые подключения (изоляция AP)</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="519"/>
         <source>%1 is on this network but stopped answering</source>
         <translation>%1 в этой сети, но перестал отвечать</translation>
     </message>
     <message>
-        <source>%1 is on this network, but the two only reach each other over the internet, which is slower. A VPN on either one, or a router that keeps devices apart (such as a guest Wi-Fi), causes this.</source>
-        <translation type="vanished">%1 в этой сети, но устройства связываются только через интернет, а это медленнее. Причина: VPN на одном из них или роутер, который изолирует устройства друг от друга (например, гостевой Wi-Fi).</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="520"/>
         <source>%1 is set as a public network</source>
         <translation>%1 отмечена как общественная сеть</translation>
-    </message>
-    <message>
-        <source>%1 is this PC&apos;s router, so no router setting is keeping them apart. Another network on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or connect with a USB cable.</source>
-        <translation type="vanished">%1 служит роутером для этого компьютера, так что их не разделяет никакая настройка роутера. Может мешать другая сеть на этом компьютере, например точка доступа, которую он раздаёт. Отключите её или подключитесь кабелем USB.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="521"/>
@@ -7840,14 +6937,6 @@
         <location filename="rust_strings.h" line="526"/>
         <source>%1 · round trip %2 ms</source>
         <translation>%1 · туда и обратно %2 мс</translation>
-    </message>
-    <message>
-        <source>A USB cable needs adb</source>
-        <translation type="vanished">Для USB-кабеля нужен adb</translation>
-    </message>
-    <message>
-        <source>A firewall rule blocks incoming NectarLink connections. Allow it, and your phone can connect.</source>
-        <translation type="vanished">Правило брандмауэра блокирует входящие подключения NectarLink. Разрешите их, и телефон сможет подключиться.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="528"/>
@@ -8020,14 +7109,6 @@
         <translation>Установите pipewire-pulse (или pulseaudio-utils) для звука вызовов и функции «Найти ПК».</translation>
     </message>
     <message>
-        <source>Install them from Settings › Install on a phone. Turn on USB debugging on the phone.</source>
-        <translation type="vanished">Установите их в разделе «Настройки › Установить на телефон». Включите отладку по USB на телефоне.</translation>
-    </message>
-    <message>
-        <source>Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera.</source>
-        <translation type="vanished">Установите v4l2loopback-dkms и перезагрузите ПК, чтобы приложения могли использовать телефон как камеру.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="546"/>
         <source>It hasn&apos;t connected yet.</source>
         <translation>Подключения ещё не было.</translation>
@@ -8083,41 +7164,9 @@
         <translation>Не переподключается к %1</translation>
     </message>
     <message>
-        <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
-        <translation type="vanished">На Huawei / Honor: откройте Настройки → Батарея → Запуск приложений, отключите «Автоматическое управление» для NectarLink и оставьте включёнными «Автозапуск», «Косвенный запуск» и «Работа в фоновом режиме».</translation>
-    </message>
-    <message>
-        <source>On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control.</source>
-        <translation type="vanished">На Infinix / Tecno / itel: откройте Настройки → Приложения → NectarLink → Батарея и выберите «Без ограничений», затем откройте Настройки → Батарея → Power Consumption Ranking → NectarLink и в Power Consumption Behavior Control выберите No Restrictions.</translation>
-    </message>
-    <message>
-        <source>On OnePlus / OxygenOS: open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
-        <translation type="vanished">На OnePlus / OxygenOS: откройте Настройки → Приложения → Управление приложениями → NectarLink → Использование батареи и включите «Разрешить фоновую активность» и «Разрешить автозапуск».</translation>
-    </message>
-    <message>
-        <source>On Oppo / Realme: open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
-        <translation type="vanished">На Oppo / Realme: откройте Настройки → Приложения → Управление приложениями → NectarLink → Использование батареи и включите «Разрешить фоновую активность» и «Разрешить автозапуск».</translation>
-    </message>
-    <message>
-        <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
-        <translation type="vanished">На Pixel: откройте Настройки → Приложения → Показать все приложения → NectarLink → Расход заряда батареи приложениями, нажмите «Разрешение на использование в фоновом режиме» и выберите «Без ограничений».</translation>
-    </message>
-    <message>
-        <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
-        <translation type="vanished">На Samsung: откройте Настройки → Приложения → NectarLink → Батарея и выберите «Без ограничений», затем в Обслуживание устройства → Батарея → Ограничения в фоновом режиме убедитесь, что NectarLink никогда не переводится в спящий режим.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="568"/>
         <source>On USB</source>
         <translation>По USB</translation>
-    </message>
-    <message>
-        <source>On Vivo / OriginOS / Funtouch: open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart.</source>
-        <translation type="vanished">На Vivo / OriginOS / Funtouch: откройте Настройки → Батарея → Управление фоновым энергопотреблением → NectarLink, выберите «Без ограничений» и разрешите автозапуск.</translation>
-    </message>
-    <message>
-        <source>On Xiaomi / HyperOS / MIUI: open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions.</source>
-        <translation type="vanished">На Xiaomi / HyperOS / MIUI: откройте Настройки → Приложения → Все приложения → NectarLink, включите автозапуск и выберите «Нет ограничений» в разделе «Контроль активности».</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="569"/>
@@ -8125,17 +7174,9 @@
         <translation>По USB-сети</translation>
     </message>
     <message>
-        <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
-        <translation type="vanished">В общественных сетях Windows не даёт другим устройствам находить этот ПК. Если это ваша домашняя или рабочая сеть, сделайте её частной.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="573"/>
         <source>On this network</source>
         <translation>В этой сети</translation>
-    </message>
-    <message>
-        <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
-        <translation type="vanished">«Телефон как динамик» записывает звук этого ПК с помощью parec или pw-record. Установите pulseaudio-utils или pipewire-bin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="585"/>
@@ -8158,10 +7199,6 @@
         <translation>Для хранилища телефона нужен ещё один шаг</translation>
     </message>
     <message>
-        <source>Phones on a USB cable connect through adb. NectarLink starts it every minute or so; start it now if a phone on a cable isn&apos;t showing up.</source>
-        <translation type="vanished">Телефоны на USB-кабеле подключаются через adb. NectarLink запускает его примерно раз в минуту; запустите сейчас, если телефон на кабеле не появляется.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="589"/>
         <source>Ready for a USB cable</source>
         <translation>Готово к подключению по USB-кабелю</translation>
@@ -8170,10 +7207,6 @@
         <location filename="rust_strings.h" line="590"/>
         <source>Showing this PC&apos;s screen needs one more step</source>
         <translation>Для показа экрана этого ПК нужен ещё один шаг</translation>
-    </message>
-    <message>
-        <source>Someone chose not to allow it when Windows asked. Allow it, and your phone can connect.</source>
-        <translation type="vanished">Кто-то не разрешил это, когда Windows спросила. Разрешите, и телефон сможет подключиться.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="591"/>
@@ -8201,21 +7234,9 @@
         <translation>Скорость не проверена: проверка уже идёт</translation>
     </message>
     <message>
-        <source>Speed not tested: the connection goes over the internet, which can use mobile data</source>
-        <translation type="vanished">Скорость не проверена: соединение идёт через интернет и может расходовать мобильный трафик</translation>
-    </message>
-    <message>
-        <source>Speed not tested: the connection goes through a relay, which can use mobile data</source>
-        <translation type="vanished">Скорость не проверена: соединение идёт через ретранслятор, который может расходовать мобильный трафик</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="597"/>
         <source>Testing the speed needs a newer NectarLink on %1</source>
         <translation>Для проверки скорости на %1 нужна более новая версия NectarLink</translation>
-    </message>
-    <message>
-        <source>That&apos;s normal while it&apos;s away. If it&apos;s here with you, it&apos;s slower than it needs to be: connect it to the same Wi-Fi as this PC, not a guest network, and turn off any VPN on both.</source>
-        <translation type="vanished">Это нормально, пока устройство не рядом. Если оно здесь, соединение медленнее, чем могло бы быть: подключите его к той же сети Wi-Fi, что и этот ПК, но не к гостевой, и выключите VPN на обоих.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="598"/>
@@ -8258,21 +7279,9 @@
         <translation>Не удалось выполнить проверку. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <source>The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
-        <translation type="vanished">Тачпаду и клавиатуре на телефоне нужен портал рабочего стола (xdg-desktop-portal) или доступ к /dev/uinput.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="607"/>
         <source>They need access to /dev/uinput, which the .deb, the .rpm and the one-command install set up. Restart your PC after installing one.</source>
         <translation>Им нужен доступ к /dev/uinput, который настраивают .deb, .rpm и установка одной командой. После установки перезагрузите ПК.</translation>
-    </message>
-    <message>
-        <source>This PC can see %1 announce itself on the network, but the router is blocking devices from talking directly to each other (often called AP Isolation, Client Isolation, or Guest Wi-Fi). Move both devices off any Guest Wi-Fi network, turn off AP / Client Isolation in your router&apos;s Wi-Fi settings, or connect with a USB cable.</source>
-        <translation type="vanished">Этот ПК видит, что %1 в сети, но роутер не даёт устройствам общаться напрямую (это часто называют изоляцией AP, изоляцией клиентов или гостевым Wi-Fi). Переключите оба устройства с гостевой сети, отключите изоляцию AP / клиентов в настройках Wi-Fi роутера или подключитесь по USB-кабелю.</translation>
-    </message>
-    <message>
-        <source>This PC has connected to %1 on this network before, so the phone has most likely put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow NectarLink to run in the background in the phone&apos;s battery settings.</source>
-        <translation type="vanished">Этот ПК уже подключался к %1 в этой сети, поэтому, скорее всего, телефон усыпил NectarLink. Откройте NectarLink на телефоне. Если связь вернётся, разрешите NectarLink работать в фоне в настройках батареи телефона.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="608"/>
@@ -8285,10 +7294,6 @@
         <translation>Этот ПК не подключён к сети</translation>
     </message>
     <message>
-        <source>This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open NectarLink and tap Reconnect for this PC.</source>
-        <translation type="vanished">Этот ПК достаёт до %1, но там переподключение к этому ПК выключено. На телефоне откройте NectarLink и нажмите «Переподключить» для этого ПК.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="610"/>
         <source>This PC was removed on %1</source>
         <translation>Этот ПК удалён на %1</translation>
@@ -8297,10 +7302,6 @@
         <location filename="rust_strings.h" line="611"/>
         <source>This network</source>
         <translation>Эта сеть</translation>
-    </message>
-    <message>
-        <source>This usually takes a few seconds.</source>
-        <translation type="vanished">Обычно это занимает несколько секунд.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="612"/>
@@ -8316,14 +7317,6 @@
         <location filename="rust_strings.h" line="616"/>
         <source>Use USB debugging is off</source>
         <translation>Параметр «Использовать отладку по USB» выключен</translation>
-    </message>
-    <message>
-        <source>To connect over a cable, NectarLink can get Android&apos;s USB tools from Google for you, and the phone needs USB debugging on. Wi-Fi works without them.</source>
-        <translation type="vanished">Чтобы подключаться по кабелю, NectarLink может сам скачать USB-инструменты Android у Google, а на телефоне нужна отладка по USB. Wi-Fi работает и без них.</translation>
-    </message>
-    <message>
-        <source>VPNs often keep devices on your network from reaching this PC. If your phone can&apos;t connect, try turning it off.</source>
-        <translation type="vanished">VPN часто мешает устройствам в сети связаться с этим ПК. Если телефон не подключается, попробуйте выключить VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="617"/>
@@ -8371,10 +7364,6 @@
         <translation>Телефон пока не может воспроизводить звук этого ПК</translation>
     </message>
     <message>
-        <source>Your phone may not be able to connect. Allow it once here.</source>
-        <translation type="vanished">Телефон может не подключиться. Разрешите один раз здесь.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="627"/>
         <source>Your phone&apos;s gamepad and pen don&apos;t work here yet</source>
         <translation>Геймпад и перо телефона здесь пока не работают</translation>
@@ -8388,10 +7377,6 @@
         <location filename="rust_strings.h" line="629"/>
         <source>a minute ago</source>
         <translation>минуту назад</translation>
-    </message>
-    <message>
-        <source>adb is running, so a phone with USB debugging on connects over a cable.</source>
-        <translation type="vanished">adb запущен, поэтому телефон с включённой отладкой по USB подключится по кабелю.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="630"/>
@@ -8577,19 +7562,6 @@
         <translation>Что мешает телефону подключиться:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="201"/>
-        <source>Measures the connection to your phone.</source>
-        <translation>Измеряет связь с телефоном.</translation>
-    </message>
-    <message>
-        <source>Your phone can reach this PC. A few features need a step from you:</source>
-        <translation type="vanished">Телефон может связаться с этим ПК. Для некоторых функций нужен ваш шаг:</translation>
-    </message>
-    <message>
-        <source>Issues blocking your phone from reaching this PC:</source>
-        <translation type="vanished">Что мешает телефону связаться с этим ПК:</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DoctorSheet.qml" line="154"/>
         <source>Firewall settings</source>
         <translation>Настройки брандмауэра</translation>
@@ -8605,26 +7577,22 @@
         <translation>Идёт измерение. Это займёт несколько секунд.</translation>
     </message>
     <message>
-        <source>Measures the connection to your phone, the way it&apos;s connected now.</source>
-        <translation type="vanished">Измеряет соединение с телефоном в том виде, в каком оно есть сейчас.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="215"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="214"/>
         <source>Test the connection</source>
         <translation>Проверить соединение</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="269"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="268"/>
         <source>Report a problem</source>
         <translation>Сообщить о проблеме</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="277"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="276"/>
         <source>Check again</source>
         <translation>Проверить снова</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="281"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="280"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -8682,10 +7650,6 @@
         <source>NectarLink Drop</source>
         <translation>NectarLink Drop</translation>
     </message>
-    <message>
-        <source>Sending %1 items to %2</source>
-        <translation type="vanished">Отправка объектов (%1) на %2</translation>
-    </message>
     <message numerus="yes">
         <location filename="../qml/EdgeDropWindow.qml" line="53"/>
         <source>Sending %n items to %1</source>
@@ -8727,10 +7691,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more.</source>
-        <translation type="vanished">Отправки уже ожидает элементов: %1, максимум: %2. Дождитесь их или отмените часть, прежде чем отправлять ещё.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="640"/>
         <source>Another mouse is there right now.</source>
         <translation>Сейчас там другая мышь.</translation>
@@ -8741,17 +7701,9 @@
         <translation>Что-то пошло не так: %1</translation>
     </message>
     <message>
-        <source>That device doesn&apos;t encrypt what you send. To send to it anyway, use the LocalSend card on Home.</source>
-        <translation type="vanished">Это устройство не шифрует то, что вы отправляете. Чтобы всё равно отправить на него, используйте карточку LocalSend на главной.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="643"/>
         <source>That device isn&apos;t paired anymore.</source>
         <translation>Это устройство больше не связано.</translation>
-    </message>
-    <message>
-        <source>That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings.</source>
-        <translation type="vanished">Для этого нужен Wi-Fi или кабель. По Bluetooth передаются уведомления, SMS, звонки, текст из буфера обмена и быстрые настройки.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="639"/>
@@ -8812,30 +7764,6 @@
         <location filename="rust_strings.h" line="654"/>
         <source>This picture is %1. Only pictures up to %2 can wait for an offline device.</source>
         <translation>Размер этого изображения: %1. Офлайн-устройства могут ждать только изображения до %2.</translation>
-    </message>
-    <message>
-        <source>You picked %1, but only %2 of copied files can wait to be sent, and %3 already does. Wait for those or cancel them, then try again.</source>
-        <translation type="vanished">Вы выбрали %1, но отправки могут ожидать только %2 скопированных файлов, и %3 уже ожидают. Дождитесь их или отмените и попробуйте снова.</translation>
-    </message>
-    <message>
-        <source>You picked %1. Copied files that wait can be %2 in all. Send them in smaller groups.</source>
-        <translation type="vanished">Вы выбрали %1. Ожидающие скопированные файлы могут занимать всего %2. Отправьте их меньшими частями.</translation>
-    </message>
-    <message>
-        <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
-        <translation type="vanished">Выбрано %1, что превышает лимит %2 для скопированных файлов в очереди отправки. Отправьте их меньшими группами.</translation>
-    </message>
-    <message>
-        <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
-        <translation type="vanished">Выбрано %1, но в очереди отправки может ожидать не более %2 скопированных файлов (уже ожидает %3). Дождитесь завершения или очистите очередь и попробуйте снова.</translation>
-    </message>
-    <message>
-        <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
-        <translation type="vanished">В очереди отправки уже ожидает %1 элементов (лимит %2). Дождитесь их завершения или очистите очередь перед отправкой новых.</translation>
-    </message>
-    <message>
-        <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
-        <translation type="vanished">Размер этого изображения из буфера обмена составляет %1, что превышает лимит автономной очереди %2.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="167"/>
@@ -8925,11 +7853,6 @@
         <translation>Решение проблем</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="151"/>
-        <source>FAQ</source>
-        <translation>Вопросы и ответы</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="191"/>
         <source>See your phone&apos;s notifications here, reply to them and dismiss them.</source>
         <translation>Смотрите уведомления телефона здесь, отвечайте на них и закрывайте.</translation>
@@ -8939,10 +7862,6 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="232"/>
         <source>Notification access on the phone</source>
         <translation>Доступ к уведомлениям на телефоне</translation>
-    </message>
-    <message>
-        <source>Read and send SMS and MMS threads, or reply to chats from their notifications.</source>
-        <translation type="vanished">Читайте и отправляйте SMS и MMS или отвечайте в чатах прямо из уведомлений.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="204"/>
@@ -9149,14 +8068,6 @@
         <translation>Всё, что передавалось между вашими устройствами: файлы, фото, фрагменты, ссылки и записи.</translation>
     </message>
     <message>
-        <source>A small pill at the edge of your screen, or in the menu bar on a Mac, for calls, transfers, media and alerts.</source>
-        <translation type="vanished">Небольшая плашка у края экрана, а на Mac в строке меню, для вызовов, передач, медиа и оповещений.</translation>
-    </message>
-    <message>
-        <source>Everything that went between your devices, newest first: files, photos, clips, links and voice recordings.</source>
-        <translation type="vanished">Всё, что передавалось между вашими устройствами, начиная с нового: файлы, фото, фрагменты, ссылки и голосовые записи.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="501"/>
         <source>Search actions, contacts, conversations, phone apps and settings from the keyboard.</source>
         <translation>Ищите действия, контакты, беседы, приложения телефона и настройки с клавиатуры.</translation>
@@ -9192,38 +8103,10 @@
         <translation>Все</translation>
     </message>
     <message>
-        <source>Notifications &amp; Calls</source>
-        <translation type="vanished">Уведомления и вызовы</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="199"/>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="562"/>
         <source>Messages</source>
         <translation>Сообщения</translation>
-    </message>
-    <message>
-        <source>Clipboard &amp; Files</source>
-        <translation type="vanished">Буфер обмена и файлы</translation>
-    </message>
-    <message>
-        <source>Mirroring &amp; Apps</source>
-        <translation type="vanished">Экран и приложения</translation>
-    </message>
-    <message>
-        <source>Camera &amp; Audio</source>
-        <translation type="vanished">Камера и звук</translation>
-    </message>
-    <message>
-        <source>Input &amp; Control</source>
-        <translation type="vanished">Ввод и управление</translation>
-    </message>
-    <message>
-        <source>Desktop Surfaces</source>
-        <translation type="vanished">Панели на рабочем столе</translation>
-    </message>
-    <message>
-        <source>Automation &amp; Network</source>
-        <translation type="vanished">Автоматизация и сеть</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="595"/>
@@ -9241,22 +8124,10 @@
         <translation>Выключено в настройках</translation>
     </message>
     <message>
-        <source>Opt-in on Home</source>
-        <translation type="vanished">Включается на главной</translation>
-    </message>
-    <message>
-        <source>Off on Home</source>
-        <translation type="vanished">Выключено на главной</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="626"/>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="649"/>
         <source>Ready</source>
         <translation>Готово</translation>
-    </message>
-    <message>
-        <source>Basic mode</source>
-        <translation type="vanished">Базовый режим</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="637"/>
@@ -9274,25 +8145,9 @@
         <translation>Нужен Elevated</translation>
     </message>
     <message>
-        <source>Sync copied text, HTML, images, and files with a local clipboard history.</source>
-        <translation type="vanished">Синхронизация скопированного текста, HTML, изображений и файлов с локальной историей буфера обмена.</translation>
-    </message>
-    <message>
-        <source>Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy</source>
-        <translation type="vanished">Переключатель «Буфер обмена» в Настройки › Буфер обмена; Elevated или быстрая плитка для копирования на телефоне в фоне</translation>
-    </message>
-    <message>
-        <source>Files toggle in Settings › Files</source>
-        <translation type="vanished">Переключатель «Файлы» в Настройки › Файлы</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="324"/>
         <source>Settings › Screen › Share PC screen to phone</source>
         <translation>Настройки › Экран › Показывать экран ПК на телефоне</translation>
-    </message>
-    <message>
-        <source>Home › Continuity camera</source>
-        <translation type="vanished">Главная › Камера телефона</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="365"/>
@@ -9310,10 +8165,6 @@
         <translation>Настольные часы</translation>
     </message>
     <message>
-        <source>On Home, tap Desk clock on your paired PC card and place your phone on a stand or charger.</source>
-        <translation type="vanished">На главной нажмите «Настольные часы» в карточке связанного ПК и поставьте телефон на подставку или зарядку.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Home › Paired PC card › Desk clock</source>
         <translation>Главная › Карточка связанного ПК › Настольные часы</translation>
@@ -9324,17 +8175,9 @@
         <translation>Связанный ПК</translation>
     </message>
     <message>
-        <source>Settings › Control › Remote mouse, keyboard &amp; Deck</source>
-        <translation type="vanished">Настройки › Управление › Удалённая мышь, клавиатура и Deck</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="449"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
-    </message>
-    <message>
-        <source>Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.</source>
-        <translation type="vanished">История буфера обмена, фото и файлы. В Windows Shelf можно открыть у левого или правого края экрана.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="457"/>
@@ -9342,17 +8185,9 @@
         <translation>Палитра команд › Открыть Shelf</translation>
     </message>
     <message>
-        <source>Commands (Ctrl+K)</source>
-        <translation type="vanished">Команды (Ctrl+K)</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="516"/>
         <source>Settings › Files › Synced folders</source>
         <translation>Настройки › Файлы › Синхронизируемые папки</translation>
-    </message>
-    <message>
-        <source>Settings › Files › Your PC in your pocket</source>
-        <translation type="vanished">Настройки › Файлы › Ваш ПК в кармане</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="531"/>
@@ -9426,10 +8261,6 @@
         <translation>Нет на этом телефоне</translation>
     </message>
     <message>
-        <source>Every feature in NectarLink, what it needs, and where to find it.</source>
-        <translation type="vanished">Все функции NectarLink: что им нужно и где их найти.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="700"/>
         <source>Read the full guide ›</source>
         <translation>Читать полное руководство ›</translation>
@@ -9443,10 +8274,6 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="742"/>
         <source>Connect your phone to see which features are ready</source>
         <translation>Подключите телефон, чтобы увидеть, какие функции готовы</translation>
-    </message>
-    <message>
-        <source>Search features by name, location, or permission...</source>
-        <translation type="vanished">Поиск функций по названию, месту или разрешению...</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="790"/>
@@ -9464,37 +8291,37 @@
         <translation>Подробнее ›</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1013"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1015"/>
         <source>Where:</source>
         <translation>Где:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1033"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1037"/>
         <source>Needs:</source>
         <translation>Нужно:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1059"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1063"/>
         <source>No matching features</source>
         <translation>Нет подходящих функций</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1065"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1069"/>
         <source>Try another search term or select All above.</source>
         <translation>Попробуйте другой запрос или выберите «Все» выше.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1131"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1135"/>
         <source>Close guide</source>
         <translation>Закрыть обзор</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1157"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1161"/>
         <source>Read the chapter %1</source>
         <translation>Читать главу %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1200"/>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="1204"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
@@ -9504,26 +8331,19 @@
         <translation>Телефон</translation>
     </message>
     <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="151"/>
+        <source>Privacy</source>
+        <translation>Конфиденциальность</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="186"/>
         <source>Notifications</source>
         <translation>Уведомления</translation>
     </message>
     <message>
-        <source>Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync.</source>
-        <translation type="vanished">Уведомления телефона на ПК с быстрыми ответами, кнопками действий и синхронным скрытием.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="192"/>
         <source>Left rail › Notifications</source>
         <translation>Боковая панель › Уведомления</translation>
-    </message>
-    <message>
-        <source>Notification Access on phone</source>
-        <translation type="vanished">Доступ к уведомлениям на телефоне</translation>
-    </message>
-    <message>
-        <source>Read and send SMS and MMS threads, or reply to notification-backed chat conversations.</source>
-        <translation type="vanished">Читайте и отправляйте SMS и MMS или отвечайте в чатах из уведомлений.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="205"/>
@@ -9541,10 +8361,6 @@
         <translation>Вызовы</translation>
     </message>
     <message>
-        <source>Answer or decline incoming calls, browse call history and contacts, and dial from your PC.</source>
-        <translation type="vanished">Принимайте и отклоняйте входящие, просматривайте журнал вызовов и контакты и звоните с ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="218"/>
         <source>Left rail › Calls</source>
         <translation>Боковая панель › Вызовы</translation>
@@ -9560,21 +8376,9 @@
         <translation>Сейчас играет</translation>
     </message>
     <message>
-        <source>See active track artwork and control playback between your phone and PC.</source>
-        <translation type="vanished">Обложка текущего трека и управление воспроизведением на телефоне и ПК.</translation>
-    </message>
-    <message>
-        <source>Home › Media player</source>
-        <translation type="vanished">Главная › Медиаплеер</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="238"/>
         <source>Clipboard</source>
         <translation>Буфер обмена</translation>
-    </message>
-    <message>
-        <source>Sync copied text, HTML, images, and files with a 50-item local clipboard history.</source>
-        <translation type="vanished">Синхронизация скопированного текста, HTML, изображений и файлов с локальной историей на 50 записей.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="244"/>
@@ -9582,17 +8386,9 @@
         <translation>Главная › Отправить буфер обмена</translation>
     </message>
     <message>
-        <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation type="vanished">Переключатель буфера обмена на главной; Elevated или быстрая плитка для копирования на телефоне в фоне</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="251"/>
         <source>Send files</source>
         <translation>Отправить файлы</translation>
-    </message>
-    <message>
-        <source>Send files, folders, and links to your phone over your local Wi-Fi network.</source>
-        <translation type="vanished">Отправляйте файлы, папки и ссылки на телефон по локальной сети Wi-Fi.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="257"/>
@@ -9600,33 +8396,9 @@
         <translation>Главная › Отправить файлы</translation>
     </message>
     <message>
-        <source>Send files toggle on Home</source>
-        <translation type="vanished">Переключатель «Отправить файлы» на главной</translation>
-    </message>
-    <message>
-        <source>Send queue</source>
-        <translation type="vanished">Очередь отправки</translation>
-    </message>
-    <message>
-        <source>Queue files and links while your phone is away so they send automatically on reconnect.</source>
-        <translation type="vanished">Ставьте файлы и ссылки в очередь, пока телефона нет рядом, и они отправятся сами при подключении.</translation>
-    </message>
-    <message>
-        <source>Home › Send queue</source>
-        <translation type="vanished">Главная › Очередь отправки</translation>
-    </message>
-    <message>
-        <source>Always available on PC</source>
-        <translation type="vanished">Всегда доступно на ПК</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="279"/>
         <source>Photos</source>
         <translation>Фото</translation>
-    </message>
-    <message>
-        <source>Browse recent phone photos and screenshots on demand, copy to clipboard, or drag into apps.</source>
-        <translation type="vanished">Просматривайте недавние фото и скриншоты телефона, копируйте их в буфер обмена или перетаскивайте в приложения.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="285"/>
@@ -9634,34 +8406,14 @@
         <translation>Боковая панель › Фото</translation>
     </message>
     <message>
-        <source>Photos and Media permission on phone</source>
-        <translation type="vanished">Разрешение на фото и медиа на телефоне</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="292"/>
         <source>Screen mirroring</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <source>Stream your phone display in a low-latency desktop window with mouse and keyboard input.</source>
-        <translation type="vanished">Экран телефона в окне на ПК с минимальной задержкой и управлением мышью и клавиатурой.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="298"/>
         <source>Home › Mirror screen</source>
         <translation>Главная › Показать экран</translation>
-    </message>
-    <message>
-        <source>MediaProjection approval on phone; Assist or Elevated for touch input</source>
-        <translation type="vanished">Разрешение MediaProjection на телефоне; Assist или Elevated для управления касаниями</translation>
-    </message>
-    <message>
-        <source>App streams</source>
-        <translation type="vanished">Приложения в окнах</translation>
-    </message>
-    <message>
-        <source>Open individual Android apps in their own virtual display windows on your PC.</source>
-        <translation type="vanished">Открывайте отдельные приложения Android в собственных окнах на ПК.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="305"/>
@@ -9670,33 +8422,9 @@
         <translation>Приложения</translation>
     </message>
     <message>
-        <source>Elevated (Wireless debugging) enabled on phone</source>
-        <translation type="vanished">Elevated (отладка по Wi-Fi) включён на телефоне</translation>
-    </message>
-    <message>
-        <source>Reverse PC screen mirroring</source>
-        <translation type="vanished">Экран ПК на телефоне</translation>
-    </message>
-    <message>
-        <source>Stream this PC monitor to your phone and control the cursor or laser pointer from your phone.</source>
-        <translation type="vanished">Показывайте монитор этого ПК на телефоне и управляйте курсором или лазерной указкой с телефона.</translation>
-    </message>
-    <message>
-        <source>Phone app › Home, and Settings › Devices</source>
-        <translation type="vanished">Приложение на телефоне › Главная и Настройки › Устройства</translation>
-    </message>
-    <message>
-        <source>Opt-in Screen mirroring toggle on Home</source>
-        <translation type="vanished">Переключатель «Показ экрана» на главной</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="331"/>
         <source>Phone as webcam</source>
         <translation>Телефон как веб-камера</translation>
-    </message>
-    <message>
-        <source>Use your phone camera as the NectarLink Virtual Camera in Zoom, Teams, Meet, and OBS.</source>
-        <translation type="vanished">Используйте камеру телефона как виртуальную камеру NectarLink в Zoom, Teams, Meet и OBS.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="337"/>
@@ -9704,33 +8432,9 @@
         <translation>Главная › Телефон как веб-камера</translation>
     </message>
     <message>
-        <source>Camera permission on phone and Virtual Camera registered on PC</source>
-        <translation type="vanished">Разрешение на камеру на телефоне и виртуальная камера, зарегистрированная на ПК</translation>
-    </message>
-    <message>
-        <source>Continuity camera</source>
-        <translation type="vanished">Камера телефона</translation>
-    </message>
-    <message>
-        <source>Capture a photo or scan a document with your phone and paste it into the active PC window.</source>
-        <translation type="vanished">Сделайте фото или отсканируйте документ телефоном и вставьте в активное окно на ПК.</translation>
-    </message>
-    <message>
-        <source>Home › Continuity Camera (Ctrl+Alt+C / Ctrl+Alt+D)</source>
-        <translation type="vanished">Главная › Камера телефона (Ctrl+Alt+C / Ctrl+Alt+D)</translation>
-    </message>
-    <message>
-        <source>Camera permission on phone</source>
-        <translation type="vanished">Разрешение на камеру на телефоне</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="357"/>
         <source>Phone as speaker</source>
         <translation>Телефон как динамик</translation>
-    </message>
-    <message>
-        <source>Stream PC system audio to your phone in real time.</source>
-        <translation type="vanished">Передавайте звук ПК на телефон в реальном времени.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="364"/>
@@ -9738,34 +8442,14 @@
         <translation>Главная › Телефон как динамик</translation>
     </message>
     <message>
-        <source>Phone as speaker enabled in Settings</source>
-        <translation type="vanished">«Телефон как динамик» включён в настройках</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="371"/>
         <source>Voice recorder</source>
         <translation>Диктофон</translation>
     </message>
     <message>
-        <source>Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC.</source>
-        <translation type="vanished">Записывайте голосовые заметки на телефоне и автоматически сохраняйте их на ПК в M4A, MP3, WAV или FLAC.</translation>
-    </message>
-    <message>
-        <source>Settings › Files &amp; Sync › Voice recordings</source>
-        <translation type="vanished">Настройки › Файлы и синхронизация › Голосовые записи</translation>
-    </message>
-    <message>
-        <source>Microphone permission on phone</source>
-        <translation type="vanished">Разрешение на микрофон на телефоне</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="384"/>
         <source>Deck</source>
         <translation>Deck</translation>
-    </message>
-    <message>
-        <source>Control Now playing media, switch PC audio outputs, and customize shortcut tiles for your phone.</source>
-        <translation type="vanished">Управляйте воспроизведением, переключайте аудиовыходы ПК и настраивайте плитки сочетаний для телефона.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="390"/>
@@ -9779,25 +8463,9 @@
         <translation>Связанный телефон</translation>
     </message>
     <message>
-        <source>Desk mode</source>
-        <translation type="vanished">Настольный режим</translation>
-    </message>
-    <message>
-        <source>Turn your phone or PC window into a glanceable desk display with clock, media, and live status.</source>
-        <translation type="vanished">Превратите телефон или окно ПК в настольный экран с часами, медиа и текущим состоянием.</translation>
-    </message>
-    <message>
-        <source>Left rail › Deck › Desk mode</source>
-        <translation type="vanished">Боковая панель › Deck › Настольный режим</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
         <source>Remote input</source>
         <translation>Удалённый ввод</translation>
-    </message>
-    <message>
-        <source>Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer.</source>
-        <translation type="vanished">Используйте телефон как беспроводной тачпад, клавиатуру, медиапульт и указку для презентаций.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="416"/>
@@ -9805,17 +8473,9 @@
         <translation>Приложение на телефоне › Главная › Управление ПК</translation>
     </message>
     <message>
-        <source>Opt-in Remote input toggle on Home</source>
-        <translation type="vanished">Переключатель «Удалённый ввод» на главной</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="423"/>
         <source>Type on phone</source>
         <translation>Печать на телефоне</translation>
-    </message>
-    <message>
-        <source>Send live keystrokes and pasted text from your PC keyboard to your phone without screen mirroring.</source>
-        <translation type="vanished">Набирайте текст на телефоне с клавиатуры ПК и вставляйте его без показа экрана.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="429"/>
@@ -9823,17 +8483,9 @@
         <translation>Главная › Печать на телефоне</translation>
     </message>
     <message>
-        <source>Assist (Accessibility) or Elevated (Wireless debugging) on phone</source>
-        <translation type="vanished">Assist (специальные возможности) или Elevated (отладка по Wi-Fi) на телефоне</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="436"/>
         <source>Phone controls</source>
         <translation>Управление телефоном</translation>
-    </message>
-    <message>
-        <source>Toggle Do Not Disturb, ringer mode, flashlight, volume, brightness, Wi-Fi, Bluetooth, and Find my phone.</source>
-        <translation type="vanished">Переключайте «Не беспокоить», режим звонка, фонарик, громкость, яркость, Wi-Fi, Bluetooth и «Найти телефон».</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="442"/>
@@ -9841,29 +8493,9 @@
         <translation>Главная › Управление телефоном</translation>
     </message>
     <message>
-        <source>Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles</source>
-        <translation type="vanished">Elevated (отладка по Wi-Fi) нужен только для переключателей Wi-Fi и Bluetooth</translation>
-    </message>
-    <message>
-        <source>Drop shelf</source>
-        <translation type="vanished">Shelf</translation>
-    </message>
-    <message>
-        <source>Slide-out top screen-edge shelf with your latest phone photo, clipboard items, and file drop zone.</source>
-        <translation type="vanished">Выдвижная панель у верхнего края экрана с последним фото, буфером обмена и зоной для файлов.</translation>
-    </message>
-    <message>
-        <source>Top screen edge or Ctrl+Alt+S</source>
-        <translation type="vanished">Верхний край экрана или Ctrl+Alt+S</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="464"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
-    </message>
-    <message>
-        <source>Compact floating pill at the top center of your monitor for calls, transfers, media, and alerts.</source>
-        <translation type="vanished">Компактная плашка вверху по центру монитора для вызовов, передач, медиа и оповещений.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="472"/>
@@ -9881,10 +8513,6 @@
         <translation>Timeline</translation>
     </message>
     <message>
-        <source>Chronological history of shared files, photos, clipboard items, calls, and voice recordings.</source>
-        <translation type="vanished">История отправленных файлов, фото, буфера обмена, вызовов и голосовых записей по времени.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="487"/>
         <source>Top bar › Timeline</source>
         <translation>Верхняя панель › Timeline</translation>
@@ -9895,41 +8523,9 @@
         <translation>Палитра команд</translation>
     </message>
     <message>
-        <source>Keyboard-first search over actions, contacts, message threads, mirrorable apps, and quick toggles.</source>
-        <translation type="vanished">Быстрый поиск с клавиатуры по действиям, контактам, перепискам, приложениям и быстрым переключателям.</translation>
-    </message>
-    <message>
-        <source>Top bar › Commands, or Ctrl+K (Ctrl+Alt+Space anywhere)</source>
-        <translation type="vanished">Верхняя панель › Команды или Ctrl+K (Ctrl+Alt+Пробел откуда угодно)</translation>
-    </message>
-    <message>
-        <source>Share PC folders</source>
-        <translation type="vanished">Общие папки ПК</translation>
-    </message>
-    <message>
-        <source>Share selected PC folders with your phone or sync folders in one-way or two-way mode.</source>
-        <translation type="vanished">Открывайте телефону выбранные папки ПК или синхронизируйте их в одну или обе стороны.</translation>
-    </message>
-    <message>
-        <source>Settings › Files &amp; Sync › Synced folders</source>
-        <translation type="vanished">Настройки › Файлы и синхронизация › Синхронизируемые папки</translation>
-    </message>
-    <message>
-        <source>Opt-in Share PC folders toggle on Home</source>
-        <translation type="vanished">Переключатель «Общие папки ПК» на главной</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="523"/>
         <source>Wake PC</source>
         <translation>Пробуждение ПК</translation>
-    </message>
-    <message>
-        <source>Let your paired phone wake this PC from sleep over your local network using Wake-on-LAN.</source>
-        <translation type="vanished">Связанный телефон может разбудить этот ПК по локальной сети через Wake-on-LAN.</translation>
-    </message>
-    <message>
-        <source>Settings › Connection &amp; About › Wake from your phone</source>
-        <translation type="vanished">Настройки › Подключение и о программе › Будить с телефона</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="533"/>
@@ -9945,22 +8541,6 @@
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="540"/>
         <source>Connection Doctor</source>
         <translation>Диагностика подключения</translation>
-    </message>
-    <message>
-        <source>Diagnose and fix Windows Firewall rules, network profile type, and local discovery issues.</source>
-        <translation type="vanished">Найдите и исправьте правила брандмауэра Windows, тип сетевого профиля и проблемы обнаружения.</translation>
-    </message>
-    <message>
-        <source>Diagnose network and local discovery issues.</source>
-        <translation type="vanished">Поиск проблем с сетью и локальным обнаружением.</translation>
-    </message>
-    <message>
-        <source>Diagnose and fix firewall rules, network zones, and local discovery issues.</source>
-        <translation type="vanished">Поиск и исправление правил брандмауэра, зон сети и проблем с локальным обнаружением.</translation>
-    </message>
-    <message>
-        <source>Settings › Connection &amp; About › Connection Doctor</source>
-        <translation type="vanished">Настройки › Подключение и о программе › Диагностика подключения</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="639"/>
@@ -10008,14 +8588,6 @@
         <translation>Подробнее о %1</translation>
     </message>
     <message>
-        <source>Read %1</source>
-        <translation type="vanished">Читать: %1</translation>
-    </message>
-    <message>
-        <source>Home › Notifications</source>
-        <translation type="vanished">Главная › Уведомления</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="177"/>
         <source>iPhone over Bluetooth, in Settings › Devices</source>
         <translation>iPhone по Bluetooth, в разделе «Настройки › Устройства»</translation>
@@ -10049,10 +8621,6 @@
         <translation>Вызовы, сообщения и уведомления по-прежнему приходят на этот ПК. Изменить можно в Настройки › Общие.</translation>
     </message>
     <message>
-        <source>It keeps bringing your phone&apos;s calls, messages and notifications to this PC. You can change this in Settings › General.</source>
-        <translation type="vanished">Так он продолжит передавать на этот ПК звонки, сообщения и уведомления с вашего телефона. Это можно изменить в Настройки › Общие.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/FirstCloseSheet.qml" line="56"/>
         <source>Quit</source>
         <translation>Выйти</translation>
@@ -10069,14 +8637,6 @@
         <location filename="rust_strings.h" line="657"/>
         <source>%1 of %2 files</source>
         <translation>%1 из %2 файлов</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
-        <translation type="vanished">Не удалось скопировать файлов: %1 из %2.</translation>
-    </message>
-    <message>
-        <source>%1 and %2 would share a folder on this PC, and their files would mix. Give each its own folder, or use Phone to PC for both.</source>
-        <translation type="vanished">У %1 и %2 будет общая папка на этом ПК, и их файлы перемешаются. Выберите для каждой свою папку или используйте «С телефона на ПК» для обеих.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="655"/>
@@ -10149,10 +8709,6 @@
         <translation>Ожидание Wi-Fi: включена «Синхронизация только по Wi-Fi».</translation>
     </message>
     <message>
-        <source>Files synced: %1. Changed on both sides, so both versions were kept: %2.</source>
-        <translation type="vanished">Синхронизировано файлов: %1. Изменено с обеих сторон: %2, поэтому сохранены обе версии.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="664"/>
         <source>Files synced: %1. Folders that couldn&apos;t be synced: %2. Settings › Files says why.</source>
         <translation>Синхронизировано файлов: %1, но не удалось синхронизировать папок: %2. Причина указана в Настройки › Файлы.</translation>
@@ -10173,10 +8729,6 @@
         <translation>Папки синхронизированы.</translation>
     </message>
     <message>
-        <source>Folders that aren&apos;t synced, as they&apos;re more than 3 folders deep: %1.</source>
-        <translation type="vanished">Папок не синхронизируется, так как они глубже 3 уровней: %1.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="668"/>
         <source>Folders that couldn&apos;t be read: %1. Their files are left alone, and deletions wait.</source>
         <translation>Папок не удалось прочитать: %1. Их файлы не тронуты, а удаления отложены.</translation>
@@ -10192,14 +8744,6 @@
         <translation>Объектов на телефоне с именами, которые этот ПК не может сохранить: %1.</translation>
     </message>
     <message>
-        <source>Paused: it shares a folder on the phone with %1, and their files would mix. Use Phone to PC for both, or turn one off.</source>
-        <translation type="vanished">На паузе: папка на телефоне у неё общая с %1, и файлы перемешаются. Используйте «С телефона на ПК» для обеих или отключите одну из них.</translation>
-    </message>
-    <message>
-        <source>Paused: it shares a folder on this PC with %1, and their files would mix. Give each its own folder, or use Phone to PC for both.</source>
-        <translation type="vanished">На паузе: папка на этом ПК у неё общая с %1, и файлы перемешаются. Выберите для каждой свою папку или используйте «С телефона на ПК» для обеих.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="675"/>
         <source>Paused: these folders are synced twice. Remove one of the two.</source>
         <translation>На паузе: эти папки синхронизируются дважды. Удалите одну из двух записей.</translation>
@@ -10208,10 +8752,6 @@
         <location filename="rust_strings.h" line="676"/>
         <source>Synced folders that are paused: %1. Settings › Files says why.</source>
         <translation>Синхронизируемых папок на паузе: %1. Причина указана в Настройки › Файлы.</translation>
-    </message>
-    <message>
-        <source>Synced %1 file(s).</source>
-        <translation type="vanished">Синхронизировано файлов: %1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="677"/>
@@ -10224,25 +8764,9 @@
         <translation>Телефон ещё не открыл этому ПК доступ к своим файлам. Разрешите это на телефоне.</translation>
     </message>
     <message>
-        <source>The phone this folder synced with isn&apos;t paired any more. Edit it to choose another phone.</source>
-        <translation type="vanished">Телефон, с которым синхронизировалась эта папка, больше не связан. Измените её, чтобы выбрать другой телефон.</translation>
-    </message>
-    <message>
-        <source>There isn&apos;t enough room on this PC for files from the phone: %1. They come over once there is.</source>
-        <translation type="vanished">На этом ПК не хватает места для файлов с телефона: %1. Они появятся, когда место освободится.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="679"/>
         <source>These folders are synced already.</source>
         <translation>Эти папки уже синхронизируются.</translation>
-    </message>
-    <message>
-        <source>Two folders on this PC would sync with %1 on the phone, and their files would mix. Use Phone to PC for both, or keep only one.</source>
-        <translation type="vanished">Две папки на этом ПК будут синхронизироваться с %1 на телефоне, и их файлы перемешаются. Используйте «С телефона на ПК» для обеих или оставьте только одну.</translation>
-    </message>
-    <message>
-        <source>Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.</source>
-        <translation type="vanished">Ожидание Wi-Fi. Включена синхронизация только по Wi-Fi, а телефон не дома.</translation>
     </message>
 </context>
 <context>
@@ -10299,361 +8823,231 @@
 <context>
     <name>Guide</name>
     <message>
-        <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
-2. Connect both devices to the same Wi-Fi network, or plug your phone into your PC with a USB cable.
-3. Open the Pair step in the setup walkthrough, or click + (Pair a new device) at the bottom of the left rail.
-4. Scan the QR code from the NectarLink Android app, or select your phone from the nearby devices list and confirm that the 6-digit code matches on both screens.
-5. Choose which features to share for that phone and grant only the Android permissions you want to use.</source>
-        <translation type="vanished">1. Установите NectarLink на ПК (Windows, macOS или Linux) и на телефон Android (Android 8.0 или новее).
-2. Подключите оба устройства к одной сети Wi-Fi или соедините телефон с ПК USB-кабелем.
-3. Откройте шаг связи в пошаговой настройке или нажмите + (Связать новое устройство) внизу боковой панели.
-4. Отсканируйте QR-код в приложении NectarLink на Android или выберите телефон в списке устройств рядом и убедитесь, что 6-значный код совпадает на обоих экранах.
-5. Выберите, какие функции открыть этому телефону, и дайте только те разрешения Android, которыми хотите пользоваться.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Android permissions and why each is optional</source>
         <translation>Разрешения Android и почему каждое необязательно</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
-        <source>Automations</source>
-        <translation>Автоматизация</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Calls</source>
         <translation>Вызовы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="686"/>
+        <source>Chats from apps such as WhatsApp, Signal and Telegram need Notification access on the phone.
+
+In the command palette (Ctrl+K), type Text and a contact&apos;s name.</source>
+        <translation>Для чатов приложений вроде WhatsApp, Signal и Telegram нужен доступ к уведомлениям на телефоне.
+
+В палитре команд (Ctrl+K) введите «Написать» и имя контакта.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="687"/>
         <source>Clipboard</source>
         <translation>Буфер обмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
-        <source>Command palette</source>
-        <translation>Палитра команд</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="693"/>
-        <source>Connection Doctor</source>
-        <translation>Диагностика подключения</translation>
-    </message>
-    <message>
-        <source>Continuity camera</source>
-        <translation type="vanished">Камера телефона</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="694"/>
-        <source>Deck</source>
-        <translation>Deck</translation>
-    </message>
-    <message>
-        <source>Drop shelf</source>
-        <translation type="vanished">Shelf</translation>
-    </message>
-    <message>
-        <source>Elevated and Assist modes</source>
-        <translation type="vanished">Режимы Elevated и Assist</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="698"/>
-        <source>Features guide</source>
-        <translation>Обзор функций</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="699"/>
-        <source>Features reference</source>
-        <translation>Справочник по функциям</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="701"/>
-        <source>Handoff</source>
-        <translation>Передача</translation>
-    </message>
-    <message>
-        <source>If your phone and PC do not see each other:
-
-1. Open Connection Doctor from Settings › Connection &amp; About or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
-3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
-4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
-        <translation type="vanished">Если телефон и ПК не видят друг друга:
-
-1. Откройте «Диагностику подключения» в Настройки › Подключение и о программе или в палитре команд.
-2. Убедитесь, что профиль сети Wi-Fi в Windows — «Частная», а не «Общедоступная», или нажмите «Исправить» в диагностике, чтобы пропустить NectarLink через брандмауэр Windows.
-3. Проверьте, что оба устройства в одной подсети и что изоляция клиентов гостевого Wi-Fi на роутере выключена.
-4. Можно также подключиться по USB-кабелю с включённой отладкой по USB; NectarLink сам настроит локальный туннель.</translation>
-    </message>
-    <message>
-        <source>If your phone and PC do not see each other:
-
-1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.
-3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
-4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
-        <translation type="vanished">Если телефон и ПК не видят друг друга:
-
-1. Откройте «Диагностику подключения» в Настройки › Подключение или в палитре команд.
-2. Убедитесь, что профиль сети Wi-Fi в Windows — «Частная», а не «Общедоступная», или нажмите «Исправить» в диагностике, чтобы пропустить NectarLink через брандмауэр Windows.
-3. Проверьте, что оба устройства в одной подсети и что изоляция клиентов гостевого Wi-Fi на роутере выключена.
-4. Можно также подключиться по USB-кабелю с включённой отладкой по USB; NectarLink сам настроит локальный туннель.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="703"/>
         <source>Install and first-time setup</source>
         <translation>Установка и первая настройка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
-        <source>Local HTTP API</source>
-        <translation>Локальный HTTP API</translation>
-    </message>
-    <message>
-        <source>Local by default
-Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.
-
-End-to-end encrypted
-Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified during pairing. Device keys are protected by Windows DPAPI and the Android Keystore.
-
-Per-device sharing controls
-Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on.</source>
-        <translation type="vanished">Локально по умолчанию
-Телефон и ПК общаются напрямую по локальной сети или USB-кабелю. Когда включено «Подключаться через мобильные данные», зашифрованный трафик может идти через ретранслятор, пока вы не дома. Автоматическая проверка обновлений обращается к GitHub Releases, её можно выключить в Настройки › Обновления › Проверять обновления.
-
-Сквозное шифрование
-Каждое подключение использует QUIC с TLS 1.3 и сертификаты устройств Ed25519, проверенные при связывании. Ключи устройств защищены Windows DPAPI и Android Keystore.
-
-Настройки доступа для каждого устройства
-Чувствительные возможности, такие как общие папки ПК, удалённый ввод и экран ПК на телефоне, выключены по умолчанию для каждого связанного устройства, пока вы их не включите.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="708"/>
-        <source>LocalSend</source>
-        <translation>LocalSend</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>Messages</source>
         <translation>Сообщения</translation>
     </message>
     <message>
-        <source>Most NectarLink features work in Standard mode with regular Android permissions. Two optional modes unlock deeper system integration:
-
-Elevated mode (Wireless debugging or root)
-- Captures the phone screen without showing the Android cast confirmation prompt every time.
-- Streams individual phone apps in separate desktop windows (virtual displays).
-- Controls additional system quick toggles.
-
-Assist mode (Android Accessibility Service)
-- Injects mouse clicks, scrolling, and touch gestures when you control your phone from your PC.
-- NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
-        <translation type="vanished">Большинство функций NectarLink работают в стандартном режиме с обычными разрешениями Android. Два необязательных режима дают более глубокую интеграцию с системой:
-
-Режим Elevated (отладка по Wi-Fi или root)
-- Показывает экран телефона без запроса Android на трансляцию каждый раз.
-- Открывает отдельные приложения телефона в отдельных окнах на ПК (виртуальные экраны).
-- Управляет дополнительными быстрыми переключателями системы.
-
-Режим Assist (сервис специальных возможностей Android)
-- Передаёт щелчки мыши, прокрутку и жесты касания, когда вы управляете телефоном с ПК.
-- NectarLink никогда не читает текст на экране и не записывает нажатия клавиш через сервис специальных возможностей.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="713"/>
-        <source>Nectar Island</source>
-        <translation>Nectar Island</translation>
-    </message>
-    <message>
-        <source>NectarLink links your Android phone and your PC directly on your local network or over a USB cable.
-
-How it works
-- Devices discover each other over local Wi-Fi (mDNS) or USB (ADB reverse tunnel) and connect over QUIC (TLS 1.3).
-- Every connection is mutually authenticated using Ed25519 device keys generated on each device.
-- There is no user account, no cloud database, and no telemetry.
-
-Capability tiers on Android
-- Standard mode: Works right after installation with standard Android permissions.
-- Elevated mode (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.
-- Assist mode (optional): Uses the Android Accessibility service only when you enable Remote input so your PC mouse and keyboard can control the phone.</source>
-        <translation type="vanished">NectarLink связывает ваш телефон Android и ПК напрямую по локальной сети или через USB-кабель.
-
-Как это работает
-- Устройства находят друг друга по локальной сети Wi-Fi (mDNS) или по USB (обратный туннель ADB) и подключаются по QUIC (TLS 1.3).
-- Каждое подключение взаимно проверяется ключами устройств Ed25519, созданными на каждом устройстве.
-- Нет учётной записи, облачной базы данных и телеметрии.
-
-Уровни возможностей на Android
-- Стандартный режим: работает сразу после установки со стандартными разрешениями Android.
-- Режим Elevated (необязательно): использует отладку по Wi-Fi (настраивается один раз в приложении на телефоне) или root для приложений телефона в отдельных окнах, показа экрана без запроса записи экрана и дополнительного управления телефоном.
-- Режим Assist (необязательно): использует сервис специальных возможностей Android только когда вы включаете удалённый ввод, чтобы мышь и клавиатура ПК могли управлять телефоном.</translation>
-    </message>
-    <message>
-        <source>NectarLink never asks for every permission up front. Each feature works independently:
-
-- Notification Access: Required only if you want phone notifications, inline replies, and notification-backed chat threads on your PC.
-- SMS and Contacts: Required only if you want to read and send SMS/MMS messages or look up contact names on your PC.
-- Phone and Call Log: Required only if you want incoming call alerts, call history, or dialing from your PC.
-- Media and Photos: Required only if you want the Photos gallery, Shelf latest photo, or folder sync.
-- Camera and Microphone: Required only while streaming your phone as a webcam, taking a Continuity Camera shot, or recording a voice note.</source>
-        <translation type="vanished">NectarLink никогда не просит все разрешения сразу. Каждая функция работает отдельно:
-
-- Доступ к уведомлениям: нужен только для уведомлений телефона, быстрых ответов и чатов из уведомлений на ПК.
-- SMS и контакты: нужны только чтобы читать и отправлять SMS/MMS или видеть имена контактов на ПК.
-- Телефон и журнал вызовов: нужны только для оповещений о входящих, журнала вызовов и звонков с ПК.
-- Медиа и фото: нужны только для галереи фото, последнего фото в Shelf или синхронизации папок.
-- Камера и микрофон: нужны только пока телефон работает веб-камерой, при снимке камерой телефона или записи голосовой заметки.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Elevated and Assist</source>
         <translation>Elevated и Assist</translation>
     </message>
     <message>
-        <source>If your phone and PC don&apos;t see each other:
+        <location filename="rust_strings.h" line="690"/>
+        <source>Find phone makes it ring.
 
-1. Open Connection Doctor from Settings › Connection or the Command Palette.
-2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Allow in Connection Doctor to allow NectarLink through Windows Firewall.
-3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.
-4. You can also connect over a USB cable with USB debugging enabled; NectarLink automatically sets up a local tunnel.</source>
-        <translation type="vanished">Если телефон и ПК не видят друг друга:
+Do Not Disturb needs its access on the phone. Wi-Fi and Bluetooth need Elevated on newer Android versions.</source>
+        <translation>«Найти телефон» заставляет его звонить.
 
-1. Откройте «Диагностику подключения» в Настройки › Подключение или в палитре команд.
-2. Убедитесь, что профиль сети Wi-Fi в Windows: «Частная», а не «Общедоступная», или нажмите «Разрешить» в диагностике, чтобы пропустить NectarLink через брандмауэр Windows.
-3. Проверьте, что оба устройства в одной подсети и что изоляция клиентов гостевого Wi-Fi на роутере выключена.
-4. Можно также подключиться по USB-кабелю с включённой отладкой по USB; NectarLink сам настроит локальный туннель.</translation>
+Для «Не беспокоить» нужен доступ к этому режиму на телефоне. Для Wi-Fi и Bluetooth в новых версиях Android нужен Elevated.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="691"/>
+        <source>Home has it too. Choose how long it&apos;s kept in Settings › Storage and privacy.</source>
+        <translation>Есть и на главной. Срок хранения выбирается в Настройки › Хранение и конфиденциальность.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="692"/>
+        <source>If Remote mouse, keyboard and Deck is off for the phone, this PC asks first.</source>
+        <translation>Если «Удалённая мышь, клавиатура и Deck» для телефона выключена, этот ПК сначала спросит.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="695"/>
+        <source>Keeps an encrypted history for as long as you choose in Settings › Clipboard. You can pin clips, and links, phone numbers, addresses and tracking codes get buttons.
+
+PC to phone works whenever the phone is connected. Phone to PC in the background needs Elevated on Android 10 and newer. Without it, tap the Send clipboard tile, or Send clipboard in the app.</source>
+        <translation>Хранит зашифрованную историю столько, сколько вы выберете в Настройки › Буфер обмена. Фрагменты можно закреплять, а у ссылок, номеров, адресов и трек-номеров есть кнопки.
+
+С ПК на телефон работает всегда, когда телефон подключён. С телефона на ПК в фоне на Android 10 и новее нужен Elevated. Без него нажмите плитку «Отправить буфер обмена» или то же в приложении.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="696"/>
         <source>Local by default
-Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.
+Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks ask downloads.nectarlink.org, then GitHub. Turn them off in Settings › Updates › Check for updates.
 
 What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
+- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
 - A problem report, only when you make one. You see all of it before it&apos;s sent.
 
 End-to-end encrypted
-Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified during pairing. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
+Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read, or your keyring encrypts it, if you turn that on.
 
-Per-device sharing controls
-Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC screen mirroring are turned off by default for each paired device until you turn them on.</source>
-        <translation type="vanished">Локально по умолчанию
-Телефон и ПК общаются напрямую по локальной сети или USB-кабелю. Когда включено «Подключаться через мобильные данные», зашифрованный трафик может идти через ретранслятор, пока вы не дома. Автоматическая проверка обновлений обращается к GitHub Releases, её можно выключить в Настройки › Обновления › Проверять обновления.
+You choose for each device
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
+        <translation>Локально по умолчанию
+Телефон и ПК общаются напрямую через вашу сеть или USB-кабель. Если включить «Подключаться через мобильные данные», вне дома зашифрованный трафик может идти через ретранслятор. Проверка обновлений обращается к downloads.nectarlink.org, затем к GitHub. Выключить её можно в Настройки › Обновления › Проверять обновления.
 
 Что отправляет NectarLink
-- Раз в день счётчик: версия приложения, ваша система, сколько раз сработала каждая функция и случайное число, созданное только для подсчёта установок. Приложение на телефоне отправляет свой счётчик с моделью телефона. Без имён, сообщений, файлов и адресов. Отключается пунктом «Отправлять ежедневный счётчик» в разделе «Настройки › Хранение и конфиденциальность».
+- Раз в день счётчик: версия приложения, ваша система, сколько раз сработала каждая функция и случайное число, созданное только для этого счётчика. Приложение на телефоне отправляет свой счётчик с моделью телефона. Без имён, сообщений, файлов и адресов. Отключается пунктом «Отправлять ежедневный счётчик» в разделе «Настройки › Хранение и конфиденциальность».
 - Отчёт о проблеме, только когда вы его создаёте. Вы видите его целиком до отправки.
 
 Сквозное шифрование
-Каждое подключение использует QUIC с TLS 1.3 и сертификаты устройств Ed25519, проверенные при связывании. Ключ устройства защищают Windows, macOS и Android. В Linux это файл, который может прочитать только ваша учётная запись.
+Каждое подключение использует QUIC с TLS 1.3 и сертификаты устройств Ed25519, которые проверяются при связывании. Windows, macOS и Android защищают ключ устройства. В Linux это файл, который может прочитать только ваша учётная запись, или его шифрует связка ключей, если вы это включите.
 
-Настройки доступа для каждого устройства
-Чувствительные возможности, такие как общие папки ПК, удалённый ввод и экран ПК на телефоне, выключены по умолчанию для каждого связанного устройства, пока вы их не включите.</translation>
+Вы решаете для каждого устройства
+«Просматривать папки этого ПК», «Удалённая мышь, клавиатура и Deck» и «Показывать экран ПК на телефоне» выключены для каждого устройства, пока вы их не включите.</translation>
     </message>
     <message>
-        <source>NectarLink links your Android phone and your PC directly on your local network or over a USB cable.
+        <location filename="rust_strings.h" line="699"/>
+        <source>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
 
 How it works
-- Devices discover each other over local Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).
-- Every connection is mutually authenticated using Ed25519 device keys generated on each device.
-- There is no user account and no cloud database. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds; turn it off in Settings › Storage and privacy.
-
-Power levels on Android
-- Standard: Works right after installation with standard Android permissions.
-- Elevated (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.
-- Assist (optional): Uses the Android Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</source>
-        <translation type="vanished">NectarLink связывает ваш телефон Android и ПК напрямую по локальной сети или через USB-кабель.
+- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).
+- Each device has its own Ed25519 key, and both sides check it on every connection.
+- There&apos;s no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.</source>
+        <translation>NectarLink соединяет телефон Android и ПК напрямую, через вашу сеть или USB-кабель.
 
 Как это работает
-- Устройства находят друг друга по локальной сети Wi-Fi (mDNS) или по USB-кабель (adb) и подключаются по QUIC (TLS 1.3).
-- Каждое подключение взаимно проверяется ключами устройств Ed25519, созданными на каждом устройстве.
-- Нет учётной записи пользователя и облачной базы данных. Ежедневный подсчёт того, сколько раз сработала каждая функция, без вашего имени и чего-либо вашего, в большинстве сборок включён; его можно отключить в разделе «Настройки › Хранение и конфиденциальность».
-
-Уровни доступа на Android
-- Стандартный режим: работает сразу после установки со стандартными разрешениями Android.
-- Режим Elevated (необязательно): использует отладку по Wi-Fi (настраивается один раз в приложении на телефоне) или root для приложений телефона в отдельных окнах, показа экрана без запроса записи экрана и дополнительного управления телефоном.
-- Режим Assist (необязательно): после включения использует службу специальных возможностей Android, чтобы телефоном можно было управлять мышью и клавиатурой ПК.</translation>
+- Устройства находят друг друга по Wi-Fi (mDNS) или USB-кабелю (adb) и соединяются по QUIC (TLS 1.3).
+- У каждого устройства свой ключ Ed25519, и обе стороны проверяют его при каждом подключении.
+- Нет ни аккаунта, ни облака. В большинстве сборок включён ежедневный счётчик того, как часто срабатывала каждая функция, без вашего имени и чего-либо вашего. Выключить его можно в Настройки › Хранение и конфиденциальность.</translation>
     </message>
     <message>
-        <source>NectarLink never asks for every permission up front. Each feature works independently:
-
-- Notification Access: Required only if you want phone notifications, inline replies, and chats from notifications on your PC.
-- SMS and Contacts: Required only if you want to read and send texts and picture messages or see contact names on your PC.
-- Phone and Call Log: Required only if you want incoming call alerts, call history, or dialing from your PC.
-- Media and Photos: Required only if you want the Photos gallery, Shelf latest photo, or folder sync.
-- Camera and Microphone: Required only while streaming your phone as a webcam, taking a Continuity Camera shot, or recording a voice note.</source>
-        <translation type="vanished">NectarLink никогда не просит все разрешения сразу. Каждая функция работает отдельно:
-
-- Доступ к уведомлениям: нужен только для уведомлений телефона, быстрых ответов и чатов из уведомлений на ПК.
-- SMS и контакты: нужны только чтобы читать и отправлять SMS/MMS или видеть имена контактов на ПК.
-- Телефон и журнал вызовов: нужны только для оповещений о входящих, журнала вызовов и звонков с ПК.
-- Медиа и фото: нужны только для галереи фото, последнего фото в Shelf или синхронизации папок.
-- Камера и микрофон: нужны только пока телефон работает веб-камерой, при снимке камерой телефона или записи голосовой заметки.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>NectarLink overview</source>
         <translation>Обзор NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>Notifications</source>
         <translation>Уведомления</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Phone as speaker</source>
         <translation>Телефон как динамик</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>Phone as webcam</source>
         <translation>Телефон как веб-камера</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>Phone controls</source>
         <translation>Управление телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Photos</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="706"/>
+        <source>Photos show without copying them all first. You can open them in full size and save them.
+
+The Shelf has the latest photo and screenshot.</source>
+        <translation>Фото видны без копирования всех сразу. Их можно открыть в полном размере и сохранить.
+
+В Shelf есть последнее фото и скриншот.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="707"/>
+        <source>Plays through the phone&apos;s speaker or headphones. The phone needs to be on Wi-Fi or USB.</source>
+        <translation>Звук идёт через динамик или наушники телефона. Телефон должен быть подключён по Wi-Fi или USB.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
         <source>Privacy and security</source>
         <translation>Конфиденциальность и безопасность</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>Remote input</source>
         <translation>Удалённый ввод</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Screen mirroring</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="746"/>
-        <source>Turns your phone into a grid of tiles that do things on this PC: shortcuts, apps, media keys, text and macros. You can also change its volume and sound output there.
-
-Where to find it
-- Left rail › Deck.
-
-What it needs
-- A connected phone.</source>
-        <translation>Превращает телефон в сетку плиток, которые управляют этим ПК: сочетания клавиш, приложения, медиаклавиши, текст и макросы. Там же меняются громкость и вывод звука.
-
-Где найти
-- Боковая панель › Deck.
-
-Что нужно
-- Подключённый телефон.</translation>
+        <location filename="rust_strings.h" line="712"/>
+        <source>Set it up in Settings › Clipboard. The latest photo and screenshot need the Photos permission on the phone.</source>
+        <translation>Настраивается в Настройки › Буфер обмена. Для последнего фото и скриншота нужно разрешение на фото на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="715"/>
+        <source>Start it in NectarLink on your phone. This PC asks first, unless Share PC screen to phone is turned on for the phone.</source>
+        <translation>Запустите это в NectarLink на телефоне. Этот ПК сначала спросит, если для телефона не включено «Показывать экран ПК на телефоне».</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>Synced folders</source>
+        <translation>Синхронизируемые папки</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="721"/>
+        <source>Uses the front or back camera, at up to 4K. You can also start it in Settings › Camera, where the virtual camera add-on is.</source>
+        <translation>Использует переднюю или заднюю камеру, до 4K. Запустить её можно и в Настройки › Камера, там же есть дополнение «Виртуальная камера».</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="724"/>
+        <source>What it needs
+- Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
+- Elevated skips Android&apos;s prompt and opens single apps.
+- A new phone asks first, until you tap Always allow this PC on it.
+- Assist or Elevated to click, scroll and type in the window.</source>
+        <translation>Что нужно
+- Без дополнений весь экран, после нажатия «Начать» в запросе Android.
+- Elevated обходится без запроса Android и открывает отдельные приложения.
+- Новый телефон сначала спрашивает, пока вы не нажмёте на нём «Всегда».
+- Assist или Elevated, чтобы нажимать, прокручивать и печатать в окне.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Works from sleep, or when the PC is off. On your phone, it&apos;s Home › Wake while the PC is offline.
+
+Turn on Wake-on-LAN in Windows Device Manager and BIOS/UEFI. A network cable works best.</source>
+        <translation>Работает, когда ПК спит или выключен. На телефоне: Главная › Разбудить, пока ПК не в сети.
+
+Включите Wake-on-LAN в диспетчере устройств Windows и в BIOS/UEFI. Лучше всего работает сетевой кабель.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>You can also drop files anywhere on the window, or right-click them in Windows File Explorer and choose Send to.
+
+The sync button at the top right shows what waits for the phone.</source>
+        <translation>Файлы можно и перетащить в любое место окна или щёлкнуть их правой кнопкой в Проводнике Windows и выбрать «Отправить».
+
+Кнопка синхронизации справа вверху показывает, что ждёт телефона.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="727"/>
+        <source>Your phone can also open folders of this PC: Settings › Files › Your PC in your pocket.</source>
+        <translation>Телефон может открывать и папки этого ПК: Настройки › Файлы › Ваш ПК в кармане.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="711"/>
         <source>Send files</source>
         <translation>Отправить файлы</translation>
     </message>
@@ -10672,23 +9066,6 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="683"/>
-        <source>A local HTTP/JSON API on 127.0.0.1 (port 53320 by default), so scripts, command-line tools and Stream Deck plugins can use NectarLink. It asks for a bearer token.
-
-Where to find it
-- Settings › Connection › Local automation API.
-
-What it needs
-- Local automation API turned on, and the token from api-token.json.</source>
-        <translation>Локальный HTTP/JSON API на 127.0.0.1 (по умолчанию порт 53320), чтобы скрипты, утилиты командной строки и плагины Stream Deck могли пользоваться NectarLink. Требует токен bearer.
-
-Где найти
-- Настройки › Подключение › Локальный API автоматизации.
-
-Что нужно
-- Включённый «Локальный API автоматизации» и токен из api-token.json.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="684"/>
         <source>Allow only what you want to use:
 
 - Notification access: phone notifications, replies, and chats from notifications on your PC.
@@ -10706,7 +9083,10 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="688"/>
-        <source>Changes the phone&apos;s Do Not Disturb, ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth, and makes it ring.
+        <source>During a call, Home and Nectar Island have its buttons too.
+
+Mute, speaker, hold and keypad need Elevated and Android 12 or newer. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
+        <oldsource>Changes the phone&apos;s Do Not Disturb, ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth, and makes it ring.
 
 Where to find it
 - Home › Phone controls and Find phone.
@@ -10714,88 +9094,13 @@ Where to find it
 
 What it needs
 - Do Not Disturb needs its access on the phone.
-- Wi-Fi and Bluetooth need Elevated on newer Android versions.</source>
-        <translation>Меняет на телефоне «Не беспокоить», режим звонка, фонарик, громкость, яркость, Wi-Fi и Bluetooth и заставляет его звонить.
+- Wi-Fi and Bluetooth need Elevated on newer Android versions.</oldsource>
+        <translation>Во время вызова его кнопки есть и на главной, и в Nectar Island.
 
-Где найти
-- Главная › Управление телефоном и «Найти телефон».
-- Палитра команд.
-
-Что нужно
-- Для «Не беспокоить» нужен доступ к этому режиму на телефоне.
-- Для Wi-Fi и Bluetooth в новых версиях Android нужен Elevated.</translation>
+Для отключения микрофона, громкой связи, удержания и клавиш нужны Elevated и Android 12 или новее. На телефонах, которые это позволяют, с Android 13 или новее звук вызова может перейти на этот ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
-        <source>Checks the firewall, the network and whether your phone can be reached, and fixes what it can.
-
-Where to find it
-- Settings › Connection › Connection Doctor.
-- Command palette › Connection Doctor.</source>
-        <translation>Проверяет брандмауэр, сеть и доступность телефона и исправляет, что может.
-
-Где найти
-- Настройки › Подключение › Диагностика подключения.
-- Палитра команд › Диагностика подключения.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="691"/>
-        <source>Clipboard history, photos and files. On Windows, it opens from the left or right screen edge.
-
-Where to find it
-- Command palette › Open Shelf.
-- Settings › Clipboard › Shelf.
-
-What it needs
-- Photos permission on the phone for the latest photo and screenshot.</source>
-        <translation>История буфера обмена, фото и файлы. В Windows открывается с левого или правого края экрана.
-
-Где найти
-- Палитра команд › Открыть Shelf.
-- Настройки › Буфер обмена › Shelf.
-
-Что нужно
-- Разрешение на фото на телефоне для последнего фото и скриншота.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="696"/>
-        <source>Every feature has a card in the Features guide. It shows whether the feature is ready, and Show me opens its control.</source>
-        <translation>У каждой функции есть карточка в обзоре функций. На ней видно, готова ли функция, а «Показать» открывает её настройку.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="697"/>
-        <source>Exchanges files with nearby devices that run LocalSend v2, without pairing.
-
-Where to find it
-- Home › LocalSend nearby, while LocalSend is on.
-- Settings › Files › LocalSend on local network.
-
-What it needs
-- LocalSend on local network turned on, and both devices on the same network.</source>
-        <translation>Обменивается файлами с устройствами рядом, на которых работает LocalSend v2, без связывания.
-
-Где найти
-- Главная › LocalSend рядом, пока LocalSend включён.
-- Настройки › Файлы › LocalSend в локальной сети.
-
-Что нужно
-- Включённый «LocalSend в локальной сети», и оба устройства в одной сети.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="700"/>
-        <source>Finds actions, settings, contacts, conversations, phone apps, phone controls, clips and pages from the keyboard.
-
-Where to find it
-- Ctrl+K.
-- Commands in the top bar.</source>
-        <translation>Находит с клавиатуры действия, настройки, контакты, разговоры, приложения и управление телефоном, фрагменты и страницы.
-
-Где найти
-- Ctrl+K.
-- «Команды» на верхней панели.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the command palette, and click Allow if the firewall blocks NectarLink.
@@ -10810,112 +9115,7 @@ Where to find it
 4. Или соедините их USB-кабелем с включённой отладкой по USB.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
-        <source>Keeps folders on your phone and your PC the same, one way or both ways, and lets your phone open PC folders you share.
-
-Where to find it
-- Settings › Files › Synced folders.
-- Settings › Files › Your PC in your pocket.
-
-What it needs
-- Files and media access on the phone, and at least one synced folder.</source>
-        <translation>Держит папки на телефоне и ПК одинаковыми, в одну или обе стороны, и даёт телефону открывать папки ПК, которыми вы делитесь.
-
-Где найти
-- Настройки › Файлы › Синхронизируемые папки.
-- Настройки › Файлы › Ваш ПК в кармане.
-
-Что нужно
-- Доступ к файлам и медиа на телефоне и хотя бы одна синхронизируемая папка.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="705"/>
-        <source>Lets your phone wake this PC from sleep, or when it&apos;s off, over your network with Wake-on-LAN.
-
-Where to find it
-- Settings › Lock, unlock and wake › Wake from your phone.
-- On your phone: Home › Wake, while the PC is offline.
-
-What it needs
-- A network adapter with Wake-on-LAN turned on in Windows Device Manager and BIOS/UEFI. A network cable works best.</source>
-        <translation>Позволяет телефону будить этот ПК из сна или выключенного состояния через вашу сеть по Wake-on-LAN.
-
-Где найти
-- Настройки › Блокировка, разблокировка и пробуждение › Будить с телефона.
-- На телефоне: Главная › Разбудить, пока ПК не в сети.
-
-Что нужно
-- Сетевой адаптер с включённым Wake-on-LAN в диспетчере устройств Windows и в BIOS/UEFI. Лучше всего работает сетевой кабель.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="707"/>
-        <source>Local by default
-Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
-
-What NectarLink sends
-- Once a day, a count: the app&apos;s version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone&apos;s model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.
-- A problem report, only when you make one. You see all of it before it&apos;s sent.
-
-End-to-end encrypted
-Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
-
-You choose for each device
-“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
-        <translation>Локально по умолчанию
-Телефон и ПК общаются напрямую через вашу сеть или USB-кабель. Если включить «Подключаться через мобильные данные», вне дома зашифрованный трафик может идти через ретранслятор. Проверка обновлений обращается к GitHub Releases. Выключить её можно в Настройки › Обновления › Проверять обновления.
-
-Что отправляет NectarLink
-- Раз в день счётчик: версия приложения, ваша система, сколько раз сработала каждая функция и случайное число, созданное только для этого счётчика. Приложение на телефоне отправляет свой счётчик с моделью телефона. Без имён, сообщений, файлов и адресов. Отключается пунктом «Отправлять ежедневный счётчик» в разделе «Настройки › Хранение и конфиденциальность».
-- Отчёт о проблеме, только когда вы его создаёте. Вы видите его целиком до отправки.
-
-Сквозное шифрование
-Каждое подключение использует QUIC с TLS 1.3 и сертификаты устройств Ed25519, которые проверяются при связывании. Windows, macOS и Android защищают ключ устройства. В Linux это файл, который может прочитать только ваша учётная запись.
-
-Вы решаете для каждого устройства
-«Просматривать папки этого ПК», «Удалённая мышь, клавиатура и Deck» и «Показывать экран ПК на телефоне» выключены для каждого устройства, пока вы их не включите.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="709"/>
-        <source>Makes your phone a touchpad, keyboard, presentation clicker and laser pointer for your PC.
-
-Where to find it
-- On your phone: Home › Control PC.
-- Settings › Control › Remote mouse, keyboard and Deck.
-
-What it needs
-- Remote mouse, keyboard and Deck turned on for the phone, or your OK when the PC asks.</source>
-        <translation>Превращает телефон в тачпад, клавиатуру, пульт для презентаций и лазерную указку для ПК.
-
-Где найти
-- На телефоне: Главная › Управление ПК.
-- Настройки › Управление › Удалённая мышь, клавиатура и Deck.
-
-Что нужно
-- Включённая для телефона «Удалённая мышь, клавиатура и Deck» или ваше согласие, когда ПК спросит.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="710"/>
-        <source>Makes your phone&apos;s front or rear camera a webcam for Zoom, Teams, Meet, Discord and OBS, at up to 4K.
-
-Where to find it
-- Home › Phone as webcam.
-- Settings › Camera › Start webcam.
-
-What it needs
-- Camera permission on the phone.
-- For other apps to see it: Virtual camera add-on in Settings › Camera.</source>
-        <translation>Делает переднюю или заднюю камеру телефона веб-камерой для Zoom, Teams, Meet, Discord и OBS, до 4K.
-
-Где найти
-- Главная › Телефон как веб-камера.
-- Настройки › Камера › Запустить веб-камеру.
-
-Что нужно
-- Разрешение на камеру на телефоне.
-- Чтобы её видели другие приложения: дополнение «Виртуальная камера» в Настройки › Камера.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>Most features work with regular Android permissions. Two optional extras do more:
 
 Elevated (Wireless debugging or root)
@@ -10938,270 +9138,27 @@ Assist (служба специальных возможностей Android)
 - Чтобы вводить текст, он читает текстовое поле, в котором вы печатаете, и находит кнопку «Отправить». Он действует только в ответ на то, что вы делаете на ПК, и не собирает и не передаёт содержимое экрана.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="714"/>
-        <source>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
-
-How it works
-- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).
-- Each device has its own Ed25519 key, and both sides check it on every connection.
-- There&apos;s no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.
-
-Power levels on Android
-- Standard: works right away with regular Android permissions.
-- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without Android&apos;s prompt, and more phone controls.
-- Assist (optional): uses Android&apos;s Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</source>
-        <translation>NectarLink соединяет телефон Android и ПК напрямую, через вашу сеть или USB-кабель.
-
-Как это работает
-- Устройства находят друг друга по Wi-Fi (mDNS) или USB-кабелю (adb) и соединяются по QUIC (TLS 1.3).
-- У каждого устройства свой ключ Ed25519, и обе стороны проверяют его при каждом подключении.
-- Нет ни аккаунта, ни облака. В большинстве сборок включён ежедневный счётчик того, как часто срабатывала каждая функция, без вашего имени и чего-либо вашего. Выключить его можно в Настройки › Хранение и конфиденциальность.
-
-Уровни доступа на Android
-- Стандартный: работает сразу с обычными разрешениями Android.
-- Elevated (по желанию): через отладку по Wi-Fi или root открывает приложения телефона в отдельных окнах, показывает экран без запроса Android и даёт больше управления телефоном.
-- Assist (по желанию): через службу специальных возможностей Android, когда вы её включите, позволяет мыши и клавиатуре ПК управлять телефоном.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="717"/>
-        <source>One searchable list of the files, photos, clips, links, chat notes and voice recordings that went between your devices.
+        <source>They also show on Home and as pop-ups on your PC. You can use their buttons, dismiss many at once, and undo that.
 
 Where to find it
-- Top bar › Timeline.
-- Home › Timeline.
-
-What it needs
-- Nothing. Choose how long it&apos;s kept in Settings › Storage and privacy.</source>
-        <translation>Один список с поиском: файлы, фото, фрагменты, ссылки, заметки чата и голосовые записи, которые передавались между вашими устройствами.
-
-Где найти
-- Верхняя панель › Timeline.
-- Главная › Timeline.
-
-Что нужно
-- Ничего. Срок хранения выбирается в Настройки › Хранение и конфиденциальность.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="718"/>
-        <source>Opens web links, videos at the same moment, places and documents from this PC on your phone.
-
-Where to find it
-- Command palette › Open copied link on phone and Hand off document to phone.
-
-What it needs
-- A paired phone. What you send while it&apos;s offline waits.</source>
-        <translation>Открывает на телефоне ссылки, видео с того же момента, места и документы с этого ПК.
-
-Где найти
-- Палитра команд › Открыть скопированную ссылку на телефоне и Передать документ на телефон.
-
-Что нужно
-- Связанный телефон. Отправленное, пока он не в сети, подождёт.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="723"/>
-        <source>Plays this PC&apos;s sound on your phone, through its speaker or headphones.
-
-Where to find it
-- Home › Phone as speaker.
-- Settings › Sound and media › Stream PC audio to phone.
-
-What it needs
-- The phone connected over Wi-Fi or USB.</source>
-        <translation>Воспроизводит звук этого ПК на телефоне, через динамик или наушники.
-
-Где найти
-- Главная › Телефон как динамик.
-- Настройки › Звук и медиа › Передавать звук ПК на телефон.
-
-Что нужно
-- Телефон, подключённый по Wi-Fi или USB.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="725"/>
-        <source>Reads and sends SMS and MMS, and replies to chats from apps such as WhatsApp, Signal and Telegram.
-
-Where to find it
-- Left rail › Messages.
-- Command palette (Ctrl+K) › type Text and a contact&apos;s name.
-
-What it needs
-- SMS and Contacts permissions on the phone for SMS and MMS.
-- Notification access on the phone for chats from other apps.</source>
-        <translation>Читает и отправляет SMS и MMS и отвечает в чатах приложений вроде WhatsApp, Signal и Telegram.
-
-Где найти
-- Боковая панель › Сообщения.
-- Палитра команд (Ctrl+K) › введите «Написать» и имя контакта.
-
-Что нужно
-- Разрешения на SMS и контакты на телефоне для SMS и MMS.
-- Доступ к уведомлениям на телефоне для чатов других приложений.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="727"/>
-        <source>Runs rules, such as locking your PC when your phone disconnects or moves away, or pausing media when a call comes in.
-
-Where to find it
-- Settings › Shortcuts and rules › Automations.
-
-What it needs
-- At least one rule, turned on.</source>
-        <translation>Выполняет правила: например, блокирует ПК, когда телефон отключается или отдаляется, или ставит медиа на паузу при входящем вызове.
-
-Где найти
-- Настройки › Сочетания клавиш и правила › Автоматизации.
-
-Что нужно
-- Хотя бы одно включённое правило.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="728"/>
-        <source>Saves voice notes you record on your phone on this PC, as M4A, MP3, WAV or FLAC.
-
-Where to find it
-- On your phone: Home › Record.
-- Settings › Files › Voice recordings.
-
-What it needs
-- Microphone permission on the phone.</source>
-        <translation>Сохраняет на этом ПК голосовые заметки, записанные на телефоне, в M4A, MP3, WAV или FLAC.
-
-Где найти
-- На телефоне: Главная › Запись.
-- Настройки › Файлы › Голосовые записи.
-
-Что нужно
-- Разрешение на микрофон на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="731"/>
-        <source>Sends files, folders, links and text between your phone and PC. What you send while the phone is away goes when it&apos;s back.
-
-Where to find it
-- Home › Send files, or drop files anywhere on the window. The sync button at the top right shows what waits.
-- Windows File Explorer › right-click › Send to.
-
-What it needs
-- Files turned on for the phone.</source>
-        <translation>Передаёт файлы, папки, ссылки и текст между телефоном и ПК. Отправленное, пока телефона нет, дойдёт, когда он вернётся.
-
-Где найти
-- Главная › «Отправить файлы» или перетащите файлы в любое место окна. Кнопка синхронизации справа вверху показывает, что ждёт.
-- Проводник Windows › правый щелчок › Отправить.
-
-Что нужно
-- Включённые для телефона файлы.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="732"/>
-        <source>Share PC folders</source>
-        <translation>Общие папки ПК</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="733"/>
-        <source>Share PC screen</source>
-        <translation>Экран ПК на телефоне</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="734"/>
-        <source>Shares copied text, images and small files between your PC and phone. Keeps an encrypted history for as long as you choose in Settings › Clipboard. You can pin clips, and links, phone numbers, addresses and tracking codes get buttons.
-
-Where to find it
-- Home › Send clipboard.
-- Settings › Clipboard › Sync clipboard.
-
-What it needs
-- PC to phone works whenever the phone is connected.
-- Phone to PC in the background needs Elevated on Android 10 and newer. Without it, tap the Send clipboard tile, or Send clipboard in the app.</source>
-        <translation>Делится скопированным текстом, картинками и небольшими файлами между ПК и телефоном. Хранит зашифрованную историю столько, сколько вы выберете в Настройки › Буфер обмена. Фрагменты можно закреплять, а у ссылок, номеров, адресов и трек-номеров есть кнопки.
-
-Где найти
-- Главная › Отправить буфер обмена.
-- Настройки › Буфер обмена › Синхронизировать буфер обмена.
-
-Что нужно
-- С ПК на телефон работает всегда, когда телефон подключён.
-- С телефона на ПК в фоне на Android 10 и новее нужен Elevated. Без него нажмите плитку «Отправить буфер обмена» или то же в приложении.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="735"/>
-        <source>Shelf</source>
-        <translation>Shelf</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="736"/>
-        <source>Shows calls on your PC with Answer, Silence and Decline, plus call history, contacts and a dialpad.
-
-Where to find it
-- Left rail › Calls.
-- During a call: Home and Nectar Island.
-
-What it needs
-- Phone, Call log and Contacts permissions on the phone.
-- Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>Показывает вызовы на ПК с кнопками «Ответить», «Без звука» и «Отклонить», а также журнал вызовов, контакты и набор номера.
-
-Где найти
-- Боковая панель › Вызовы.
-- Во время вызова: Главная и Nectar Island.
-
-Что нужно
-- Разрешения на телефон, журнал вызовов и контакты на телефоне.
-- Elevated и Android 12 или новее для отключения микрофона, громкой связи, удержания и клавиш. На телефонах, которые это позволяют, с Android 13 или новее звук вызова может перейти на этот ПК.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="737"/>
-        <source>Shows calls, transfers, media and, if you like, notifications in a small pill on your screen.
-
-Where to find it
-- Settings › General › Nectar Island.
-
-What it needs
-- Nectar Island turned on in Settings › General, where you choose what it shows.</source>
-        <translation>Показывает вызовы, передачи, медиа и, если хотите, уведомления в небольшой плашке на экране.
-
-Где найти
-- Настройки › Общие › Nectar Island.
-
-Что нужно
-- Включённая Nectar Island в Настройки › Общие, где вы выбираете, что она показывает.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="738"/>
-        <source>Shows this PC&apos;s screen on your phone, which can also be a touchpad or laser pointer.
-
-Where to find it
-- In NectarLink on your phone.
-- Settings › Screen › Share PC screen to phone.
-
-What it needs
-- Share PC screen to phone turned on for the phone, or your OK when the PC asks.</source>
-        <translation>Показывает экран этого ПК на телефоне, который может быть и тачпадом, и лазерной указкой.
-
-Где найти
-- В NectarLink на телефоне.
-- Настройки › Экран › Показывать экран ПК на телефоне.
-
-Что нужно
-- Включённое для телефона «Показывать экран ПК на телефоне» или ваше согласие, когда ПК спросит.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="739"/>
-        <source>Shows your phone&apos;s notifications on Home and as pop-ups on your PC. Reply, use their buttons, dismiss one or many, and undo that.
-
-Where to find it
-- Home › Notifications.
 - Settings › Notifications for rules per app (Show, No pop-ups or Hide) and Do Not Disturb sync.
 - Settings › Clipboard › Copy one-time codes.
 
 What it needs
 - Notification access for NectarLink on the phone.
 - Notifications turned on for the phone on your PC.</source>
-        <translation>Показывает уведомления телефона на главной и всплывающими на ПК. Отвечайте, нажимайте их кнопки, закрывайте одно или сразу много и отменяйте это.
+        <oldsource>One searchable list of the files, photos, clips, links, chat notes and voice recordings that went between your devices.
+
+Where to find it
+- Top bar › Timeline.
+- Home › Timeline.
+
+What it needs
+- Nothing. Choose how long it&apos;s kept in Settings › Storage and privacy.</oldsource>
+        <translation>Они видны и на главной, и всплывающими на ПК. Можно нажимать их кнопки, закрывать сразу много и отменять это.
 
 Где найти
-- Главная › Уведомления.
 - Настройки › Уведомления для правил по приложениям (Показывать, Без всплывающих или Скрыть) и синхронизации «Не беспокоить».
 - Настройки › Буфер обмена › Копировать одноразовые коды.
 
@@ -11210,1035 +9167,90 @@ What it needs
 - Включённые для телефона уведомления на ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
-        <source>Shows your phone&apos;s recent photos and screenshots without copying them all first. Open them in full size, copy or save them, or drag them into other apps.
-
-Where to find it
-- Left rail › Photos.
-- Shelf › Latest photo and screenshot.
-
-What it needs
-- Photos and Media permission on the phone.</source>
-        <translation>Показывает недавние фото и скриншоты телефона, не копируя сначала все. Открывайте их в полном размере, копируйте, сохраняйте или перетаскивайте в другие приложения.
-
-Где найти
-- Боковая панель › Фото.
-- Shelf › Последнее фото и скриншот.
-
-Что нужно
-- Разрешение на фото и медиа на телефоне.</translation>
+        <location filename="rust_strings.h" line="713"/>
+        <source>Share PC screen</source>
+        <translation>Экран ПК на телефоне</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="741"/>
-        <source>Shows your phone&apos;s screen in a window on this PC, or opens single phone apps in their own windows.
-
-Where to find it
-- Left rail › Apps.
-- Home › Mirror screen.
-
-What it needs
-- Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
-- Elevated skips Android&apos;s prompt and opens single apps.
-- A new phone asks first, until you tap Always allow this PC on it.
-- Assist or Elevated to click, scroll and type in the window.</source>
-        <translation>Показывает экран телефона в окне на этом ПК или открывает отдельные приложения телефона в своих окнах.
-
-Где найти
-- Боковая панель › Приложения.
-- Главная › Показать экран.
-
-Что нужно
-- Без дополнений весь экран, после нажатия «Начать» в запросе Android.
-- Elevated обходится без запроса Android и открывает отдельные приложения.
-- Новый телефон сначала спрашивает, пока вы не нажмёте на нём «Всегда».
-- Assist или Elevated, чтобы нажимать, прокручивать и печатать в окне.</translation>
+        <location filename="rust_strings.h" line="714"/>
+        <source>Shelf</source>
+        <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
-        <source>Take photo with phone</source>
-        <translation>Сделать фото телефоном</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="743"/>
-        <source>Takes a photo or scans a document with your phone, copies it to this PC&apos;s clipboard and pastes it into the window you&apos;re in.
-
-Where to find it
-- Home › Take photo.
-
-What it needs
-- Camera permission on the phone.</source>
-        <translation>Снимает фото или сканирует документ телефоном, копирует в буфер обмена этого ПК и вставляет в окно, в котором вы работаете.
-
-Где найти
-- Главная › Сделать фото.
-
-Что нужно
-- Разрешение на камеру на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="719"/>
+        <source>To record, tap Home › Record on your phone.</source>
+        <translation>Чтобы записать, нажмите на телефоне Главная › Запись.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="720"/>
         <source>Troubleshooting and Connection Doctor</source>
         <translation>Решение проблем и диагностика подключения</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
-        <source>Type on phone</source>
-        <translation>Печать на телефоне</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="748"/>
-        <source>Types on your phone with your PC&apos;s keyboard, without mirroring the screen.
-
-Where to find it
-- Home › Type on phone.
-- Command palette › Type on phone with PC keyboard.
-
-What it needs
-- Assist or Elevated on the phone.</source>
-        <translation>Печатает на телефоне клавиатурой ПК, не показывая экран.
-
-Где найти
-- Главная › Печать на телефоне.
-- Палитра команд › Печатать на телефоне с клавиатуры ПК.
-
-Что нужно
-- Assist или Elevated на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Voice recorder</source>
         <translation>Диктофон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>Wake PC</source>
         <translation>Пробуждение ПК</translation>
-    </message>
-    <message>
-        <source>What it does
-Browses recent photos, camera shots, and screenshots on your phone without copying your entire library first. You can view full-resolution images, copy them to the clipboard, save them to disk, or drag them directly into other Windows apps.
-
-Where to find it
-- Left navigation rail › Photos.
-- Shelf › Latest photo and screenshot.
-
-What it needs
-- Photos and Media permission granted on your Android phone.</source>
-        <translation type="vanished">Что делает
-Показывает недавние фото, снимки камеры и скриншоты с телефона без копирования всей библиотеки. Можно смотреть изображения в полном разрешении, копировать их в буфер обмена, сохранять на диск или перетаскивать прямо в другие приложения Windows.
-
-Где найти
-- Боковая панель › Фото.
-- Shelf › Последнее фото и скриншот.
-
-Что нужно
-- Разрешение на фото и медиа на телефоне Android.</translation>
-    </message>
-    <message>
-        <source>What it does
-Checks the firewall, the network and whether your phone can be reached, and fixes what it can.
-
-Where to find it
-- Settings › Connection › Connection Doctor.
-- Command Palette › Connection Doctor.
-
-What it needs
-- Always available on your PC.</source>
-        <translation type="vanished">Что делает
-Проверяет брандмауэр, сеть и доступность телефона и исправляет, что может.
-
-Где найти
-- Настройки › Подключение › Диагностика подключения.
-- Палитра команд › Диагностика подключения.
-
-Что нужно
-- Всегда доступно на ПК.</translation>
-    </message>
-    <message>
-        <source>What it does
-Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.
-
-Where to find it
-- Command Palette › Open Shelf.
-- Settings › Clipboard › Shelf.
-
-What it needs
-- Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
-        <translation type="vanished">Что делает
-История буфера обмена, фото и файлы. В Windows Shelf можно открыть у левого или правого края экрана.
-
-Где найти
-- Палитра команд › Открыть Shelf.
-- Настройки › Буфер обмена › Shelf.
-
-Что нужно
-- Связанный телефон; разрешение на фото на телефоне для плиток последнего фото и скриншота.</translation>
-    </message>
-    <message>
-        <source>What it does
-Searches actions, settings, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.
-
-Where to find it
-- Ctrl+K.
-- Commands in the top bar.
-
-What it needs
-- Nothing. It works at any time.</source>
-        <translation type="vanished">Что делает
-Ищет с клавиатуры действия, настройки, контакты, беседы, приложения телефона, элементы управления телефоном, историю буфера обмена и страницы.
-
-Где найти
-- Ctrl+K.
-- «Команды» на верхней панели.
-
-Что нужно
-- Ничего. Работает в любое время.</translation>
-    </message>
-    <message>
-        <source>What it does
-Takes a photo or scans a document with your phone from any app, then copies the result to this PC&apos;s clipboard and pastes it into the window you&apos;re in.
-
-Where to find it
-- Home › Take photo.
-
-What it needs
-- Camera permission on your phone.</source>
-        <translation type="vanished">Что делает
-Делает фото или сканирует документ телефоном из любого приложения, затем копирует результат в буфер обмена этого ПК и вставляет его в окно, в котором вы работаете.
-
-Где найти
-- Главная › Сделать фото.
-
-Что нужно
-- Разрешение на камеру на телефоне.</translation>
-    </message>
-    <message>
-        <source>What it does
-Controls your phone&apos;s Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find My Phone ring from your PC.
-
-Where to find it
-- Home › Phone controls and Find phone.
-- Command Palette.
-
-What it needs
-- Volume, flashlight, and Find My Phone work in Standard mode; Do Not Disturb requires Notification Policy access; Wi-Fi and Bluetooth toggles use Elevated mode on newer Android versions.</source>
-        <translation type="vanished">Что делает
-Управляет с ПК режимом «Не беспокоить», режимом звонка (звук, вибрация, без звука), фонариком, громкостью медиа, яркостью экрана, Wi-Fi, Bluetooth и сигналом «Найти телефон».
-
-Где найти
-- Главная › Управление телефоном и «Найти телефон».
-- Палитра команд.
-
-Что нужно
-- Громкость, фонарик и «Найти телефон» работают в стандартном режиме; для «Не беспокоить» нужен доступ к правилам уведомлений; переключатели Wi-Fi и Bluetooth на новых версиях Android используют режим Elevated.</translation>
-    </message>
-    <message>
-        <source>What it does
-Discovers and exchanges files with nearby devices running LocalSend v2 on your local network without requiring pairing.
-
-Where to find it
-- Home › LocalSend nearby, while LocalSend is on.
-- Settings › Files › LocalSend on local network.
-
-What it needs
-- LocalSend on local network turned on in Settings › Files, and both devices on the same local network.</source>
-        <translation type="vanished">Что делает
-Находит устройства с LocalSend v2 в локальной сети и обменивается с ними файлами без связывания.
-
-Где найти
-- Главная › LocalSend рядом, пока LocalSend включён.
-- Настройки › Файлы › LocalSend в локальной сети.
-
-Что нужно
-- Включённый «LocalSend в локальной сети» в Настройки › Файлы, и оба устройства в одной локальной сети.</translation>
-    </message>
-    <message>
-        <source>What it does
-Displays a compact pill at the top center of your primary monitor for incoming calls, live file transfer progress, media playback, and optional notification previews.
-
-Where to find it
-- Settings › General › Nectar Island.
-
-What it needs
-- Turn on Nectar Island in Settings › General and pick which events should appear.</source>
-        <translation type="vanished">Что делает
-Показывает компактную плашку вверху по центру основного монитора для входящих вызовов, хода передачи файлов, воспроизведения медиа и, по желанию, превью уведомлений.
-
-Где найти
-- Настройки › Общие › Nectar Island.
-
-Что нужно
-- Включите Nectar Island в Настройки › Общие и выберите, какие события показывать.</translation>
-    </message>
-    <message>
-        <source>What it does
-Exposes an opt-in localhost HTTP/JSON and Server-Sent Events API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.
-
-Where to find it
-- Settings › Connection › Local automation API.
-
-What it needs
-- Turn on Local automation API in Settings › Connection and read the bearer token from api-token.json.</source>
-        <translation type="vanished">Что делает
-Открывает по желанию локальный HTTP/JSON API и поток Server-Sent Events на 127.0.0.1 (порт по умолчанию 53320), защищённые токеном, чтобы скрипты, утилиты командной строки и плагины Stream Deck могли запускать действия NectarLink.
-
-Где найти
-- Настройки › Подключение › Локальный API автоматизации.
-
-Что нужно
-- Включите «Локальный API автоматизации» в Настройки › Подключение и возьмите токен из api-token.json.</translation>
-    </message>
-    <message>
-        <source>What it does
-Forwards keystrokes and pasted text from your PC keyboard directly to your phone without needing to mirror the phone screen.
-
-Where to find it
-- Home › Type on phone.
-- Command Palette › Type on phone with PC keyboard.
-
-What it needs
-- Assist mode (Accessibility service) or Elevated mode on your phone.</source>
-        <translation type="vanished">Что делает
-Передаёт нажатия клавиш и вставленный текст с клавиатуры ПК прямо на телефон без показа экрана телефона.
-
-Где найти
-- Главная › Печать на телефоне.
-- Палитра команд › Печатать на телефоне с клавиатуры ПК.
-
-Что нужно
-- Режим Assist (сервис специальных возможностей) или режим Elevated на телефоне.</translation>
-    </message>
-    <message>
-        <source>What it does
-Inspects Windows Firewall rules, network profile type (Private vs Public), UDP discovery sockets, and paired phone reachability, and offers one-click fixes.
-
-Where to find it
-- Settings › Connection › Connection Doctor.
-- Command Palette › Connection Doctor.
-
-What it needs
-- Always available on your PC.</source>
-        <translation type="vanished">Что делает
-Проверяет правила брандмауэра Windows, тип сетевого профиля (частная или общедоступная), сокеты обнаружения UDP и доступность связанного телефона и предлагает исправления в один щелчок.
-
-Где найти
-- Настройки › Подключение › Диагностика подключения.
-- Палитра команд › Диагностика подключения.
-
-Что нужно
-- Всегда доступно на ПК.</translation>
-    </message>
-    <message>
-        <source>What it does
-Keeps selected folders on your phone (such as DCIM/Camera or Download) and folders on your PC in sync in one-way or two-way mode, and lets your phone browse shared PC folders.
-
-Where to find it
-- Settings › Files › Synced folders.
-- Settings › Files › Your PC in your pocket.
-
-What it needs
-- Files and media access on your phone and at least one folder sync rule configured in Settings.</source>
-        <translation type="vanished">Что делает
-Синхронизирует выбранные папки на телефоне (например, DCIM/Camera или Download) и папки на ПК в одну или обе стороны и позволяет телефону просматривать общие папки ПК.
-
-Где найти
-- Настройки › Файлы › Синхронизируемые папки.
-- Настройки › Файлы › Ваш ПК в кармане.
-
-Что нужно
-- Доступ к файлам и медиа на телефоне и хотя бы одно правило синхронизации папок в настройках.</translation>
-    </message>
-    <message>
-        <source>What it does
-Lets you read and send SMS and MMS conversations, plus reply to notification-backed chat threads from messaging apps such as WhatsApp, Signal, and Telegram.
-
-Where to find it
-- Left navigation rail › Messages.
-- Command Palette (Ctrl+K) › type Text followed by a contact name.
-
-What it needs
-- SMS and Contacts permissions on your phone for SMS/MMS threads.
-- Notification Access on your phone for messaging app conversations.</source>
-        <translation type="vanished">Что делает
-Позволяет читать и отправлять SMS и MMS, а также отвечать в чатах из уведомлений мессенджеров, таких как WhatsApp, Signal и Telegram.
-
-Где найти
-- Боковая панель › Сообщения.
-- Палитра команд (Ctrl+K) › введите «Написать» и имя контакта.
-
-Что нужно
-- Разрешения на SMS и контакты на телефоне для переписок SMS/MMS.
-- Доступ к уведомлениям на телефоне для переписок в мессенджерах.</translation>
-    </message>
-    <message>
-        <source>What it does
-Lets your paired phone wake this PC from sleep or soft power-off over your local network using a Wake-on-LAN packet.
-
-Where to find it
-- Settings › Lock, unlock and wake › Wake from your phone.
-- On your phone: Home › Wake, shown while the PC is offline.
-
-What it needs
-- A network adapter with Wake-on-LAN enabled in Windows Device Manager and BIOS/UEFI (wired Ethernet is most reliable).</source>
-        <translation type="vanished">Что делает
-Позволяет связанному телефону разбудить этот ПК из сна или мягкого выключения по локальной сети пакетом Wake-on-LAN.
-
-Где найти
-- Настройки › Блокировка, разблокировка и пробуждение › Будить с телефона.
-- На телефоне: Главная › Разбудить, пока ПК не в сети.
-
-Что нужно
-- Сетевой адаптер с включённым Wake-on-LAN в диспетчере устройств Windows и в BIOS/UEFI (проводной Ethernet надёжнее всего).</translation>
-    </message>
-    <message>
-        <source>What it does
-Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.
-
-Where to find it
-- On your phone: Home › Control PC.
-- Settings › Control › Remote mouse, keyboard &amp; Deck.
-
-What it needs
-- The per-device Remote mouse, keyboard &amp; Deck switch on your PC (or approved from the one-time prompt when your phone requests control).</source>
-        <translation type="vanished">Что делает
-Превращает телефон в беспроводной тачпад, клавиатуру, пульт для презентаций и экранную лазерную указку для ПК.
-
-Где найти
-- На телефоне: Главная › Управление ПК.
-- Настройки › Управление › Удалённая мышь, клавиатура и Deck.
-
-Что нужно
-- Включённый для устройства переключатель «Удалённая мышь, клавиатура и Deck» на ПК (или одобрение в одноразовом запросе, когда телефон просит управление).</translation>
-    </message>
-    <message>
-        <source>What it does
-Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
-
-Where to find it
-- Home › Notifications.
-- Settings › Notifications for per-app rules (Show, No pop-ups, or Hide) and Do Not Disturb sync.
-- Settings › Clipboard › Copy one-time codes.
-
-What it needs
-- Notification Access permission enabled for NectarLink on your Android phone.
-- The per-device Notifications toggle enabled on your PC.</source>
-        <translation type="vanished">Что делает
-Показывает уведомления телефона в ленте на главной и во всплывающих уведомлениях Windows. Можно отвечать на сообщения на месте, нажимать кнопки действий, скрывать отдельные уведомления или группы и отменять недавнее скрытие.
-
-Где найти
-- Главная › Уведомления.
-- Настройки › Уведомления для правил по приложениям (Показывать, Без всплывающих или Скрыть) и синхронизации «Не беспокоить».
-- Настройки › Буфер обмена › Копировать одноразовые коды.
-
-Что нужно
-- Включённый доступ к уведомлениям для NectarLink на телефоне Android.
-- Включённый для устройства переключатель «Уведомления» на ПК.</translation>
-    </message>
-    <message>
-        <source>What it does
-Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
-
-Where to find it
-- Ctrl+K.
-- Commands in the top bar.
-
-What it needs
-- Works at any time with zero background memory cost when closed.</source>
-        <translation type="vanished">Что делает
-Открывает строку поиска с управлением с клавиатуры по действиям, контактам, перепискам, приложениям, быстрым переключателям телефона, истории буфера обмена и страницам.
-
-Где найти
-- Ctrl+K.
-- «Команды» на верхней панели.
-
-Что нужно
-- Работает в любой момент и не занимает память в фоне, пока закрыта.</translation>
-    </message>
-    <message>
-        <source>What it does
-Opens a lightweight slide-out panel at the edge of your monitor showing your phone&apos;s latest photo, latest screenshot, recent clipboard items, and recent received files. Drag items out into any app, or drop files onto the Shelf to send them to your phone.
-
-Where to find it
-- Global hotkey Ctrl+Alt+S.
-- Command Palette › Open Shelf.
-- Settings › Shortcuts &amp; Rules › File shelf, to change the hotkey.
-
-What it needs
-- Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
-        <translation type="vanished">Что делает
-Открывает лёгкую выдвижную панель у края монитора с последним фото телефона, последним скриншотом, недавними элементами буфера обмена и недавно полученными файлами. Перетаскивайте элементы в любое приложение или бросайте файлы на Shelf, чтобы отправить их на телефон.
-
-Где найти
-- Глобальное сочетание Ctrl+Alt+S.
-- Палитра команд › Открыть Shelf.
-- Настройки › Сочетания и правила › Shelf, чтобы сменить сочетание.
-
-Что нужно
-- Связанный телефон; разрешение на фото на телефоне для плиток последнего фото и скриншота.</translation>
-    </message>
-    <message>
-        <source>What it does
-Provides a unified, searchable chronological feed of files, photos, clipboard items, calls, messages, and voice recordings shared between your phone and PC.
-
-Where to find it
-- Top bar › Timeline.
-- Home › Timeline.
-
-What it needs
-- Works automatically for all paired devices; retention period can be adjusted in Settings › Storage and privacy.</source>
-        <translation type="vanished">Что делает
-Собирает в одну ленту с поиском по времени файлы, фото, элементы буфера обмена, вызовы, сообщения и голосовые записи, которыми обменивались телефон и ПК.
-
-Где найти
-- Верхняя панель › Timeline.
-- Главная › Timeline.
-
-Что нужно
-- Работает автоматически для всех связанных устройств; срок хранения можно изменить в Настройки › Хранение и конфиденциальность.</translation>
-    </message>
-    <message>
-        <source>What it does
-Receives voice notes recorded on your phone and saves them to your PC in your chosen audio format (M4A, MP3, WAV, or FLAC).
-
-Where to find it
-- On your phone: Home › Record.
-- Settings › Files › Voice recordings.
-
-What it needs
-- Microphone permission on your phone when recording a voice note.</source>
-        <translation type="vanished">Что делает
-Принимает голосовые заметки, записанные на телефоне, и сохраняет их на ПК в выбранном формате (M4A, MP3, WAV или FLAC).
-
-Где найти
-- На телефоне: Главная › Запись.
-- Настройки › Файлы › Голосовые записи.
-
-Что нужно
-- Разрешение на микрофон на телефоне при записи голосовой заметки.</translation>
-    </message>
-    <message>
-        <source>What it does
-Runs automatic trigger-action rules such as locking your PC when your phone disconnects, pausing media when a call arrives, or running a command when your phone connects.
-
-Where to find it
-- Settings › Shortcuts and rules › Trigger-action rules.
-
-What it needs
-- Add and turn on one or more rules there.</source>
-        <translation type="vanished">Что делает
-Выполняет правила «событие — действие», например блокирует ПК, когда телефон отключается, ставит медиа на паузу при входящем вызове или запускает команду, когда телефон подключается.
-
-Где найти
-- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
-
-Что нужно
-- Добавьте там и включите одно или несколько правил.</translation>
-    </message>
-    <message>
-        <source>What it does
-Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, NectarLink places the item in the Waiting to send queue and delivers it automatically as soon as your phone reconnects.
-
-Where to find it
-- Home › Send files button, drag-and-drop anywhere on the window, Waiting to send card, and Transfers list.
-- Windows File Explorer › right-click › Send to.
-
-What it needs
-- Paired phone and the per-device Files toggle enabled.</source>
-        <translation type="vanished">Что делает
-Передаёт файлы, папки, ссылки и текст между телефоном и ПК на скорости локальной сети. Если телефон не в сети, NectarLink ставит элемент в очередь «Ожидает отправки» и доставит его, как только телефон снова подключится.
-
-Где найти
-- Главная › кнопка «Отправить файлы», перетаскивание в любое место окна, карточка «Ожидает отправки» и список передач.
-- Проводник Windows › правый щелчок › Отправить.
-
-Что нужно
-- Связанный телефон и включённый для устройства переключатель «Файлы».</translation>
-    </message>
-    <message>
-        <source>What it does
-Sends web links, video links with their current playback timestamp, map coordinates or street addresses, and documents to your phone so they open immediately in the right app.
-
-Where to find it
-- Command Palette › Open copied link on phone and Hand off document to phone.
-
-What it needs
-- Paired phone; works online or queues automatically when your phone is offline.</source>
-        <translation type="vanished">Что делает
-Отправляет на телефон веб-ссылки, ссылки на видео с текущим моментом воспроизведения, координаты или адреса и документы, чтобы они сразу открывались в нужном приложении.
-
-Где найти
-- Палитра команд › Открыть скопированную ссылку на телефоне и Передать документ на телефон.
-
-Что нужно
-- Связанный телефон; работает сразу или встаёт в очередь, если телефон не в сети.</translation>
-    </message>
-    <message>
-        <source>What it does
-Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history of up to 50 items with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.
-
-Where to find it
-- Home › Send clipboard.
-- Settings › Clipboard › Sync clipboard.
-
-What it needs
-- Automatic PC-to-phone clipboard send works whenever your phone is connected.
-- Background phone-to-PC clipboard sync on Android 10+ uses notifications, the NectarLink quick tile, or Elevated mode.</source>
-        <translation type="vanished">Что делает
-Передаёт между ПК и телефоном скопированный текст, форматированный текст HTML/RTF, изображения и небольшие наборы файлов. Хранит зашифрованную локальную историю до 50 элементов с закреплением и подсказками для ссылок, номеров телефонов, адресов и трек-номеров.
-
-Где найти
-- Главная › Отправить буфер обмена.
-- Настройки › Буфер обмена › Синхронизировать буфер обмена.
-
-Что нужно
-- Автоматическая отправка буфера обмена с ПК на телефон работает, пока телефон подключён.
-- Фоновая синхронизация буфера обмена с телефона на ПК на Android 10+ использует уведомления, быструю плитку NectarLink или режим Elevated.</translation>
-    </message>
-    <message>
-        <source>What it does
-Shows incoming and active phone calls on your PC with Answer, Decline, and Reject with SMS actions, plus browsable call history, contacts, and a dialpad.
-
-Where to find it
-- Left navigation rail › Calls.
-- Incoming call banner on Home and Nectar Island.
-
-What it needs
-- Phone, Call Log, and Contacts permissions on your Android phone.
-- Call audio stays on your phone (or a headset paired to your phone); Elevated mode on Android 12+ unlocks mute, speakerphone, hold, and keypad controls.</source>
-        <translation type="vanished">Что делает
-Показывает входящие и текущие вызовы телефона на ПК с действиями «Ответить», «Отклонить» и «Отклонить с SMS», а также журнал вызовов, контакты и номеронабиратель.
-
-Где найти
-- Боковая панель › Вызовы.
-- Баннер входящего вызова на главной и в Nectar Island.
-
-Что нужно
-- Разрешения на телефон, журнал вызовов и контакты на телефоне Android.
-- Звук вызова остаётся на телефоне (или в гарнитуре, связанной с телефоном); режим Elevated на Android 12+ открывает выключение микрофона, громкую связь, удержание и клавиатуру.</translation>
-    </message>
-    <message>
-        <source>What it does
-Streams your PC system audio to your connected phone in real time over the encrypted connection so you can listen through your phone speakers or headphones.
-
-Where to find it
-- Home › Phone as speaker.
-- Settings › Sound and media › Stream PC audio to phone.
-
-What it needs
-- Paired phone connected over local Wi-Fi or USB.</source>
-        <translation type="vanished">Что делает
-Передаёт системный звук ПК на подключённый телефон в реальном времени по зашифрованному соединению, чтобы слушать через динамики или наушники телефона.
-
-Где найти
-- Главная › Телефон как динамик.
-- Настройки › Звук и медиа › Передавать звук ПК на телефон.
-
-Что нужно
-- Связанный телефон, подключённый по локальному Wi-Fi или USB.</translation>
-    </message>
-    <message>
-        <source>What it does
-Streams your PC&apos;s screen to your phone so you can view your desktop from across the room and use your phone as a trackpad or laser pointer.
-
-Where to find it
-- Started from the NectarLink app on your phone.
-- Settings › Screen › Share PC screen to phone.
-
-What it needs
-- The per-device Share PC screen to phone switch on your PC, or one-time approval when your phone requests to view your screen.</source>
-        <translation type="vanished">Что делает
-Показывает экран ПК на телефоне, чтобы видеть рабочий стол с другого конца комнаты и использовать телефон как тачпад или лазерную указку.
-
-Где найти
-- Запускается из приложения NectarLink на телефоне.
-- Настройки › Экран › Показывать экран ПК на телефоне.
-
-Что нужно
-- Включённый для устройства переключатель «Показывать экран ПК на телефоне» на ПК или одноразовое одобрение, когда телефон просит показать экран.</translation>
-    </message>
-    <message>
-        <source>What it does
-Streams your phone camera into the NectarLink Virtual Camera on Windows so Zoom, Teams, Meet, Discord, and OBS can use your phone&apos;s rear or front camera at up to 4K.
-
-Where to find it
-- Home › Phone as webcam.
-- Settings › Camera › Start webcam.
-
-What it needs
-- Camera permission on your phone.
-- For other apps to see it: Virtual camera add-on in Settings › Camera.</source>
-        <translation type="vanished">Что делает
-Передаёт камеру телефона в виртуальную камеру NectarLink в Windows, чтобы Zoom, Teams, Meet, Discord и OBS могли использовать заднюю или фронтальную камеру телефона в разрешении до 4K.
-
-Где найти
-- Главная › Телефон как веб-камера.
-- Настройки › Камера › Запустить веб-камеру.
-
-Что нужно
-- Разрешение на камеру на телефоне.
-- Чтобы её видели другие приложения: дополнение «Виртуальная камера» в Настройки › Камера.</translation>
-    </message>
-    <message>
-        <source>Most NectarLink features work at the Standard level, with regular Android permissions. Two optional power levels unlock deeper system integration:
-
-Elevated (Wireless debugging or root)
-- Captures the phone screen without showing the Android cast confirmation prompt every time.
-- Streams individual phone apps in separate desktop windows (virtual displays).
-- Turns the phone&apos;s Wi-Fi and Bluetooth on and off.
-
-Assist (Android Accessibility Service)
-- Injects mouse clicks, scrolling, and touch gestures when you control your phone from your PC.
-- To type, it reads the text field you&apos;re typing in and finds the Send button. It only acts on what you do on the PC, and doesn&apos;t collect or share what&apos;s on your screen.</source>
-        <translation type="vanished">Большинство функций NectarLink работают в стандартном режиме с обычными разрешениями Android. Два необязательных режима дают более глубокую интеграцию с системой:
-
-Режим Elevated (отладка по Wi-Fi или root)
-- Показывает экран телефона без запроса Android на трансляцию каждый раз.
-- Открывает отдельные приложения телефона в отдельных окнах на ПК (виртуальные экраны).
-- Включает и выключает Wi-Fi и Bluetooth на телефоне.
-
-Режим Assist (сервис специальных возможностей Android)
-- Передаёт щелчки мыши, прокрутку и жесты касания, когда вы управляете телефоном с ПК.
-- Чтобы вводить текст, он читает текстовое поле, в котором вы печатаете, и находит кнопку «Отправить». Он действует только в ответ на то, что вы делаете на ПК, и не собирает и не передаёт содержимое экрана.</translation>
-    </message>
-    <message>
-        <source>What it does
-Controls your phone&apos;s Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find phone ring from your PC.
-
-Where to find it
-- Home › Phone controls and Find phone.
-- Command Palette.
-
-What it needs
-- Volume, flashlight, and Find phone work in Standard; Do Not Disturb needs its access on the phone; Wi-Fi and Bluetooth toggles use Elevated on newer Android versions.</source>
-        <translation type="vanished">Что делает
-Управляет с ПК режимом «Не беспокоить», режимом звонка (звук, вибрация, без звука), фонариком, громкостью медиа, яркостью экрана, Wi-Fi, Bluetooth и сигналом «Найти телефон».
-
-Где найти
-- Главная › Управление телефоном и «Найти телефон».
-- Палитра команд.
-
-Что нужно
-- Громкость, фонарик и «Найти телефон» работают в стандартном режиме; для «Не беспокоить» нужен доступ к этому режиму на телефоне; переключатели Wi-Fi и Bluetooth на новых версиях Android используют режим Elevated.</translation>
-    </message>
-    <message>
-        <source>What it does
-Exposes an opt-in localhost HTTP/JSON API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.
-
-Where to find it
-- Settings › Connection › Local automation API.
-
-What it needs
-- Turn on Local automation API in Settings › Connection and read the bearer token from api-token.json.</source>
-        <translation type="vanished">Что делает
-Открывает по желанию локальный HTTP/JSON API на 127.0.0.1 (порт по умолчанию 53320), защищённый токеном, чтобы скрипты, утилиты командной строки и плагины Stream Deck могли запускать действия NectarLink.
-
-Где найти
-- Настройки › Подключение › Локальный API автоматизации.
-
-Что нужно
-- Включите «Локальный API автоматизации» в Настройки › Подключение и возьмите токен из api-token.json.</translation>
-    </message>
-    <message>
-        <source>What it does
-Forwards keystrokes and pasted text from your PC keyboard directly to your phone without needing to mirror the phone screen.
-
-Where to find it
-- Home › Type on phone.
-- Command Palette › Type on phone with PC keyboard.
-
-What it needs
-- Assist (Accessibility service) or Elevated on your phone.</source>
-        <translation type="vanished">Что делает
-Передаёт нажатия клавиш и вставленный текст с клавиатуры ПК прямо на телефон без показа экрана телефона.
-
-Где найти
-- Главная › Печать на телефоне.
-- Палитра команд › Печатать на телефоне с клавиатуры ПК.
-
-Что нужно
-- Режим Assist (сервис специальных возможностей) или режим Elevated на телефоне.</translation>
-    </message>
-    <message>
-        <source>What it does
-Lets you read and send SMS and MMS conversations, plus reply to chats from messaging apps such as WhatsApp, Signal, and Telegram.
-
-Where to find it
-- Left navigation rail › Messages.
-- Command Palette (Ctrl+K) › type Text followed by a contact name.
-
-What it needs
-- SMS and Contacts permissions on your phone for SMS/MMS threads.
-- Notification Access on your phone for messaging app conversations.</source>
-        <translation type="vanished">Что делает
-Позволяет читать и отправлять SMS и MMS, а также отвечать в чатах из уведомлений мессенджеров, таких как WhatsApp, Signal и Telegram.
-
-Где найти
-- Боковая панель › Сообщения.
-- Палитра команд (Ctrl+K) › введите «Написать» и имя контакта.
-
-Что нужно
-- Разрешения на SMS и контакты на телефоне для переписок SMS/MMS.
-- Доступ к уведомлениям на телефоне для переписок в мессенджерах.</translation>
-    </message>
-    <message>
-        <source>What it does
-Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.
-
-Where to find it
-- On your phone: Home › Control PC.
-- Settings › Control › Remote mouse, keyboard and Deck.
-
-What it needs
-- The per-device Remote mouse, keyboard and Deck switch on your PC (or approved from the one-time prompt when your phone requests control).</source>
-        <translation type="vanished">Что делает
-Превращает телефон в беспроводной тачпад, клавиатуру, пульт для презентаций и экранную лазерную указку для ПК.
-
-Где найти
-- На телефоне: Главная › Управление ПК.
-- Настройки › Управление › Удалённая мышь, клавиатура и Deck.
-
-Что нужно
-- Включённый для устройства переключатель «Удалённая мышь, клавиатура и Deck» на ПК (или одобрение в одноразовом запросе, когда телефон просит управление).</translation>
-    </message>
-    <message>
-        <source>What it does
-Provides a unified, searchable chronological feed of files, photos, clipboard items, links, chat notes, and voice recordings shared between your phone and PC.
-
-Where to find it
-- Top bar › Timeline.
-- Home › Timeline.
-
-What it needs
-- Works automatically for all paired devices; retention period can be adjusted in Settings › Storage and privacy.</source>
-        <translation type="vanished">Что делает
-Собирает в одну ленту с поиском по времени файлы, фото, элементы буфера обмена, ссылки, заметки чата и голосовые записи, которыми обменивались телефон и ПК.
-
-Где найти
-- Верхняя панель › Timeline.
-- Главная › Timeline.
-
-Что нужно
-- Работает автоматически для всех связанных устройств; срок хранения можно изменить в Настройки › Хранение и конфиденциальность.</translation>
-    </message>
-    <message>
-        <source>What it does
-Runs automatic trigger-action rules such as locking your PC when your phone disconnects or moves away, or pausing media when a call arrives.
-
-Where to find it
-- Settings › Shortcuts and rules › Trigger-action rules.
-
-What it needs
-- Add and turn on one or more rules there.</source>
-        <translation type="vanished">Что делает
-Выполняет автоматические правила, например блокирует ПК, когда телефон отключается или удаляется, или приостанавливает воспроизведение при входящем звонке.
-
-Где найти
-- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
-
-Что нужно
-- Добавьте там и включите одно или несколько правил.</translation>
-    </message>
-    <message>
-        <source>What it does
-Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, the item waits and goes by itself as soon as your phone reconnects.
-
-Where to find it
-- Home › Send files button, or drop files anywhere on the window. The sync button at the top right shows what waits to be sent.
-- Windows File Explorer › right-click › Send to.
-
-What it needs
-- Paired phone and the per-device Files toggle enabled.</source>
-        <translation type="vanished">Что делает
-Передаёт файлы, папки, ссылки и текст между телефоном и ПК на скорости локальной сети. Если при отправке телефон не в сети, элемент ждёт и отправляется сам, как только телефон снова подключится.
-
-Где найти
-- Главная › кнопка «Отправить файлы» или перетащите файлы в любое место окна. Кнопка синхронизации справа вверху показывает, что ожидает отправки.
-- Проводник Windows › правый щелчок › Отправить.
-
-Что нужно
-- Связанный телефон и включённый для устройства переключатель «Файлы».</translation>
-    </message>
-    <message>
-        <source>What it does
-Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history, as long as you choose in Settings › Clipboard, with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.
-
-Where to find it
-- Home › Send clipboard.
-- Settings › Clipboard › Sync clipboard.
-
-What it needs
-- Automatic PC-to-phone clipboard send works whenever your phone is connected.
-- Background phone-to-PC clipboard sync on Android 10+ needs Elevated. Without it, tap the Send clipboard tile or Send clipboard in the app.</source>
-        <translation type="vanished">Что делает
-Передаёт между ПК и телефоном скопированный текст, форматированный текст HTML/RTF, изображения и небольшие наборы файлов. Хранит зашифрованную локальную историю столько, сколько вы выберете в разделе «Настройки › Буфер обмена», с закреплением и умными подсказками для ссылок, номеров телефонов, адресов и трек-номеров.
-
-Где найти
-- Главная › Отправить буфер обмена.
-- Настройки › Буфер обмена › Синхронизировать буфер обмена.
-
-Что нужно
-- Автоматическая отправка буфера обмена с ПК на телефон работает, пока телефон подключён.
-- Для фоновой синхронизации буфера обмена с телефона на ПК на Android 10+ нужен Elevated. Без него нажмите плитку «Отправить буфер обмена» или «Отправить буфер обмена» в приложении.</translation>
-    </message>
-    <message>
-        <source>What it does
-Shows incoming and active phone calls on your PC with Answer, Silence and Decline, plus browsable call history, contacts, and a dialpad.
-
-Where to find it
-- Left navigation rail › Calls.
-- Incoming call banner on Home and Nectar Island.
-
-What it needs
-- Phone, Call Log, and Contacts permissions on your Android phone.
-- Elevated on Android 12+ for mute, speakerphone, hold, and keypad controls. On phones that allow it, with Android 13+, the call&apos;s sound can move to this PC.</source>
-        <translation type="vanished">Что делает
-Показывает на ПК входящие и текущие звонки телефона с действиями «Ответить», «Без звука» и «Отклонить», а также историю звонков, контакты и клавиатуру набора номера.
-
-Где найти
-- Боковая панель › Вызовы.
-- Баннер входящего вызова на главной и в Nectar Island.
-
-Что нужно
-- Разрешения на телефон, журнал вызовов и контакты на телефоне Android.
-- Elevated на Android 12+ для отключения микрофона, громкой связи, удержания и тоновых клавиш. На телефонах, которые это позволяют, с Android 13+ звук звонка может перейти на этот ПК.</translation>
-    </message>
-    <message>
-        <source>What it does
-Streams your phone camera to this PC as NectarLink Webcam, so Zoom, Teams, Meet, Discord and OBS can use its rear or front camera at up to 4K.
-
-Where to find it
-- Home › Phone as webcam.
-- Settings › Camera › Start webcam.
-
-What it needs
-- Camera permission on your phone.
-- For other apps to see it: Virtual camera add-on in Settings › Camera.</source>
-        <translation type="vanished">Что делает
-Передаёт изображение с камеры телефона на этот ПК как NectarLink Webcam, чтобы Zoom, Teams, Meet, Discord и OBS могли использовать основную или фронтальную камеру в качестве до 4K.
-
-Где найти
-- Главная › Телефон как веб-камера.
-- Настройки › Камера › Запустить веб-камеру.
-
-Что нужно
-- Разрешение на камеру на телефоне.
-- Чтобы её видели другие приложения: дополнение «Виртуальная камера» в Настройки › Камера.</translation>
-    </message>
-    <message>
-        <source>What it does
-Streams your phone screen into a window on this PC, or opens individual Android apps in their own windows on your PC.
-
-Where to find it
-- Left navigation rail › Apps.
-- Home › Mirror screen quick action.
-
-What it needs
-- Standard mirrors the full phone screen after you tap Start now on Android&apos;s screen capture prompt.
-- Elevated (Wireless debugging or root) skips the prompt and unlocks individual app windows.
-- Assist or Elevated lets you click, scroll, and type inside the mirrored window.</source>
-        <translation type="vanished">Что делает
-Передаёт экран телефона в окно на этом ПК или открывает отдельные приложения Android в собственных окнах на ПК.
-
-Где найти
-- Боковая панель › Приложения.
-- Главная › Показать экран.
-
-Что нужно
-- Стандартный режим показывает весь экран телефона после нажатия «Начать» в запросе Android на запись экрана.
-- Elevated (отладка по Wi-Fi или root) обходится без запроса и позволяет открывать окна отдельных приложений.
-- С Assist или Elevated можно нажимать, прокручивать и печатать в окне с экраном телефона.</translation>
-    </message>
-    <message>
-        <source>What it does
-Syncs media playback between your phone and PC, switches Windows audio output and microphone devices, and turns your phone into a customizable grid of shortcut tiles, macros, and volume sliders.
-
-Where to find it
-- Left navigation rail › Deck.
-
-What it needs
-- Paired phone over any active connection.</source>
-        <translation type="vanished">Что делает
-Синхронизирует воспроизведение медиа между телефоном и ПК, переключает устройства вывода звука и микрофоны Windows и превращает телефон в настраиваемую сетку плиток сочетаний, макросов и ползунков громкости.
-
-Где найти
-- Боковая панель › Deck.
-
-Что нужно
-- Связанный телефон с любым активным подключением.</translation>
-    </message>
-    <message>
-        <source>What it does
-Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.
-
-Where to find it
-- Home › Continuity Camera.
-
-What it needs
-- Camera permission on your phone.</source>
-        <translation type="vanished">Что делает
-Запускает камеру телефона из любого приложения Windows, чтобы сделать фото или отсканировать документ, затем копирует результат в буфер обмена Windows и вставляет его в активное окно.
-
-Где найти
-- Главная › Камера телефона.
-
-Что нужно
-- Разрешение на камеру на телефоне.</translation>
     </message>
 </context>
 <context>
     <name>Hdc</name>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>Choose the phone first.</source>
         <translation>Сначала выберите телефон.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
         <translation>Не удалось найти эту программу. Выберите программу hdc снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>Couldn&apos;t run the hdc program.</source>
         <translation>Не удалось запустить программу hdc.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>HDC couldn&apos;t reach the phone.</source>
         <translation>HDC не смог связаться с телефоном.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>HDC didn&apos;t answer in time.</source>
         <translation>HDC не ответил вовремя.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
         <translation>Выберите программу hdc на этом ПК, а не в сетевой папке.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Pick the hdc program first.</source>
         <translation>Сначала выберите программу hdc.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
         <translation>Это не программа hdc. Выберите hdc из инструментов командной строки Huawei.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
         <translation>Введите адрес так, как его показывает телефон, например 192.168.1.20:5555.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>Worked</source>
         <translation>Сработало</translation>
     </message>
@@ -12250,10 +9262,6 @@ What it needs
         <location filename="../qml/components/HdcControl.qml" line="43"/>
         <source>Control with HDC (HarmonyOS)</source>
         <translation>Управление через HDC (HarmonyOS)</translation>
-    </message>
-    <message>
-        <source>Lets this PC tap and type on %1 through Huawei&apos;s HDC tool. It&apos;s slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.</source>
-        <translation type="vanished">Позволяет этому ПК нажимать и печатать на %1 через инструмент HDC от Huawei. Это медленно (около пятой доли секунды на нажатие), а перетаскивание срабатывает, когда вы отпускаете. На телефоне должна быть включена отладка по USB или беспроводная отладка.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="41"/>
@@ -12393,10 +9401,6 @@ What it needs
         <translation>Размер</translation>
     </message>
     <message>
-        <source>Wide</source>
-        <translation type="vanished">Широкая</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeCardFrame.qml" line="507"/>
         <source>Hide</source>
         <translation>Скрыть</translation>
@@ -12418,10 +9422,6 @@ What it needs
         <location filename="../qml/components/HomeChooseSheet.qml" line="68"/>
         <source>What %1 shows</source>
         <translation>Что показывает «%1»</translation>
-    </message>
-    <message>
-        <source>Check what the card shows and put it in the order you want. At least one stays on.</source>
-        <translation type="vanished">Отметьте, что показывает карточка, и расставьте пункты в нужном порядке. Хотя бы один пункт остаётся включённым.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeChooseSheet.qml" line="104"/>
@@ -12491,18 +9491,6 @@ What it needs
         <source>Drag a card to move it, or its edges to resize it. Arrow keys move it, Shift+arrow keys resize it.</source>
         <translation>Перетащите карточку, чтобы переместить её, или её края, чтобы изменить размер. Стрелки перемещают, Shift+стрелки меняют размер.</translation>
     </message>
-    <message>
-        <source>Drag a card to move it, or its edges to resize it. With the keyboard, Tab to a card: arrow keys move it, Shift+arrow keys resize it. The call, webcam and transfers cards show only while something is on, and can&apos;t be hidden.</source>
-        <translation type="vanished">Перетащите карточку, чтобы переместить её, или её края, чтобы изменить размер. С клавиатуры перейдите к карточке клавишей Tab: стрелки перемещают её, а Shift+стрелки меняют размер. Карточки звонка, веб-камеры и передачи появляются только тогда, когда что-то идёт, и их нельзя скрыть.</translation>
-    </message>
-    <message>
-        <source>Drag a card to move it, or its edges to resize it. With the keyboard, Tab to a card: arrow keys move it, Shift+arrow keys resize it. Calls, alerts and transfers always show at the top.</source>
-        <translation type="vanished">Перетащите карточку, чтобы переместить её, или её края, чтобы изменить размер. С клавиатуры перейдите к карточке клавишей Tab: стрелки перемещают её, Shift+стрелки меняют размер. Вызовы, оповещения и передачи всегда показываются сверху.</translation>
-    </message>
-    <message>
-        <source>Use a card&apos;s … menu, or Tab to a card and press Space to move it with the arrow keys. Calls, alerts and transfers always show at the top.</source>
-        <translation type="vanished">Используйте меню … на карточке или перейдите к карточке клавишей Tab и нажмите Пробел, чтобы перемещать её стрелками. Вызовы, оповещения и передачи всегда показываются сверху.</translation>
-    </message>
 </context>
 <context>
     <name>HomeGallerySheet</name>
@@ -12510,10 +9498,6 @@ What it needs
         <location filename="../qml/components/HomeGallerySheet.qml" line="80"/>
         <source>Add cards</source>
         <translation>Добавить карточки</translation>
-    </message>
-    <message>
-        <source>A card you hide keeps its size and settings for when you add it back.</source>
-        <translation type="vanished">Скрытая карточка сохраняет свой размер и настройки, пока вы не вернёте её.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeGallerySheet.qml" line="88"/>
@@ -12544,10 +9528,6 @@ What it needs
         <location filename="../qml/components/HomeGallerySheet.qml" line="201"/>
         <source>On Home</source>
         <translation>На главной</translation>
-    </message>
-    <message>
-        <source>%1, wide</source>
-        <translation type="vanished">%1, широкая</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeGallerySheet.qml" line="269"/>
@@ -12595,18 +9575,6 @@ What it needs
 </context>
 <context>
     <name>HomeLayoutController</name>
-    <message>
-        <source>wide, above the columns, %1 of %2</source>
-        <translation type="vanished">широкая, над колонками, %1 из %2</translation>
-    </message>
-    <message>
-        <source>wide, below the columns, %1 of %2</source>
-        <translation type="vanished">широкая, под колонками, %1 из %2</translation>
-    </message>
-    <message>
-        <source>column %1, position %2 of %3</source>
-        <translation type="vanished">колонка %1, позиция %2 из %3</translation>
-    </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="228"/>
         <source>%1, %2, %3</source>
@@ -12673,10 +9641,6 @@ What it needs
         <translation>Веб-камера</translation>
     </message>
     <message>
-        <source>Waiting to send</source>
-        <translation type="vanished">Ожидает отправки</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>Transfers</source>
         <translation>Передачи</translation>
@@ -12725,14 +9689,6 @@ What it needs
         <location filename="../qml/components/HomeLayoutController.qml" line="261"/>
         <source>Devices running LocalSend on your Wi‑Fi. Shows while one is near.</source>
         <translation>Устройства с LocalSend в вашей сети Wi‑Fi. Появляется, когда одно из них рядом.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n column(s)</source>
-        <translation type="vanished">
-            <numerusform>%n колонка</numerusform>
-            <numerusform>%n колонки</numerusform>
-            <numerusform>%n колонок</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="270"/>
@@ -12790,10 +9746,6 @@ What it needs
         <location filename="../qml/components/HomeLayoutController.qml" line="294"/>
         <source>with the picture</source>
         <translation>с изображением</translation>
-    </message>
-    <message>
-        <source>the next %1</source>
-        <translation type="vanished">следующие %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="296"/>
@@ -12856,10 +9808,6 @@ What it needs
         <translation>Shift+Left</translation>
     </message>
     <message>
-        <source>icon buttons</source>
-        <translation type="vanished">кнопки-значки</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="280"/>
         <source>tiles with extra actions</source>
         <translation>плитки с дополнительными действиями</translation>
@@ -12885,21 +9833,9 @@ What it needs
         <translation>со звуком и экраном</translation>
     </message>
     <message>
-        <source>toggles and switches</source>
-        <translation type="vanished">переключатели и тумблеры</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="284"/>
         <source>with what you sent</source>
         <translation>с тем, что вы отправили</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n notification(s)</source>
-        <translation type="vanished">
-            <numerusform>%n уведомление</numerusform>
-            <numerusform>%n уведомления</numerusform>
-            <numerusform>%n уведомлений</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="288"/>
@@ -12910,14 +9846,6 @@ What it needs
         <location filename="../qml/components/HomeLayoutController.qml" line="288"/>
         <source>latest note</source>
         <translation>последняя заметка</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n item(s)</source>
-        <translation type="vanished">
-            <numerusform>%n элемент</numerusform>
-            <numerusform>%n элемента</numerusform>
-            <numerusform>%n элементов</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="292"/>
@@ -12943,10 +9871,6 @@ What it needs
         <location filename="../qml/components/HomeLayoutController.qml" line="315"/>
         <source>Find phone</source>
         <translation>Найти телефон</translation>
-    </message>
-    <message>
-        <source>Continuity Camera</source>
-        <translation type="vanished">Камера телефона</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="317"/>
@@ -13045,18 +9969,6 @@ What it needs
         <translation>колонки с %1 по %2, %3 из %4</translation>
     </message>
     <message>
-        <source>More actions</source>
-        <translation type="vanished">Другие действия</translation>
-    </message>
-    <message>
-        <source>Your phone, its battery and connection, and the main actions.</source>
-        <translation type="vanished">Ваш телефон, его батарея и подключение, а также основные действия.</translation>
-    </message>
-    <message>
-        <source>Find phone, camera, webcam and any others you choose.</source>
-        <translation type="vanished">«Найти телефон», камера, веб-камера и другие действия на ваш выбор.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="267"/>
         <source>1 column</source>
         <translation>1 колонка</translation>
@@ -13151,17 +10063,9 @@ What it needs
         <translation>Все телефоны используют эту главную</translation>
     </message>
     <message>
-        <source>Customizing Home. Tab to a card, then Space to pick it up.</source>
-        <translation type="vanished">Настройка главной. Перейдите к карточке клавишей Tab, затем нажмите Пробел, чтобы взять её.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="522"/>
         <source>Home layout saved</source>
         <translation>Макет главной сохранён</translation>
-    </message>
-    <message>
-        <source>%1, picked up. %2. Arrows move, Space drops, Escape cancels.</source>
-        <translation type="vanished">Карточка «%1» взята. %2. Стрелки перемещают, Пробел ставит, Escape отменяет.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
@@ -13194,18 +10098,10 @@ What it needs
         <translation>Alt+Down</translation>
     </message>
     <message>
-        <source>Move to column %1</source>
-        <translation type="vanished">Переместить в колонку %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="267"/>
         <location filename="../qml/components/HomeLayoutController.qml" line="608"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <source>Wide, across all columns</source>
-        <translation type="vanished">Широкая, на все колонки</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="612"/>
@@ -13241,26 +10137,6 @@ What it needs
 <context>
     <name>HomePage</name>
     <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
-    <message>
-        <source>%1 TB</source>
-        <translation type="vanished">%1 ТБ</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/HomePage.qml" line="97"/>
         <source>Send files via LocalSend</source>
         <translation>Отправить файлы через LocalSend</translation>
@@ -13292,10 +10168,6 @@ What it needs
             <numerusform>%n часа назад</numerusform>
             <numerusform>%n часов назад</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>~%1 min to full</source>
-        <translation type="vanished">~%1 мин до полной зарядки</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="236"/>
@@ -13333,10 +10205,6 @@ What it needs
         <translation>Попробуйте новую тему Hive</translation>
     </message>
     <message>
-        <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
-        <translation type="vanished">Мёд на угле или тёплом воске с живыми сотами за приложением. Сменить можно в любой момент в Настройки › Оформление.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeHiveInviteCard.qml" line="83"/>
         <source>You can switch back in Settings › Appearance.</source>
         <translation>Вернуть как было можно в Настройки › Оформление.</translation>
@@ -13360,18 +10228,6 @@ What it needs
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="38"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
         <translation>Свяжите телефон Android по Wi-Fi или USB.</translation>
-    </message>
-    <message>
-        <source>Pair your phone</source>
-        <translation type="vanished">Свяжите телефон</translation>
-    </message>
-    <message>
-        <source>Your phone&apos;s screen, files, messages and notifications, here on this PC.</source>
-        <translation type="vanished">Экран, файлы, сообщения и уведомления телефона здесь, на этом ПК.</translation>
-    </message>
-    <message>
-        <source>Install the app over USB</source>
-        <translation type="vanished">Установить приложение по USB</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeNoPhoneCard.qml" line="54"/>
@@ -13415,14 +10271,6 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="629"/>
         <source>%1% · %2</source>
         <translation>%1% · %2</translation>
-    </message>
-    <message>
-        <source>Charging</source>
-        <translation type="vanished">Заряжается</translation>
-    </message>
-    <message>
-        <source>Low</source>
-        <translation type="vanished">Низкий</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="278"/>
@@ -13503,10 +10351,6 @@ What it needs
         <location filename="../qml/components/HomeDeviceCard.qml" line="390"/>
         <source>Stop reconnecting</source>
         <translation>Не переподключаться</translation>
-    </message>
-    <message>
-        <source>Check the connection</source>
-        <translation type="vanished">Проверить подключение</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="156"/>
@@ -13606,62 +10450,10 @@ What it needs
         <translation>Отправить на %1</translation>
     </message>
     <message>
-        <source>Hand off &amp; open on %1</source>
-        <translation type="vanished">Передать и открыть на %1</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/HomePage.qml" line="692"/>
         <location filename="../qml/pages/HomePage.qml" line="1248"/>
         <source>Send a folder to %1</source>
         <translation>Отправить папку на %1</translation>
-    </message>
-    <message>
-        <source>Waiting to send · %1</source>
-        <translation type="vanished">Ожидает отправки · %1</translation>
-    </message>
-    <message>
-        <source>Waiting to send</source>
-        <translation type="vanished">Ожидает отправки</translation>
-    </message>
-    <message>
-        <source>Clear</source>
-        <translation type="vanished">Очистить</translation>
-    </message>
-    <message>
-        <source>Cancel all</source>
-        <translation type="vanished">Отменить все</translation>
-    </message>
-    <message>
-        <source>Sending to %1 · %2%</source>
-        <translation type="vanished">Отправка на %1 · %2%</translation>
-    </message>
-    <message>
-        <source>Sending to %1…</source>
-        <translation type="vanished">Отправка на %1…</translation>
-    </message>
-    <message>
-        <source>Failed · %1</source>
-        <translation type="vanished">Ошибка · %1</translation>
-    </message>
-    <message>
-        <source>Failed</source>
-        <translation type="vanished">Ошибка</translation>
-    </message>
-    <message>
-        <source>Expired</source>
-        <translation type="vanished">Истекло</translation>
-    </message>
-    <message>
-        <source>Waiting for %1 · %2</source>
-        <translation type="vanished">Ожидание %1 · %2</translation>
-    </message>
-    <message>
-        <source>Waiting for %1</source>
-        <translation type="vanished">Ожидание %1</translation>
-    </message>
-    <message>
-        <source>Retry</source>
-        <translation type="vanished">Повторить</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="39"/>
@@ -13807,17 +10599,9 @@ What it needs
         <translation>Зеркально</translation>
     </message>
     <message>
-        <source>Phone controls</source>
-        <translation type="vanished">Управление телефоном</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="30"/>
         <source>Less</source>
         <translation>Меньше</translation>
-    </message>
-    <message>
-        <source>Sound &amp; display</source>
-        <translation type="vanished">Звук и экран</translation>
     </message>
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
@@ -13866,42 +10650,6 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="113"/>
         <source>Instant Hotspot</source>
         <translation>Мгновенная точка доступа</translation>
-    </message>
-    <message>
-        <source>Phone as speaker</source>
-        <translation type="vanished">Телефон как динамик</translation>
-    </message>
-    <message>
-        <source>Streaming PC audio</source>
-        <translation type="vanished">Звук ПК передаётся</translation>
-    </message>
-    <message>
-        <source>Play on phone</source>
-        <translation type="vanished">Смотреть на телефоне</translation>
-    </message>
-    <message>
-        <source>Watching on %1</source>
-        <translation type="vanished">Смотрите на %1</translation>
-    </message>
-    <message>
-        <source>Tap the notification on %1</source>
-        <translation type="vanished">Нажмите на уведомление на %1</translation>
-    </message>
-    <message>
-        <source>Play a video on this PC first</source>
-        <translation type="vanished">Сначала включите видео на этом ПК</translation>
-    </message>
-    <message>
-        <source>Phone sound on this PC</source>
-        <translation type="vanished">Звук телефона на этом ПК</translation>
-    </message>
-    <message>
-        <source>Playing %1&apos;s sound</source>
-        <translation type="vanished">Играет звук %1</translation>
-    </message>
-    <message>
-        <source>Allow it on %1</source>
-        <translation type="vanished">Разрешите это на %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="30"/>
@@ -13981,10 +10729,6 @@ What it needs
         <translation>На %1 нет автояркости.</translation>
     </message>
     <message>
-        <source>Continuity Camera</source>
-        <translation type="vanished">Камера телефона</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <source>Scan document</source>
         <translation>Сканировать документ</translation>
@@ -14010,10 +10754,6 @@ What it needs
         <translation>Печать на телефоне</translation>
     </message>
     <message>
-        <source>Sent: %1</source>
-        <translation type="vanished">Отправлено: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeActionTile.qml" line="57"/>
         <location filename="../qml/components/HomeActionTile.qml" line="112"/>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="164"/>
@@ -14027,25 +10767,9 @@ What it needs
         <translation>Начать</translation>
     </message>
     <message>
-        <source>Clipboard</source>
-        <translation type="vanished">Буфер обмена</translation>
-    </message>
-    <message>
-        <source>Type here: keys go to %1</source>
-        <translation type="vanished">Печатайте здесь: клавиши идут на %1</translation>
-    </message>
-    <message>
-        <source>Click to focus keyboard</source>
-        <translation type="vanished">Нажмите, чтобы печатать</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="191"/>
         <source>%1 pastes · Esc stops</source>
         <translation>%1 вставляет · Esc останавливает</translation>
-    </message>
-    <message>
-        <source>Ctrl+V pastes · Esc stops</source>
-        <translation type="vanished">Ctrl+V — вставить · Esc — стоп</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="200"/>
@@ -14061,10 +10785,6 @@ What it needs
         <location filename="../qml/components/HomeTimelineCard.qml" line="46"/>
         <source>No recent activity</source>
         <translation>Нет недавних действий</translation>
-    </message>
-    <message>
-        <source>Chat</source>
-        <translation type="vanished">Чат</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeChatCard.qml" line="47"/>
@@ -14091,50 +10811,6 @@ What it needs
         <location filename="../qml/components/HomeChatCard.qml" line="125"/>
         <source>You · %1</source>
         <translation>Вы · %1</translation>
-    </message>
-    <message>
-        <source>%1 notifications</source>
-        <translation type="vanished">Уведомления %1</translation>
-    </message>
-    <message>
-        <source>Copy text</source>
-        <translation type="vanished">Копировать текст</translation>
-    </message>
-    <message>
-        <source>Copy title and text</source>
-        <translation type="vanished">Копировать заголовок и текст</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation type="vanished">Показывать</translation>
-    </message>
-    <message>
-        <source>No pop-ups</source>
-        <translation type="vanished">Без всплывающих</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation type="vanished">Скрывать</translation>
-    </message>
-    <message>
-        <source>Hidden on this PC.</source>
-        <translation type="vanished">Скрыты на этом ПК.</translation>
-    </message>
-    <message>
-        <source>Shown in feed without pop-ups.</source>
-        <translation type="vanished">Показываются в ленте без всплывающих окон.</translation>
-    </message>
-    <message>
-        <source>Shown in feed and as desktop pop-ups.</source>
-        <translation type="vanished">Показываются в ленте и во всплывающих окнах.</translation>
-    </message>
-    <message>
-        <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
-        <translation type="vanished">Синхронизация буфера обмена выключена в настройках, поэтому скопированное передаётся только кнопкой «Отправить буфер обмена».</translation>
-    </message>
-    <message>
-        <source>Shown in feed and as Windows pop-ups.</source>
-        <translation type="vanished">Показываются в ленте и во всплывающих окнах Windows.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="272"/>
@@ -14175,18 +10851,6 @@ What it needs
         <translation>Открыть в окне</translation>
     </message>
     <message>
-        <source>Shows while something waits to send</source>
-        <translation type="vanished">Показывается, когда что-то ожидает отправки</translation>
-    </message>
-    <message>
-        <source>Waits for Wi‑Fi or a cable · %1</source>
-        <translation type="vanished">Ждёт Wi‑Fi или кабель · %1</translation>
-    </message>
-    <message>
-        <source>Waits for Wi‑Fi or a cable</source>
-        <translation type="vanished">Ждёт Wi‑Fi или кабель</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeTransfersCard.qml" line="13"/>
         <source>Shows while files are on their way</source>
         <translation>Показывается, пока передаются файлы</translation>
@@ -14195,10 +10859,6 @@ What it needs
         <location filename="../qml/components/HomeDeviceCard.qml" line="307"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>Подключено через USB-модем телефона</translation>
-    </message>
-    <message>
-        <source>More for %1</source>
-        <translation type="vanished">Ещё для %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="405"/>
@@ -14226,10 +10886,6 @@ What it needs
         <translation>%1 из 4 делений</translation>
     </message>
     <message>
-        <source>System</source>
-        <translation type="vanished">Система</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="412"/>
         <source>Paired</source>
         <translation>Связано</translation>
@@ -14245,10 +10901,6 @@ What it needs
         <translation>Показывается, когда рядом устройство LocalSend</translation>
     </message>
     <message>
-        <source>Keys you type here go to %1</source>
-        <translation type="vanished">Клавиши, нажатые здесь, отправляются на %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeChatCard.qml" line="110"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
@@ -14260,16 +10912,11 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
-        <source>Add cards, or reset to the default layout.</source>
-        <translation>Добавьте карточки или сбросьте макет до исходного.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="66"/>
         <source>Add cards</source>
         <translation>Добавить карточки</translation>
     </message>
@@ -14314,10 +10961,6 @@ What it needs
         <location filename="../qml/components/HomeHistorySheet.qml" line="122"/>
         <source>Nothing matches “%1”.</source>
         <translation>Ничего не найдено по запросу «%1».</translation>
-    </message>
-    <message>
-        <source>Last 50 shared clips.</source>
-        <translation type="vanished">Последние 50 общих фрагментов.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="42"/>
@@ -14439,10 +11082,6 @@ What it needs
         <translation>Позвонить на ПК</translation>
     </message>
     <message>
-        <source>What you copy here also goes to %1, and what you copy there comes here.</source>
-        <translation type="vanished">Скопированное здесь попадает и на %1, а скопированное там приходит сюда.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
         <location filename="../qml/pages/HomePage.qml" line="1334"/>
         <source>LocalSend nearby · %1</source>
@@ -14466,38 +11105,10 @@ What it needs
         <translation>Недавние общие фрагменты.</translation>
     </message>
     <message>
-        <source>+%1 more</source>
-        <translation type="vanished">ещё %1</translation>
-    </message>
-    <message>
-        <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
-        <translation type="vanished">Поиск устройств LocalSend в вашей сети Wi‑Fi.</translation>
-    </message>
-    <message>
-        <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
-        <translation type="vanished">Порт LocalSend 53317 занят на этом ПК (возможно, запущено другое приложение LocalSend).</translation>
-    </message>
-    <message>
-        <source>Your paired devices send through NectarLink and aren&apos;t listed here.</source>
-        <translation type="vanished">Связанные устройства отправляют через NectarLink и здесь не показываются.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="78"/>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="108"/>
         <source>Nearby device</source>
         <translation>Устройство рядом</translation>
-    </message>
-    <message>
-        <source>Image preview</source>
-        <translation type="vanished">Просмотр изображения</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation type="vanished">Закрыть</translation>
-    </message>
-    <message>
-        <source>Open externally</source>
-        <translation type="vanished">Открыть в другом приложении</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="264"/>
@@ -14519,10 +11130,6 @@ What it needs
         <location filename="../qml/components/HomeNicknameSheet.qml" line="61"/>
         <source>Phone nickname</source>
         <translation>Имя телефона</translation>
-    </message>
-    <message>
-        <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
-        <translation type="vanished">Задайте своё имя для этого телефона на ПК. Оставьте пустым, чтобы использовать «%1».</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="607"/>
@@ -14574,46 +11181,10 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>Disconnected. It stays paired.</source>
-        <translation type="vanished">Отключено. Телефон остаётся связанным.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="29"/>
         <location filename="../qml/pages/HomePage.qml" line="1141"/>
         <source>Removed on %1. Pair again or remove it.</source>
         <translation>Удалено на %1. Свяжите заново или удалите.</translation>
-    </message>
-    <message>
-        <source>Not connected. Last seen %1.</source>
-        <translation type="vanished">Не подключено. Последний раз в сети: %1.</translation>
-    </message>
-    <message>
-        <source>Not connected.</source>
-        <translation type="vanished">Не подключён.</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation type="vanished">%1 мс</translation>
-    </message>
-    <message>
-        <source>Connected over the internet</source>
-        <translation type="vanished">Подключено через интернет</translation>
-    </message>
-    <message>
-        <source>Connected over Bluetooth: notifications, texts and calls</source>
-        <translation type="vanished">Подключено по Bluetooth: уведомления, SMS и звонки</translation>
-    </message>
-    <message>
-        <source>Connected over USB</source>
-        <translation type="vanished">Подключено по USB</translation>
-    </message>
-    <message>
-        <source>Connected over the phone&apos;s hotspot</source>
-        <translation type="vanished">Подключено через точку доступа телефона</translation>
-    </message>
-    <message>
-        <source>Connected over Wi‑Fi</source>
-        <translation type="vanished">Подключено по Wi-Fi</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="669"/>
@@ -14729,10 +11300,6 @@ What it needs
         <translation>%1 не шифрует то, что вы отправляете. Любой в этой сети может прочитать файлы. Чтобы этого избежать, включите там «Шифрование» в LocalSend.</translation>
     </message>
     <message>
-        <source>%1 doesn&apos;t encrypt what you send. Anyone on this network could read the files. In LocalSend on that device, turn on Encryption to avoid this.</source>
-        <translation type="vanished">%1 не шифрует то, что вы отправляете. Любой в этой сети может прочитать файлы. Чтобы этого избежать, включите «Шифрование» в LocalSend на том устройстве.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="39"/>
         <source>Send anyway</source>
         <translation>Всё равно отправить</translation>
@@ -14780,41 +11347,37 @@ What it needs
 <context>
     <name>Hotspot</name>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Точка доступа %1 не появилась. Проверьте, что она включена, и выберите %2 в списке Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>Точка доступа %1 не появилась. Проверьте, что она включена, и выберите %2 в списке Wi-Fi этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>Connected to %1&apos;s hotspot.</source>
         <translation>Подключено к точке доступа %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Не удалось подключиться к точке доступа %1. Выберите %2 в списке Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>Не удалось подключиться к точке доступа %1. Выберите %2 в списке Wi-Fi этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. To see Wi-Fi networks, NectarLink needs Windows&apos; location permission. Allow it, or pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>Не удалось подключиться к точке доступа %1. Чтобы видеть сети Wi-Fi, NectarLink нужно разрешение Windows на местоположение. Дайте его или выберите %2 в списке Wi-Fi в Windows.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t join %1&apos;s hotspot. Windows shows NectarLink the Wi-Fi networks around only while apps may use your location. Allow it, or pick %2 in Windows&apos; Wi-Fi list.</source>
-        <translation type="vanished">Не удалось подключиться к точке доступа %1. Windows показывает NectarLink сети Wi-Fi поблизости, только когда приложениям разрешено определять местоположение. Разрешите это или выберите %2 в списке Wi-Fi в Windows.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>Location settings</source>
         <translation>Настройки местоположения</translation>
     </message>
@@ -15504,29 +12067,9 @@ What it needs
         <translation>Вызовы, передачи и медиа в реальном времени</translation>
     </message>
     <message>
-        <source>Transferring %1 file(s)…</source>
-        <translation type="vanished">Передача файлов: %1…</translation>
-    </message>
-    <message>
         <location filename="../qml/IslandWindow.qml" line="1879"/>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
-    </message>
-    <message>
-        <source>%1 phone notification(s)</source>
-        <translation type="vanished">Уведомления телефона: %1</translation>
-    </message>
-    <message>
-        <source>%1 waiting</source>
-        <translation type="vanished">Ожидает: %1</translation>
-    </message>
-    <message>
-        <source>Nectar Island · %1</source>
-        <translation type="vanished">Nectar Island · %1</translation>
-    </message>
-    <message>
-        <source>Nectar Island · Ready</source>
-        <translation type="vanished">Nectar Island · Готово</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1912"/>
@@ -15559,14 +12102,6 @@ What it needs
         <location filename="../qml/IslandWindow.qml" line="1921"/>
         <source>Mic on</source>
         <translation>Микрофон вкл.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 · %n notification(s)</source>
-        <translation type="vanished">
-            <numerusform>%1 · %n уведомление</numerusform>
-            <numerusform>%1 · %n уведомления</numerusform>
-            <numerusform>%1 · %n уведомлений</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/IslandCompactView.qml" line="216"/>
@@ -15637,10 +12172,6 @@ What it needs
         <translation>Переключиться на следующий плеер</translation>
     </message>
     <message>
-        <source>Call in progress</source>
-        <translation type="vanished">Идёт разговор</translation>
-    </message>
-    <message>
         <location filename="../qml/IslandWindow.qml" line="1935"/>
         <source>This PC</source>
         <translation>Этот ПК</translation>
@@ -15675,10 +12206,6 @@ What it needs
         <translation>Отправится при подключении</translation>
     </message>
     <message>
-        <source>Live calls, transfers &amp; media</source>
-        <translation type="vanished">Вызовы, передачи и медиа в реальном времени</translation>
-    </message>
-    <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="351"/>
         <source>Previous track</source>
         <translation>Предыдущий трек</translation>
@@ -15697,92 +12224,52 @@ What it needs
 <context>
     <name>JumpList</name>
     <message>
-        <source>Capture a photo with your phone camera and paste it here</source>
-        <translation type="vanished">Сделать фото камерой телефона и вставить его сюда</translation>
-    </message>
-    <message>
-        <source>Choose files to send to your phone</source>
-        <translation type="vanished">Выбрать файлы для отправки на телефон</translation>
-    </message>
-    <message>
-        <source>Find my phone</source>
-        <translation type="vanished">Найти телефон</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>Connect your Android phone and Linux PC</source>
         <translation>Соедините телефон Android и ПК с Linux</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>Connect your phone and PC</source>
         <translation>Подключите телефон и ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>Find phone</source>
         <translation>Найти телефон</translation>
     </message>
     <message>
-        <source>Make your paired phone ring</source>
-        <translation type="vanished">Заставить связанный телефон звонить</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>Make your phone ring, even on silent</source>
         <translation>Заставить телефон звонить, даже в беззвучном режиме</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>Open Timeline</source>
         <translation>Открыть Timeline</translation>
     </message>
     <message>
-        <source>Open the chronological activity feed in NectarLink</source>
-        <translation type="vanished">Открыть хронологию действий в NectarLink</translation>
-    </message>
-    <message>
-        <source>Open the file picker to send files to your phone</source>
-        <translation type="vanished">Открыть выбор файлов для отправки на телефон</translation>
-    </message>
-    <message>
-        <source>Open your cross-device Timeline</source>
-        <translation type="vanished">Открыть Timeline со всех устройств</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>Send clipboard</source>
         <translation>Отправить буфер обмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>Send clipboard to phone</source>
         <translation>Отправить буфер обмена на телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>Send files</source>
         <translation>Отправить файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>Send files to phone</source>
         <translation>Отправить файлы на телефон</translation>
     </message>
     <message>
-        <source>Send what&apos;s copied on this PC to your phone</source>
-        <translation type="vanished">Отправить на телефон то, что скопировано на этом ПК</translation>
-    </message>
-    <message>
-        <source>Send what&apos;s currently copied on this PC to your phone</source>
-        <translation type="vanished">Отправить на телефон то, что сейчас скопировано на этом ПК</translation>
-    </message>
-    <message>
-        <source>Take a photo with your phone&apos;s camera and paste it here</source>
-        <translation type="vanished">Сделать фото камерой телефона и вставить его сюда</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>Take photo with phone</source>
         <translation>Сделать фото телефоном</translation>
     </message>
@@ -15811,10 +12298,6 @@ What it needs
         <translation>Начать заново с новым ключом? Настройки останутся. Чаты из приложений, историю буфера обмена, историю уведомлений и резервные копии SMS открыть больше не получится. Телефоны нужно будет связать заново, а разблокировку телефоном настроить ещё раз.</translation>
     </message>
     <message>
-        <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation type="vanished">Начать заново с новым ключом? Настройки останутся. Телефоны нужно будет связать заново, а разблокировку телефоном настроить ещё раз.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="57"/>
         <location filename="../qml/components/KeyringPanel.qml" line="47"/>
         <source>Start with a new key</source>
@@ -15831,187 +12314,187 @@ What it needs
 <context>
     <name>Keymap</name>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>Back button</source>
         <translation>Кнопка «Назад»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>Caps Lock</source>
         <translation>Caps Lock</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>Couldn&apos;t make a new key mapping.</source>
         <translation>Не удалось создать новое назначение клавиш.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Couldn&apos;t save the key mapping.</source>
         <translation>Не удалось сохранить назначение клавиш.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>Down</source>
         <translation>Стрелка вниз</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>End</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>Forward button</source>
         <translation>Кнопка «Вперёд»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>Insert</source>
         <translation>Insert</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>Key mapping saved.</source>
         <translation>Назначение клавиш сохранено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>Left</source>
         <translation>Стрелка влево</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>Left Alt</source>
         <translation>Левый Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>Left Cmd</source>
         <translation>Левый Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>Left Ctrl</source>
         <translation>Левый Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>Left Shift</source>
         <translation>Левый Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>Left Win</source>
         <translation>Левый Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>Left click</source>
         <translation>Левый клик</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Middle click</source>
         <translation>Средний клик</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>Num %1</source>
         <translation>Num %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>Num Enter</source>
         <translation>Num Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>Page Down</source>
         <translation>Page Down</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>Page Up</source>
         <translation>Page Up</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>Right</source>
         <translation>Стрелка вправо</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>Right Alt</source>
         <translation>Правый Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>Right Cmd</source>
         <translation>Правый Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>Right Ctrl</source>
         <translation>Правый Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>Right Shift</source>
         <translation>Правый Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>Right Win</source>
         <translation>Правый Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>Right click</source>
         <translation>Правый клик</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>Space</source>
         <translation>Пробел</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>This isn&apos;t a key mapping NectarLink can read.</source>
         <translation>NectarLink не может прочитать это назначение клавиш.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>Up</source>
         <translation>Стрелка вверх</translation>
     </message>
@@ -16098,10 +12581,6 @@ What it needs
         <translation>Перетащите, чтобы изменить размер джойстика, или нажмите Ctrl и стрелку</translation>
     </message>
     <message>
-        <source>Drag to resize the joystick</source>
-        <translation type="vanished">Перетащите, чтобы изменить размер джойстика</translation>
-    </message>
-    <message>
         <location filename="../qml/components/KeymapEditor.qml" line="594"/>
         <location filename="../qml/components/KeymapEditor.qml" line="601"/>
         <source>Profile name</source>
@@ -16136,55 +12615,47 @@ What it needs
 <context>
     <name>Keyring</name>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>NectarLink can&apos;t read this PC&apos;s key at the moment. It keeps trying.</source>
         <translation>NectarLink сейчас не может прочитать ключ этого ПК. Попытки продолжаются.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>NectarLink is waiting for your keyring</source>
         <translation>NectarLink ждёт вашу связку ключей</translation>
     </message>
     <message>
-        <source>This PC&apos;s NectarLink key is in your keyring, which is locked. Unlock it to go on.</source>
-        <translation type="vanished">Ключ NectarLink этого ПК лежит в связке ключей, а она заблокирована. Разблокируйте её, чтобы продолжить.</translation>
-    </message>
-    <message>
-        <source>This PC&apos;s NectarLink key is in your keyring, which isn&apos;t running. Start it, then try again.</source>
-        <translation type="vanished">Ключ NectarLink этого ПК лежит в связке ключей, а она не запущена. Запустите её и попробуйте снова.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>This couldn&apos;t be turned off. Try again.</source>
         <translation>Не удалось выключить. Попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
         <translation>Разблокируйте связку ключей, чтобы продолжить. В ней ключ NectarLink этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>You have no wallet or keyring yet. Make one in KWalletManager or Passwords and Keys, then turn this on again.</source>
         <translation>У вас ещё нет бумажника или связки ключей. Создайте их в KWalletManager или в приложении «Пароли и ключи», затем включите это снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Your keyring didn&apos;t keep the key, so nothing changed.</source>
         <translation>Связка ключей не сохранила ключ, поэтому ничего не изменилось.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="821"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>Your keyring doesn&apos;t have this PC&apos;s NectarLink key. If you use another keyring app too, open it and try again.</source>
         <translation>В связке ключей нет ключа NectarLink этого ПК. Если вы пользуетесь ещё одним приложением для ключей, откройте его и попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>Your keyring is still locked, so nothing changed.</source>
         <translation>Связка ключей всё ещё заблокирована, поэтому ничего не изменилось.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
         <translation>Связка ключей не запущена. Запустите её и повторите попытку.</translation>
     </message>
@@ -16192,79 +12663,67 @@ What it needs
 <context>
     <name>Links</name>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>%1: tap the notification on your phone to continue watching.</source>
         <translation>%1: нажмите на уведомление на телефоне, чтобы продолжить просмотр.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>%1: tap the notification on your phone to open in Maps.</source>
         <translation>%1: нажмите на уведомление на телефоне, чтобы открыть в Картах.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Copy a link or address first</source>
         <translation>Сначала скопируйте ссылку или адрес</translation>
     </message>
     <message>
-        <source>Copy a web link (https://…), geo: URI, or street address, then choose this again.</source>
-        <translation type="vanished">Скопируйте веб-ссылку (https://…), geo: URI или адрес, затем выберите это снова.</translation>
-    </message>
-    <message>
-        <source>Copy a web link, video URL, or street address, then choose this again to open it on your phone.</source>
-        <translation type="vanished">Скопируйте веб-ссылку, ссылку на видео или адрес, затем выберите это снова, чтобы открыть на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Copy a web link or street address, then choose this again.</source>
         <translation>Скопируйте ссылку или адрес и выберите это ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Couldn&apos;t send it</source>
         <translation>Не удалось отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>It opened in the browser there.</source>
         <translation>Ссылка открылась там в браузере.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>No phone to open it on</source>
         <translation>Нет телефона, на котором это открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>Pair a phone first, or turn on opening links on your phone.</source>
         <translation>Сначала свяжите телефон или включите на нём открытие ссылок.</translation>
     </message>
     <message>
-        <source>Pair a phone first, or enable opening links on your phone.</source>
-        <translation type="vanished">Сначала свяжите телефон или разрешите открывать ссылки на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Tap the notification on your phone to open it.</source>
         <translation>Нажмите на уведомление на телефоне, чтобы открыть.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>That&apos;s not a link or address</source>
         <translation>Это не ссылка и не адрес</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Then choose this again.</source>
         <translation>Затем выберите это ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>Update NectarLink on %1.</source>
         <translation>Обновите NectarLink на %1.</translation>
     </message>
@@ -16285,10 +12744,6 @@ What it needs
         <location filename="../qml/components/LockChip.qml" line="20"/>
         <source>Notification access</source>
         <translation>Доступ к уведомлениям</translation>
-    </message>
-    <message>
-        <source>DND access</source>
-        <translation type="vanished">Доступ к «Не беспокоить»</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="21"/>
@@ -16361,11 +12816,6 @@ What it needs
         <translation>На телефоне настройте Elevated в NectarLink › Настройки › Доступ и разрешения. Или подключите его к этому ПК с включённой отладкой по USB. Для этого нужен adb: Настройки › Установить на телефон.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="77"/>
-        <source>That PC lacks something it needs to show its screen. Open Settings › Connection Doctor there to see what, then restart NectarLink on it.</source>
-        <translation>Этому ПК чего-то не хватает, чтобы показать экран. Откройте на нём Настройки › Диагностика подключения, чтобы узнать чего, и перезапустите там NectarLink.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/LockChip.qml" line="79"/>
         <source>Set up the virtual camera in Settings › Camera.</source>
         <translation>Настройте виртуальную камеру в Настройки › Камера.</translation>
@@ -16381,26 +12831,10 @@ What it needs
         <translation>Попросите телефон разрешить это в Настройки › Разрешения.</translation>
     </message>
     <message>
-        <source>Needs Elevated: set it up in NectarLink › Settings › Power and permissions › Elevated, or connect the phone over USB with USB debugging allowed.</source>
-        <translation type="vanished">Нужен Elevated: настройте его в NectarLink › Настройки › Доступ и разрешения › Elevated или подключите телефон по USB с разрешённой отладкой по USB.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/EmptyState.qml" line="73"/>
         <location filename="../qml/components/LockChip.qml" line="75"/>
         <source>Open NectarLink on your phone and allow this in Settings.</source>
         <translation>Откройте NectarLink на телефоне и разрешите это в настройках.</translation>
-    </message>
-    <message>
-        <source>On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.</source>
-        <translation type="vanished">На телефоне откройте NectarLink › Настройки › Разрешения › Управление с ПК и включите сервис специальных возможностей.</translation>
-    </message>
-    <message>
-        <source>Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
-        <translation type="vanished">Нужен Elevated: настройте его в NectarLink › Настройки › Разрешения › Управление с ПК или подключите телефон по USB с разрешённой отладкой по USB.</translation>
-    </message>
-    <message>
-        <source>On your phone, set NectarLink as the default SMS/Caller ID app when prompted.</source>
-        <translation type="vanished">На телефоне выберите NectarLink приложением для SMS / определителем номера по умолчанию, когда появится запрос.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="70"/>
@@ -16418,37 +12852,9 @@ What it needs
         <translation>На телефоне откройте NectarLink и разрешите изменение системных настроек.</translation>
     </message>
     <message>
-        <source>Open NectarLink on your phone and grant this permission in Settings.</source>
-        <translation type="vanished">Откройте NectarLink на телефоне и дайте это разрешение в настройках.</translation>
-    </message>
-    <message>
-        <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
-        <translation type="vanished">Откройте Настройки › Камера, чтобы настроить дополнение виртуальной камеры NectarLink.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/LockChip.qml" line="81"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
         <translation>Откройте Настройки › Подключение и включите «Подключаться через мобильные данные».</translation>
-    </message>
-    <message>
-        <source>This feature is turned off for this device. Its switch is in the feature&apos;s section of Settings.</source>
-        <translation type="vanished">Эта функция выключена для этого устройства. Её переключатель находится в разделе функции в Настройках.</translation>
-    </message>
-    <message>
-        <source>The phone hasn&apos;t allowed this for this PC yet. Settings › Permissions can ask it.</source>
-        <translation type="vanished">Телефон ещё не разрешил это для этого ПК. В Настройки › Разрешения можно запросить.</translation>
-    </message>
-    <message>
-        <source>Open Settings › Camera &amp; Audio to set up the NectarLink virtual camera add-on.</source>
-        <translation type="vanished">Откройте Настройки › Камера и звук, чтобы настроить дополнение «Виртуальная камера NectarLink».</translation>
-    </message>
-    <message>
-        <source>Open Settings › Connection &amp; About and turn on Connect over mobile data.</source>
-        <translation type="vanished">Откройте Настройки › Подключение и о программе и включите «Подключаться через мобильные данные».</translation>
-    </message>
-    <message>
-        <source>This feature is turned off for this phone in Settings › Devices.</source>
-        <translation type="vanished">Эта функция выключена для этого телефона в Настройки › Устройства.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="39"/>
@@ -16469,6 +12875,11 @@ What it needs
         <location filename="../qml/components/LockChip.qml" line="29"/>
         <source>Set up Bluetooth</source>
         <translation>Настроить Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="77"/>
+        <source>That PC can&apos;t show its screen yet. Settings › Connection Doctor there says why. Then restart NectarLink on it.</source>
+        <translation>Другой ПК пока не может показать экран. Причина указана на нём в Настройки › Диагностика подключения. Затем перезапустите там NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="87"/>
@@ -16508,10 +12919,6 @@ What it needs
         <location filename="../qml/components/MainTopBar.qml" line="150"/>
         <source>Deck</source>
         <translation>Deck</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation type="vanished">Руководство</translation>
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="153"/>
@@ -16602,17 +13009,9 @@ What it needs
         <translation>Палитра команд (Ctrl+K)</translation>
     </message>
     <message>
-        <source>Files, clips, links, photos, recordings and sessions</source>
-        <translation type="vanished">Файлы, фрагменты, ссылки, фото, записи и сеансы</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MainTopBarActions.qml" line="80"/>
         <source>Clear chat</source>
         <translation>Очистить чат</translation>
-    </message>
-    <message>
-        <source>Customize</source>
-        <translation type="vanished">Настроить</translation>
     </message>
     <message>
         <location filename="../qml/components/MainTopBarActions.qml" line="94"/>
@@ -16623,10 +13022,6 @@ What it needs
         <location filename="../qml/components/MainTopBarActions.qml" line="113"/>
         <source>Waiting to send (%1)</source>
         <translation>Ожидает отправки (%1)</translation>
-    </message>
-    <message>
-        <source>Pending sends (%1)</source>
-        <translation type="vanished">Ожидающие отправки (%1)</translation>
     </message>
     <message>
         <location filename="../qml/components/MainTopBarActions.qml" line="114"/>
@@ -16662,14 +13057,6 @@ What it needs
         <location filename="../qml/components/MainRemotePromptSheet.qml" line="32"/>
         <source>It can use the mouse and keyboard, and do anything you can do here. You can change this in Settings.</source>
         <translation>Оно сможет пользоваться мышью и клавиатурой и делать всё, что здесь можете вы. Изменить это можно в Настройках.</translation>
-    </message>
-    <message>
-        <source>%1 wants to use this PC&apos;s mouse and keyboard. It can then do anything you can do here. You can change this in Settings.</source>
-        <translation type="vanished">%1 хочет использовать мышь и клавиатуру этого ПК. Тогда с него можно будет делать всё, что вы можете делать здесь. Это можно изменить в настройках.</translation>
-    </message>
-    <message>
-        <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
-        <translation type="vanished">%1 хочет использовать мышь и клавиатуру этого ПК. Это можно изменить в настройках.</translation>
     </message>
     <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="32"/>
@@ -16709,10 +13096,6 @@ What it needs
         <translation>Там может звучать и звук этого ПК, включая звонки. Управлять этим ПК можно, только если в Настройках включена «Удалённая мышь, клавиатура и Deck».</translation>
     </message>
     <message>
-        <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
-        <translation type="vanished">%1 хочет смотреть видео с веб-камеры этого ПК. Только просмотр: без звука и без управления.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="49"/>
         <source>It wants to use it as a monitor.</source>
         <translation>Он будет использоваться как монитор.</translation>
@@ -16721,10 +13104,6 @@ What it needs
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="50"/>
         <source>It can also play this PC&apos;s sound, calls included.</source>
         <translation>Там также может звучать звук этого ПК, включая звонки.</translation>
-    </message>
-    <message>
-        <source>%1 wants to view this PC&apos;s screen. It can also play this PC&apos;s sound, calls included. Control needs Remote mouse, keyboard and Deck in Settings.</source>
-        <translation type="vanished">%1 хочет видеть экран этого ПК. Там также может звучать звук этого ПК, включая звонки. Для управления нужна «Удалённая мышь, клавиатура и Deck» в настройках.</translation>
     </message>
     <message>
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="62"/>
@@ -16736,10 +13115,6 @@ What it needs
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="63"/>
         <source>It can then do anything you can do here.</source>
         <translation>Тогда с него можно будет делать всё, что вы можете делать здесь.</translation>
-    </message>
-    <message>
-        <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
-        <translation type="vanished">%1 хочет видеть экран этого ПК. Для управления нужна «Удалённая мышь, клавиатура и Deck» в настройках.</translation>
     </message>
     <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="48"/>
@@ -16782,10 +13157,6 @@ What it needs
         <translation>Воспроизводить звук этого ПК на %1?</translation>
     </message>
     <message>
-        <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
-        <translation type="vanished">%1 просит воспроизводить у себя всё, что играет этот ПК, включая звонки.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="53"/>
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="87"/>
         <source>Allow once</source>
@@ -16796,31 +13167,26 @@ What it needs
         <source>Notifications</source>
         <translation>Уведомления</translation>
     </message>
-    <message>
-        <source>Notifications</source>
-        <comment>Side rail label; keep it short</comment>
-        <translation type="vanished">Уведомления</translation>
-    </message>
 </context>
 <context>
     <name>Media</name>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>%1 on %2</source>
         <translation>%1 на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>Media is turned off for that device.</source>
         <translation>Медиа выключены для этого устройства.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>That player can&apos;t do that.</source>
         <translation>Этот плеер так не умеет.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>That player isn&apos;t playing anymore.</source>
         <translation>Этот плеер больше ничего не играет.</translation>
     </message>
@@ -16949,62 +13315,62 @@ What it needs
 <context>
     <name>MediaTray</name>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>%1 on %2</source>
         <translation>%1 на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="819"/>
         <source>%1 on this PC</source>
         <translation>%1 на этом ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="820"/>
         <source>%1 on your phone</source>
         <translation>%1 на телефоне</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="821"/>
         <source>A player</source>
         <translation>Плеер</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>NectarLink media</source>
         <translation>Медиа NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="823"/>
         <source>Next</source>
         <translation>Следующий трек</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>Nothing playing</source>
         <translation>Ничего не играет</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>Open Now playing</source>
         <translation>Открыть «Сейчас играет»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>Pause</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Paused</source>
         <translation>На паузе</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Play</source>
         <translation>Воспроизвести</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>Previous</source>
         <translation>Предыдущий трек</translation>
     </message>
@@ -17017,33 +13383,9 @@ What it needs
         <translation>Значок мультимедиа в трее</translation>
     </message>
     <message>
-        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Клик ставит на паузу или продолжает, средний клик включает следующий трек, правый клик открывает остальное. Сначала Windows может поместить его среди скрытых значков.</translation>
-    </message>
-    <message>
-        <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Наведите на него указатель, чтобы открыть «Сейчас играет», клик ставит на паузу или продолжает, средний клик включает следующий трек, правый клик открывает остальное. Сначала Windows может поместить его среди скрытых значков.</translation>
-    </message>
-    <message>
-        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, right-click for more.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Клик ставит на паузу или продолжает, средний клик включает следующий трек, правый клик открывает остальное.</translation>
-    </message>
-    <message>
-        <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Наведите на него указатель, чтобы открыть «Сейчас играет», клик ставит на паузу или продолжает, средний клик включает следующий трек, двойной средний клик — предыдущий, правый клик открывает остальное. Сначала Windows может поместить его среди скрытых значков.</translation>
-    </message>
-    <message>
-        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Клик ставит на паузу или продолжает, средний клик включает следующий трек, двойной средний клик — предыдущий, правый клик открывает остальное. Сначала Windows может поместить его среди скрытых значков.</translation>
-    </message>
-    <message>
-        <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, double middle-click for the one before, right-click for more.</source>
-        <translation type="vanished">Второй значок в трее для того, что сейчас играет. Клик ставит на паузу или продолжает, средний клик включает следующий трек, двойной средний клик — предыдущий, правый клик открывает остальное.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="38"/>
-        <source>A second tray icon for what&apos;s playing. Windows may put it with the hidden icons at first.</source>
-        <translation>Второй значок в трее для того, что сейчас играет. Сначала Windows может спрятать его среди скрытых значков.</translation>
+        <source>A second tray icon for what&apos;s playing. Windows may hide it at first.</source>
+        <translation>Второй значок в трее для того, что сейчас играет. Сначала Windows может его скрыть.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="39"/>
@@ -17061,22 +13403,14 @@ What it needs
         <translation>Оставлять, когда ничего не играет</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="79"/>
-        <source>What shows when you rest the pointer on it.</source>
-        <translation>Что появляется, если задержать на нём курсор.</translation>
-    </message>
-    <message>
-        <source>Otherwise it goes away until something plays.</source>
-        <translation type="vanished">Иначе он исчезает, пока что-нибудь не заиграет.</translation>
+        <location filename="../qml/components/MediaTrayRows.qml" line="99"/>
+        <source>Up skips forward.</source>
+        <translation>Вверх — перемотка вперёд.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="78"/>
         <source>Media icon hover</source>
         <translation>Наведение на значок мультимедиа</translation>
-    </message>
-    <message>
-        <source>Rest the pointer on the media icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
-        <translation type="vanished">Задержите курсор на значке мультимедиа, чтобы показать «Сейчас играет». Панель заменяет подсказку значка.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="83"/>
@@ -17094,17 +13428,12 @@ What it needs
         <translation>Колесо мыши над значком мультимедиа</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="99"/>
-        <source>What scrolling over it does. Up skips forward.</source>
-        <translation>Что делает прокрутка над ним. Вверх — перемотка вперёд.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="103"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="104"/>
         <source>Nothing</source>
         <translation>Ничего</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="104"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="105"/>
         <source>Skip in the track</source>
         <translation>Перематывать трек</translation>
     </message>
@@ -17112,153 +13441,117 @@ What it needs
 <context>
     <name>Messages</name>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>Attachment is %1 (MMS supports up to 900 KB)</source>
         <translation>Вложение весит %1 (MMS поддерживает до 900 КБ)</translation>
     </message>
     <message>
-        <source>Group texts can&apos;t be sent from the PC yet.</source>
-        <translation type="vanished">Групповые сообщения пока нельзя отправлять с ПК.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>Можно прикрепить только изображения или голосовые заметки.</translation>
     </message>
     <message>
-        <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
-        <translation type="vanished">Сообщение не отправлено: переписка ещё не загружена. Попробуйте через минуту.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>Picture saved.</source>
         <translation>Изображение сохранено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>Allow texts for this PC in NectarLink on the phone.</source>
         <translation>Разрешите SMS для этого ПК в NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>Deleted on this PC only. Messages are off for this PC on the phone.</source>
         <translation>Удалено только на этом ПК. На телефоне «Сообщения» выключены для этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>Deleted on this PC only. The phone doesn&apos;t allow it.</source>
         <translation>Удалено только на этом ПК. Телефон этого не позволяет.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>Deleted on this PC only. The phone isn&apos;t connected.</source>
         <translation>Удалено только на этом ПК. Телефон не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>Deleted on this PC only. The phone refused.</source>
         <translation>Удалено только на этом ПК. Телефон отказал.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>Not sent. The SIM this was for isn&apos;t in the phone any more. Send again to use another.</source>
         <translation>Не отправлено. SIM-карты, с которой это должно было уйти, больше нет в телефоне. Отправьте ещё раз, чтобы использовать другую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Not sent. The conversation is still loading. Try again in a moment.</source>
         <translation>Не отправлено. Разговор ещё загружается. Повторите попытку чуть позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>Не удалось сохранить изображение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Не удалось открыть меню «Поделиться».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Too large to send. The limit is 900 KB.</source>
         <translation>Слишком большое для отправки. Предел 900 КБ.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t send that reply. The notification may have been dismissed on your phone.</source>
-        <translation type="vanished">Не удалось отправить ответ. Возможно, уведомление на телефоне уже смахнули.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
-        <translation type="vanished">Не удалось удалить на телефоне: он не удаляет сообщения для этого ПК. Удалено только с этого ПК.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
-        <translation type="vanished">Не удалось удалить на телефоне: он не подключён. Удалено только с этого ПК.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
-        <translation type="vanished">Не удалось удалить на телефоне: его сообщения отклонили изменение (некоторые телефоны это не разрешают). Удалено только с этого ПК.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
-        <translation type="vanished">Не удалось удалить на телефоне: сообщения там отключены для этого ПК. Удалено только с этого ПК.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>Couldn&apos;t send that reply. The notification is gone from your phone, or shows another chat now.</source>
         <translation>Не удалось отправить этот ответ. Уведомления больше нет на телефоне, или теперь оно показывает другой чат.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>Messages are turned off for this phone.</source>
         <translation>Сообщения для этого телефона выключены.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>No phone can send texts from this PC right now.</source>
         <translation>Сейчас ни один телефон не может отправлять SMS с этого компьютера.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>Уведомления для этого телефона выключены.</translation>
     </message>
     <message>
-        <source>That attachment or message is too large (MMS supports up to 900 KB).</source>
-        <translation type="vanished">Вложение или сообщение слишком большое (MMS — до 900 КБ).</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>Телефону не удалось это отправить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>The phone didn&apos;t answer. Check there if your text went out before you send it again.</source>
         <translation>Телефон не ответил. Прежде чем отправлять снова, проверьте на нём, ушло ли сообщение.</translation>
     </message>
     <message>
-        <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation type="vanished">Телефон не отправляет SMS для этого ПК. Разрешите это в приложении NectarLink на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>Чтобы ответить группе, обновите NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>Чтобы написать группе, обновите NectarLink на телефоне.</translation>
     </message>
@@ -17299,28 +13592,12 @@ What it needs
         <source>Mark as read</source>
         <translation>Отметить как прочитанную</translation>
     </message>
-    <message numerus="yes">
-        <source>Archive %n conversation(s)</source>
-        <translation type="vanished">
-            <numerusform>Отправить %n переписку в архив</numerusform>
-            <numerusform>Отправить %n переписки в архив</numerusform>
-            <numerusform>Отправить %n переписок в архив</numerusform>
-        </translation>
-    </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="501"/>
         <location filename="../qml/pages/MessagesPage.qml" line="549"/>
         <location filename="../qml/pages/MessagesPage.qml" line="1079"/>
         <source>Archive</source>
         <translation>В архив</translation>
-    </message>
-    <message numerus="yes">
-        <source>Unarchive %n conversation(s)</source>
-        <translation type="vanished">
-            <numerusform>Вернуть %n переписку из архива</numerusform>
-            <numerusform>Вернуть %n переписки из архива</numerusform>
-            <numerusform>Вернуть %n переписок из архива</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="503"/>
@@ -17381,22 +13658,6 @@ What it needs
         <source>Pair your phone to read and send texts.</source>
         <translation>Свяжите телефон, чтобы читать и отправлять сообщения.</translation>
     </message>
-    <message>
-        <source>Connect %1 to view messages.</source>
-        <translation type="vanished">Подключите %1, чтобы видеть сообщения.</translation>
-    </message>
-    <message>
-        <source>Enable Messages in Settings.</source>
-        <translation type="vanished">Включите «Сообщения» в настройках.</translation>
-    </message>
-    <message>
-        <source>Grant SMS permission on %1.</source>
-        <translation type="vanished">Дайте разрешение на SMS на %1.</translation>
-    </message>
-    <message>
-        <source>Unable to load messages.</source>
-        <translation type="vanished">Не удалось загрузить сообщения.</translation>
-    </message>
     <message numerus="yes">
         <location filename="../qml/pages/MessagesPage.qml" line="501"/>
         <source>Archive %n conversations</source>
@@ -17428,14 +13689,6 @@ What it needs
         <location filename="../qml/pages/MessagesPage.qml" line="945"/>
         <source>Turn on Messages in Settings.</source>
         <translation>Включите «Сообщения» в настройках.</translation>
-    </message>
-    <message>
-        <source>Allow SMS on %1.</source>
-        <translation type="vanished">Разрешите SMS на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load messages.</source>
-        <translation type="vanished">Не удалось загрузить сообщения.</translation>
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="950"/>
@@ -17524,10 +13777,6 @@ What it needs
         <translation>Новое сообщение</translation>
     </message>
     <message>
-        <source>Back to conversations (Esc)</source>
-        <translation type="vanished">К перепискам (Esc)</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="104"/>
         <source>Call %1</source>
         <translation>Позвонить %1</translation>
@@ -17536,10 +13785,6 @@ What it needs
         <location filename="../qml/components/MessagesChatHeader.qml" line="104"/>
         <source>Call</source>
         <translation>Позвонить</translation>
-    </message>
-    <message>
-        <source>Remove conversation from PC</source>
-        <translation type="vanished">Удалить переписку с ПК</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="185"/>
@@ -17603,10 +13848,6 @@ What it needs
         <translation>Его уведомления больше нет, поэтому ответить нельзя</translation>
     </message>
     <message>
-        <source>Replies are available while the notification is active on your phone</source>
-        <translation type="vanished">Ответить можно, пока уведомление есть на телефоне</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MessagesComposer.qml" line="165"/>
         <source>Reply in %1…</source>
         <translation>Ответить в %1…</translation>
@@ -17626,10 +13867,6 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>Group texts can&apos;t be sent from the PC yet</source>
-        <translation type="vanished">Групповые сообщения пока нельзя отправлять с ПК</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MessagesComposer.qml" line="169"/>
         <source>Add a caption (optional)…</source>
         <translation>Добавьте подпись (необязательно)…</translation>
@@ -17638,14 +13875,6 @@ What it needs
         <location filename="../qml/components/MessagesComposer.qml" line="184"/>
         <source>Send</source>
         <translation>Отправить</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 characters · %n text(s)</source>
-        <translation type="vanished">
-            <numerusform>%1 символов · %n сообщение</numerusform>
-            <numerusform>%1 символов · %n сообщения</numerusform>
-            <numerusform>%1 символов · %n сообщений</numerusform>
-        </translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesBubble.qml" line="111"/>
@@ -17784,14 +14013,6 @@ What it needs
         <source>Mark as unread</source>
         <translation>Отметить как непрочитанную</translation>
     </message>
-    <message numerus="yes">
-        <source>Delete %n conversation(s)</source>
-        <translation type="vanished">
-            <numerusform>Удалить %n переписку</numerusform>
-            <numerusform>Удалить %n переписки</numerusform>
-            <numerusform>Удалить %n переписок</numerusform>
-        </translation>
-    </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="165"/>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="90"/>
@@ -17810,10 +14031,6 @@ What it needs
             <numerusform>Копировать текст %n сообщений</numerusform>
             <numerusform>Копировать текст %n сообщений</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Mark conversation as unread</source>
-        <translation type="vanished">Отметить переписку как непрочитанную</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/pages/MessagesPage.qml" line="526"/>
@@ -17885,26 +14102,6 @@ What it needs
         <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="96"/>
         <source>Copy image</source>
         <translation>Копировать изображение</translation>
-    </message>
-    <message numerus="yes">
-        <source>Delete %n conversation(s)?</source>
-        <translation type="vanished">
-            <numerusform>Удалить %n переписку?</numerusform>
-            <numerusform>Удалить %n переписки?</numerusform>
-            <numerusform>Удалить %n переписок?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Delete %n message(s)?</source>
-        <translation type="vanished">
-            <numerusform>Удалить %n сообщение?</numerusform>
-            <numerusform>Удалить %n сообщения?</numerusform>
-            <numerusform>Удалить %n сообщений?</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
-        <translation type="vanished">Выберите, где удалить. Удаление на телефоне нельзя отменить.</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="27"/>
@@ -18047,455 +14244,423 @@ What it needs
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>Не удалось начать запись.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>Desktop</source>
         <translation>Рабочий стол</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>Enter can&apos;t press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>Пока Assist выключен, Enter не может нажать «Отправить». На телефоне откройте NectarLink › Настройки › Доступ и разрешения и нажмите «Разрешить» в пункте «Assist».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC не видит %1. Проверьте кабель или беспроводной адрес в настройках.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC не принял это: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>If %1 asks, choose a new virtual screen there.</source>
         <translation>Если %1 спросит, выберите там новый виртуальный экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>Снижаю качество, чтобы этот ПК успевал</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>Mirror recording</source>
         <translation>Запись экрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>Mirror screenshot</source>
         <translation>Снимок экрана телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Показ экрана выключен для этого телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
         <translation>%1 не отвечает. Нажмите «Повторить», затем «Разрешить» в уведомлении на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>Ничего не записано, потому что видео не поступило.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>На телефоне включите Assist в настройках NectarLink</translation>
     </message>
     <message>
-        <source>Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone&apos;s settings.</source>
-        <translation type="vanished">Экран телефона выключен, пока открыт этот показ. Чтобы он выключался каждый раз, включите «Держать экран телефона выключенным» в настройках этого телефона.</translation>
-    </message>
-    <message>
-        <source>Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on.</source>
-        <translation type="vanished">Экран телефона выключен, как задано для этого телефона в настройках. Кнопка экрана на панели инструментов снова включит его.</translation>
-    </message>
-    <message>
-        <source>Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it.</source>
-        <translation type="vanished">Экран телефона выключен, как задано для этого телефона в настройках. Коснитесь телефона или нажмите кнопку громкости, чтобы включить его.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>Экран телефона включён из-за звонка или будильника.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>Экран телефона включён: телефон взяли в руки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>Запись с %1, файлов: %2, сохранена в Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>Запись с %1, файлов: %2, сохранена в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>Запись с %1, сохранена в Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>Запись с %1, сохранена в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>Saved %1</source>
         <translation>Сохранено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1 сохранён в Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1 сохранён в Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>Запись сохранена в Downloads/Nectarlink, файлов: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>Запись сохранена в Downloads\Nectarlink, файлов: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>Снимок экрана скопирован в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>Снимок экрана с %1, сохранён в Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>Снимок экрана с %1, сохранён в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>Sending %1 files…</source>
         <translation>Отправка файлов: %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>Sending %1…</source>
         <translation>Отправка %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Настройте отладку по Wi-Fi в NectarLink на телефоне, чтобы открывать здесь его приложения.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
-        <translation type="vanished">Приложение не открылось на телефоне. Попробуйте ещё раз или откройте NectarLink на телефоне и проверьте отладку по Wi-Fi.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="66"/>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>The connection to %1 was lost.</source>
         <translation>Соединение с %1 потеряно.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>Диск почти заполнен, поэтому запись остановлена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>Телефон игнорирует нажатия с этого ПК. В его параметрах для разработчиков включите «Отладка по USB (настройки безопасности)».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <source>The recording couldn&apos;t be finished and may not play. What was recorded is in %1.</source>
-        <translation type="vanished">Не удалось завершить запись, она может не воспроизводиться. Записанное находится в %1.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>Не удалось сохранить запись.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>Запись остановлена, так как в её файл нельзя записать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>Не удалось скопировать снимок экрана в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>Не удалось сохранить снимок экрана.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>Не удалось добавить звук в запись. Он находится в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>Этот ПК не может декодировать видео %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>Этот ПК не может декодировать видео с телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Чтобы показывать видео с телефона, Windows нужен пакет Media Feature Pack. Добавьте его в Параметры › Система › Дополнительные компоненты.</translation>
     </message>
     <message>
-        <source>%1 couldn&apos;t ask to share its screen. Check that NectarLink can show notifications on the phone, or open NectarLink there, then try again.</source>
-        <translation type="vanished">%1 не смог запросить показ экрана. Проверьте, что NectarLink может показывать уведомления на телефоне, или откройте NectarLink там и попробуйте ещё раз.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>%1 couldn&apos;t show its screen.</source>
         <translation>%1 не удалось показать экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>%1&apos;s screen</source>
         <translation>Экран %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>Phone screen off until you close the mirror.</source>
         <translation>Экран телефона выключен, пока вы не закроете показ.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>Phone screen off. The toolbar turns it back on.</source>
         <translation>Экран телефона выключен. Включить его можно на панели инструментов.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Phone screen off. Touch the phone to light it.</source>
         <translation>Экран телефона выключен. Коснитесь телефона, чтобы он загорелся.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>ПК снова успевает: изображение чётче</translation>
     </message>
     <message>
-        <source>This phone&apos;s app doesn&apos;t share its screen yet. Update NectarLink on the phone.</source>
-        <translation type="vanished">Приложение на этом телефоне пока не умеет показывать экран. Обновите NectarLink на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>Turning the phone to landscape</source>
         <translation>Телефон поворачивается горизонтально</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>Turning the phone to portrait</source>
         <translation>Телефон поворачивается вертикально</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>Обновите NectarLink на %1, чтобы видеть его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>Wait for the screen to appear first.</source>
         <translation>Дождитесь, пока появится экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>Телефону не удалось запустить приложение: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>Не удалось скопировать скриншот</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>%1 couldn&apos;t ask to share its screen. Allow NectarLink&apos;s notifications on the phone, or open NectarLink there, then try again.</source>
         <translation>%1 не может спросить о показе экрана. Разрешите на телефоне уведомления NectarLink или откройте там NectarLink и повторите попытку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Controlling through HDC</source>
         <translation>Управление через HDC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>Не удалось узнать размер экрана телефона через HDC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>Не удалось сохранить скриншот</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>Couldn&apos;t start recording</source>
         <translation>Не удалось начать запись</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>Телефон не будет засыпать во время показа</translation>
     </message>
     <message>
-        <source>On your phone, tap Allow / turn on Control from your PC in NectarLink</source>
-        <translation type="vanished">На телефоне нажмите «Разрешить» или включите «Управление с ПК» в NectarLink</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Phone screen turned back on</source>
         <translation>Экран телефона снова включён</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Phone screen turned off</source>
         <translation>Экран телефона выключен</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>Phone sleep timeout restored</source>
         <translation>Тайм-аут сна телефона восстановлен</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Recording started</source>
         <translation>Запись начата</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>Screenshot copied to clipboard</source>
         <translation>Скриншот скопирован в буфер обмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>The app didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>Приложение не открылось на телефоне. Повторите попытку или проверьте там отладку по Wi-Fi в NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>The desktop didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>Рабочий стол не открылся на телефоне. Попробуйте ещё раз или проверьте там отладку по Wi-Fi в NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>The phone asks first. Tap Allow in its notification there, then open the app again.</source>
         <translation>Телефон сначала спрашивает. Нажмите «Разрешить» в уведомлении на нём, затем снова откройте приложение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>The phone didn&apos;t allow a desktop in a window. Nothing on the phone was changed.</source>
         <translation>Телефон не разрешил рабочий стол в окне. На телефоне ничего не изменено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>The phone is locked. Unlock it, then open its desktop again.</source>
         <translation>Телефон заблокирован. Разблокируйте его и снова откройте его рабочий стол.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>The phone showed no desktop in this window. Nothing on the phone was changed.</source>
         <translation>Телефон не показал рабочий стол в этом окне. На телефоне ничего не изменено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>The recording wasn&apos;t finished and may not play. It&apos;s in %1.</source>
         <translation>Запись не завершена и может не воспроизводиться. Она в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>Этот телефон не может показывать экран в таком качестве, поэтому используется «Сбалансированно»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>This phone doesn&apos;t open apps as windows on a desktop here. Nothing on the phone was changed.</source>
         <translation>Этот телефон не открывает здесь приложения окнами на рабочем столе. На телефоне ничего не изменено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>Update NectarLink on the phone to see its screen.</source>
         <translation>Обновите NectarLink на телефоне, чтобы видеть его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>Wait for the screen to appear first</source>
         <translation>Сначала дождитесь появления экрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>Показ экрана остановлен: %1 отдалился.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 далеко от этого ПК. Поднесите его ближе, чтобы показать его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>This app group isn&apos;t there any more.</source>
         <translation>Этой группы приложений больше нет.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>None of this group&apos;s apps can open on the phone now.</source>
         <translation>Сейчас ни одно приложение этой группы не открыть на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
         <translation>На %1 не открыт NectarLink. Откройте его там и покажите экран ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
         <translation>%1 пока не может показать свой экран. Нужны iOS 27 или новее и свежая версия NectarLink.</translation>
     </message>
@@ -18503,32 +14668,32 @@ What it needs
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>Не удалось сохранить этот файл на этом ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>That file is gone from the phone.</source>
         <translation>Этого файла больше нет на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Телефону не удалось отправить этот файл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Телефон не открывает к этому доступ для этого ПК. Разрешите его в NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>The phone is away from this PC.</source>
         <translation>Телефон далеко от этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
@@ -18606,10 +14771,6 @@ What it needs
         <translation>Фото выключены. Включите их для этого телефона в Настройках и в NectarLink на телефоне.</translation>
     </message>
     <message>
-        <source>Share a file with NectarLink from any app on the phone. It shows up here, ready to drag onto your PC.</source>
-        <translation type="vanished">Поделитесь файлом с NectarLink из любого приложения на телефоне. Он появится здесь, и его можно будет перетащить на ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MirrorDragTray.qml" line="584"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не подключён</translation>
@@ -18618,10 +14779,6 @@ What it needs
         <location filename="../qml/components/MirrorDragTray.qml" line="584"/>
         <source>The phone</source>
         <translation>Телефон</translation>
-    </message>
-    <message>
-        <source>Photos aren&apos;t shared with this PC. Turn them on for this phone in Settings, and allow them in NectarLink on the phone.</source>
-        <translation type="vanished">Доступ к фото для этого ПК не открыт. Включите его для этого телефона в настройках и разрешите в NectarLink на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorDragTray.qml" line="586"/>
@@ -18713,10 +14870,6 @@ What it needs
         <translation>Снова включить экран телефона</translation>
     </message>
     <message>
-        <source>Turn phone screen off while mirroring</source>
-        <translation type="vanished">Выключать экран телефона во время показа</translation>
-    </message>
-    <message>
         <location filename="../qml/MirrorWindow.qml" line="1680"/>
         <location filename="../qml/MirrorWindow.qml" line="1760"/>
         <source>Play the phone&apos;s sound here</source>
@@ -18751,6 +14904,11 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="110"/>
         <source>Key mapping off</source>
         <translation>Назначение клавиш выключено</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
+        <source>Only works in the phone&apos;s screen.</source>
+        <translation>Работает только на экране телефона.</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="116"/>
@@ -18842,10 +15000,6 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="1602"/>
         <source>Flex mode</source>
         <translation>Гибкий режим</translation>
-    </message>
-    <message>
-        <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
-        <translation type="vanished">Пока снова включить экран телефона. «Держать экран телефона выключенным» включено для этого телефона в настройках.</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="1631"/>
@@ -18958,18 +15112,6 @@ What it needs
         <translation>телефон</translation>
     </message>
     <message>
-        <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
-        <translation type="vanished">%1 работает на HarmonyOS, которая не позволяет NectarLink управлять экраном. Смотреть его всё равно можно.</translation>
-    </message>
-    <message>
-        <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
-        <translation type="vanished">Этот телефон работает на HarmonyOS, которая не позволяет NectarLink управлять экраном. Смотреть его всё равно можно.</translation>
-    </message>
-    <message>
-        <source>To control it through Huawei&apos;s HDC tool, see Settings › Control.</source>
-        <translation type="vanished">Чтобы управлять им через инструмент HDC от Huawei, откройте Настройки › Управление.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MirrorHintBanner.qml" line="77"/>
         <source>HarmonyOS only lets you view it here.</source>
         <translation>HarmonyOS позволяет здесь только смотреть.</translation>
@@ -18983,10 +15125,6 @@ What it needs
         <location filename="../qml/components/MirrorHintBanner.qml" line="80"/>
         <source>To control the phone, turn on Assist in NectarLink&apos;s settings on the phone.</source>
         <translation>Чтобы управлять телефоном, включите Assist в настройках NectarLink на телефоне.</translation>
-    </message>
-    <message>
-        <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
-        <translation type="vanished">Чтобы управлять телефоном, включите «Управление с ПК» в настройках NectarLink на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorHintBanner.qml" line="92"/>
@@ -19021,8 +15159,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="48"/>
-        <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
-        <translation>Некоторые онлайн-игры не разрешают назначение клавиш и могут счесть его читерством. Проверьте правила игры, прежде чем использовать его там.</translation>
+        <source>Some online games may treat key mapping as cheating. Check the game&apos;s rules first.</source>
+        <translation>Некоторые онлайн-игры могут счесть назначение клавиш читерством. Сначала проверьте правила игры.</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorKeymapWarning.qml" line="54"/>
@@ -19118,11 +15256,6 @@ What it needs
         <translation>Панель инструментов рядом с изображением</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="86"/>
-        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
-        <translation>Работает на экране телефона, а не в окне приложения.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MirrorHintBanner.qml" line="75"/>
         <source>You can watch an iPhone&apos;s screen here, but not control it.</source>
         <translation>Здесь можно смотреть экран iPhone, но не управлять им.</translation>
@@ -19136,7 +15269,7 @@ What it needs
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>No video frames were recorded yet.</source>
         <translation>Кадры ещё не записаны.</translation>
     </message>
@@ -19396,10 +15529,6 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>+%1 more</source>
-        <translation type="vanished">ещё %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/NotificationItem.qml" line="760"/>
         <source>Clear %1</source>
         <translation>Очистить %1</translation>
@@ -19408,10 +15537,6 @@ What it needs
         <location filename="../qml/components/NotificationItem.qml" line="787"/>
         <source>Options for %1</source>
         <translation>Действия для %1</translation>
-    </message>
-    <message>
-        <source>Dismiss %1 notifications from %2</source>
-        <translation type="vanished">Скрыть уведомления %1 от %2</translation>
     </message>
     <message>
         <location filename="../qml/components/NotificationItem.qml" line="801"/>
@@ -19441,72 +15566,72 @@ What it needs
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>Code copied</source>
         <translation>Код скопирован</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>Copy code</source>
         <translation>Копировать код</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>Dismiss</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>Dismissed %1 from %2</source>
         <translation>Скрыто %1 от %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>Dismissed %1 notifications</source>
         <translation>Скрыто уведомлений: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>Dismissed from %1</source>
         <translation>Скрыто от %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>Notification dismissed</source>
         <translation>Уведомление скрыто</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>That notification is gone from the phone.</source>
         <translation>Этого уведомления больше нет на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>No code from the last 2 minutes.</source>
         <translation>За последние 2 минуты кодов не было.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>Отпустите клавиши сочетания, чтобы ввести код.</translation>
     </message>
@@ -19648,33 +15773,9 @@ What it needs
         <translation>Уведомлений пока нет</translation>
     </message>
     <message>
-        <source>Clear the search or filter to see your notifications.</source>
-        <translation type="vanished">Сбросьте поиск или фильтр, чтобы увидеть уведомления.</translation>
-    </message>
-    <message>
-        <source>Pair your phone to view and dismiss notifications here.</source>
-        <translation type="vanished">Свяжите телефон, чтобы просматривать и закрывать уведомления здесь.</translation>
-    </message>
-    <message>
-        <source>Turn on Notification access in NectarLink on your phone to see alerts here.</source>
-        <translation type="vanished">Включите Доступ к уведомлениям в NectarLink на телефоне, чтобы видеть оповещения здесь.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="524"/>
         <source>Turn on Notifications for this phone in Settings.</source>
         <translation>Включите Уведомления для этого телефона в Настройках.</translation>
-    </message>
-    <message>
-        <source>New alerts from your phones appear here as they arrive.</source>
-        <translation type="vanished">Новые уведомления с ваших телефонов появятся здесь по мере поступления.</translation>
-    </message>
-    <message>
-        <source>New alerts from your phone appear here as they arrive.</source>
-        <translation type="vanished">Новые уведомления с телефона появятся здесь по мере поступления.</translation>
-    </message>
-    <message>
-        <source>Connect your phone to view notifications here.</source>
-        <translation type="vanished">Подключите телефон, чтобы видеть уведомления здесь.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="545"/>
@@ -19770,10 +15871,6 @@ What it needs
         <translation>Цвета по обложке включены (нажмите, чтобы выключить)</translation>
     </message>
     <message>
-        <source>Sync app colors &amp; blur to playing artwork</source>
-        <translation type="vanished">Подстраивать цвета и размытие приложения под обложку</translation>
-    </message>
-    <message>
         <location filename="../qml/components/NowPlayingHeader.qml" line="287"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="43"/>
         <source>Compact player</source>
@@ -19836,14 +15933,6 @@ What it needs
         <location filename="../qml/components/PhotosVideoControls.qml" line="89"/>
         <source>Playback position</source>
         <translation>Позиция воспроизведения</translation>
-    </message>
-    <message>
-        <source>Rewind 10 seconds</source>
-        <translation type="vanished">Назад на 10 секунд</translation>
-    </message>
-    <message>
-        <source>Forward 10 seconds</source>
-        <translation type="vanished">Вперёд на 10 секунд</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="121"/>
@@ -19966,72 +16055,72 @@ What it needs
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <translation>OBS запрашивает пароль. Добавьте его в разделе «Настройки › Управление › OBS Studio».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>OBS closed the connection.</source>
         <translation>OBS закрыл соединение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS не принял подключение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS не ответил вовремя.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBS недоступен на порту %1. Включите его сервер WebSocket.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>OBS refused the connection.</source>
         <translation>OBS отклонил подключение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <translation>OBS отклонил пароль. Проверьте его в разделе «Настройки › Управление › OBS Studio».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS отправил слишком большое сообщение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS отправил неожиданное приветствие.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>Не удалось прочитать запрос аутентификации от OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS отправил нечитаемые данные.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>Служба на этом порту — не OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>the request failed</source>
         <translation>не удалось выполнить запрос</translation>
     </message>
@@ -20166,10 +16255,6 @@ What it needs
         <translation>%1: устройство связано.</translation>
     </message>
     <message>
-        <source>This PC&apos;s firewall may keep your phone from connecting. Allow NectarLink, then scan the code.</source>
-        <translation type="vanished">Брандмауэр этого ПК может мешать телефону подключиться. Разрешите NectarLink, затем отсканируйте код.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/PairingPanel.qml" line="279"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>Этот ПК не подключён к сети. Подключите его к тому же Wi-Fi или роутеру, что и телефон.</translation>
@@ -20188,50 +16273,6 @@ What it needs
         <location filename="../qml/pages/PairingPanel.qml" line="151"/>
         <source>Pairing QR code</source>
         <translation>QR-код для связи</translation>
-    </message>
-    <message>
-        <source>Install NectarLink</source>
-        <translation type="vanished">Установите NectarLink</translation>
-    </message>
-    <message>
-        <source>Tap “Pair with PC”</source>
-        <translation type="vanished">Нажмите «Связать с ПК»</translation>
-    </message>
-    <message>
-        <source>Scan this code</source>
-        <translation type="vanished">Отсканируйте этот код</translation>
-    </message>
-    <message>
-        <source>Tap “Pair a PC”</source>
-        <translation type="vanished">Нажмите «Связать ПК»</translation>
-    </message>
-    <message>
-        <source>Code refreshes in %1:%2 · Works on this network</source>
-        <translation type="vanished">Код обновится через %1:%2 · Работает в этой сети</translation>
-    </message>
-    <message>
-        <source>Pair nearby instead</source>
-        <translation type="vanished">Связать рядом</translation>
-    </message>
-    <message>
-        <source>No app on the phone yet? Install it over USB</source>
-        <translation type="vanished">На телефоне ещё нет приложения? Установите по USB</translation>
-    </message>
-    <message>
-        <source>Open NectarLink on your phone</source>
-        <translation type="vanished">Откройте NectarLink на телефоне</translation>
-    </message>
-    <message>
-        <source>Scan this QR code</source>
-        <translation type="vanished">Отсканируйте этот QR-код</translation>
-    </message>
-    <message>
-        <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here.</source>
-        <translation type="vanished">На телефоне откройте NectarLink и выберите «Связать рядом». Он появится здесь.</translation>
-    </message>
-    <message>
-        <source>On your phone, open NectarLink and choose “Pair nearby”. It shows up here. To pair another PC, open this on that PC too.</source>
-        <translation type="vanished">На телефоне откройте NectarLink и выберите «Связать рядом». Он появится здесь. Чтобы связать другой ПК, откройте это окно и на нём.</translation>
     </message>
     <message>
         <location filename="../qml/components/AdbConnectPanel.qml" line="124"/>
@@ -20260,10 +16301,6 @@ What it needs
         <translation>Ожидание %1…</translation>
     </message>
     <message>
-        <source>Make sure %1 shows the same code. This keeps anyone else from pairing in between.</source>
-        <translation type="vanished">Убедитесь, что на %1 тот же код. Так никто другой не вклинится в связывание.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/PairingPanel.qml" line="124"/>
         <source>Open NectarLink on your phone and scan this code.</source>
         <translation>Откройте NectarLink на телефоне и отсканируйте этот код.</translation>
@@ -20277,14 +16314,6 @@ What it needs
         <location filename="../qml/pages/PairingPanel.qml" line="275"/>
         <source>This PC&apos;s firewall may block your phone.</source>
         <translation>Брандмауэр этого ПК может блокировать телефон.</translation>
-    </message>
-    <message>
-        <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
-        <translation type="vanished">На телефоне откройте NectarLink, нажмите «Связать ПК», затем «Связать устройство поблизости». Он появится здесь. Чтобы связать другой ПК, откройте это и на нём.</translation>
-    </message>
-    <message>
-        <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
-        <translation type="vanished">Убедитесь, что %1 показывает тот же код на своём экране. Так никто другой не вклинится в связывание.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="465"/>
@@ -20310,18 +16339,6 @@ What it needs
         <location filename="../qml/pages/PairingPanel.qml" line="500"/>
         <source>Codes match</source>
         <translation>Коды совпадают</translation>
-    </message>
-    <message>
-        <source>%1 is paired with this PC, as a PC.</source>
-        <translation type="vanished">%1 связан с этим ПК как ПК.</translation>
-    </message>
-    <message>
-        <source>%1 is paired with this PC, as a phone or tablet.</source>
-        <translation type="vanished">%1 связан с этим ПК как телефон или планшет.</translation>
-    </message>
-    <message>
-        <source>%1 is paired with this PC.</source>
-        <translation type="vanished">%1 связан с этим ПК.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="528"/>
@@ -20373,29 +16390,17 @@ What it needs
 <context>
     <name>PcAudio</name>
     <message>
-        <source>%1 isn&apos;t getting this PC&apos;s sound: Media is off for it. Turn it on in Settings, then try again.</source>
-        <translation type="vanished">%1 не получает звук этого ПК: для этого устройства выключено «Медиа». Включите его в настройках и попробуйте ещё раз.</translation>
-    </message>
-    <message>
-        <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
-        <translation type="vanished">«Телефон как динамик» выключен: для записи звука этого ПК нужен parec или pw-record. Установите pulseaudio-utils или pipewire-bin и включите снова.</translation>
-    </message>
-    <message>
-        <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
-        <translation type="vanished">«Телефон как динамик» выключен: не удалось записать звук этого ПК. Проверьте, что PipeWire или PulseAudio запущен, и включите снова.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Media is off for %1. Turn it on in Settings, then try again.</source>
         <translation>Медиа выключены для %1. Включите их в Настройках и повторите попытку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>«Телефон как динамик» выключился. Проверьте, работает ли PipeWire или PulseAudio, и включите снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>«Телефон как динамик» выключился. Установите pulseaudio-utils или pipewire-bin и включите снова.</translation>
     </message>
@@ -20403,7 +16408,7 @@ What it needs
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>Не удаётся найти окно плеера. Снова включите видео на этом ПК, затем включите «Смотреть на телефоне».</translation>
     </message>
@@ -20473,10 +16478,6 @@ What it needs
         <translation>Показ экрана %1 остановлен</translation>
     </message>
     <message>
-        <source>%1 doesn&apos;t have that monitor right now. It shows here once it&apos;s back. You can also pick another one.</source>
-        <translation type="vanished">Сейчас у %1 нет этого монитора. Он появится здесь, когда вернётся. Можно также выбрать другой.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>It shows here once it&apos;s back. You can also pick another one.</source>
         <translation>Он появится здесь, когда вернётся. Можно также выбрать другой.</translation>
@@ -20503,8 +16504,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
-        <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
-        <translation>Кнопка «Повторить» запросит разрешение на %1. Выберите там «Разрешить этому устройству», и в следующий раз монитор вернётся сам.</translation>
+        <source>Choose Allow for this device on %1, and it comes back by itself next time.</source>
+        <translation>Выберите «Разрешить этому устройству» на %1, и в следующий раз монитор вернётся сам.</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="79"/>
@@ -20550,12 +16551,12 @@ What it needs
         <translation>Esc — выход из полноэкранного режима</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>%1 is looking at this PC. The monitor comes back once that&apos;s over.</source>
         <translation>%1 смотрит этот ПК. Монитор вернётся, когда это закончится.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>The monitor on %1 is off for now</source>
         <translation>Монитор на %1 пока выключен</translation>
     </message>
@@ -20563,33 +16564,13 @@ What it needs
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1 пока не видит папки этого ПК. Включите для этого устройства «Просматривать папки этого ПК» в Настройки › Файлы.</translation>
     </message>
 </context>
 <context>
     <name>PendingQueuePanel</name>
-    <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
-    <message>
-        <source>%1 TB</source>
-        <translation type="vanished">%1 ТБ</translation>
-    </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="41"/>
         <source>Sending · %1%</source>
@@ -20641,10 +16622,6 @@ What it needs
         <location filename="../qml/components/PendingQueuePanel.qml" line="99"/>
         <source>Device</source>
         <translation>Устройство</translation>
-    </message>
-    <message>
-        <source>Pending sends</source>
-        <translation type="vanished">Ожидающие отправки</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="271"/>
@@ -20711,10 +16688,6 @@ What it needs
         <translation>Отправлено. Завершите на %1.</translation>
     </message>
     <message>
-        <source>Open NectarLink on %1 to allow it.</source>
-        <translation type="vanished">Откройте NectarLink на %1, чтобы разрешить.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PermissionsSection.qml" line="97"/>
         <source>Connected</source>
         <translation>Подключён</translation>
@@ -20760,10 +16733,6 @@ What it needs
         <translation>Ещё 1 разрешено</translation>
     </message>
     <message>
-        <source>%1 more allowed</source>
-        <translation type="vanished">Ещё разрешено: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PermissionsSection.qml" line="218"/>
         <source>Hide</source>
         <translation>Скрывать</translation>
@@ -20794,14 +16763,6 @@ What it needs
         <translation>Дополнение «Виртуальная камера»</translation>
     </message>
     <message>
-        <source>Registered for Zoom, Teams &amp; Meet.</source>
-        <translation type="vanished">Зарегистрирована для Zoom, Teams и Meet.</translation>
-    </message>
-    <message>
-        <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
-        <translation type="vanished">Однократная настройка (нужны права администратора) для Zoom, Teams и Meet.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PermissionsSection.qml" line="313"/>
         <source>Set up</source>
         <translation>Настроить</translation>
@@ -20815,10 +16776,6 @@ What it needs
         <location filename="../qml/components/PermissionsSection.qml" line="333"/>
         <source>Unlock this PC with the phone</source>
         <translation>Разблокировать этот ПК телефоном</translation>
-    </message>
-    <message>
-        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
-        <translation type="vanished">Нужно, чтобы NectarLink был в папке по умолчанию, Program Files. Переустановите его туда, чтобы пользоваться этим; настройки и связи устройств сохранятся.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/PermissionsSection.qml" line="214"/>
@@ -20854,217 +16811,209 @@ What it needs
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>Файл %1 может запустить программу на этом ПК, поэтому отсюда он не открывается. Если вы ему доверяете, сначала сохраните его на ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>Не удалось перенести %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>Не удалось удалить %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>Не удалось переместить %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>Не удалось отправить %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>%1 doesn&apos;t open from here. If you trust it, save it to the PC first.</source>
         <translation>%1 отсюда не открывается. Если доверяете файлу, сначала сохраните его на ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>Файл %1 слишком большой, чтобы открыть его отсюда. Сохраните его на ПК.</translation>
     </message>
     <message>
-        <source>%1 isn&apos;t a kind of file that opens from here. Save it to the PC first if you trust it.</source>
-        <translation type="vanished">Файлы такого типа, как %1, отсюда не открываются. Если вы доверяете файлу, сначала сохраните его на ПК.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>Имя не может содержать / или \ и не может быть . или ..</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>Deleted %1 items.</source>
         <translation>Удалено элементов: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>Deleted %1.</source>
         <translation>Удалено: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>Deleted 1 item.</source>
         <translation>Удалён 1 элемент.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>Moved %1 items to %2.</source>
         <translation>Перемещено в %2 элементов: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>Перемещено в корзину телефона элементов: %1, удалено: %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>Перемещено в корзину телефона элементов: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>Moved %1 to %2.</source>
         <translation>Перемещено в %2: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>Перемещено в корзину телефона: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 элемент перемещён в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>1 элемент перемещён в корзину телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>New folder</source>
         <translation>Новая папка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>Not enough room on this PC. They need %1. Free up some space, then drag again.</source>
         <translation>На этом ПК мало места. Нужно %1. Освободите место и перетащите снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>Nothing was saved.</source>
         <translation>Ничего не сохранено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Nothing was sent.</source>
         <translation>Ничего не отправлено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>Saved %1 files to %2.</source>
         <translation>Сохранено файлов в %2: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Saved %1 to %2.</source>
         <translation>%1 сохранён в %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>Saved 1 file to %1.</source>
         <translation>1 файл сохранён в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>Sent %1 files to the phone.</source>
         <translation>Отправлено файлов на телефон: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>Sent %1 to the phone.</source>
         <translation>Отправлено на телефон: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>Sent 1 file to the phone.</source>
         <translation>1 файл отправлен на телефон.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>Часть пропущена: за одно сохранение — до %1 файлов и до %2 уровней вложенности папок.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>Это не путь на телефоне. Попробуйте что-то вроде /DCIM/Camera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>Этого больше нет на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>Телефону не удалось это сделать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>Телефон не разрешает этому ПК изменять свои файлы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>Телефон не открывает этому ПК доступ к своим файлам.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>Здесь уже есть объект с именем %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>На телефоне нет папки %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>Этому ПК не удалось записать файл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>Type a name.</source>
         <translation>Введите имя.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>Не удалось перенести ничего для перетаскивания.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Часть пропущена: за одно перетаскивание — до %1 файлов и до %2 уровней вложенности папок.</translation>
-    </message>
-    <message>
-        <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
-        <translation type="vanished">На этом ПК не хватает места, чтобы перенести их для перетаскивания: нужно %1. Освободите место и перетащите снова.</translation>
     </message>
 </context>
 <context>
@@ -21126,22 +17075,6 @@ What it needs
             <numerusform>На телефоне нет корзины для %n файлов. Удалить их навсегда?</numerusform>
             <numerusform>На телефоне нет корзины для %n файлов. Удалить их навсегда?</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="418"/>
@@ -21252,10 +17185,6 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>%1 selected</source>
-        <translation type="vanished">Выбрано: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="933"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="410"/>
         <source>Select all</source>
@@ -21296,14 +17225,6 @@ What it needs
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="501"/>
         <source>Save to PC</source>
         <translation>Сохранить на ПК</translation>
-    </message>
-    <message>
-        <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
-        <translation type="vanished">На телефоне разрешите доступ ко всем файлам (или выберите папки) в Настройки › Файлы и фото, затем включите «Просматривать память этого телефона» для этого ПК в Настройки › Ваши устройства.</translation>
-    </message>
-    <message>
-        <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
-        <translation type="vanished">На телефоне откройте Настройки › Ваши устройства и включите «Просматривать память этого телефона» для этого ПК. Телефон может попросить разрешение.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
@@ -21359,10 +17280,6 @@ What it needs
         <translation>Перемещение %1. Откройте папку назначения и нажмите «Переместить сюда».</translation>
     </message>
     <message>
-        <source>Moving %1 items. Open the folder they go to, then Move here.</source>
-        <translation type="vanished">Перемещение элементов (%1). Откройте папку назначения и нажмите «Переместить сюда».</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="840"/>
         <source>Move here</source>
         <translation>Переместить сюда</translation>
@@ -21371,10 +17288,6 @@ What it needs
         <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>У телефона нет корзины для 1 файла. Удалить его навсегда?</translation>
-    </message>
-    <message>
-        <source>The phone has no trash for %1 files. Delete them for good?</source>
-        <translation type="vanished">У телефона нет корзины для файлов (%1). Удалить их навсегда?</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesPane.qml" line="877"/>
@@ -21460,26 +17373,6 @@ What it needs
         <translation>На телефоне включите «Просматривать память этого телефона» для этого ПК в Настройки › Ваши устройства.</translation>
     </message>
     <message>
-        <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage for this PC. The phone may ask you to allow it.</source>
-        <translation type="vanished">На телефоне откройте Настройки › Ваши устройства и включите «Просматривать память этого телефона» для этого ПК. Телефон может попросить разрешение.</translation>
-    </message>
-    <message>
-        <source>On the phone, allow All files access (or pick folders) in Settings › Permissions, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Devices.</source>
-        <translation type="vanished">На телефоне разрешите доступ ко всем файлам (или выберите папки) в Настройки › Разрешения, затем включите «Просматривать хранилище телефона в Проводнике» для этого ПК в Настройки › Устройства.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to browse its files.</source>
-        <translation type="vanished">Подключите %1, чтобы просматривать его файлы.</translation>
-    </message>
-    <message>
-        <source>On the phone, open Settings › Devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
-        <translation type="vanished">На телефоне откройте Настройки › Устройства и включите «Просматривать хранилище телефона в Проводнике» для этого ПК. Телефон может попросить разрешение.</translation>
-    </message>
-    <message>
-        <source>On the phone, open Settings › Permissions › Photos and videos and allow All files access, or add folders under Selected folders only.</source>
-        <translation type="vanished">На телефоне откройте Настройки › Разрешения › Фото и видео и разрешите доступ ко всем файлам или добавьте папки в разделе «Только выбранные папки».</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="353"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>Возможно, её переместили или удалили на телефоне.</translation>
@@ -21521,54 +17414,42 @@ What it needs
         <translation>Отпустите, чтобы отправить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="27"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="29"/>
         <source>Opening %1…</source>
         <translation>Открытие %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="28"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="30"/>
         <source>Saving %1…</source>
         <translation>Сохранение %1…</translation>
     </message>
     <message>
-        <source>Saving %1 of %2 files…</source>
-        <translation type="vanished">Сохранение файлов: %1 из %2…</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="30"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="32"/>
         <source>Getting ready to save…</source>
         <translation>Подготовка к сохранению…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="31"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="33"/>
         <source>Sending %1 to the phone…</source>
         <translation>Отправка %1 на телефон…</translation>
     </message>
     <message>
-        <source>Sending %1 of %2 files…</source>
-        <translation type="vanished">Отправка файлов: %1 из %2…</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="33"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="35"/>
         <source>Getting ready to send…</source>
         <translation>Подготовка к отправке…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="34"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="36"/>
         <source>Deleting…</source>
         <translation>Удаление…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="35"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="37"/>
         <source>Moving %1…</source>
         <translation>Перемещение %1…</translation>
     </message>
-    <message>
-        <source>Moving %1 of %2 items…</source>
-        <translation type="vanished">Перемещение элементов: %1 из %2…</translation>
-    </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="29"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="31"/>
         <source>Saving %1 of %n files…</source>
         <translation>
             <numerusform>Сохранение: %1 из %n файла…</numerusform>
@@ -21577,7 +17458,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="32"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="34"/>
         <source>Sending %1 of %n files…</source>
         <translation>
             <numerusform>Отправка: %1 из %n файла…</numerusform>
@@ -21586,7 +17467,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="36"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="38"/>
         <source>Moving %1 of %n items…</source>
         <translation>
             <numerusform>Перемещение: %1 из %n элемента…</numerusform>
@@ -21595,17 +17476,17 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="37"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="39"/>
         <source>Renaming…</source>
         <translation>Переименование…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="38"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="40"/>
         <source>Making the folder…</source>
         <translation>Создание папки…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="40"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="42"/>
         <source>Getting %1 of %n files ready to drag…</source>
         <translation>
             <numerusform>Подготовка к перетаскиванию: %1 из %n файла…</numerusform>
@@ -21614,12 +17495,12 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="69"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="71"/>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="115"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="117"/>
         <source>Stop</source>
         <translation>Остановить</translation>
     </message>
@@ -21692,16 +17573,12 @@ What it needs
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="39"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="41"/>
         <source>Getting %1 ready to drag…</source>
         <translation>Подготовка %1 к перетаскиванию…</translation>
     </message>
     <message>
-        <source>Getting %1 of %2 files ready to drag…</source>
-        <translation type="vanished">Подготовка файлов к перетаскиванию: %1 из %2…</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneFilesJobBar.qml" line="41"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="43"/>
         <source>Getting ready to drag…</source>
         <translation>Подготовка к перетаскиванию…</translation>
     </message>
@@ -21725,17 +17602,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="139"/>
-        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
-        <translation>Разрешите этому ПК просматривать файлы в приложении NectarLink на телефоне, затем повторите попытку.</translation>
-    </message>
-    <message>
-        <source>Grant access to files in the NectarLink app on the phone, then try again.</source>
-        <translation type="vanished">Дайте доступ к файлам в приложении NectarLink на телефоне, затем повторите попытку.</translation>
+        <source>Allow this PC to browse files in NectarLink on the phone.</source>
+        <translation>Разрешите этому ПК просматривать файлы в NectarLink на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="140"/>
-        <source>Allow access to files in the NectarLink app on the phone, then try again.</source>
-        <translation>Разрешите доступ к файлам в приложении NectarLink на телефоне и попробуйте снова.</translation>
+        <source>Allow access to files in NectarLink on the phone.</source>
+        <translation>Разрешите доступ к файлам в NectarLink на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFolderBrowser.qml" line="141"/>
@@ -21786,114 +17659,102 @@ What it needs
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>Android said: %1</source>
         <translation>Android сообщает: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>На этом телефоне другая сборка NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>Проверьте подключение этого ПК к интернету и попробуйте снова. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>Не удалось скачать приложение для телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>Освободите место на телефоне и попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>В параметрах для разработчиков включите «Установка через USB» и попробуйте снова. На телефонах Xiaomi, Redmi и POCO для этого может понадобиться войти в аккаунт Xiaomi.</translation>
     </message>
     <message>
-        <source>It didn&apos;t match its checksum, so it wasn&apos;t installed. Try again.</source>
-        <translation type="vanished">Файл не совпал с контрольной суммой, поэтому не был установлен. Попробуйте снова.</translation>
-    </message>
-    <message>
-        <source>It was signed differently (a test build, or one from another store), so Android won&apos;t update it. Replacing it removes it with its data, including the PCs it&apos;s paired with, then installs this one.</source>
-        <translation type="vanished">Она подписана иначе (тестовая сборка или из другого магазина), поэтому Android её не обновит. Замена удалит её вместе с данными, включая связанные ПК, и установит эту.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>It was signed differently (a test build, or one from another store), so Android can&apos;t update it. Replacing it deletes it with its data, including its paired PCs, then installs this one.</source>
         <translation>У него другая подпись (тестовая сборка или сборка из другого магазина), поэтому Android не может его обновить. При замене оно удалится вместе с данными, включая связанные с ним ПК, а затем установится это.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>Не отключайте и не блокируйте телефон, пока установка не закончится, и попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink нужен Android 8.0 или новее.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>Open NectarLink on the phone to pair it.</source>
         <translation>Откройте NectarLink на телефоне, чтобы связать его.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>The download was damaged</source>
         <translation>Загрузка повреждена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Загруженный файл повреждён, поэтому он не установлен. Повторите попытку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>The install was stopped on the phone</source>
         <translation>Установка остановлена на телефоне</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>The phone already has a newer version</source>
         <translation>На телефоне уже более новая версия</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>Телефон спросил, разрешить ли установку, и ответ был «нет», или её остановил Google Play Protect. Попробуйте снова и разрешите на телефоне. Если её останавливает Play Protect, отключите «Проверять приложения при установке через USB» в параметрах для разработчиков на время установки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>The phone blocks installs over USB</source>
         <translation>Телефон запрещает установку через USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>The phone didn&apos;t install it</source>
         <translation>Телефон не установил приложение</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>The phone is out of space</source>
         <translation>На телефоне закончилось место</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>The phone stopped answering</source>
         <translation>Телефон перестал отвечать</translation>
     </message>
     <message>
-        <source>There&apos;s nothing to install. Open NectarLink on the phone to pair it.</source>
-        <translation type="vanished">Устанавливать нечего. Откройте NectarLink на телефоне, чтобы связать его.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>Android на этом телефоне слишком старый</translation>
     </message>
@@ -21906,95 +17767,68 @@ What it needs
         <translation>Установите NectarLink на телефон по USB</translation>
     </message>
     <message>
-        <source>For phones that block installing from a browser, or when a cable is simply easier. NectarLink checks what&apos;s needed and walks you through the rest.</source>
-        <translation type="vanished">Для телефонов, которые запрещают установку из браузера, или когда с кабелем проще. NectarLink проверит, что нужно, и проведёт вас через остальное.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="174"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="166"/>
         <source>Android&apos;s USB tools</source>
         <translation>USB-инструменты Android</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="184"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="176"/>
         <source>USB is turned off for this copy of NectarLink.</source>
         <translation>USB отключён в этой копии NectarLink.</translation>
     </message>
     <message>
-        <source>Use USB debugging is off in Settings › Connection &amp; About.</source>
-        <translation type="vanished">«Использовать отладку по USB» выключено в Настройки › Подключение и о программе.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="194"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="186"/>
         <source>Starting them…</source>
         <translation>Запуск…</translation>
     </message>
     <message>
-        <source>Ready. NectarLink uses the copy it downloaded from Google.</source>
-        <translation type="vanished">Готово. NectarLink использует копию, скачанную у Google.</translation>
-    </message>
-    <message>
-        <source>Ready. NectarLink uses the ones already on this PC.</source>
-        <translation type="vanished">Готово. NectarLink использует те, что уже есть на этом ПК.</translation>
-    </message>
-    <message>
-        <source>This PC doesn&apos;t have them yet. NectarLink can get them from Google: about 8 MB, kept in NectarLink&apos;s own folder, and also used to connect phones over a cable.</source>
-        <translation type="vanished">На этом ПК их пока нет. NectarLink может скачать их у Google: около 8 МБ, в собственную папку NectarLink; они нужны и для подключения телефонов по кабелю.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="216"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="208"/>
         <source>That didn&apos;t work: %1</source>
         <translation>Не получилось: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="219"/>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="752"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="211"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="744"/>
         <source>Try again</source>
         <translation>Попробовать снова</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="219"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="211"/>
         <source>Download from Google</source>
         <translation>Скачать у Google</translation>
     </message>
     <message>
-        <source>Downloading them means you accept Google&apos;s &lt;a href=&quot;https://developer.android.com/studio/terms&quot;&gt;Android SDK terms&lt;/a&gt;.</source>
-        <translation type="vanished">Скачивая их, вы принимаете &lt;a href=&quot;https://developer.android.com/studio/terms&quot;&gt;условия Android SDK&lt;/a&gt; от Google.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="185"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="177"/>
         <source>Use USB debugging is off in Settings › Connection.</source>
         <translation>«Использовать отладку по USB» выключено в Настройки › Подключение.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="231"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="200"/>
+        <source>Not on this PC yet. NectarLink can download them, about 8 MB, into its own folder.</source>
+        <translation>На этом ПК их ещё нет. NectarLink может загрузить их в свою папку, около 8 МБ.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="223"/>
         <source>Downloading them means you accept Google&apos;s &lt;a href=&quot;%1&quot;&gt;Android SDK terms&lt;/a&gt;.</source>
         <translation>Скачивая их, вы принимаете &lt;a href=&quot;%1&quot;&gt;условия Android SDK&lt;/a&gt; от Google.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="244"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="236"/>
         <source>Downloading from Google… %1 of %2 MB</source>
         <translation>Загрузка у Google… %1 из %2 МБ</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="245"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="237"/>
         <source>Asking Google which version is current…</source>
         <translation>Узнаём у Google текущую версию…</translation>
     </message>
     <message>
-        <source>Google doesn&apos;t make them for this kind of PC. Install adb from your distribution&apos;s packages (for example: sudo apt install adb), then come back here.</source>
-        <translation type="vanished">Google не выпускает их для такого ПК. Установите adb из пакетов вашего дистрибутива (например: sudo apt install adb), затем вернитесь сюда.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="270"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="262"/>
         <source>%1 is connected</source>
         <translation>%1 подключён</translation>
     </message>
-    <message>
-        <source>%1 phones are connected</source>
-        <translation type="vanished">Подключено телефонов: %1</translation>
-    </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneInstallPane.qml" line="271"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="263"/>
         <source>%n phones are connected</source>
         <translation>
             <numerusform>Подключён %n телефон</numerusform>
@@ -22003,214 +17837,192 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="272"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="264"/>
         <source>Connect the phone</source>
         <translation>Подключите телефон</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="285"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="277"/>
         <source>Unlock %1 and tap Allow on “Allow USB debugging?”. Tick “Always allow from this computer” so it doesn&apos;t ask again.</source>
         <translation>Разблокируйте %1 и нажмите «Разрешить» в окне «Разрешить отладку по USB?». Отметьте «Всегда разрешать отладку с этого компьютера», чтобы вопрос не повторялся.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="287"/>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="279"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>Linux needs Android&apos;s USB rules to reach %1. Install your distribution&apos;s android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.</source>
         <translation>Linux нужны USB-правила Android, чтобы работать с %1. Установите пакет android-udev-rules вашего дистрибутива (в Debian и Ubuntu: android-sdk-platform-tools-common), затем снова подключите телефон.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="288"/>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="280"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>%1 isn&apos;t answering. Unplug it and plug it back in.</source>
         <translation>%1 не отвечает. Отключите и снова подключите его.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="301"/>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="293"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Windows sees the phone but has no driver for its USB debugging. Install your phone maker&apos;s USB driver, then plug the phone in again.</source>
         <translation>Windows видит телефон, но у неё нет драйвера для отладки по USB. Установите USB-драйвер производителя телефона и снова подключите его.</translation>
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="33"/>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="302"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="294"/>
         <source>Find the driver</source>
         <translation>Найти драйвер</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="310"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="302"/>
         <source>Plug the phone into this PC with a USB cable. If it&apos;s the first time, turn on USB debugging first:</source>
         <translation>Подключите телефон к этому ПК USB-кабелем. Если это в первый раз, сначала включите отладку по USB:</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="315"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="307"/>
         <source>On the phone, open Settings › About phone and tap Build number seven times. On Xiaomi phones it&apos;s the OS version; on Samsung it&apos;s under Software information.</source>
         <translation>На телефоне откройте «Настройки › О телефоне» и нажмите «Номер сборки» семь раз. На Xiaomi это версия ОС; на Samsung — в разделе «Сведения о ПО».</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="316"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="308"/>
         <source>Go back to Settings, open Developer options (under System on many phones) and turn on USB debugging.</source>
         <translation>Вернитесь в настройки, откройте «Параметры для разработчиков» (на многих телефонах в разделе «Система») и включите отладку по USB.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="317"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="309"/>
         <source>Use a cable that carries data, since some only charge. If the phone asks what the USB connection is for, pick File transfer.</source>
         <translation>Используйте кабель с передачей данных: некоторые только заряжают. Если телефон спросит, для чего USB-подключение, выберите «Передача файлов».</translation>
     </message>
     <message>
-        <source>Still nothing? Try another USB port or cable, and check that USB debugging stayed on (some phones turn it off when unplugged).</source>
-        <translation type="vanished">Всё ещё ничего? Попробуйте другой USB-порт или кабель и проверьте, что отладка по USB осталась включённой (некоторые телефоны выключают её при отключении).</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="155"/>
-        <source>For phones that block installing from a browser, or if a cable is easier.</source>
-        <translation>Для телефонов, которые не дают устанавливать из браузера, или если с кабелем проще.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="196"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="188"/>
         <source>Ready, downloaded from Google.</source>
         <translation>Готово, загружено с Google.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="197"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="189"/>
         <source>Ready, already on this PC.</source>
         <translation>Готово, уже на этом ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="208"/>
-        <source>This PC doesn&apos;t have them yet. NectarLink can download them from Google, about 8 MB, into its own folder.</source>
-        <translation>На этом ПК их ещё нет. NectarLink может загрузить их с Google в свою папку, около 8 МБ.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="259"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="251"/>
         <source>Google doesn&apos;t make them for this kind of PC. Install adb from your distribution (for example: sudo apt install adb), then come back here.</source>
         <translation>Google не выпускает их для такого ПК. Установите adb из вашего дистрибутива (например: sudo apt install adb) и вернитесь сюда.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="326"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="318"/>
         <source>Still nothing? Try another USB port or cable, and check that USB debugging is still on.</source>
         <translation>Всё ещё ничего? Попробуйте другой порт или USB-кабель и проверьте, что отладка по USB включена.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="337"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="329"/>
         <source>Install NectarLink</source>
         <translation>Установите NectarLink</translation>
     </message>
     <message>
-        <source>NectarLink %1 comes from its own releases on GitHub and is checked before it&apos;s sent to the phone.</source>
-        <translation type="vanished">NectarLink %1 берётся из его собственных релизов на GitHub и проверяется перед отправкой на телефон.</translation>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="339"/>
+        <source>NectarLink %1, from its own releases.</source>
+        <translation>NectarLink %1, из его собственных релизов.</translation>
     </message>
     <message>
-        <source>NectarLink comes from its own releases on GitHub and is checked before it&apos;s sent to the phone.</source>
-        <translation type="vanished">NectarLink берётся из его собственных релизов на GitHub и проверяется перед отправкой на телефон.</translation>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="340"/>
+        <source>From NectarLink&apos;s own releases.</source>
+        <translation>Из собственных релизов NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="347"/>
-        <source>NectarLink %1 comes from its own releases and is checked before it&apos;s sent to the phone.</source>
-        <translation>NectarLink %1 берётся из его собственных релизов и проверяется перед отправкой на телефон.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="348"/>
-        <source>NectarLink comes from its own releases and is checked before it&apos;s sent to the phone.</source>
-        <translation>NectarLink берётся из его собственных релизов и проверяется перед отправкой на телефон.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="629"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="621"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="632"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="624"/>
         <source>needs Android 8.0 or newer</source>
         <translation>нужен Android 8.0 или новее</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="634"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="626"/>
         <source>NectarLink isn&apos;t on it yet</source>
         <translation>NectarLink ещё не установлен</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="636"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="628"/>
         <source>has NectarLink %1, %2 is newer</source>
         <translation>установлен NectarLink %1, есть новее: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="638"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="630"/>
         <source>has NectarLink %1</source>
         <translation>установлен NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="653"/>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="723"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="645"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="715"/>
         <source>Open on phone</source>
         <translation>Открыть на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="654"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="646"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="654"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="646"/>
         <source>Install</source>
         <translation>Установить</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="674"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="666"/>
         <source>Downloading NectarLink… %1%</source>
         <translation>Загрузка NectarLink… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="675"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="667"/>
         <source>Getting NectarLink…</source>
         <translation>Получаем NectarLink…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="677"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="669"/>
         <source>Sending it to the phone… %1%</source>
         <translation>Отправка на телефон… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="679"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="671"/>
         <source>Removing the other build…</source>
         <translation>Удаляем другую сборку…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="680"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="672"/>
         <source>Installing… If the phone asks whether to allow it, tap Allow or Install.</source>
         <translation>Установка… Если телефон спросит, разрешить ли её, нажмите «Разрешить» или «Установить».</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="716"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="708"/>
         <source>NectarLink %1 is installed and opening on the phone. Finish its setup there, then pair it with this PC from Home.</source>
         <translation>NectarLink %1 установлен и открывается на телефоне. Завершите там настройку, затем свяжите его с этим ПК на главной.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="729"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="721"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="758"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="750"/>
         <source>Replace it</source>
         <translation>Заменить</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="764"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="756"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="778"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="770"/>
         <source>Remove the NectarLink on %1 with everything it keeps, including the PCs it&apos;s paired with? This can&apos;t be undone.</source>
         <translation>Удалить NectarLink с %1 со всем, что он хранит, включая связанные ПК? Это нельзя отменить.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="785"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="777"/>
         <source>Remove and install</source>
         <translation>Удалить и установить</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="794"/>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="786"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
@@ -22218,19 +18030,19 @@ What it needs
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>Нажмите «Начать» на %1, чтобы использовать его микрофон.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Микрофон для этого ПК выключен на %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Обновите NectarLink на %1, чтобы использовать его микрофон.</translation>
     </message>
@@ -22238,36 +18050,32 @@ What it needs
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>That file can&apos;t be attached.</source>
         <translation>Этот файл нельзя прикрепить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>That file is gone from the phone.</source>
         <translation>Этого файла больше нет на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>That file is too large to attach.</source>
         <translation>Этот файл слишком большой, чтобы его прикрепить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Телефону не удалось отправить этот файл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Телефон не делится этим с этим ПК. Разрешите это в NectarLink на телефоне.</translation>
     </message>
     <message>
-        <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation type="vanished">Телефон не открывает к этому доступ для этого ПК. Разрешите его в приложении NectarLink на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
@@ -22336,46 +18144,19 @@ What it needs
         <translation>Включите «Фото» в настройках.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="483"/>
+        <source>Allow this PC to browse files in NectarLink on the phone.</source>
+        <translation>Разрешите этому ПК просматривать файлы в NectarLink на телефоне.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="484"/>
         <source>Allow access to files in NectarLink on %1.</source>
         <translation>Разрешите доступ к файлам в NectarLink на %1.</translation>
     </message>
     <message>
-        <source>Allow photos on %1.</source>
-        <translation type="vanished">Разрешите доступ к фото на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load photos.</source>
-        <translation type="vanished">Не удалось загрузить фото.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="482"/>
         <source>Turn on this phone&apos;s storage in Settings › Files first.</source>
         <translation>Сначала включите память этого телефона в разделе «Настройки › Файлы».</translation>
-    </message>
-    <message>
-        <source>Allow access to files in the NectarLink app on %1.</source>
-        <translation type="vanished">Разрешите доступ к файлам в приложении NectarLink на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open that folder.</source>
-        <translation type="vanished">Не удалось открыть ту папку.</translation>
-    </message>
-    <message>
-        <source>Enable Photos in Settings.</source>
-        <translation type="vanished">Включите «Фото» в настройках.</translation>
-    </message>
-    <message>
-        <source>Grant photos permission on %1.</source>
-        <translation type="vanished">Предоставьте доступ к фото на устройстве %1.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to choose a photo.</source>
-        <translation type="vanished">Подключите %1, чтобы выбрать фото.</translation>
-    </message>
-    <message>
-        <source>Unable to load photos.</source>
-        <translation type="vanished">Не удаётся загрузить фото.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="257"/>
@@ -22421,27 +18202,6 @@ What it needs
         <location filename="../qml/components/PhonePickerSheet.qml" line="480"/>
         <source>Couldn&apos;t open the folder</source>
         <translation>Не удалось открыть папку</translation>
-    </message>
-    <message>
-        <source>Turn on Phone storage for this phone in Settings first.</source>
-        <translation type="vanished">Сначала включите «Хранилище телефона» для этого телефона в настройках.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PhonePickerSheet.qml" line="483"/>
-        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
-        <translation>Разрешите этому ПК просматривать файлы в приложении NectarLink на телефоне и повторите попытку.</translation>
-    </message>
-    <message>
-        <source>Grant access to files in the NectarLink app on %1.</source>
-        <translation type="vanished">Предоставьте доступ к файлам в приложении NectarLink на устройстве %1.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to choose a file.</source>
-        <translation type="vanished">Подключите %1, чтобы выбрать файл.</translation>
-    </message>
-    <message>
-        <source>Unable to list that folder.</source>
-        <translation type="vanished">Не удаётся показать содержимое этой папки.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="494"/>
@@ -22537,10 +18297,6 @@ What it needs
         <translation>Собственные обои каждого телефона, отправляются только на этот ПК.</translation>
     </message>
     <message>
-        <source>Each phone&apos;s own wallpaper, sent only to this PC over your paired connection.</source>
-        <translation type="vanished">Собственные обои каждого телефона, отправляются только на этот ПК по защищённому соединению между связанными устройствами.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhonePictureRow.qml" line="87"/>
         <source>A picture from this PC, cut to a phone&apos;s shape.</source>
         <translation>Изображение с этого ПК, обрезанное по форме телефона.</translation>
@@ -22604,45 +18360,37 @@ What it needs
 <context>
     <name>PhoneSound</name>
     <message>
-        <source>%1 couldn&apos;t ask to share its sound. Restart Elevated on the phone if it&apos;s running, or check that NectarLink can show notifications there.</source>
-        <translation type="vanished">%1 не смог запросить передачу звука. Перезапустите Elevated на телефоне, если он работает, или проверьте, что NectarLink может показывать там уведомления.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated there, or allow NectarLink&apos;s notifications.</source>
         <translation>%1 не может спросить о передаче звука. Перезапустите там Elevated или разрешите уведомления NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 не начал передавать звук. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.</source>
         <translation>Установите pulseaudio-utils или pipewire-bin, чтобы слышать телефон здесь, и повторите попытку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Показ экрана выключен для этого телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
-        <translation type="vanished">Звук телефона не может воспроизводиться на этом ПК: нужен pacat, pw-play или aplay. Установите pulseaudio-utils или pipewire-bin и попробуйте снова.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>Звук телефона не может воспроизводиться на этом ПК: не удалось запустить динамики.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>Обновите NectarLink на %1, чтобы воспроизводить его звук здесь.</translation>
     </message>
@@ -22650,72 +18398,72 @@ What it needs
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>Не удаётся записать в папку резервных копий.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>Copying, %1 left</source>
         <translation>Копирование, осталось %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>Looking for new photos…</source>
         <translation>Поиск новых фото…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Off</source>
         <translation>Выкл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>Резервной копии фото не удалось сохранить некоторые файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>Фото для этого ПК выключены на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>Диск папки резервных копий заполнен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>Резервное копирование остановилось. Повтор через несколько минут.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>Они по-прежнему на %1. Копирование повторится позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Up to date</source>
         <translation>Всё актуально</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>Up to date, %1 backed up</source>
         <translation>Всё актуально, сохранено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>Обновите NectarLink на %1, чтобы сохранять его фото.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>Waiting for %1</source>
         <translation>Ожидание %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Ожидание Wi-Fi</translation>
     </message>
@@ -22723,210 +18471,182 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>Сохранено %1 · Ошибки сохранения %2 · Не загружено %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>Фото загружается с телефона. Перетащите его ещё раз чуть позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>Подтвердите на телефоне, чтобы переместить их в корзину.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>Copied to clipboard.</source>
         <translation>Скопировано в буфер обмена.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
-        <translation type="vanished">Не удалось загрузить все элементы. Оригиналы остались на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Не удалось открыть окно «Поделиться». Попробуйте «Сохранить».</translation>
     </message>
     <message>
-        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
-        <translation type="vanished">Не удалось подготовить буфер обмена. Файлы находятся в папке «Загрузки».</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
-        <translation type="vanished">Не удалось записать в буфер обмена. Оригиналы остались на телефоне.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>From %1</source>
         <translation>С %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>Перемещение остановилось после сохранения %1 из %2 элементов. Оригиналы остались на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Moved %1 items to %2.</source>
         <translation>Файлы перемещены в %2. Количество: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 элемент перемещён в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>New photo</source>
         <translation>Новое фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>New screenshot</source>
         <translation>Новый скриншот</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>No recent photos found on the phone.</source>
         <translation>На телефоне нет недавних фото.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Opening latest photo…</source>
         <translation>Открытие последнего фото…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Saved %1 items to %2.</source>
         <translation>Сохранено элементов: %1 в %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>Сохранено в %1. Подтвердите на телефоне, чтобы переместить оригиналы в корзину.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>Обновите NectarLink на телефоне, чтобы перемещать оригиналы. Сохранение копии по-прежнему доступно.</translation>
     </message>
     <message>
-        <source>What came isn&apos;t a photo or video, so it didn&apos;t open. It&apos;s shown in its folder.</source>
-        <translation type="vanished">Полученный файл не фото и не видео, поэтому он не открылся. Он показан в своей папке.</translation>
-    </message>
-    <message>
-        <source>Saved %1 to %2.</source>
-        <translation type="vanished">%1 сохранён в %2.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
         <translation>Телефон их оставил: копии потеряли бы место съёмки. Обновите NectarLink на телефоне и откройте его. Если в его настройках у фото есть «Разрешить», нажмите.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Телефон их оставил. Для удаления с ПК на телефоне нужен доступ ко всем файлам (Android 11 или новее).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Deleted %1 of %2.</source>
         <translation>Удалено %1 из %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Couldn&apos;t copy them to the clipboard.</source>
         <translation>Не удалось скопировать в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Couldn&apos;t copy them. They&apos;re in Downloads.</source>
         <translation>Не удалось скопировать. Файлы в папке «Загрузки».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Couldn&apos;t download all selected items.</source>
         <translation>Не удалось загрузить все выбранные объекты.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Saved 1 item to %1.</source>
         <translation>1 элемент сохранён в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>Файлы сохранены в %1. Проверьте в корзине телефона, какие оригиналы были перемещены.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>Файлы сохранены в %1. В корзину телефона перемещено оригиналов: %2 из %3.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Select at most %1 items at once.</source>
         <translation>Выберите не более %1 элементов за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>Выберите не более %1 элементов для отправки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>That isn&apos;t a photo or video, so it&apos;s shown in its folder.</source>
         <translation>Это не фото и не видео, поэтому файл показан в папке.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Этого фото больше нет на телефоне.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Телефон не открывает этому ПК фото и файлы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Телефон сейчас не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не удалось скопировать фото в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Не удалось скопировать фото. Оно в %1.</translation>
     </message>
     <message>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation type="vanished">Не удалось переместить %1 из %2 в %3. Они в Downloads\Nectarlink.</translation>
-    </message>
-    <message>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation type="vanished">Не удалось скопировать фото. Оно в Downloads\Nectarlink.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>The iPhone kept them.</source>
         <translation>Они остались на iPhone.</translation>
     </message>
@@ -22943,34 +18663,6 @@ What it needs
         <location filename="../qml/pages/PhotosPage.qml" line="409"/>
         <source>Album</source>
         <translation>Альбом</translation>
-    </message>
-    <message>
-        <source>Today</source>
-        <translation type="vanished">Сегодня</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation type="vanished">Вчера</translation>
-    </message>
-    <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
-    <message>
-        <source>%1 TB</source>
-        <translation type="vanished">%1 ТБ</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="820"/>
@@ -22998,14 +18690,6 @@ What it needs
         <location filename="../qml/pages/PhotosPage.qml" line="1264"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не подключён</translation>
-    </message>
-    <message>
-        <source>Pair your phone to browse photos and albums.</source>
-        <translation type="vanished">Свяжите телефон, чтобы просматривать фото и альбомы.</translation>
-    </message>
-    <message>
-        <source>Connect %1 to view photos.</source>
-        <translation type="vanished">Подключите %1, чтобы видеть фото.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="863"/>
@@ -23064,18 +18748,6 @@ What it needs
         <source>Turn on Photos in Settings.</source>
         <translation>Включите «Фото» в настройках.</translation>
     </message>
-    <message>
-        <source>Allow photos on %1.</source>
-        <translation type="vanished">Разрешите доступ к фото на %1.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load photos.</source>
-        <translation type="vanished">Не удалось загрузить фото.</translation>
-    </message>
-    <message>
-        <source>%1 items</source>
-        <translation type="vanished">Элементов: %1</translation>
-    </message>
     <message numerus="yes">
         <location filename="../qml/components/PhotosDeleteSheet.qml" line="27"/>
         <source>Move %n selected items to the phone&apos;s trash.</source>
@@ -23128,10 +18800,6 @@ What it needs
         <translation>Отменить выбор</translation>
     </message>
     <message>
-        <source>%1 selected</source>
-        <translation type="vanished">Выбрано: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1072"/>
         <source>Select items</source>
         <translation>Выбрать элементы</translation>
@@ -23145,10 +18813,6 @@ What it needs
         <location filename="../qml/pages/PhotosPage.qml" line="1080"/>
         <source>Select all</source>
         <translation>Выбрать все</translation>
-    </message>
-    <message>
-        <source>Select first 500</source>
-        <translation type="vanished">Выбрать первые 500</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="315"/>
@@ -23238,21 +18902,9 @@ What it needs
         <translation>Переместить выбранный элемент в корзину телефона.</translation>
     </message>
     <message>
-        <source>Move %1 selected items to the phone&apos;s trash.</source>
-        <translation type="vanished">Переместить %1 выбранных элементов в корзину телефона.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosMoveSheet.qml" line="35"/>
         <source>Save the selected item to %1, then move the original to the phone&apos;s trash.</source>
         <translation>Сохранить выбранный файл в %1, а затем переместить оригинал в корзину телефона.</translation>
-    </message>
-    <message>
-        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
-        <translation type="vanished">Сохранить выбранные файлы (%1) в %2, а затем переместить оригиналы в корзину телефона.</translation>
-    </message>
-    <message>
-        <source>%1 selected · limit reached</source>
-        <translation type="vanished">Выбрано %1 · достигнут предел</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1079"/>
@@ -23286,18 +18938,6 @@ What it needs
         <translation>Не удалось загрузить фото</translation>
     </message>
     <message>
-        <source>Enable Photos in Settings.</source>
-        <translation type="vanished">Включите «Фото» в настройках.</translation>
-    </message>
-    <message>
-        <source>Grant photos permission on %1.</source>
-        <translation type="vanished">Дайте разрешение на фото на %1.</translation>
-    </message>
-    <message>
-        <source>Unable to load photos.</source>
-        <translation type="vanished">Не удалось загрузить фото.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosVideo.qml" line="188"/>
         <location filename="../qml/pages/PhotosPage.qml" line="1272"/>
         <source>Try again</source>
@@ -23321,22 +18961,6 @@ What it needs
         <translation>Передачи</translation>
     </message>
     <message>
-        <source>Moved 1 of %1 photos</source>
-        <translation type="vanished">Перемещено фото: 1 из %1</translation>
-    </message>
-    <message>
-        <source>Moved %1 of %2 photos</source>
-        <translation type="vanished">Перемещено фото: %1 из %2</translation>
-    </message>
-    <message>
-        <source>Copied 1 of %1 photos</source>
-        <translation type="vanished">Скопировано фото: 1 из %1</translation>
-    </message>
-    <message>
-        <source>Copied %1 of %2 photos</source>
-        <translation type="vanished">Скопировано фото: %1 из %2</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosTransferCard.qml" line="99"/>
         <source>Move stopped</source>
         <translation>Перемещение остановлено</translation>
@@ -23352,17 +18976,9 @@ What it needs
         <translation>Перемещено фото: 1</translation>
     </message>
     <message>
-        <source>Moved %1 photos</source>
-        <translation type="vanished">Перемещено фото: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosTransferCard.qml" line="107"/>
         <source>Copied 1 photo</source>
         <translation>Скопировано фото: 1</translation>
-    </message>
-    <message>
-        <source>Copied %1 photos</source>
-        <translation type="vanished">Скопировано фото: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosTransferCard.qml" line="111"/>
@@ -23373,14 +18989,6 @@ What it needs
         <location filename="../qml/components/PhotosTransferCard.qml" line="111"/>
         <source>Saving 1 item</source>
         <translation>Сохранение 1 элемента</translation>
-    </message>
-    <message>
-        <source>Moving %1 items</source>
-        <translation type="vanished">Перемещение элементов: %1</translation>
-    </message>
-    <message>
-        <source>Saving %1 items</source>
-        <translation type="vanished">Сохранение элементов: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosTransferCard.qml" line="88"/>
@@ -23482,10 +19090,6 @@ What it needs
         <translation>%1% · %2 / %3</translation>
     </message>
     <message>
-        <source>0 B</source>
-        <translation type="vanished">0 B</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosTransferCard.qml" line="269"/>
         <location filename="../qml/pages/AdbPage.qml" line="123"/>
         <source>%1/s</source>
@@ -23544,10 +19148,6 @@ What it needs
         <translation>Открыть в «Фото»</translation>
     </message>
     <message>
-        <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
-        <translation type="vanished">Фото в этом формате нельзя показать здесь в полном размере. Нажмите «Открыть в «Фото»», чтобы посмотреть его.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/PhotosViewerStage.qml" line="82"/>
         <source>This photo can&apos;t be shown here at full size. Another app may open it.</source>
         <translation>Это фото нельзя показать здесь в полном размере. Возможно, его откроет другое приложение.</translation>
@@ -23566,10 +19166,6 @@ What it needs
         <location filename="../qml/components/PhotosViewerStage.qml" line="212"/>
         <source>Next photo</source>
         <translation>Следующее фото</translation>
-    </message>
-    <message>
-        <source>%1</source>
-        <translation type="vanished">%1</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosPhotoTile.qml" line="205"/>
@@ -23742,32 +19338,32 @@ What it needs
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>Connect your phone to play on it.</source>
         <translation>Подключите телефон, чтобы воспроизводить на нём.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Media is turned off for %1.</source>
         <translation>Медиа выключены для %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>Открывается в %1 на %2. Нажмите там на уведомление.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>Отправлено на %1. Нажмите там на уведомление.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>Нажмите на уведомление на %1, чтобы смотреть.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>Обновите NectarLink на %1, чтобы воспроизводить на нём.</translation>
     </message>
@@ -23775,71 +19371,67 @@ What it needs
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Выберите папку на одном из дисков этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>Connected to OBS.</source>
         <translation>Подключено к OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>Не удалось изменить. Система этого не разрешила.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>Не удалось прочитать этот файл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>Не удалось сохранить пароль.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>Не удалось сохранить настройки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>В эту папку нельзя сохранять файлы. Выберите другую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>Сначала переместите NectarLink в папку «Программы».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>Settings imported.</source>
         <translation>Настройки импортированы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>Settings saved to a file.</source>
         <translation>Настройки сохранены в файл.</translation>
     </message>
     <message>
-        <source>That isn&apos;t a folder on this PC. Choose a folder on one of its drives.</source>
-        <translation type="vanished">Это не папка на этом ПК. Выберите папку на одном из его дисков.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>Это настройки телефона. Экспортируйте файл с компьютера.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>Эти настройки из более новой версии NectarLink. Обновите NectarLink, чтобы импортировать их.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>Это не файл настроек NectarLink.</translation>
     </message>
@@ -23963,10 +19555,6 @@ What it needs
         <location filename="../qml/components/QuitRow.qml" line="33"/>
         <source>Also stops it in the background</source>
         <translation>Останавливает и работу в фоне</translation>
-    </message>
-    <message>
-        <source>Stop running on this PC until you open it again</source>
-        <translation type="vanished">Прекращает работу на этом ПК, пока вы снова его не откроете</translation>
     </message>
 </context>
 <context>
@@ -24219,18 +19807,6 @@ What it needs
         <translation>«Главная» всегда первая, «Настройки» последние.</translation>
     </message>
     <message>
-        <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
-        <translation type="vanished">Расположите страницы в нужном порядке и выключите те, которыми не пользуетесь. Главная остаётся первой, а Настройки последними.</translation>
-    </message>
-    <message>
-        <source>Reorder pages</source>
-        <translation type="vanished">Изменить порядок страниц</translation>
-    </message>
-    <message>
-        <source>Put the sidebar pages in the order you want. Home stays first and Settings stays last.</source>
-        <translation type="vanished">Расположите страницы на боковой панели в нужном порядке. Главная остаётся первой, а Настройки — последними.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/RailPagesSheet.qml" line="199"/>
         <source>Pinned</source>
         <translation>Закреплено</translation>
@@ -24264,37 +19840,37 @@ What it needs
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Recording from %1 saved</source>
         <translation>Запись с %1 сохранена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · меток: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 метка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>%1 markers</source>
         <translation>Меток: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>1 marker</source>
         <translation>1 метка</translation>
     </message>
@@ -24327,10 +19903,6 @@ What it needs
         <translation>Своё</translation>
     </message>
     <message>
-        <source>Enter an HTTP or HTTPS relay address without credentials, a path or a query.</source>
-        <translation type="vanished">Введите адрес ретранслятора HTTP или HTTPS без учётных данных, пути и параметров запроса.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/RelaySheet.qml" line="34"/>
         <source>This relay is already in the list.</source>
         <translation>Этот ретранслятор уже в списке.</translation>
@@ -24341,17 +19913,9 @@ What it needs
         <translation>В списке может быть до 16 своих ретрансляторов.</translation>
     </message>
     <message>
-        <source>The connection service is unavailable.</source>
-        <translation type="vanished">Служба подключения недоступна.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/RelaySheet.qml" line="43"/>
         <source>Couldn&apos;t save the relay settings.</source>
         <translation>Не удалось сохранить настройки ретрансляторов.</translation>
-    </message>
-    <message>
-        <source>Iroh relay servers</source>
-        <translation type="vanished">Серверы-ретрансляторы iroh</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="90"/>
@@ -24359,33 +19923,9 @@ What it needs
         <translation>Закрыть</translation>
     </message>
     <message>
-        <source>Waiting for the connection service…</source>
-        <translation type="vanished">Ожидание службы подключения…</translation>
-    </message>
-    <message>
-        <source>Turn on Connect over mobile data to use your enabled relays.</source>
-        <translation type="vanished">Включите «Подключаться через мобильные данные», чтобы использовать включённые ретрансляторы.</translation>
-    </message>
-    <message>
-        <source>The switches control which servers iroh can select as a home relay for this device.</source>
-        <translation type="vanished">Переключатели определяют, какие серверы iroh может выбрать домашним ретранслятором для этого устройства.</translation>
-    </message>
-    <message>
-        <source>Home relays</source>
-        <translation type="vanished">Домашние ретрансляторы</translation>
-    </message>
-    <message>
-        <source>No home relay selected</source>
-        <translation type="vanished">Домашний ретранслятор не выбран</translation>
-    </message>
-    <message>
         <location filename="../qml/components/RelaySheet.qml" line="85"/>
         <source>Relay servers</source>
         <translation>Ретрансляторы</translation>
-    </message>
-    <message>
-        <source>When your devices can&apos;t reach each other directly, a relay passes their traffic along, still encrypted. The switches choose which ones this PC may use.</source>
-        <translation type="vanished">Когда устройства не могут соединиться напрямую, ретранслятор передаёт их трафик, по-прежнему зашифрованный. Переключатели определяют, какие из них может использовать этот ПК.</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="108"/>
@@ -24411,14 +19951,6 @@ What it needs
         <location filename="../qml/components/RelaySheet.qml" line="123"/>
         <source>Connecting · %1</source>
         <translation>Подключение · %1</translation>
-    </message>
-    <message>
-        <source>Device traffic via relay</source>
-        <translation type="vanished">Трафик устройств через ретранслятор</translation>
-    </message>
-    <message>
-        <source>No device traffic routed through a relay</source>
-        <translation type="vanished">Трафик устройств не идёт через ретранслятор</translation>
     </message>
     <message>
         <location filename="../qml/components/RelaySheet.qml" line="31"/>
@@ -24521,49 +20053,41 @@ What it needs
         <source>Use %1</source>
         <translation>Использовать %1</translation>
     </message>
-    <message>
-        <source>Enable %1</source>
-        <translation type="vanished">Включить %1</translation>
-    </message>
 </context>
 <context>
     <name>Remote</name>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Another device can&apos;t control this window</source>
         <translation>Другое устройство не может управлять этим окном</translation>
     </message>
     <message>
-        <source>Allow NectarLink in Accessibility</source>
-        <translation type="vanished">Разрешите NectarLink в Универсальном доступе</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>Другое устройство пыталось использовать мышь или клавиатуру этого Mac. В Системных настройках › Конфиденциальность и безопасность › Обход защиты системы и приложений добавьте NectarLink кнопкой + и выберите «Обойти системную защиту».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>Другое устройство пыталось использовать мышь или клавиатуру этого Mac. Включите NectarLink в Системных настройках › Конфиденциальность и безопасность › Универсальный доступ.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>Другое устройство пыталось использовать мышь или клавиатуру этого Mac. Включите NectarLink в Системных настройках › Конфиденциальность и безопасность › Device Control and Data Access.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>Разрешите NectarLink использовать мышь и клавиатуру этого Mac</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Open System Settings</source>
         <translation>Открыть Системные настройки</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
         <translation>Программа на переднем плане запущена от имени администратора, поэтому Windows принимает там только мышь и клавиатуру этого ПК.</translation>
     </message>
@@ -24571,80 +20095,72 @@ What it needs
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 запрашивает журнал этого ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Don&apos;t share</source>
         <translation>Не делиться</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>Для отчёта о проблеме, который вы составляете. В журнале нет имён, сообщений, файлов, номеров и адресов. Вы увидите весь отчёт перед отправкой.</translation>
     </message>
     <message>
-        <source>Report #%1. Open it to read it on GitHub.</source>
-        <translation type="vanished">Отчёт #%1. Откройте, чтобы прочитать на GitHub.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>Share</source>
         <translation>Поделиться</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>There&apos;s a reply to your report</source>
         <translation>На ваш отчёт ответили</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Your phone</source>
         <translation>Ваш телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>Your report was closed</source>
         <translation>Ваш отчёт закрыт</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>Отчёт #%1. Откройте, чтобы прочитать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>You</source>
         <translation>Вы</translation>
     </message>
     <message>
-        <source>Someone with the same problem</source>
-        <translation type="vanished">Кто-то с той же проблемой</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>Ответ не отправлен</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>Это предел ответов на сегодня. Попробуйте завтра.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>Этот отчёт больше не принимает ответы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>Проверьте подключение и отправьте снова из раздела «Ваши отчёты».</translation>
     </message>
@@ -24740,10 +20256,6 @@ What it needs
         <translation>Служба отчётов недоступна. NectarLink отправит отчёт позже.</translation>
     </message>
     <message>
-        <source>What you did, what you expected, and what happened instead.</source>
-        <translation type="vanished">Что вы сделали, чего ожидали и что произошло вместо этого.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/ReportSheet.qml" line="220"/>
         <location filename="../qml/components/ReportSheet.qml" line="225"/>
         <source>It happened just now</source>
@@ -24763,10 +20275,6 @@ What it needs
         <location filename="../qml/components/ReportSheet.qml" line="268"/>
         <source>This is everything in the report. It will be public on GitHub. It has no names, messages, files, numbers or addresses from NectarLink, only what you wrote above.</source>
         <translation>Это всё, что есть в отчёте. Он будет публичным на GitHub. В нём нет имён, сообщений, файлов, номеров и адресов из NectarLink, только то, что вы написали выше.</translation>
-    </message>
-    <message>
-        <source>You haven&apos;t written what happened. Go back and add a line if you can: without it, the cause often can&apos;t be found.</source>
-        <translation type="vanished">Вы не написали, что произошло. Вернитесь и добавьте хотя бы строку, если можете: без неё причину часто не найти.</translation>
     </message>
     <message>
         <location filename="../qml/components/ReportSheet.qml" line="287"/>
@@ -24804,10 +20312,6 @@ What it needs
         <translation>Отчёт скопирован. На странице GitHub вставьте его в поле Report и отправьте.</translation>
     </message>
     <message>
-        <source>Your phone is asking whether to share its log. Tap Share on the phone to add it.</source>
-        <translation type="vanished">Телефон спрашивает, поделиться ли журналом. Нажмите «Поделиться» на телефоне, чтобы добавить его.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/ReportSheet.qml" line="375"/>
         <source>Sending the report</source>
         <translation>Отправка отчёта</translation>
@@ -24821,10 +20325,6 @@ What it needs
         <location filename="../qml/components/ReportSheet.qml" line="377"/>
         <source>Sent. It will be filed shortly.</source>
         <translation>Отправлено. Скоро он будет зарегистрирован.</translation>
-    </message>
-    <message>
-        <source>NectarLink couldn&apos;t reach the report service. It will send the report later by itself.</source>
-        <translation type="vanished">NectarLink не удалось связаться со службой отчётов. Отчёт будет отправлен позже автоматически.</translation>
     </message>
     <message>
         <location filename="../qml/components/ReportSheet.qml" line="379"/>
@@ -24878,161 +20378,157 @@ What it needs
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>Скопировано в буфер обмена телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>Не удалось связаться с %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>Couldn&apos;t send %1</source>
         <translation>Не удалось отправить %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>Не удалось отправить на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>Не удалось поделиться с %1</translation>
     </message>
     <message>
-        <source>File failed integrity check; partial file kept to resume.</source>
-        <translation type="vanished">Файл не прошёл проверку целостности; часть файла сохранена для докачки.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>Send to %1 with NectarLink</source>
         <translation>Отправить на %1 через NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>Send with NectarLink</source>
         <translation>Отправить через NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>Sending to %1…</source>
         <translation>Отправка на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Передача не прошла.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>Waiting for %1…</source>
         <translation>Ожидание %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 не принимает файлы с этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 не в сети. Отправится, когда вернётся.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>%1 is out of space.</source>
         <translation>На %1 закончилось место.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>Файлы выключены для этого устройства. Включите их в NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>Paused</source>
         <translation>Приостановлено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>%1 files</source>
         <translation>Файлов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>Copied to the clipboard there.</source>
         <translation>Скопировано там в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Couldn&apos;t send</source>
         <translation>Не удалось отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>No phone paired</source>
         <translation>Нет связанного телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>Свяжите телефон в NectarLink, чтобы делиться с ним.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>Preparing…</source>
         <translation>Подготовка…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>Это устройство больше не связано с этим ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Слишком много файлов, чтобы отправить за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Файл пришёл повреждённым. Отправьте его ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Там нечего отправлять.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>Those files can&apos;t be read.</source>
         <translation>Эти файлы не удаётся прочитать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>%1 is asleep. Sends when you open NectarLink on it.</source>
         <translation>%1 спит. Отправится, когда вы откроете на нём NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>%1 is asleep. Waking it to send.</source>
         <translation>%1 спит. Пробуждение для отправки.</translation>
     </message>
@@ -25051,10 +20547,6 @@ What it needs
         <location filename="../qml/components/SettingsLogic.qml" line="44"/>
         <source>Notification access</source>
         <translation>Доступ к уведомлениям</translation>
-    </message>
-    <message>
-        <source>Do not disturb access</source>
-        <translation type="vanished">Доступ к режиму «Не беспокоить»</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="46"/>
@@ -25105,22 +20597,6 @@ What it needs
         <location filename="../qml/components/SettingsLogic.qml" line="61"/>
         <source>Assist</source>
         <translation>Assist</translation>
-    </message>
-    <message>
-        <source>Basic</source>
-        <translation type="vanished">Basic</translation>
-    </message>
-    <message>
-        <source>Browse this phone&apos;s storage in File Explorer</source>
-        <translation type="vanished">Просматривать хранилище телефона в Проводнике</translation>
-    </message>
-    <message>
-        <source>Browse this phone&apos;s storage in Finder</source>
-        <translation type="vanished">Просматривать хранилище телефона в Finder</translation>
-    </message>
-    <message>
-        <source>Browse this phone&apos;s storage in the file manager</source>
-        <translation type="vanished">Просматривать хранилище телефона в файловом менеджере</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="45"/>
@@ -25264,10 +20740,6 @@ What it needs
         <translation>Для беззвучного режима нужен доступ к режиму «Не беспокоить» на %1.</translation>
     </message>
     <message>
-        <source>Silent mode needs Do not disturb access on %1.</source>
-        <translation type="vanished">Для беззвучного режима нужен доступ к «Не беспокоить» на %1.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsLogic.qml" line="266"/>
         <source>Needs permission</source>
         <translation>Нужно разрешение</translation>
@@ -25342,17 +20814,9 @@ What it needs
         <translation>Подробный журнал</translation>
     </message>
     <message>
-        <source>Live</source>
-        <translation type="vanished">В реальном времени</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2929"/>
         <source>Log</source>
         <translation>Журнал</translation>
-    </message>
-    <message>
-        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
-        <translation type="vanished">Записывает больше о USB-кабеле, соединении и звуке звонков, чтобы найти причину сбоя. Имена, номера и сообщения никогда не записываются.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2989"/>
@@ -25365,13 +20829,24 @@ What it needs
         <translation>Только строки с…</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="146"/>
+        <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions.</source>
+        <translation>Хранить копию его SMS, MMS и журнала вызовов на этом ПК под защитой прав доступа к файлам вашей учётной записи.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="147"/>
+        <source>Keep an encrypted copy of its texts, picture messages and call history on this PC.</source>
+        <translation>Хранить зашифрованную копию его SMS, MMS и журнала вызовов на этом ПК.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="151"/>
+        <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted.</source>
+        <translation>Хранить его контакты в файле vCard в папке «Документы» на этом ПК, без шифрования.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Включайте это только для телефона, которому доверяете.</translation>
-    </message>
-    <message>
-        <source>Wi-Fi, Do Not Disturb, flashlight and volume from Home.</source>
-        <translation type="vanished">Wi-Fi, «Не беспокоить», фонарик и громкость с главной.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="218"/>
@@ -25466,29 +20941,9 @@ What it needs
         <translation>Пропущено, при желании измените сами: %1</translation>
     </message>
     <message>
-        <source>Update NectarLink on that PC to use the top edge.</source>
-        <translation type="vanished">Обновите NectarLink на том ПК, чтобы использовать верхний край.</translation>
-    </message>
-    <message>
-        <source>Update NectarLink on this phone to use the top edge.</source>
-        <translation type="vanished">Обновите NectarLink на этом телефоне, чтобы использовать верхний край.</translation>
-    </message>
-    <message>
-        <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.</source>
-        <translation type="vanished">Уведите мышь за этот край экрана, чтобы управлять тем ПК и печатать там с этой клавиатуры. Вернуться можно, уведя мышь обратно, или клавишами Ctrl+Alt+Esc. Тот ПК спросит в первый раз, или включите там «Удалённая мышь, клавиатура и Deck» для этого ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
         <source>Zone width</source>
         <translation>Ширина зоны</translation>
-    </message>
-    <message>
-        <source>Instant (needs a deliberate move into the edge)</source>
-        <translation type="vanished">Мгновенно (нужно уверенное движение к краю)</translation>
-    </message>
-    <message>
-        <source>A little longer over a maximized window, so you can reach its tabs and buttons.</source>
-        <translation type="vanished">Над развёрнутым окном чуть дольше, чтобы можно было дотянуться до его вкладок и кнопок.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1811"/>
@@ -25527,14 +20982,6 @@ What it needs
         <translation>Свои</translation>
     </message>
     <message>
-        <source>It comes back at the top edge, where you left the other screen.</source>
-        <translation type="vanished">Он появится у верхнего края, там, где вы покинули другой экран.</translation>
-    </message>
-    <message>
-        <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
-        <translation type="vanished">Синхронизированный файл, удалённый с одной стороны, исчезает и с другой. На ПК он попадает в корзину или остаётся, если на его диске корзины нет. На телефоне фото и видео уходят в корзину, если она есть в Android, а другие файлы удаляются насовсем.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2392"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Синхронизированный файл, удалённый на телефоне, попадает в корзину ПК. Он остаётся, если на его диске корзины нет.</translation>
@@ -25569,10 +21016,6 @@ What it needs
         <translation>Показывать только строки с</translation>
     </message>
     <message>
-        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
-        <translation type="vanished">Конец журнала этого приложения в реальном времени. Введите слово, чтобы видеть только строки с ним, например usb.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="286"/>
         <source>View the log</source>
         <translation>Открыть журнал</translation>
@@ -25593,11 +21036,6 @@ What it needs
         <translation>NectarLink никогда не просит телефон на кабеле включить отладку по USB.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="79"/>
-        <source>Adds a page for adb commands on the selected phone. They run only from this PC.</source>
-        <translation>Добавляет страницу для команд adb на выбранном телефоне. Они выполняются только с этого ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="117"/>
         <source>Notifications, texts, calls and the clipboard work without Wi-Fi or data. Turn it on in the phone&apos;s Settings too.</source>
         <translation>Уведомления, SMS, вызовы и буфер обмена работают без Wi-Fi и мобильных данных. Включите это и в Настройках телефона.</translation>
@@ -25613,11 +21051,6 @@ What it needs
         <translation>Записывает больше о USB, соединении и звуке вызовов. Имена, номера и сообщения никогда не записываются.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsConnectionSection.qml" line="287"/>
-        <source>The newest lines, live. You can show only the lines with a word, such as usb.</source>
-        <translation>Самые новые строки, вживую. Можно показать только строки с нужным словом, например usb.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="291"/>
         <source>View</source>
         <translation>Открыть</translation>
@@ -25629,18 +21062,10 @@ What it needs
         <translation>Скрывать при демонстрации экрана</translation>
     </message>
     <message>
-        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
-        <translation type="vanished">Окна NectarLink, зеркалируемые экраны и всплывающие окна не попадают в демонстрацию экрана и на снимки экрана.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="463"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>Очищать миниатюры фото при отключении</translation>
-    </message>
-    <message>
-        <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
-        <translation type="vanished">Удалять кэшированные миниатюры фото с этого ПК сразу после отключения телефона.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="92"/>
@@ -25648,17 +21073,9 @@ What it needs
         <translation>Оформление</translation>
     </message>
     <message>
-        <source>Theme, mode &amp; colors</source>
-        <translation type="vanished">Тема, режим и цвета</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="93"/>
         <source>General</source>
         <translation>Общие</translation>
-    </message>
-    <message>
-        <source>Startup, clipboard &amp; desktop</source>
-        <translation type="vanished">Запуск, буфер обмена и рабочий стол</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="78"/>
@@ -25666,59 +21083,11 @@ What it needs
         <translation>Устройства</translation>
     </message>
     <message>
-        <source>Paired phones &amp; permissions</source>
-        <translation type="vanished">Связанные телефоны и разрешения</translation>
-    </message>
-    <message>
-        <source>Camera &amp; Audio</source>
-        <translation type="vanished">Камера и звук</translation>
-    </message>
-    <message>
-        <source>Webcam, speaker &amp; calls</source>
-        <translation type="vanished">Веб-камера, динамик и вызовы</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="372"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="373"/>
         <location filename="../qml/pages/SettingsPage.qml" line="83"/>
         <location filename="../qml/pages/SettingsPage.qml" line="155"/>
         <source>Notifications</source>
         <translation>Уведомления</translation>
-    </message>
-    <message>
-        <source>Do not disturb &amp; app rules</source>
-        <translation type="vanished">«Не беспокоить» и правила приложений</translation>
-    </message>
-    <message>
-        <source>Files &amp; Sync</source>
-        <translation type="vanished">Файлы и синхронизация</translation>
-    </message>
-    <message>
-        <source>Folder sync, storage &amp; recordings</source>
-        <translation type="vanished">Синхронизация папок, хранилище и записи</translation>
-    </message>
-    <message>
-        <source>Shortcuts &amp; Rules</source>
-        <translation type="vanished">Сочетания и правила</translation>
-    </message>
-    <message>
-        <source>Hotkeys &amp; automations</source>
-        <translation type="vanished">Горячие клавиши и автоматизация</translation>
-    </message>
-    <message>
-        <source>Storage &amp; Privacy</source>
-        <translation type="vanished">Хранилище и конфиденциальность</translation>
-    </message>
-    <message>
-        <source>History, caches &amp; retention</source>
-        <translation type="vanished">История, кэш и срок хранения</translation>
-    </message>
-    <message>
-        <source>Connection &amp; About</source>
-        <translation type="vanished">Подключение и о программе</translation>
-    </message>
-    <message>
-        <source>Doctor, Wake-on-LAN, API &amp; version</source>
-        <translation type="vanished">Диагностика, Wake-on-LAN, API и версия</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="610"/>
@@ -25744,10 +21113,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="617"/>
         <source>When phone battery is low</source>
         <translation>Когда батарея телефона разряжена</translation>
-    </message>
-    <message>
-        <source>When phone is charged</source>
-        <translation type="vanished">Когда телефон заряжен</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="625"/>
@@ -25790,33 +21155,13 @@ What it needs
         <translation>Показать уведомление</translation>
     </message>
     <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
-    <message>
-        <source>%1 TB</source>
-        <translation type="vanished">%1 ТБ</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="82"/>
         <location filename="../qml/pages/SettingsPage.qml" line="140"/>
         <source>Messages</source>
         <translation>Сообщения</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="370"/>
         <location filename="../qml/pages/SettingsPage.qml" line="81"/>
         <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Calls</source>
@@ -25864,10 +21209,6 @@ What it needs
         <translation>Управление телефоном</translation>
     </message>
     <message>
-        <source>Lock, sleep &amp; wake PC</source>
-        <translation type="vanished">Блокировка, сон и пробуждение ПК</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
         <source>Screen mirroring</source>
         <translation>Экран телефона</translation>
@@ -25884,18 +21225,6 @@ What it needs
         <translation>Веб-камера</translation>
     </message>
     <message>
-        <source>File Explorer integration</source>
-        <translation type="vanished">Интеграция с Проводником</translation>
-    </message>
-    <message>
-        <source>File manager integration</source>
-        <translation type="vanished">Интеграция с файловым менеджером</translation>
-    </message>
-    <message>
-        <source>Remote mouse, keyboard &amp; Deck</source>
-        <translation type="vanished">Удалённая мышь, клавиатура и Deck</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Run Deck shell commands</source>
         <translation>Выполнять команды Deck</translation>
@@ -25906,14 +21235,6 @@ What it needs
         <translation>Удалённый доступ к файлам ПК</translation>
     </message>
     <message>
-        <source>Allow this phone to view this PC&apos;s screen.</source>
-        <translation type="vanished">Разрешить этому телефону видеть экран этого ПК.</translation>
-    </message>
-    <message>
-        <source>Only enable for a phone you trust.</source>
-        <translation type="vanished">Включайте только для телефона, которому доверяете.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="169"/>
         <source>Open links from this phone</source>
         <translation>Открывать ссылки с этого телефона</translation>
@@ -25922,18 +21243,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="169"/>
         <source>Links sent from this phone open in your browser.</source>
         <translation>Ссылки, отправленные с этого телефона, открываются в вашем браузере.</translation>
-    </message>
-    <message>
-        <source>Calls, messages &amp; notifications</source>
-        <translation type="vanished">Вызовы, сообщения и уведомления</translation>
-    </message>
-    <message>
-        <source>Files, photos &amp; clipboard</source>
-        <translation type="vanished">Файлы, фото и буфер обмена</translation>
-    </message>
-    <message>
-        <source>Screen, camera &amp; control</source>
-        <translation type="vanished">Экран, камера и управление</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="823"/>
@@ -26002,86 +21311,70 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="56"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="534"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="535"/>
         <source>Dark</source>
         <translation>Тёмный</translation>
     </message>
     <message>
-        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.</source>
-        <translation type="vanished">Чёткий выравнивает буквы по пикселям экрана. Плавный сохраняет их точную форму. Автоматически использует Чёткий в Fluent, а также для китайского и японского в Windows при масштабе меньше 150%.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="226"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="225"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="194"/>
         <source>Color</source>
         <translation>Цвет</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="251"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="250"/>
         <source>Wallpaper</source>
         <translation>Обои</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="327"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="326"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="336"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="553"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="556"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="335"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="552"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="555"/>
         <source>Pure black (AMOLED)</source>
         <translation>Чёрный (AMOLED)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="363"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="394"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="362"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="393"/>
         <source>Media artwork</source>
         <translation>Обложка трека</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="503"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="514"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="502"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="513"/>
         <source>Animated comb</source>
         <translation>Анимированные соты</translation>
     </message>
     <message>
-        <source>Still while animations are off in system settings.</source>
-        <translation type="vanished">Не двигаются, пока анимации выключены в системных настройках.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="508"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="507"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Не двигаются, пока анимации выключены в Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="511"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="510"/>
         <source>Still while energy saver is on.</source>
         <translation>Не двигаются, пока включена экономия энергии.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="512"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="511"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>Соты дышат и пульсируют.</translation>
     </message>
     <message>
-        <source>Pitch-black #000000 surfaces.</source>
-        <translation type="vanished">Абсолютно чёрные (#000000) поверхности.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="589"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="594"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="593"/>
         <source>Mica backdrop</source>
         <translation>Фон Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="590"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="589"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>Подкрашивать окно цветом обоев рабочего стола.</translation>
-    </message>
-    <message>
-        <source>Only on Windows 11.</source>
-        <translation type="vanished">Только в Windows 11.</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="40"/>
@@ -26100,14 +21393,6 @@ What it needs
         <location filename="../qml/components/LanguageSheet.qml" line="143"/>
         <source>No languages match.</source>
         <translation>Нет подходящих языков.</translation>
-    </message>
-    <message>
-        <source>NectarLink follows the system unless you pick one.</source>
-        <translation type="vanished">NectarLink следует языку системы, если вы не выберете другой.</translation>
-    </message>
-    <message>
-        <source>NectarLink follows Windows unless you pick one.</source>
-        <translation type="vanished">NectarLink следует языку Windows, если вы не выберете другой.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="119"/>
@@ -26133,75 +21418,39 @@ What it needs
         <translation>Запускаться в трее при входе в систему.</translation>
     </message>
     <message>
-        <source>Stay in system tray</source>
-        <translation type="vanished">Оставаться в трее</translation>
-    </message>
-    <message>
-        <source>Keep running when the window is closed.</source>
-        <translation type="vanished">Продолжать работу, когда окно закрыто.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="292"/>
         <location filename="../qml/pages/SettingsPage.qml" line="471"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <source>Top-screen pill for calls, transfers &amp; media.</source>
-        <translation type="vanished">Плашка вверху экрана для вызовов, передач и медиа.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="347"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="351"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="350"/>
         <location filename="../qml/pages/SettingsPage.qml" line="475"/>
         <source>Battery alerts</source>
         <translation>Оповещения о батарее</translation>
     </message>
     <message>
-        <source>Notify when phone battery is low or full.</source>
-        <translation type="vanished">Сообщать, когда батарея телефона разряжена или заряжена.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="358"/>
         <source>Island triggers</source>
         <translation>Когда показывать Island</translation>
     </message>
     <message>
-        <source>Choose when the top pill appears.</source>
-        <translation type="vanished">Выберите, когда появляется плашка вверху.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="370"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="371"/>
         <source>Transfers</source>
         <translation>Передачи</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="371"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="372"/>
         <source>Media</source>
         <translation>Медиа</translation>
-    </message>
-    <message>
-        <source>Alerts</source>
-        <translation type="vanished">Оповещения</translation>
-    </message>
-    <message>
-        <source>Sync clipboard to phone</source>
-        <translation type="vanished">Синхронизировать буфер обмена с телефоном</translation>
-    </message>
-    <message>
-        <source>Share copied text and images with your phone.</source>
-        <translation type="vanished">Передавать скопированный текст и изображения на телефон.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="82"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="85"/>
         <source>Clipboard follows control</source>
         <translation>Буфер обмена следует за управлением</translation>
-    </message>
-    <message>
-        <source>Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.</source>
-        <translation type="vanished">Отправлять буфер обмена на телефон, когда вы начинаете им управлять или мышь заходит в его окно.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="106"/>
@@ -26221,31 +21470,15 @@ What it needs
         <translation>Копировать полученные файлы</translation>
     </message>
     <message>
-        <source>Ready to Ctrl+V incoming files anywhere.</source>
-        <translation type="vanished">Входящие файлы можно сразу вставить через Ctrl+V куда угодно.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="94"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="97"/>
         <source>Suggest clipboard actions</source>
         <translation>Предлагать действия с буфером обмена</translation>
     </message>
     <message>
-        <source>Open links, maps, numbers &amp; emails from phone clips.</source>
-        <translation type="vanished">Открывать ссылки, карты, номера и почту из фрагментов с телефона.</translation>
-    </message>
-    <message>
-        <source>No phones paired yet</source>
-        <translation type="vanished">Телефоны ещё не связаны</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="40"/>
         <source>Pair your phone to get started.</source>
         <translation>Свяжите телефон, чтобы начать.</translation>
-    </message>
-    <message>
-        <source>Pair a phone</source>
-        <translation type="vanished">Связать телефон</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="115"/>
@@ -26267,6 +21500,11 @@ What it needs
         <location filename="../qml/components/SettingsDevicesSection.qml" line="157"/>
         <source>Switch to it in one click.</source>
         <translation>Переключение на него одним щелчком.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="172"/>
+        <source>Set on %1. Covers app windows, files, photos, sending texts and calls too.</source>
+        <translation>Задано на %1. Касается и окон приложений, файлов, фото, отправки SMS и вызовов.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="225"/>
@@ -26295,8 +21533,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="311"/>
-        <source>The name your other devices see. Leave it empty for the computer&apos;s name, %1.</source>
-        <translation>Имя, которое видят другие ваши устройства. Оставьте пустым, чтобы было имя компьютера, %1.</translation>
+        <source>What your other devices show. Leave it empty for %1.</source>
+        <translation>Так его показывают другие ваши устройства. Оставьте пустым, чтобы было %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="90"/>
@@ -26314,36 +21552,16 @@ What it needs
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="178"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="177"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="179"/>
         <location filename="../qml/pages/SettingsPage.qml" line="471"/>
         <source>Stream PC audio to phone</source>
         <translation>Передавать звук ПК на телефон</translation>
     </message>
     <message>
-        <source>Listen to PC audio through your phone.</source>
-        <translation type="vanished">Слушать звук ПК через телефон.</translation>
-    </message>
-    <message>
-        <source>Pause media during calls</source>
-        <translation type="vanished">Пауза медиа во время вызовов</translation>
-    </message>
-    <message>
-        <source>Auto-pause PC media when phone rings.</source>
-        <translation type="vanished">Ставить медиа ПК на паузу, когда звонит телефон.</translation>
-    </message>
-    <message>
-        <source>Mute this PC while a phone watches</source>
-        <translation type="vanished">Выключать звук ПК, пока телефон смотрит</translation>
-    </message>
-    <message>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation type="vanished">При «Смотреть на телефоне» звук всё равно идёт на телефон.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="329"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="229"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="230"/>
         <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>Телефон как микрофон</translation>
@@ -26365,17 +21583,9 @@ What it needs
         <translation>ИИ-агенты</translation>
     </message>
     <message>
-        <source>Claude Code, Codex, Cursor &amp; more</source>
-        <translation type="vanished">Claude Code, Codex, Cursor и другие</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="144"/>
         <source>Support NectarLink</source>
         <translation>Поддержать NectarLink</translation>
-    </message>
-    <message>
-        <source>Help keep it going</source>
-        <translation type="vanished">Помогите проекту жить</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="134"/>
@@ -26383,17 +21593,9 @@ What it needs
         <translation>Разговор через этот ПК</translation>
     </message>
     <message>
-        <source>Finder integration</source>
-        <translation type="vanished">Интеграция с Finder</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Move a call&apos;s sound to this PC: its speakers and microphone.</source>
         <translation>Переносить звук звонка на этот ПК: его динамики и микрофон.</translation>
-    </message>
-    <message>
-        <source>Allow this phone to browse and download shared PC files over mobile data.</source>
-        <translation type="vanished">Разрешить этому телефону просматривать и скачивать общие файлы ПК через мобильные данные.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="40"/>
@@ -26406,28 +21608,16 @@ What it needs
         <translation>Размер приложения</translation>
     </message>
     <message>
-        <source>Makes text and everything else bigger. Applies when you restart NectarLink.</source>
-        <translation type="vanished">Увеличивает текст и всё остальное. Применяется после перезапуска NectarLink.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="89"/>
         <location filename="../qml/components/SettingsScreenSection.qml" line="92"/>
         <source>Enter sends messages</source>
         <translation>Enter отправляет сообщения</translation>
     </message>
     <message>
-        <source>In mirroring and app windows, Enter presses the app&apos;s Send and Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
-        <translation type="vanished">В показе экрана и окнах приложений Enter нажимает «Отправить» в приложении, а Ctrl+Enter переносит строку. Нужен Assist на телефоне.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="103"/>
         <location filename="../qml/components/SettingsScreenSection.qml" line="106"/>
         <source>Right-click is a long press</source>
         <translation>Правая кнопка — долгое нажатие</translation>
-    </message>
-    <message>
-        <source>In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.</source>
-        <translation type="vanished">В показе экрана и окнах приложений правая кнопка мыши удерживает палец для меню и выделения. Esc — это «Назад». Shift+щелчок всегда долгое нажатие.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="46"/>
@@ -26465,12 +21655,8 @@ What it needs
         <translation>Рядом с этим ПК</translation>
     </message>
     <message>
-        <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
-        <translation type="vanished">Переместите мышь за этот край экрана, чтобы пользоваться ею на этом телефоне и печатать на нём. Верните её обратно или нажмите Ctrl+Alt+Esc, чтобы вернуться. Нужен Elevated.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="174"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="490"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="489"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="413"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="232"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="310"/>
@@ -26622,7 +21808,7 @@ What it needs
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="702"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="500"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="501"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
         <source>Left</source>
         <translation>Слева</translation>
@@ -26630,7 +21816,7 @@ What it needs
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="704"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="502"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="503"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1719"/>
         <source>Right</source>
         <translation>Справа</translation>
@@ -26651,10 +21837,6 @@ What it needs
         <translation>Более мягкая картинка, которая лучше держится при слабом Wi-Fi.</translation>
     </message>
     <message>
-        <source>For the phone&apos;s screen and app windows, from the next time you open them.</source>
-        <translation type="vanished">Для экрана телефона и окон приложений, со следующего открытия.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="54"/>
         <source>Balanced</source>
         <translation>Сбалансированно</translation>
@@ -26670,60 +21852,55 @@ What it needs
         <translation>Плавнее</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
         <source>Live from %1, playing into %2.</source>
         <translation>Прямо с %1, воспроизводится в %2.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="35"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="233"/>
         <source>VB-CABLE isn&apos;t available, so apps can&apos;t hear the phone.</source>
         <translation>VB-CABLE недоступен, поэтому приложения не слышат телефон.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="54"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="102"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="240"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="241"/>
         <source>Tap Start on %1.</source>
         <translation>Нажмите «Начать» на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>Воспроизводится в %1, чтобы приложения могли выбрать его другой конец как микрофон.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
-        <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
-        <translation>Воспроизводится в %1. Чтобы использовать его как микрофон в других приложениях, установите виртуальный аудиокабель, например VB-CABLE.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
         <source>Output</source>
         <translation>Выход</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="260"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
         <source>Start</source>
         <translation>Начать</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="260"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="419"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
         <source>Stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="386"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="394"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
         <source>Microphone volume</source>
         <translation>Громкость микрофона</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="388"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="396"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1744"/>
         <source>%1%</source>
         <translation>%1%</translation>
@@ -26733,14 +21910,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="472"/>
         <source>Virtual camera add-on</source>
         <translation>Дополнение «Виртуальная камера»</translation>
-    </message>
-    <message>
-        <source>Registered for Zoom, Teams &amp; Meet.</source>
-        <translation type="vanished">Зарегистрирована для Zoom, Teams и Meet.</translation>
-    </message>
-    <message>
-        <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
-        <translation type="vanished">Однократная настройка (нужны права администратора) для Zoom, Teams и Meet.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="129"/>
@@ -26760,7 +21929,7 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
         <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Set up</source>
         <translation>Настроить</translation>
@@ -26776,28 +21945,16 @@ What it needs
         <translation>Сообщество</translation>
     </message>
     <message>
-        <source>Discord, news and support</source>
-        <translation type="vanished">Discord, новости и поддержка</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="29"/>
         <location filename="../qml/pages/SettingsPage.qml" line="474"/>
         <source>Report a problem</source>
         <translation>Сообщить о проблеме</translation>
     </message>
     <message>
-        <source>Tell us what went wrong</source>
-        <translation type="vanished">Расскажите, что пошло не так</translation>
-    </message>
-    <message>
         <location filename="../qml/components/UnlockExtra.qml" line="71"/>
         <location filename="../qml/components/UnlockExtra.qml" line="108"/>
         <source>Unlock this PC with the phone</source>
         <translation>Разблокировать этот ПК телефоном</translation>
-    </message>
-    <message>
-        <source>Unlock this PC using your phone&apos;s fingerprint sensor. Off by default. Setup requires administrator approval once.</source>
-        <translation type="vanished">Разблокируйте этот компьютер сканером отпечатков пальцев на телефоне. По умолчанию отключено. При настройке потребуется однократное разрешение администратора.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1256"/>
@@ -26831,83 +21988,64 @@ What it needs
         <translation>Одноцветный</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="228"/>
-        <source>What shows when you rest the pointer on the tray icon.</source>
-        <translation>Что появляется, если задержать курсор на значке в трее.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="247"/>
-        <source>What scrolling over the tray icon does. The phone comes first when both play.</source>
-        <translation>Что делает прокрутка над значком в трее. Если играют оба, приоритет у телефона.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="316"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="317"/>
         <source>On the menu bar icon, or as a pill below the menu bar.</source>
         <translation>На значке в строке меню или плашкой под строкой меню.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="339"/>
         <source>Briefly means a few seconds when something starts. Calls stay shown.</source>
         <translation>«Ненадолго» значит несколько секунд, когда что-то начинается. Вызовы остаются на виду.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="359"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="360"/>
         <source>Notifications stay banners.</source>
         <translation>Уведомления остаются баннерами.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="360"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="361"/>
         <source>What the pill shows.</source>
         <translation>Что показывает плашка.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="475"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="476"/>
         <source>Bottom is just above the taskbar.</source>
         <translation>«Внизу» значит прямо над панелью задач.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="477"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
         <source>Bottom is just above the Dock.</source>
         <translation>«Внизу» значит прямо над Dock.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
         <source>Bottom is just above the panel.</source>
         <translation>«Внизу» значит прямо над панелью.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="497"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="498"/>
         <source>Island position</source>
         <translation>Положение Island</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="588"/>
-        <source>Also shows music and videos playing on this PC.</source>
-        <translation>Показывает и музыку с видео, которые играют на этом ПК.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="608"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="609"/>
         <source>Take your settings to another PC. Phones, folders and passwords stay out.</source>
         <translation>Перенесите свои настройки на другой ПК. Телефоны, папки и пароли не войдут.</translation>
     </message>
     <message>
-        <source>Where the pill sits along the top of the screen.</source>
-        <translation type="vanished">Где плашка находится вверху экрана.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="501"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="502"/>
         <source>Center</source>
         <translation>По центру</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="531"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="532"/>
         <source>Island look</source>
         <translation>Вид Island</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="517"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="520"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="518"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="521"/>
         <source>Keep out of the way</source>
         <translation>Не мешать</translation>
     </message>
@@ -26962,8 +22100,15 @@ What it needs
         <translation>NectarLink продолжает работать. Откройте его из меню приложений.</translation>
     </message>
     <message>
-        <source>NectarLink keeps running. Open it from the Start menu, or start it again.</source>
-        <translation type="vanished">NectarLink продолжает работать. Откройте его из меню «Пуск» или запустите снова.</translation>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="571"/>
+        <source>No words or buttons until you point at it or something new happens.</source>
+        <translation>Без текста и кнопок, пока вы не наведёте указатель или не появится что-то новое.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="589"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="137"/>
+        <source>music videos</source>
+        <translation>музыка видео</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="162"/>
@@ -26971,80 +22116,56 @@ What it needs
         <translation>NectarLink продолжает работать и остаётся в Dock. Nectar Island может быть только плавающей плашкой.</translation>
     </message>
     <message>
-        <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
-        <translation type="vanished">NectarLink продолжает работать. Откройте его из меню приложений или запустите снова.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="164"/>
         <source>tray menu bar icon</source>
         <translation>трей строка меню значок</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="289"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="247"/>
+        <source>If both play, the phone comes first.</source>
+        <translation>Если играют оба, приоритет у телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="290"/>
         <source>Top-screen pill for calls, transfers and media.</source>
         <translation>Плашка вверху экрана для вызовов, передач и медиа.</translation>
     </message>
     <message>
-        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
-        <translation type="vanished">Если под плашкой окно, она уменьшается, а нажатия проходят в окно. Задержите на ней указатель, чтобы вернуть её. Скрыта за полноэкранными приложениями, кроме звонков.</translation>
-    </message>
-    <message>
-        <source>Always dark, or light and dark with the app.</source>
-        <translation type="vanished">Всегда тёмный или светлый и тёмный, как приложение.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="535"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="536"/>
         <source>Like the app</source>
         <translation>Как приложение</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="570"/>
-        <source>No words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation>Без текста и кнопок. Наведите указатель, чтобы открыть. При чём-то новом она на несколько секунд видна целиком.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="587"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="590"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="591"/>
         <source>This PC&apos;s players too</source>
         <translation>И плееры этого ПК</translation>
     </message>
     <message>
-        <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
-        <translation type="vanished">Показывает и музыку и видео, которые играют на этом ПК. Если их несколько, кнопка переключает между ними.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="607"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="608"/>
         <source>Settings file</source>
         <translation>Файл настроек</translation>
     </message>
     <message>
-        <source>Save your settings to a file, or bring them in from one on another PC. Phones, folders and passwords stay out.</source>
-        <translation type="vanished">Сохраните настройки в файл или перенесите их из файла на другой ПК. Телефоны, папки и пароли не включаются.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="609"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="610"/>
         <source>export import backup restore move</source>
         <translation>экспорт импорт резервная копия восстановить перенести</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="616"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="617"/>
         <source>Export</source>
         <translation>Экспорт</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="623"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="624"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1086"/>
         <source>Import</source>
         <translation>Импорт</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="368"/>
         <source>Low battery at</source>
         <translation>Низкий заряд при</translation>
-    </message>
-    <message>
-        <source>Alert once when a phone gets down to this level.</source>
-        <translation type="vanished">Один раз предупредить, когда заряд телефона опустится до этого уровня.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="167"/>
@@ -27058,10 +22179,6 @@ What it needs
         <location filename="../qml/components/SettingsScreenSection.qml" line="204"/>
         <source>Toolbar beside the picture</source>
         <translation>Панель инструментов рядом с изображением</translation>
-    </message>
-    <message>
-        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
-        <translation type="vanished">Даёт панели инструментов свою полосу окна рядом с изображением телефона, чтобы она никогда не закрывала приложение. Окно становится больше, чтобы освободить для неё место.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="168"/>
@@ -27139,10 +22256,6 @@ What it needs
         <translation>Введите пароль учётной записи Microsoft или учётной записи Windows на этом ПК, не ПИН-код. С учётными записями без пароля это не работает. Пароль хранится зашифрованным, и ключ есть только у вашего телефона.</translation>
     </message>
     <message>
-        <source>Enter your Microsoft account password or local Windows account password. Windows Hello PINs and passwordless accounts aren&apos;t supported. It&apos;s kept encrypted, and only your phone has the key.</source>
-        <translation type="vanished">Введите пароль учётной записи Microsoft или локальной учётной записи Windows. ПИН-коды Windows Hello и учётные записи без пароля не поддерживаются. Пароль хранится в зашифрованном виде, а ключ есть только на вашем телефоне.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/UnlockExtra.qml" line="212"/>
         <location filename="../qml/components/UnlockExtra.qml" line="221"/>
         <source>Account password</source>
@@ -27157,10 +22270,6 @@ What it needs
         <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Update</source>
         <translation>Обновить</translation>
-    </message>
-    <message>
-        <source>Starts at Balanced and lowers the picture while this PC can&apos;t keep up, then goes back up once it can.</source>
-        <translation type="vanished">Начинает со сбалансированного качества, снижает его, пока этот ПК не успевает, и возвращает, когда успевает снова.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="50"/>
@@ -27205,6 +22314,11 @@ What it needs
         <translation>Для меню и выделения. Esc работает как «Назад». Shift+щелчок всегда долгое нажатие.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="129"/>
+        <source>Apps get hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <translation>Приложениям доступны наведение, правая и средняя кнопки и колесо. Esc работает как «Назад». Нужен Elevated на телефоне.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="152"/>
         <location filename="../qml/components/SettingsScreenSection.qml" line="156"/>
         <source>Phone&apos;s desktop in a window</source>
@@ -27212,13 +22326,23 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="154"/>
-        <source>A button on Apps opens the phone&apos;s own desktop, such as Samsung DeX, with its apps as windows. Still a trial: it may not come up on every phone.</source>
-        <translation>Кнопка на странице «Приложения» открывает собственный рабочий стол телефона, например Samsung DeX, с приложениями в окнах. Пока это проба: он может появиться не на каждом телефоне.</translation>
+        <source>A button on Apps opens the phone&apos;s own desktop, such as Samsung DeX. Still a trial: it may not come up on every phone.</source>
+        <translation>Кнопка на странице «Приложения» открывает собственный рабочий стол телефона, например Samsung DeX. Пока это проба: он может появиться не на каждом телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="202"/>
-        <source>So it never covers the app. The window grows to make room.</source>
-        <translation>Так она никогда не заслоняет приложение. Окно станет больше, чтобы ей хватило места.</translation>
+        <source>The window grows to make room.</source>
+        <translation>Окно станет больше, чтобы ей хватило места.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>Через 30 секунд после того, как другой ПК перестал его показывать. Он вернётся на своё место, когда тот ПК снова его покажет.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <source>virtual monitor</source>
+        <translation>виртуальный монитор</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="226"/>
@@ -27226,26 +22350,22 @@ What it needs
         <translation>Сработает, когда вы в следующий раз начнёте показ.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>Phone sound buffer</source>
         <translation>Буфер звука телефона</translation>
     </message>
     <message>
-        <source>If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</source>
-        <translation type="vanished">Если звук телефона на этом ПК прерывается в загруженной Wi-Fi, больший буфер сгладит его ценой небольшой задержки.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
         <source>Low</source>
         <translation>Низкий</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Medium</source>
         <translation>Средний</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="216"/>
         <source>High</source>
         <translation>Высокий</translation>
     </message>
@@ -27317,14 +22437,6 @@ What it needs
         <translation>Разрешение</translation>
     </message>
     <message>
-        <source>Torch on with the back camera</source>
-        <translation type="vanished">Фонарик с задней камерой</translation>
-    </message>
-    <message>
-        <source>Turns the phone&apos;s torch on when the webcam starts with the back camera.</source>
-        <translation type="vanished">Включает фонарик телефона, когда веб-камера запускается с задней камерой.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="417"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="421"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
@@ -27369,17 +22481,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="114"/>
-        <source>Speak here and hear it come back through your phone. Works without a call.</source>
-        <translation>Говорите здесь и слушайте себя через телефон. Работает без вызова.</translation>
+        <source>Speak here and hear it come back through your phone.</source>
+        <translation>Говорите здесь и слушайте себя через телефон.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="137"/>
-        <source>Adds names and pictures that only this Mac has. Your phone&apos;s contacts are always used. macOS asks once.</source>
-        <translation>Добавляет имена и фото, которые есть только на этом Mac. Контакты телефона используются всегда. macOS спросит один раз.</translation>
-    </message>
-    <message>
-        <source>Talking through this PC on a call records %1.</source>
-        <translation type="vanished">Когда звонок идёт через этот ПК, используется %1.</translation>
+        <source>Adds names and pictures that only this Mac has. macOS asks once.</source>
+        <translation>Добавляет имена и фото, которые есть только на этом Mac. macOS спросит один раз.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="71"/>
@@ -27393,18 +22501,10 @@ What it needs
         <translation>Тишина, пока этот ПК заблокирован</translation>
     </message>
     <message>
-        <source>No pop-ups while it&apos;s locked. Notifications still collect on Home.</source>
-        <translation type="vanished">Никаких всплывающих окон, пока ПК заблокирован. Уведомления по-прежнему собираются на главной.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="56"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="59"/>
         <source>Don&apos;t receive while this PC is locked</source>
         <translation>Не получать, пока этот ПК заблокирован</translation>
-    </message>
-    <message>
-        <source>The phone sends nothing until you unlock. Then Home shows what&apos;s still on the phone.</source>
-        <translation type="vanished">Телефон ничего не присылает, пока вы не разблокируете ПК. Затем на главной будет то, что ещё есть на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="135"/>
@@ -27412,63 +22512,31 @@ What it needs
         <translation>На Mac NectarLink может убавить громкость, но не может приостановить воспроизведение.</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="136"/>
+        <source>Needs Android 10 or later.</source>
+        <translation>Нужен Android 10 или новее.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="209"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="212"/>
         <source>Keep pop-ups paused after a restart</source>
         <translation>Не возобновлять всплывающие после перезапуска</translation>
     </message>
     <message>
-        <source>Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.</source>
-        <translation type="vanished">«Приостановить всплывающие» на главной действует, пока вы их не возобновите, даже после перезапуска NectarLink или ПК.</translation>
-    </message>
-    <message>
-        <source>Follow phone Do not disturb</source>
-        <translation type="vanished">Следовать «Не беспокоить» телефона</translation>
-    </message>
-    <message>
-        <source>Mute pop-ups while phone is on DND.</source>
-        <translation type="vanished">Скрывать всплывающие окна, пока на телефоне включено «Не беспокоить».</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="324"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="323"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="329"/>
         <source>Forward PC notifications</source>
         <translation>Пересылать уведомления ПК</translation>
     </message>
     <message>
-        <source>Send PC alerts to phone while away.</source>
-        <translation type="vanished">Отправлять оповещения ПК на телефон, пока вас нет.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="328"/>
-        <source>Send your automations&apos; alerts to the phone. Other apps&apos; alerts are Linux only for now.</source>
-        <translation>Отправлять на телефон уведомления ваших автоматизаций. Уведомления других приложений пока только в Linux.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="280"/>
         <source>Quiet hours</source>
         <translation>Тихие часы</translation>
     </message>
     <message>
-        <source>Configure automatic DND schedule in Windows.</source>
-        <translation type="vanished">Настроить автоматическое расписание «Не беспокоить» в Windows.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="285"/>
         <source>Set a schedule</source>
         <translation>Задать расписание</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation type="vanished">Показывать</translation>
-    </message>
-    <message>
-        <source>No pop-ups</source>
-        <translation type="vanished">Без всплывающих</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation type="vanished">Скрывать</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
@@ -27531,10 +22599,6 @@ What it needs
         <translation>Ваш ПК в кармане</translation>
     </message>
     <message>
-        <source>Share Downloads, Documents, Desktop &amp; Pictures.</source>
-        <translation type="vanished">Открыть доступ к «Загрузкам», «Документам», «Рабочему столу» и «Изображениям».</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="193"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="196"/>
         <source>LocalSend on local network</source>
@@ -27551,10 +22615,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="952"/>
         <source>Open files shared from the phone</source>
         <translation>Открывать файлы, присланные с телефона</translation>
-    </message>
-    <message>
-        <source>Opens a shared photo or document as soon as it arrives.</source>
-        <translation type="vanished">Открывает присланное фото или документ сразу после получения.</translation>
     </message>
     <message>
         <location filename="../qml/components/HotkeyField.qml" line="81"/>
@@ -27577,18 +22637,10 @@ What it needs
         <translation>Синхронизация только по Wi-Fi</translation>
     </message>
     <message>
-        <source>Folder sync and photo backup wait while the phone is away, so they don&apos;t use its mobile data.</source>
-        <translation type="vanished">Синхронизация папок и резервное копирование фото ждут, пока телефон не дома, чтобы не тратить его мобильные данные.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="64"/>
         <location filename="../qml/pages/SettingsPage.qml" line="476"/>
         <source>Photo backup</source>
         <translation>Резервное копирование фото</translation>
-    </message>
-    <message>
-        <source>Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone&apos;s photos permission.</source>
-        <translation type="vanished">Копирует новые фото из всех альбомов в папку на этом ПК, по годам и месяцам. Ничего не удаляется ни здесь, ни на телефоне. Нужно только разрешение телефона на фото.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="65"/>
@@ -27632,10 +22684,6 @@ What it needs
         <translation>Видео могут быть большими.</translation>
     </message>
     <message>
-        <source>Videos can be large. Copied one at a time, so a lost connection costs at most one file.</source>
-        <translation type="vanished">Видео бывают большими. Они копируются по одному, так что обрыв связи стоит максимум одного файла.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="113"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="205"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="145"/>
@@ -27647,10 +22695,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="472"/>
         <source>Synced folders</source>
         <translation>Синхронизируемые папки</translation>
-    </message>
-    <message>
-        <source>One-way or two-way folder sync between phone and PC.</source>
-        <translation type="vanished">Синхронизация папок между телефоном и ПК в одну или обе стороны.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="263"/>
@@ -27700,10 +22744,6 @@ What it needs
         <location filename="../qml/components/SettingsFilesSection.qml" line="314"/>
         <source>Edit</source>
         <translation>Изменить</translation>
-    </message>
-    <message>
-        <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone&apos;s battery.</source>
-        <translation type="vanished">Как часто этот ПК проверяет синхронизируемые папки, пока есть подключение. Короткие интервалы увеличиваются до 10 минут, пока ничего не меняется, чтобы беречь батарею телефона. Интервал 5 с расходует больше заряда телефона.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="345"/>
@@ -27758,10 +22798,6 @@ What it needs
         <translation>Сочетание для палитры команд</translation>
     </message>
     <message>
-        <source>File shelf</source>
-        <translation type="vanished">Shelf</translation>
-    </message>
-    <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="19"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="145"/>
         <source>Toggle screen-edge shelf.</source>
@@ -27780,10 +22816,6 @@ What it needs
         <translation>Сделать фото</translation>
     </message>
     <message>
-        <source>Capture &amp; paste photo.</source>
-        <translation type="vanished">Сделать и вставить фото.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="188"/>
         <source>Take photo shortcut</source>
         <translation>Сочетание для фото</translation>
@@ -27796,21 +22828,9 @@ What it needs
         <translation>Сканировать документ</translation>
     </message>
     <message>
-        <source>Scan &amp; paste document.</source>
-        <translation type="vanished">Отсканировать и вставить документ.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="225"/>
         <source>Scan document shortcut</source>
         <translation>Сочетание для сканирования</translation>
-    </message>
-    <message>
-        <source>Trigger-action rules</source>
-        <translation type="vanished">Правила «событие — действие»</translation>
-    </message>
-    <message>
-        <source>Run actions when your phone connects, disconnects, or rings.</source>
-        <translation type="vanished">Выполнять действия, когда телефон подключается, отключается или звонит.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="434"/>
@@ -27909,24 +22929,12 @@ What it needs
         <translation>Синхронизировать скопированные пароли</translation>
     </message>
     <message>
-        <source>Send an anonymous daily count</source>
-        <translation type="vanished">Отправлять анонимный ежедневный счётчик</translation>
-    </message>
-    <message>
-        <source>Once a day: the app&apos;s version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.</source>
-        <translation type="vanished">Раз в день: версия приложения, платформа и модель и сколько раз каждая функция сработала или нет. Без ID и личных данных.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="126"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="159"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="502"/>
         <source>Clipboard history</source>
         <translation>История буфера обмена</translation>
-    </message>
-    <message>
-        <source>%1 clips · %2 · kept 7 days</source>
-        <translation type="vanished">Фрагментов: %1 · %2 · хранятся 7 дней</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="48"/>
@@ -27947,19 +22955,11 @@ What it needs
         <translation>Очистить историю буфера обмена?</translation>
     </message>
     <message>
-        <source>Deletes the clips kept on this PC. What&apos;s on the clipboard now stays.</source>
-        <translation type="vanished">Удаляет фрагменты, сохранённые на этом ПК. То, что сейчас в буфере обмена, останется.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="192"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="214"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="505"/>
         <source>Notification history</source>
         <translation>История уведомлений</translation>
-    </message>
-    <message>
-        <source>%1 alerts · %2 · kept 24h</source>
-        <translation type="vanished">Оповещений: %1 · %2 · хранятся 24 ч</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
@@ -28008,10 +23008,6 @@ What it needs
         <translation>Он покинет связку ключей при следующем запуске NectarLink.</translation>
     </message>
     <message>
-        <source>Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation type="vanished">Зашифруйте его связкой ключей. Тогда её нужно будет разблокировать при каждом запуске, даже если вы входите в систему без пароля. NectarLink 0.1.7 не сможет его открыть.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="97"/>
         <source>Encrypt this PC&apos;s key with your keyring</source>
         <translation>Шифровать ключ этого ПК связкой ключей</translation>
@@ -28050,18 +23046,6 @@ What it needs
         <translation>%1 · %2 · %3</translation>
     </message>
     <message>
-        <source>1 alert</source>
-        <translation type="vanished">1 оповещение</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n alerts</source>
-        <translation type="vanished">
-            <numerusform>Оповещений: %n</numerusform>
-            <numerusform>Оповещений: %n</numerusform>
-            <numerusform>Оповещений: %n</numerusform>
-        </translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="208"/>
         <source>Clear notification history?</source>
         <translation>Очистить историю уведомлений?</translation>
@@ -28070,10 +23054,6 @@ What it needs
         <location filename="../qml/components/SettingsStorageSection.qml" line="209"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>Удаляет уведомления, сохранённые после их исчезновения. Те, что ещё показываются, останутся.</translation>
-    </message>
-    <message>
-        <source>Cross-device timeline</source>
-        <translation type="vanished">Timeline для всех устройств</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
@@ -28169,10 +23149,6 @@ What it needs
         <translation>Очистить всю локальную историю и кэш</translation>
     </message>
     <message>
-        <source>%1 items stored (max 5,000).</source>
-        <translation type="vanished">Сохранено элементов: %1 (максимум 5 000).</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="272"/>
         <source>Clear the Timeline?</source>
         <translation>Очистить Timeline?</translation>
@@ -28181,18 +23157,6 @@ What it needs
         <location filename="../qml/components/SettingsStorageSection.qml" line="273"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>Удаляет записи Timeline на этом ПК. Файлы остаются там, где были сохранены.</translation>
-    </message>
-    <message>
-        <source>30d</source>
-        <translation type="vanished">30 дн.</translation>
-    </message>
-    <message>
-        <source>90d</source>
-        <translation type="vanished">90 дн.</translation>
-    </message>
-    <message>
-        <source>1y</source>
-        <translation type="vanished">1 год</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="290"/>
@@ -28210,17 +23174,9 @@ What it needs
         <translation>1 чат</translation>
     </message>
     <message>
-        <source>%1 chats</source>
-        <translation type="vanished">Чатов: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="333"/>
         <source>1 message</source>
         <translation>1 сообщение</translation>
-    </message>
-    <message>
-        <source>%1 messages</source>
-        <translation type="vanished">Сообщений: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="334"/>
@@ -28243,18 +23199,10 @@ What it needs
         <translation>Миниатюры фото</translation>
     </message>
     <message>
-        <source>%1 cached · %2 · kept 30 days</source>
-        <translation type="vanished">В кэше: %1 · %2 · хранятся 30 дней</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="410"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="503"/>
         <source>Transfer history</source>
         <translation>История передач</translation>
-    </message>
-    <message>
-        <source>%1 records · kept with timeline</source>
-        <translation type="vanished">Записей: %1 · хранятся вместе с Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="422"/>
@@ -28265,14 +23213,6 @@ What it needs
         <location filename="../qml/components/SettingsStorageSection.qml" line="423"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>Удаляет список прошлых передач. Файлы остаются там, где были сохранены.</translation>
-    </message>
-    <message>
-        <source>Clear all local history &amp; caches</source>
-        <translation type="vanished">Очистить всю локальную историю и кэш</translation>
-    </message>
-    <message>
-        <source>Wipes local history and caches; keeps paired devices and settings.</source>
-        <translation type="vanished">Стирает локальную историю и кэш; связанные устройства и настройки сохраняются.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="533"/>
@@ -28318,22 +23258,20 @@ What it needs
         <translation>Вступит в силу после перезапуска NectarLink.</translation>
     </message>
     <message>
-        <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging.</source>
-        <translation type="vanished">Подключение, сопряжение, установка приложения и запуск Elevated по USB-кабелю. Телефон один раз спросит разрешение на отладку по USB.</translation>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="79"/>
+        <source>Adds a page to run them on the selected phone.</source>
+        <translation>Добавляет страницу для их запуска на выбранном телефоне.</translation>
     </message>
     <message>
-        <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual.</source>
-        <translation type="vanished">Выключено: NectarLink никогда не запрашивает отладку по USB у телефона на кабеле. Wi-Fi работает как обычно.</translation>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="287"/>
+        <source>The newest lines, live.</source>
+        <translation>Самые новые строки, вживую.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="170"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2548"/>
         <source>Network interface</source>
         <translation>Сетевой интерфейс</translation>
-    </message>
-    <message>
-        <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
-        <translation type="vanished">Локальные подключения переключатся после перезапуска. Ретрансляторы переключаются сразу, если приложение запущено с выбранным интерфейсом.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
@@ -28350,25 +23288,9 @@ What it needs
         <translation>%1 · Напрямую (без VPN)</translation>
     </message>
     <message>
-        <source>Could not use this network interface.</source>
-        <translation type="vanished">Не удалось использовать этот сетевой интерфейс.</translation>
-    </message>
-    <message>
-        <source>Iroh relay servers</source>
-        <translation type="vanished">Серверы-ретрансляторы iroh</translation>
-    </message>
-    <message>
-        <source>%1 alerts · %2</source>
-        <translation type="vanished">Оповещений: %1 · %2</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="231"/>
         <source>Keep notification history for</source>
         <translation>Хранить историю уведомлений</translation>
-    </message>
-    <message>
-        <source>Notifications that went away stay in the feed&apos;s history this long.</source>
-        <translation type="vanished">Исчезнувшие уведомления остаются в истории столько времени.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="68"/>
@@ -28400,12 +23322,8 @@ What it needs
         <translation>30 дней</translation>
     </message>
     <message>
-        <source>View active routes, check latency and manage relay servers.</source>
-        <translation type="vanished">Смотреть активные маршруты, проверять задержку и управлять ретрансляторами.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
         <source>Manage</source>
         <translation>Управлять</translation>
     </message>
@@ -28424,10 +23342,6 @@ What it needs
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="52"/>
         <source>%1 · Wake on Magic Packet ready.</source>
         <translation>%1 · Пробуждение по Magic Packet готово.</translation>
-    </message>
-    <message>
-        <source>%1 · Enable Wake on Magic Packet in Device Manager.</source>
-        <translation type="vanished">%1 · Включите «Пробуждение по Magic Packet» в диспетчере устройств.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="55"/>
@@ -28469,7 +23383,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="202"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="250"/>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>Local automation API</source>
         <translation>Локальный API автоматизации</translation>
     </message>
@@ -28479,18 +23393,10 @@ What it needs
         <translation>Слушает 127.0.0.1:%1 · Токен в %2</translation>
     </message>
     <message>
-        <source>Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.</source>
-        <translation type="vanished">Локальный HTTP/SSE-сервер (127.0.0.1:%1) для скриптов и утилит.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="261"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="265"/>
         <source>Notifications and messages</source>
         <translation>Уведомления и сообщения</translation>
-    </message>
-    <message>
-        <source>Tools using the API can also read your phones&apos; notifications and conversations. Apps you hide stay hidden.</source>
-        <translation type="vanished">Инструменты, использующие API, смогут читать уведомления и переписки с ваших телефонов. Скрытые приложения остаются скрытыми.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="80"/>
@@ -28553,21 +23459,9 @@ What it needs
         <translation>Открыть журналы</translation>
     </message>
     <message>
-        <source>This copy doesn&apos;t update itself. Use the installer version to get updates.</source>
-        <translation type="vanished">Эта копия не обновляется сама. Чтобы получать обновления, используйте версию с установщиком.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="132"/>
         <source>What&apos;s new</source>
         <translation>Что нового</translation>
-    </message>
-    <message>
-        <source>What changed since your last update.</source>
-        <translation type="vanished">Что изменилось с последнего обновления.</translation>
-    </message>
-    <message>
-        <source>A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation type="vanished">Время от времени новая сборка с последними исправлениями и функциями, а иногда и с новыми ошибками. После возврата на Stable этот ПК сохранит свою сборку, пока следующий выпуск не станет новее.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="164"/>
@@ -28586,14 +23480,6 @@ What it needs
         <translation>Обновления</translation>
     </message>
     <message>
-        <source>Checks, channel &amp; what&apos;s new</source>
-        <translation type="vanished">Проверка, канал и что нового</translation>
-    </message>
-    <message>
-        <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
-        <translation type="vanished">Эта копия не обновляется сама: она запущена из своей папки или это приложение для Mac, которое пока так не умеет.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="39"/>
         <source>Last checked %1</source>
         <translation>Последняя проверка: %1</translation>
@@ -28604,10 +23490,6 @@ What it needs
         <translation>Ещё не проверялось.</translation>
     </message>
     <message>
-        <source>Another account on this PC turned this off for everyone.</source>
-        <translation type="vanished">Другая учётная запись на этом ПК отключила это для всех.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="184"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>Когда ПК никто не использует и ничего не выполняется.</translation>
@@ -28616,10 +23498,6 @@ What it needs
         <location filename="../qml/components/SettingsHelpSection.qml" line="55"/>
         <source>Setup walkthrough</source>
         <translation>Пошаговая настройка</translation>
-    </message>
-    <message>
-        <source>Re-open the setup guide.</source>
-        <translation type="vanished">Снова открыть руководство по настройке.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="30"/>
@@ -28657,10 +23535,6 @@ What it needs
         <translation>NectarLink бесплатный, с открытым кодом. Вы можете помочь ему жить дальше.</translation>
     </message>
     <message>
-        <source>Our server. Ask questions, share ideas and try new builds with others.</source>
-        <translation type="vanished">Наш сервер. Задавайте вопросы, делитесь идеями и пробуйте новые сборки вместе с другими.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="118"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>Подписывайтесь. Я пишу о том, что скоро появится в NectarLink, и о других своих проектах.</translation>
@@ -28676,25 +23550,9 @@ What it needs
         <translation>Исходный код, задачи и выпуски.</translation>
     </message>
     <message>
-        <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going.</source>
-        <translation type="vanished">NectarLink бесплатный и с открытым кодом. Если он делает ваши дни немного проще, вы можете поддержать его.</translation>
-    </message>
-    <message>
-        <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
-        <translation type="vanished">NectarLink бесплатный и с открытым кодом. Если он делает ваши дни немного проще, вы можете поддержать его. Спасибо!</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="150"/>
         <source>Support</source>
         <translation>Поддержать</translation>
-    </message>
-    <message>
-        <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
-        <translation type="vanished">Расскажите, что пошло не так. Вы увидите весь отчёт, прежде чем он куда-либо уйдёт.</translation>
-    </message>
-    <message>
-        <source>Sync a folder</source>
-        <translation type="vanished">Синхронизировать папку</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2205"/>
@@ -28758,10 +23616,6 @@ What it needs
         <translation>Сохранять имя каждой папки</translation>
     </message>
     <message>
-        <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
-        <translation type="vanished">Каждая папка телефона попадает в папку с таким же именем внутри выбранной, а не прямо в неё.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2364"/>
         <source>Phone to PC</source>
         <translation>С телефона на ПК</translation>
@@ -28777,18 +23631,6 @@ What it needs
         <translation>В обе стороны</translation>
     </message>
     <message>
-        <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
-        <translation type="vanished">Новые и изменённые файлы на ПК копируются на телефон. С телефона на ПК ничего не попадает, и ничего не удаляется.</translation>
-    </message>
-    <message>
-        <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
-        <translation type="vanished">Изменения с любой стороны копируются на другую. Если файл изменился на обеих, сохраняются обе версии.</translation>
-    </message>
-    <message>
-        <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
-        <translation type="vanished">Новые и изменённые файлы на телефоне копируются на ПК. С ПК на телефон ничего не попадает.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
         <source>Also remove from the PC</source>
@@ -28799,18 +23641,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
         <source>Also remove deleted files</source>
         <translation>Также удалять удалённые файлы</translation>
-    </message>
-    <message>
-        <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
-        <translation type="vanished">Синхронизированный файл, удалённый с одной стороны, исчезает и с другой. На ПК он попадает в корзину. На телефоне фото и видео уходят в корзину, если она есть в Android, а другие файлы удаляются насовсем.</translation>
-    </message>
-    <message>
-        <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
-        <translation type="vanished">Синхронизированный файл, удалённый на телефоне, попадает в корзину ПК.</translation>
-    </message>
-    <message>
-        <source>Add %1 folders</source>
-        <translation type="vanished">Добавить папки: %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2510"/>
@@ -28898,67 +23728,39 @@ What it needs
         <translation>Синхронизировать статус прочтения с телефоном</translation>
     </message>
     <message>
-        <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
-        <translation type="vanished">Разговор, прочитанный здесь, отмечается прочитанным на телефоне, а отмеченный здесь непрочитанным становится непрочитанным и там. Приложения для сообщений, например Google Сообщения, хранят и своё состояние, поэтому их счётчик может не измениться.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="270"/>
         <source>Add folder</source>
         <translation>Добавить папку</translation>
     </message>
     <message>
-        <source>Also sends what password managers mark private. It leaves the phone&apos;s clipboard after a minute where Android allows it, and is never kept in history.</source>
-        <translation type="vanished">Также передаёт то, что менеджеры паролей помечают личным. Там, где Android позволяет, оно исчезает из буфера обмена телефона через минуту и никогда не сохраняется в истории.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="288"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="289"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>Текущие вызовы, передачи и медиа в строке меню или в плавающей плашке.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="315"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="316"/>
         <source>Island style</source>
         <translation>Вид Island</translation>
     </message>
     <message>
-        <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
-        <translation type="vanished">На значке в строке меню, как собственные Live Activities на Mac, или плашкой под строкой меню.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="321"/>
         <source>In the menu bar</source>
         <translation>В строке меню</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="321"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="322"/>
         <source>Floating</source>
         <translation>Плавающая</translation>
     </message>
     <message>
-        <source>Choose what shows in the menu bar. Notifications stay banners.</source>
-        <translation type="vanished">Выберите, что показывать в строке меню. Уведомления остаются баннерами.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="472"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="473"/>
         <source>Island edge</source>
         <translation>Край для Island</translation>
     </message>
     <message>
-        <source>Top of the screen, or the bottom just above the taskbar.</source>
-        <translation type="vanished">Вверху экрана или внизу, прямо над панелью задач.</translation>
-    </message>
-    <message>
-        <source>Top of the screen, or the bottom just above the Dock.</source>
-        <translation type="vanished">Вверху экрана или внизу, прямо над Dock.</translation>
-    </message>
-    <message>
-        <source>Top of the screen, or the bottom just above the panel.</source>
-        <translation type="vanished">Вверху экрана или внизу, прямо над панелью.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="702"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="382"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="481"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="482"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1720"/>
         <source>Top</source>
         <translation>Вверху</translation>
@@ -28966,31 +23768,23 @@ What it needs
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="704"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="384"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="482"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="483"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1720"/>
         <source>Bottom</source>
         <translation>Внизу</translation>
     </message>
     <message>
-        <source>Where the pill sits along that edge.</source>
-        <translation type="vanished">Где плашка находится у этого края.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="547"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="548"/>
         <source>Island size</source>
         <translation>Размер Island</translation>
     </message>
     <message>
-        <source>How big the Island is, on top of App size.</source>
-        <translation type="vanished">Размер Island поверх размера приложения.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="552"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="553"/>
         <source>Small</source>
         <translation>Мелкий</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="553"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="554"/>
         <source>Normal</source>
         <translation>Обычный</translation>
     </message>
@@ -28998,10 +23792,6 @@ What it needs
         <location filename="../qml/components/SettingsConnectionSection.qml" line="263"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>Инструменты, использующие API, смогут читать уведомления, переписки, историю звонков и фото с ваших телефонов. Скрытые приложения остаются скрытыми.</translation>
-    </message>
-    <message>
-        <source>Looks for a new build every couple of hours, and tells your phone.</source>
-        <translation type="vanished">Ищет новую сборку раз в пару часов и сообщает телефону.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="148"/>
@@ -29012,10 +23802,6 @@ What it needs
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="159"/>
         <source>Update channel</source>
         <translation>Канал обновлений</translation>
-    </message>
-    <message>
-        <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation type="vanished">Новейшая сборка раз в пару часов, с последними исправлениями и функциями, а иногда и с новыми ошибками. При возврате на Stable этот ПК оставит свою сборку, пока следующий выпуск не будет новее.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="162"/>
@@ -29044,10 +23830,6 @@ What it needs
         <translation>Попробовать настройки на одной странице?</translation>
     </message>
     <message>
-        <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
-        <translation type="vanished">Все разделы на одной странице, каждый раскрывается на своём месте. Вернуться можно в любой момент в разделе «Оформление».</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2000"/>
         <source>Not now</source>
         <translation>Не сейчас</translation>
@@ -29066,11 +23848,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
         <source>Sync folders</source>
         <translation>Синхронизировать папки</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2328"/>
-        <source>Each phone folder gets a folder of its own inside the one you chose.</source>
-        <translation>У каждой папки телефона будет своя папка внутри выбранной вами.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2380"/>
@@ -29129,47 +23906,19 @@ What it needs
         <translation>На этом ПК не найден микрофон.</translation>
     </message>
     <message>
-        <source>Clear all local history &amp; caches?</source>
-        <translation type="vanished">Очистить всю локальную историю и кэш?</translation>
-    </message>
-    <message>
-        <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation type="vanished">Удаляет историю буфера обмена, Timeline, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК. Связанные устройства, настройки и загруженные файлы сохраняются.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3392"/>
         <source>Clear everything</source>
         <translation>Очистить всё</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="382"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="381"/>
         <source>Full charge target</source>
         <translation>Цель полной зарядки</translation>
-    </message>
-    <message>
-        <source>Alert at 100%, or at 80% if your phone has battery protection enabled.</source>
-        <translation type="vanished">Оповещать на 100% или на 80%, если на телефоне включена защита батареи.</translation>
-    </message>
-    <message>
-        <source>100% (Standard)</source>
-        <translation type="vanished">100% (стандарт)</translation>
-    </message>
-    <message>
-        <source>80% (Protect battery)</source>
-        <translation type="vanished">80% (защита батареи)</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="42"/>
         <source>Your reports</source>
         <translation>Ваши отчёты</translation>
-    </message>
-    <message>
-        <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
-        <translation type="vanished">Отправленные отчёты, ответы на них и место, чтобы ответить без аккаунта GitHub.</translation>
-    </message>
-    <message>
-        <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
-        <translation type="vanished">Уведите мышь за этот край экрана, чтобы управлять тем ПК и печатать там с этой клавиатуры. Вернуться можно, уведя мышь обратно, или клавишами Ctrl+Alt+Esc. Тот ПК спросит в первый раз, или включите там «Удалённая мышь, клавиатура и Deck» для этого ПК.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="115"/>
@@ -29178,27 +23927,15 @@ What it needs
         <translation>Bluetooth, когда нет сети</translation>
     </message>
     <message>
-        <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
-        <translation type="vanished">Телефон, сопряжённый с этим ПК в настройках Bluetooth, остаётся на связи без Wi-Fi и мобильных данных: уведомления, SMS, звонки и буфер обмена. Включите это и в настройках телефона.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="309"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="330"/>
         <source>This PC&apos;s name</source>
         <translation>Имя этого ПК</translation>
     </message>
     <message>
-        <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
-        <translation type="vanished">Как этот ПК отображается на ваших телефонах и других ПК. Оставьте пустым, чтобы использовать имя компьютера, %1.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="47"/>
         <source>Now playing time</source>
         <translation>Время в «Сейчас играет»</translation>
-    </message>
-    <message>
-        <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
-        <translation type="vanished">Что показывает время справа в «Сейчас играет» на главной. Нажатие на него там тоже переключает.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
@@ -29214,10 +23951,6 @@ What it needs
         <location filename="../qml/components/SettingsSoundSection.qml" line="54"/>
         <source>Both</source>
         <translation>Оба</translation>
-    </message>
-    <message>
-        <source>Mark texts read on the phone</source>
-        <translation type="vanished">Отмечать сообщения прочитанными на телефоне</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="72"/>
@@ -29420,24 +24153,14 @@ What it needs
         <translation>Резервная копия SMS и вызовов</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="146"/>
-        <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions. Nothing on the phone changes.</source>
-        <translation>Хранить копию его SMS, MMS и журнала вызовов на этом ПК под защитой прав доступа к файлам вашей учётной записи. На телефоне ничего не меняется.</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="147"/>
-        <source>Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.</source>
-        <translation>Хранить зашифрованную копию его SMS, MMS и журнала вызовов на этом ПК. На телефоне ничего не меняется.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
+        <source>Another PC&apos;s mouse can still come over here.</source>
+        <translation>Мышь другого ПК по-прежнему может перейти сюда.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="150"/>
         <source>Back up contacts</source>
         <translation>Резервная копия контактов</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="151"/>
-        <source>Keep its contacts as a vCard file in this PC&apos;s Documents folder, not encrypted. Nothing on the phone changes.</source>
-        <translation>Хранить его контакты в файле vCard в папке «Документы» на этом ПК, без шифрования. На телефоне ничего не меняется.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="155"/>
@@ -29566,14 +24289,14 @@ What it needs
         <translation>На Mac он ждёт у правого края экрана, почти незаметно.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
-        <source>It goes over to no device until you turn this off. Another PC&apos;s mouse can still come over here.</source>
-        <translation>Она не перейдёт ни на одно устройство, пока вы это не выключите. Мышь другого ПК по-прежнему может перейти сюда.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1993"/>
         <source>You can switch back any time in Appearance.</source>
         <translation>Вернуть как было можно в любой момент в «Оформлении».</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2328"/>
+        <source>Each gets its own folder in the one you chose.</source>
+        <translation>У каждой будет своя папка внутри выбранной вами.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3146"/>
@@ -29637,10 +24360,6 @@ What it needs
         <translation>Удаляет историю буфера обмена с закреплёнными фрагментами, Timeline, заметки чата, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК, а также скопированные элементы и ссылки, ждущие отправки. Чаты из приложений больше нельзя будет прочитать. Связанные устройства, настройки и загруженные файлы останутся.</translation>
     </message>
     <message>
-        <source>Allow this phone to view this PC&apos;s webcam.</source>
-        <translation type="vanished">Разрешить этому телефону смотреть веб-камеру этого ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="199"/>
         <source>See this PC&apos;s webcam</source>
         <translation>Смотреть веб-камеру этого ПК</translation>
@@ -29701,25 +24420,9 @@ What it needs
         <translation>Расположить…</translation>
     </message>
     <message>
-        <source>A little longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
-        <translation type="vanished">Над развёрнутым окном или панелью задач чуть дольше, чтобы можно было дотянуться до того, что там есть.</translation>
-    </message>
-    <message>
-        <source>It comes back at the edge you return from, as far along it.</source>
-        <translation type="vanished">Он появится у края, с которого вы вернётесь, в том же месте.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3039"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
         <translation>Если выбранного устройства нет, звонок остаётся на телефоне.</translation>
-    </message>
-    <message>
-        <source>Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Paired devices, settings and downloaded files are kept.</source>
-        <translation type="vanished">Удаляет историю буфера обмена с закреплёнными элементами, Timeline, заметки из чатов, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК, а также скопированные элементы и ссылки, ожидающие отправки. Связанные устройства, настройки и загруженные файлы сохраняются.</translation>
-    </message>
-    <message>
-        <source>Wi-Fi, Do not disturb, torch and volume from Home.</source>
-        <translation type="vanished">Wi-Fi, «Не беспокоить», фонарик и громкость с Главной.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="218"/>
@@ -29732,10 +24435,6 @@ What it needs
         <translation>1 ждёт разрешения</translation>
     </message>
     <message>
-        <source>%1 to allow</source>
-        <translation type="vanished">Ждут разрешения: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="634"/>
         <source>Run Deck tile</source>
         <translation>Запустить плитку Deck</translation>
@@ -29744,10 +24443,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="733"/>
         <source>Delete 1 chat note?</source>
         <translation>Удалить 1 заметку чата?</translation>
-    </message>
-    <message>
-        <source>Delete %1 chat notes?</source>
-        <translation type="vanished">Удалить заметки чата: %1?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="735"/>
@@ -29767,10 +24462,6 @@ What it needs
         <translation>Заметки чата на этом ПК старше недели будут удалены сейчас. Файлы останутся, а на других устройствах сохранятся их копии.</translation>
     </message>
     <message>
-        <source>Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.</source>
-        <translation type="vanished">Заметки чата на этом ПК старше %1 дней будут удалены сейчас. Файлы останутся, а на других устройствах сохранятся их копии.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="137"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="153"/>
         <location filename="../qml/pages/SettingsPage.qml" line="741"/>
@@ -29782,10 +24473,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="767"/>
         <source>Delete 1 clip?</source>
         <translation>Удалить 1 фрагмент?</translation>
-    </message>
-    <message>
-        <source>Delete %1 clips?</source>
-        <translation type="vanished">Удалить фрагменты: %1?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="769"/>
@@ -29949,10 +24636,6 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>Keeps it in the sidebar, for switching in one click.</source>
-        <translation type="vanished">Держит устройство на боковой панели, чтобы переключаться одним кликом.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="159"/>
         <source>Pin %1 to the sidebar</source>
         <comment>%1 is a device name</comment>
@@ -29997,14 +24680,6 @@ What it needs
         <location filename="../qml/components/SettingsMessagesSection.qml" line="82"/>
         <source>Texts and calls backup</source>
         <translation>Резервная копия SMS и вызовов</translation>
-    </message>
-    <message>
-        <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account&apos;s file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.</source>
-        <translation type="vanished">Новые SMS, MMS и вызовы копируются раз в день, пока телефон подключён, и хранятся на этом ПК, где их защищают только права доступа к файлам вашей учётной записи. На телефоне ничего не меняется и не удаляется. «Сохранить в файл» записывает копию, которую можно хранить где угодно.</translation>
-    </message>
-    <message>
-        <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn&apos;t encrypted.</source>
-        <translation type="vanished">Новые SMS, MMS и вызовы копируются раз в день, пока телефон подключён, и хранятся на этом ПК в зашифрованном виде. На телефоне ничего не меняется и не удаляется. «Сохранить в файл» записывает копию, которую можно хранить где угодно; этот файл не зашифрован.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="46"/>
@@ -30064,21 +24739,9 @@ What it needs
         <translation>Звук уведомлений</translation>
     </message>
     <message>
-        <source>Play a sound when a notification pops up. Calls still ring.</source>
-        <translation type="vanished">Воспроизводить звук при появлении уведомления. Звонки по-прежнему звучат.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="134"/>
         <source>Media during notification sounds</source>
         <translation>Медиа во время звуков уведомлений</translation>
-    </message>
-    <message>
-        <source>NectarLink can lower the volume on macOS but cannot pause playback.</source>
-        <translation type="vanished">В macOS NectarLink может уменьшить громкость, но не может приостановить воспроизведение.</translation>
-    </message>
-    <message>
-        <source>When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.</source>
-        <translation type="vanished">Когда уведомление на телефоне издаёт звук, медиа здесь ненадолго ставится на паузу или становится тише. Нужен Android 10 или новее.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="137"/>
@@ -30096,96 +24759,68 @@ What it needs
         <translation>Уменьшить громкость</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="222"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="225"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="221"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="224"/>
         <source>Follow the phone&apos;s Do Not Disturb</source>
         <translation>Учитывать «Не беспокоить» на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="223"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="222"/>
         <source>No pop-ups while the phone&apos;s Do Not Disturb is on.</source>
         <translation>Без всплывающих окон, пока на телефоне включён режим «Не беспокоить».</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="234"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="236"/>
         <source>Open texts and calls here</source>
         <translation>Открывать сообщения и вызовы здесь</translation>
     </message>
     <message>
-        <source>Clicking a text or call in the Notifications list opens its conversation in Messages or Calls, not the phone&apos;s app in a window.</source>
-        <translation type="vanished">Щелчок по сообщению или вызову в списке «Уведомления» открывает разговор в «Сообщениях» или «Вызовах», а не приложение телефона в окне.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="247"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="246"/>
         <source>Badge counts</source>
         <translation>Счётчики</translation>
     </message>
     <message>
-        <source>The number on Notifications in the sidebar. Opening Notifications, or a notification, counts as looking.</source>
-        <translation type="vanished">Число у «Уведомлений» на боковой панели. Открытие «Уведомлений» или уведомления считается просмотром.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="251"/>
         <source>New since you looked</source>
         <translation>Новые с последнего просмотра</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="253"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="252"/>
         <source>Everything on the phone</source>
         <translation>Все на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="263"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="270"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="262"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="269"/>
         <source>Badge on the app icon</source>
         <translation>Значок на иконке приложения</translation>
     </message>
     <message>
-        <source>Shows that texts or missed calls are waiting on the taskbar button and the tray icon.</source>
-        <translation type="vanished">Показывает на кнопке панели задач и значке в трее, что ждут сообщения или пропущенные вызовы.</translation>
-    </message>
-    <message>
-        <source>Shows how many texts and missed calls are waiting on the Dock icon and the menu bar icon.</source>
-        <translation type="vanished">Показывает на значке в Dock и значке в строке меню, сколько ждёт сообщений и пропущенных вызовов.</translation>
-    </message>
-    <message>
-        <source>Shows how many texts and missed calls are waiting on the launcher icon and the tray icon, where the desktop has them.</source>
-        <translation type="vanished">Показывает на значке в панели запуска и значке в трее, сколько ждёт сообщений и пропущенных вызовов, если они есть в рабочем окружении.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="281"/>
         <source>Set in Windows when Do Not Disturb turns on by itself.</source>
         <translation>Время автоматического включения режима «Не беспокоить» задаётся в Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="327"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="326"/>
         <source>Show other apps&apos; notifications from this PC on your phones.</source>
         <translation>Показывать на телефонах уведомления других приложений с этого ПК.</translation>
     </message>
     <message>
-        <source>Alert once when a charging phone reaches this level. A phone with its own limits uses those.</source>
-        <translation type="vanished">Один раз предупредить, когда заряжающийся телефон достигнет этого уровня. Телефон со своими пределами использует их.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="397"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="396"/>
         <source>Phone connection</source>
         <translation>Подключение телефона</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="404"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="403"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="407"/>
         <source>Disconnect alerts</source>
         <translation>Оповещения об отключении</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="405"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="404"/>
         <source>Notify when a connected phone disconnects and doesn&apos;t come right back.</source>
         <translation>Сообщать, когда подключённый телефон отключается и сразу не возвращается.</translation>
-    </message>
-    <message>
-        <source>%1 ignore pattern(s)</source>
-        <translation type="vanished">Шаблонов исключения: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="304"/>
@@ -30196,10 +24831,6 @@ What it needs
         <location filename="../qml/components/SettingsFilesSection.qml" line="340"/>
         <source>Check synced folders every</source>
         <translation>Проверять синхронизируемые папки каждые</translation>
-    </message>
-    <message>
-        <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.</source>
-        <translation type="vanished">Как часто этот ПК проверяет синхронизируемые папки при подключении. Короткие интервалы замедляются до 10 минут, пока ничего не меняется, чтобы беречь батарею телефона.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="346"/>
@@ -30232,10 +24863,6 @@ What it needs
         <translation>Пытаться отправлять устройствам не в сети в течение</translation>
     </message>
     <message>
-        <source>How long copied items wait for an offline device before they are dropped.</source>
-        <translation type="vanished">Как долго скопированные элементы ждут устройство не в сети, прежде чем будут удалены.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="66"/>
         <source>Never</source>
         <translation>Никогда</translation>
@@ -30249,18 +24876,6 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="95"/>
         <source>Open links, maps, numbers and emails from phone clips.</source>
         <translation>Открывать ссылки, карты, номера и почту из фрагментов с телефона.</translation>
-    </message>
-    <message>
-        <source>Lets you send what password managers mark private. On Linux, you need to send it yourself each time.</source>
-        <translation type="vanished">Позволяет отправлять то, что менеджеры паролей помечают как личное. В Linux это нужно каждый раз отправлять вручную.</translation>
-    </message>
-    <message>
-        <source>Make copied photos smaller for apps that only take PNG</source>
-        <translation type="vanished">Уменьшать скопированные фото для приложений, принимающих только PNG</translation>
-    </message>
-    <message>
-        <source>Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.</source>
-        <translation type="vanished">Уменьшает PNG-копию больших фото до 2048 пикселей по длинной стороне. Приложения, принимающие JPEG, по-прежнему получают оригинал.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="204"/>
@@ -30289,10 +24904,6 @@ What it needs
         <translation>Поднимать скопированное наверх</translation>
     </message>
     <message>
-        <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
-        <translation type="vanished">Если скопировать то, что уже есть в истории, оно поднимается в начало недавних. Закреплённые фрагменты остаются на месте.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="237"/>
         <source>Maximum saved clips</source>
         <translation>Сколько фрагментов хранить</translation>
@@ -30308,18 +24919,10 @@ What it needs
         <translation>Хранить историю буфера обмена</translation>
     </message>
     <message>
-        <source>How long unpinned clips stay.</source>
-        <translation type="vanished">Сколько хранятся незакреплённые фрагменты.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="67"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="258"/>
         <source>1 hour</source>
         <translation>1 час</translation>
-    </message>
-    <message>
-        <source>Ends in %1 min. Clips still sync.</source>
-        <translation type="vanished">Закончится через %1 мин. Синхронизация продолжается.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="262"/>
@@ -30336,18 +24939,10 @@ What it needs
         <translation>Shelf</translation>
     </message>
     <message>
-        <source>How long what you send with Send clipboard waits for an offline device. What you only copy doesn&apos;t wait.</source>
-        <translation type="vanished">Как долго отправленное через «Отправить буфер обмена» ждёт устройство не в сети. То, что вы только копируете, не ждёт.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="292"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="296"/>
         <source>Paste clip on double-click</source>
         <translation>Вставлять фрагмент по двойному щелчку</translation>
-    </message>
-    <message>
-        <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
-        <translation type="vanished">Двойной щелчок по фрагменту в Shelf копирует и вставляет его в активное окно, а затем восстанавливает прежний буфер обмена. Выключите, чтобы только копировать.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="305"/>
@@ -30364,10 +24959,6 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="318"/>
         <source>Close Shelf after leaving it</source>
         <translation>Закрывать Shelf после ухода</translation>
-    </message>
-    <message>
-        <source>How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.</source>
-        <translation type="vanished">Сколько незакреплённый Shelf ждёт перед закрытием, когда вы щёлкаете в другом месте. Если вернуться, отсчёт отменяется.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="62"/>
@@ -30427,8 +25018,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
-        <source>How long it waits after you click away. A pinned Shelf stays open.</source>
-        <translation>Сколько ждать после щелчка в стороне. Закреплённый Shelf остаётся открытым.</translation>
+        <source>How long it waits after you click away.</source>
+        <translation>Сколько ждать после щелчка в стороне.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="323"/>
@@ -30479,18 +25070,10 @@ What it needs
         <translation>На главном экране, но не поверх полноэкранного приложения или игры.</translation>
     </message>
     <message>
-        <source>Lists the device name under each clip in the Shelf.</source>
-        <translation type="vanished">Показывает имя устройства под каждым фрагментом в Shelf.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="353"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="356"/>
         <source>Open Shelf at screen edge</source>
         <translation>Открывать Shelf у края экрана</translation>
-    </message>
-    <message>
-        <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
-        <translation type="vanished">Открывается, когда указатель доходит до края основного экрана. Ждёт, пока впереди полноэкранное приложение или игра.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="367"/>
@@ -30533,18 +25116,6 @@ What it needs
         <translation>Акцентная</translation>
     </message>
     <message>
-        <source>When you type on the phone from this PC, Enter presses the app&apos;s Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
-        <translation type="vanished">Когда вы печатаете на телефоне с этого ПК, Enter нажимает «Отправить» в приложении, а Shift+Enter или Ctrl+Enter переносит строку. Нужен Assist на телефоне.</translation>
-    </message>
-    <message>
-        <source>Needs NectarLink signed with an Apple Developer ID, which this preview isn&apos;t yet. macOS only adds a camera from a signed app.</source>
-        <translation type="vanished">Нужен NectarLink, подписанный Apple Developer ID, а эта предварительная версия пока не подписана. macOS добавляет камеру только из подписанного приложения.</translation>
-    </message>
-    <message>
-        <source>One-time setup for Zoom, Teams &amp; Meet. macOS asks you to approve it.</source>
-        <translation type="vanished">Однократная настройка для Zoom, Teams и Meet. macOS попросит вас её одобрить.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="137"/>
         <source>Open System Settings</source>
         <translation>Открыть Системные настройки</translation>
@@ -30553,10 +25124,6 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="170"/>
         <source>Source</source>
         <translation>Источник</translation>
-    </message>
-    <message>
-        <source>What streams to the virtual camera.</source>
-        <translation type="vanished">Что передаётся в виртуальную камеру.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="175"/>
@@ -30595,10 +25162,6 @@ What it needs
         <translation>Окно</translation>
     </message>
     <message>
-        <source>Choose an open window to stream.</source>
-        <translation type="vanished">Выберите открытое окно для трансляции.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="309"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3247"/>
         <source>Refresh</source>
@@ -30614,10 +25177,6 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
         <source>Flashlight on with the back camera</source>
         <translation>Фонарик с основной камерой</translation>
-    </message>
-    <message>
-        <source>Turns the phone&apos;s flashlight on when the webcam starts with the back camera.</source>
-        <translation type="vanished">Включает фонарик телефона, когда веб-камера запускается с основной камерой.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="386"/>
@@ -30646,10 +25205,6 @@ What it needs
         <translation>Вид блока «Сейчас играет»</translation>
     </message>
     <message>
-        <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
-        <translation type="vanished">Какие элементы управления «Сейчас играет» показывает сразу на главной и во всплывающем окне трея.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
         <source>Controls</source>
         <translation>Кнопки</translation>
@@ -30661,54 +25216,21 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="153"/>
         <source>Active player at bottom</source>
         <translation>Активный плеер внизу</translation>
     </message>
     <message>
-        <source>In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.</source>
-        <translation type="vanished">В списке всех плееров размещает активный плеер под остальными, ближе к нижней панели задач.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="166"/>
         <source>Show Open app button</source>
         <translation>Показывать кнопку «Открыть приложение»</translation>
     </message>
     <message>
-        <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
-        <translation type="vanished">Оставляет кнопку открытия приложения в заголовке «Сейчас играет». Нажатие на обложку или название всё равно открывает приложение.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="194"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="199"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="195"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="200"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>Выключать звук ПК, пока телефон воспроизводит его звук</translation>
-    </message>
-    <message>
-        <source>With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
-        <translation type="vanished">При «Передавать звук ПК на телефон», «Смотреть на телефоне» или «Звук на телефоне». Звук всё равно идёт на телефон, а динамики ПК включатся снова, когда это закончится.</translation>
-    </message>
-    <message>
-        <source>With Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
-        <translation type="vanished">При «Смотреть на телефоне» или «Звук на телефоне». Звук всё равно идёт на телефон, а динамики ПК включатся снова, когда это закончится.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
-        <source>Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.</source>
-        <translation>Прямо с %1, воспроизводится в %2. Другие приложения смогут выбрать его как микрофон после установки виртуального аудиокабеля, например VB-CABLE.</translation>
-    </message>
-    <message>
-        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows below 150% scale.</source>
-        <translation type="vanished">«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Чёткий» для китайского и японского в Windows при масштабе ниже 150%.</translation>
-    </message>
-    <message>
-        <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
-        <translation type="vanished">Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для подсчёта установок. Без личных данных.</translation>
-    </message>
-    <message>
-        <source>%1 clips · %2 · kept until deleted</source>
-        <translation type="vanished">Фрагментов: %1 · %2 · хранятся до удаления</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="134"/>
@@ -30726,17 +25248,9 @@ What it needs
         <translation>хранятся 30 дней</translation>
     </message>
     <message>
-        <source>kept %1 days</source>
-        <translation type="vanished">хранятся (дней: %1)</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="138"/>
         <source>kept 7 days</source>
         <translation>хранятся 7 дней</translation>
-    </message>
-    <message>
-        <source>%1 clips · %2 · %3</source>
-        <translation type="vanished">Фрагментов: %1 · %2 · %3</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="151"/>
@@ -30787,26 +25301,10 @@ What it needs
         <translation>Удалять заметки чата через</translation>
     </message>
     <message>
-        <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
-        <translation type="vanished">Заметки в чатах на этом ПК. Лимит Timeline по-прежнему действует, а на других устройствах сохранятся их копии.</translation>
-    </message>
-    <message>
-        <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.</source>
-        <translation type="vanished">Подключение, связывание, установка приложения и запуск Elevated по USB-кабелю. Телефон один раз спросит разрешение на отладку по USB. Elevated запускается и без кабеля через отладку по Wi-Fi на телефоне.</translation>
-    </message>
-    <message>
-        <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.</source>
-        <translation type="vanished">Выключено: NectarLink никогда не запрашивает отладку по USB у телефона на кабеле. Wi-Fi работает как обычно, а Elevated по-прежнему запускается через отладку по Wi-Fi на телефоне.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="77"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="96"/>
         <source>adb commands</source>
         <translation>Команды adb</translation>
-    </message>
-    <message>
-        <source>Adds a page to the sidebar that runs adb commands on the selected phone, over a cable or Wireless debugging. They run only from this PC.</source>
-        <translation type="vanished">Добавляет на боковую панель страницу, которая выполняет команды adb на выбранном телефоне по кабелю или через отладку по Wi-Fi. Команды запускаются только с этого ПК.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="81"/>
@@ -30824,15 +25322,12 @@ What it needs
         <translation>Bluetooth на этом ПК выключен</translation>
     </message>
     <message>
-        <source>No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.</source>
-        <translation type="vanished">С этим ПК ещё не связан ни один телефон. Выберите «Связать по Bluetooth» и добавьте телефон. На телефоне держите настройки Bluetooth открытыми, чтобы ПК смог его найти.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="121"/>
         <source>Ready for when there&apos;s no network</source>
         <translation>Готово на случай, если сети нет</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="27"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="122"/>
         <source>Waiting for the phone</source>
         <translation>Ожидание телефона</translation>
@@ -30873,10 +25368,6 @@ What it needs
         <translation>Локальный HTTP-сервер (127.0.0.1:%1) для скриптов и инструментов.</translation>
     </message>
     <message>
-        <source>Tools that use it can send texts, place calls, send files and press Deck tiles without asking you.</source>
-        <translation type="vanished">Программы, которые его используют, могут без вопросов отправлять SMS, звонить, отправлять файлы и нажимать плитки Deck.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="211"/>
         <source>It isn&apos;t running: something else on this PC uses port %1. Choose another one.</source>
         <translation>Не работает: порт %1 на этом ПК занят другой программой. Выберите другой.</translation>
@@ -30897,18 +25388,6 @@ What it needs
         <translation>Ищет новую сборку каждый час и сообщает телефону.</translation>
     </message>
     <message>
-        <source>Crossing zone</source>
-        <translation type="vanished">Зона перехода</translation>
-    </message>
-    <message>
-        <source>Which part of the screen edge sends the mouse over.</source>
-        <translation type="vanished">Какая часть края экрана переносит мышь на соседнее устройство.</translation>
-    </message>
-    <message>
-        <source>Whole</source>
-        <translation type="vanished">Весь край</translation>
-    </message>
-    <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="703"/>
         <source>Middle</source>
         <translation>Середина</translation>
@@ -30923,14 +25402,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1791"/>
         <source>Edge delay</source>
         <translation>Задержка у края</translation>
-    </message>
-    <message>
-        <source>Instant (requires a deliberate move into the edge)</source>
-        <translation type="vanished">Мгновенно (требуется уверенное движение к краю)</translation>
-    </message>
-    <message>
-        <source>Push against the edge for %1 s before moving over.</source>
-        <translation type="vanished">Удерживайте курсор у края %1 с перед переходом.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1774"/>
@@ -30952,10 +25423,6 @@ What it needs
         <translation>Прокрутка перетаскиванием левой кнопкой</translation>
     </message>
     <message>
-        <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
-        <translation type="vanished">Зажмите левую кнопку и тяните по экрану телефона для прокрутки как пальцем вместо обычного перетаскивания мышью.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1918"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1922"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
@@ -30966,10 +25433,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1923"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Скрывать указатель ПК, пока он на телефоне</translation>
-    </message>
-    <message>
-        <source>It comes back at the edge you return from, at the same height.</source>
-        <translation type="vanished">Он появится у края, с которого вы вернётесь, на той же высоте.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2046"/>
@@ -30998,18 +25461,10 @@ What it needs
         <translation>Шаблоны исключения</translation>
     </message>
     <message>
-        <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
-        <translation type="vanished">По одному шаблону в стиле gitignore на строку, относительно этой папки (например, build/, *.tmp, !keep.me). Исключённые файлы перестают синхронизироваться и никогда не удаляются.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2482"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2486"/>
         <source>Include dotfiles</source>
         <translation>Включать файлы с точкой</translation>
-    </message>
-    <message>
-        <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
-        <translation type="vanished">Синхронизировать файлы и папки, имена которых начинаются с точки, например .env или .config. Когда выключено, отдельные такие файлы всё равно можно включить шаблонами с ! выше (например, !.env).</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3374"/>
@@ -31023,27 +25478,15 @@ What it needs
         <translation>Убрать из списка</translation>
     </message>
     <message>
-        <source>Reading a conversation here marks it read on the phone too, in its messaging app.</source>
-        <translation type="vanished">Разговор, прочитанный здесь, отмечается прочитанным и на телефоне, в его приложении сообщений.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="60"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="63"/>
         <source>Show chat apps in Messages</source>
         <translation>Показывать чаты приложений в Сообщениях</translation>
     </message>
     <message>
-        <source>Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.</source>
-        <translation type="vanished">Показывает переписки из мессенджеров, таких как Telegram и WhatsApp, рядом с SMS. Уведомления приходят и когда выключено.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="175"/>
         <source>Contacts backup</source>
         <translation>Резервная копия контактов</translation>
-    </message>
-    <message>
-        <source>Contacts are checked once a day while the phone is connected. When they&apos;ve changed, they&apos;re saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren&apos;t encrypted.</source>
-        <translation type="vanished">Контакты проверяются раз в день, пока телефон подключён. Если они изменились, они сохраняются в новый файл vCard, который можно импортировать в другие адресные книги. Пять последних файлов хранятся в папке «Документы», и они не зашифрованы.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="215"/>
@@ -31106,62 +25549,57 @@ What it needs
         <translation>До закрытия</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="136"/>
-        <source>What music and videos here do when a notification sounds on your phone. Needs Android 10 or later.</source>
-        <translation>Что делают музыка и видео здесь, когда на телефоне звучит уведомление. Нужен Android 10 или новее.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="211"/>
-        <source>Pause pop-ups on Home stays on until you turn it off.</source>
-        <translation>«Приостановить всплывающие» на главной действует, пока вы не выключите.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="234"/>
         <source>Clicking one in Notifications opens Messages or Calls, not the phone&apos;s app.</source>
         <translation>Щелчок по ним в «Уведомлениях» открывает «Сообщения» или «Вызовы», а не приложение телефона.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="249"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="248"/>
         <source>The number on Notifications in the sidebar.</source>
         <translation>Число у «Уведомлений» на боковой панели.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="265"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="264"/>
         <source>A mark on the taskbar button and tray icon when texts or missed calls are waiting.</source>
         <translation>Метка на кнопке панели задач и значке в трее, когда ждут SMS или пропущенные вызовы.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="267"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="266"/>
         <source>How many texts and missed calls are waiting, on the Dock and menu bar icons.</source>
         <translation>Сколько ждёт SMS и пропущенных вызовов, на значках в Dock и строке меню.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="267"/>
         <source>How many texts and missed calls are waiting, on the launcher and tray icons where your desktop shows it.</source>
         <translation>Сколько ждёт SMS и пропущенных вызовов, на значках в панели запуска и трее, если рабочий стол это показывает.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="319"/>
         <source>To your phones</source>
         <translation>На ваши телефоны</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="343"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="327"/>
+        <source>Only your automations&apos; alerts for now.</source>
+        <translation>Пока только уведомления ваших автоматизаций.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="342"/>
         <source>Phone battery</source>
         <translation>Батарея телефона</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="349"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="348"/>
         <source>Notify when phone battery is low or full, even when a phone&apos;s notifications are off.</source>
         <translation>Сообщать, когда батарея телефона разряжена или заряжена, даже если уведомления телефона выключены.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="383"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="382"/>
         <source>A phone with its own limits uses those.</source>
         <translation>Телефон со своими пределами использует их.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="416"/>
         <source>Notification history is in</source>
         <translation>История уведомлений находится в разделе</translation>
     </message>
@@ -31182,10 +25620,6 @@ What it needs
         <translation>Сброс файлов у края экрана</translation>
     </message>
     <message>
-        <source>Slide out a drop pill when you drag files to the screen edge.</source>
-        <translation type="vanished">Показывает область для сброса, когда вы тянете файлы к краю экрана.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="68"/>
         <source>Windows only.</source>
         <translation>Только в Windows.</translation>
@@ -31196,10 +25630,6 @@ What it needs
         <translation>Край для сброса</translation>
     </message>
     <message>
-        <source>Which screen edge catches dragged files.</source>
-        <translation type="vanished">Какой край экрана принимает перетаскиваемые файлы.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="88"/>
         <source>Left edge</source>
         <translation>Левый край</translation>
@@ -31208,10 +25638,6 @@ What it needs
         <location filename="../qml/components/SettingsFilesSection.qml" line="89"/>
         <source>Right edge</source>
         <translation>Правый край</translation>
-    </message>
-    <message>
-        <source>Phone storage on this PC</source>
-        <translation type="vanished">Хранилище телефона на этом ПК</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="378"/>
@@ -31234,17 +25660,9 @@ What it needs
         <translation>Экран телефона на этом ПК</translation>
     </message>
     <message>
-        <source>Top bar and Compact keep the most used buttons in one row and the rest behind More. Side bar shows them all, down the window&apos;s left or right edge. A right-click on the toolbar changes it too.</source>
-        <translation type="vanished">«Панель сверху» и «Компактно» держат самые нужные кнопки в одном ряду, а остальные под кнопкой «Ещё». «Боковая панель» показывает их все вдоль левого или правого края окна. Изменить вид можно и правым щелчком по панели инструментов.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="220"/>
         <source>This PC&apos;s screen on your phones</source>
         <translation>Экран этого ПК на ваших телефонах</translation>
-    </message>
-    <message>
-        <source>Use the phone&apos;s settings or set the quality here for the next stream.</source>
-        <translation type="vanished">Используйте настройки телефона или задайте здесь качество следующей трансляции.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="230"/>
@@ -31253,17 +25671,9 @@ What it needs
         <translation>Как на телефоне</translation>
     </message>
     <message>
-        <source>Apps see the webcam once the virtual camera add-on is set up.</source>
-        <translation type="vanished">Приложения видят веб-камеру, когда дополнение виртуальной камеры настроено.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="487"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>Сочетания клавиш «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
-    </message>
-    <message>
-        <source>Accessibility</source>
-        <translation type="vanished">Универсальный доступ</translation>
     </message>
     <message>
         <location filename="../qml/components/PermissionsSection.qml" line="288"/>
@@ -31319,18 +25729,9 @@ What it needs
         <translation>Разрешить…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="68"/>
-        <source>Makes everything bigger, text included. Applies when you restart NectarLink.</source>
-        <translation>Увеличивает всё, включая текст. Применяется после перезапуска NectarLink.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="86"/>
         <source>Text size</source>
         <translation>Размер текста</translation>
-    </message>
-    <message>
-        <source>Makes text bigger without changing the rest.</source>
-        <translation type="vanished">Увеличивает текст, не меняя остальное.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="91"/>
@@ -31339,7 +25740,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="92"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="554"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="555"/>
         <source>Large</source>
         <translation>Крупный</translation>
     </message>
@@ -31356,21 +25757,9 @@ What it needs
         <translation>Шрифт</translation>
     </message>
     <message>
-        <source>The theme&apos;s own font, the system&apos;s, or another one on this PC.</source>
-        <translation type="vanished">Шрифт темы, системный или другой шрифт на этом ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
         <source>Text</source>
         <translation>Текст</translation>
-    </message>
-    <message>
-        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
-        <translation type="vanished">«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Чёткий» для китайского и японского в Windows.</translation>
-    </message>
-    <message>
-        <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Smooth.</source>
-        <translation type="vanished">«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Плавный».</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="145"/>
@@ -31420,8 +25809,9 @@ What it needs
         <translation>Подстраиваться под частоту обновления экрана</translation>
     </message>
     <message>
-        <source>Scrolling and animations move as smoothly as this screen can show. Turn it off if they stutter.</source>
-        <translation type="vanished">Прокрутка и анимация идут так плавно, как позволяет этот экран. Выключите, если они подтормаживают.</translation>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="68"/>
+        <source>Applies when you restart NectarLink.</source>
+        <translation>Применяется после перезапуска NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="88"/>
@@ -31439,145 +25829,112 @@ What it needs
         <translation>Более плавная прокрутка и анимация. Выключите, если они дёргаются.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="477"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="476"/>
         <source>Backdrop</source>
         <translation>Фон</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="479"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="478"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>Больше цвета обоев, как в приложениях со вкладками.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="481"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="480"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>Размывает то, что за окном.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="483"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="482"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>Сплошные цвета, без оттенка обоев.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="484"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="483"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>С оттенком ваших обоев, как в приложениях Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="486"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="489"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
         <source>Acrylic</source>
         <translation>Акрил</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="506"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="505"/>
         <source>Still while Reduce motion is on.</source>
         <translation>Не двигаются, пока включено «Уменьшение движения».</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="509"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="508"/>
         <source>Still while animations are off in your system.</source>
         <translation>Неподвижно, пока анимация выключена в системе.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="621"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="620"/>
         <source>Settings layout</source>
         <translation>Вид настроек</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="624"/>
-        <source>One section at a time, or all of them on one page.</source>
-        <translation>По одному разделу или все на одной странице.</translation>
+        <source>A narrow window always shows one page.</source>
+        <translation>В узком окне всегда одна страница.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="625"/>
-        <source>One section at a time, or all of them on one page. A narrow window always shows one page.</source>
-        <translation>По одному разделу или все на одной странице. В узком окне всегда одна страница.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="650"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="649"/>
         <source>Every phone&apos;s Home is reset.</source>
         <translation>Главная каждого телефона сброшена.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="651"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="650"/>
         <source>Arrange each phone&apos;s cards on Home.</source>
         <translation>Расставьте карточки каждого телефона на главной.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="685"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="684"/>
         <source>Reorder or hide them here, or drag them in the sidebar.</source>
         <translation>Меняйте порядок или скрывайте здесь, либо перетаскивайте на боковой панели.</translation>
     </message>
     <message>
-        <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
-        <translation type="vanished">Боковая панель показывает один раздел за раз. Одна страница показывает все разделы, и каждый раскрывается на своём месте.</translation>
-    </message>
-    <message>
-        <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
-        <translation type="vanished">Боковая панель показывает один раздел за раз. Одна страница показывает все разделы, и каждый раскрывается на своём месте. Узкое окно всегда показывает одну страницу.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="628"/>
         <source>Sidebar</source>
         <translation>Боковая панель</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="630"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
         <source>One page</source>
         <translation>Одна страница</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="648"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="647"/>
         <source>Home layout</source>
         <translation>Макет главной</translation>
     </message>
     <message>
-        <source>Every phone&apos;s Home is back to the default.</source>
-        <translation type="vanished">Главная на всех телефонах сброшена до исходного вида.</translation>
-    </message>
-    <message>
-        <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
-        <translation type="vanished">Главная каждого телефона сохраняет расставленные вами карточки. Настроить её можно на главной.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="658"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="657"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="658"/>
         <source>Undo resetting Home</source>
         <translation>Отменить сброс главной</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="669"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="668"/>
         <source>Reset Home on all devices</source>
         <translation>Сбросить главную на всех устройствах</translation>
     </message>
     <message>
-        <source>Battery on device buttons</source>
-        <translation type="vanished">Заряд на кнопках устройств</translation>
-    </message>
-    <message>
-        <source>Shows each connected device&apos;s battery in the sidebar and the device list.</source>
-        <translation type="vanished">Показывает заряд каждого подключённого устройства на боковой панели и в списке устройств.</translation>
-    </message>
-    <message>
-        <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
-        <translation type="vanished">Перетаскивайте кнопки страниц на боковой панели или настройте их порядок и скройте лишние здесь.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="692"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="691"/>
         <source>Edit pages</source>
         <translation>Изменить страницы</translation>
     </message>
@@ -31587,39 +25944,15 @@ What it needs
         <translation>Одноцветный значок становится белым или чёрным под цвет строки меню.</translation>
     </message>
     <message>
-        <source>Tray left-click</source>
-        <translation type="vanished">Левый клик по значку в трее</translation>
-    </message>
-    <message>
-        <source>Right-click still opens the menu, which also has Now playing.</source>
-        <translation type="vanished">Правый клик по-прежнему открывает меню, где тоже есть «Сейчас играет».</translation>
-    </message>
-    <message>
-        <source>Open NectarLink</source>
-        <translation type="vanished">Открыть NectarLink</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="233"/>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
     </message>
     <message>
-        <source>Tray middle-click</source>
-        <translation type="vanished">Средний клик по значку в трее</translation>
-    </message>
-    <message>
-        <source>Acts on what&apos;s playing. The phone comes first when both play.</source>
-        <translation type="vanished">Действует на то, что сейчас играет. Если играют оба, приоритет у телефона.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="251"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="252"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="143"/>
         <source>Nothing</source>
         <translation>Ничего</translation>
-    </message>
-    <message>
-        <source>Play or pause</source>
-        <translation type="vanished">Воспроизведение или пауза</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="227"/>
@@ -31627,20 +25960,12 @@ What it needs
         <translation>Наведение на значок в трее</translation>
     </message>
     <message>
-        <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
-        <translation type="vanished">Задержите курсор на значке в трее, чтобы показать «Сейчас играет». Панель заменяет подсказку значка.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="246"/>
         <source>Tray mouse wheel</source>
         <translation>Колесо мыши над значком в трее</translation>
     </message>
     <message>
-        <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
-        <translation type="vanished">Прокрутка над значком в трее меняет громкость того, что сейчас играет. Если играют оба, приоритет у телефона.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="253"/>
         <source>Volume</source>
         <translation>Громкость</translation>
     </message>
@@ -31655,13 +25980,9 @@ What it needs
         <translation>Звуки (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="405"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="406"/>
         <source>Ring sound</source>
         <translation>Звук вызова</translation>
-    </message>
-    <message>
-        <source>The default sound plays when a phone rings this PC.</source>
-        <translation type="vanished">Когда телефон вызывает этот ПК, играет звук по умолчанию.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
@@ -31679,183 +26000,198 @@ What it needs
         <translation>Использует цвета приложения вместо цветов обложки.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
-        <source>This PC&apos;s players in Now playing. With Custom, drag them into order there.</source>
-        <translation>Плееры этого ПК в «Сейчас играет». В режиме «Свой» расставьте их там перетаскиванием.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>How many controls Now playing opens with.</source>
         <translation>Сколько кнопок видно, когда открывается «Сейчас играет».</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
-        <source>In the list of all players, so its buttons are closer to the taskbar.</source>
-        <translation>В списке всех плееров, чтобы его кнопки были ближе к панели задач.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="164"/>
         <source>Clicking the cover or title opens the app either way.</source>
         <translation>Щелчок по обложке или названию открывает приложение в любом случае.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="196"/>
-        <source>For Stream PC audio to phone, Play on phone and Sound on phone. The speakers come back when it stops.</source>
-        <translation>Для «Передавать звук ПК на телефон», «Смотреть на телефоне» и «Звук на телефоне». После этого динамики снова включаются.</translation>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
+        <source>With Custom, drag them into order in Now playing.</source>
+        <translation>В режиме «Свой» расставьте их перетаскиванием в «Сейчас играет».</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
+        <source>In the list of all players.</source>
+        <translation>В списке всех плееров.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
+        <source>taskbar</source>
+        <translation>панель задач</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="197"/>
-        <source>For Play on phone and Sound on phone. The speakers come back when it stops.</source>
-        <translation>Для «Смотреть на телефоне» и «Звук на телефоне». После этого динамики снова включаются.</translation>
+        <source>The speakers come back when it stops.</source>
+        <translation>После этого динамики снова включаются.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="198"/>
+        <source>For Play on phone and Sound on phone.</source>
+        <translation>Для «Смотреть на телефоне» и «Звук на телефоне».</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="211"/>
         <source>Raise it if the phone&apos;s sound skips. Adds a little delay.</source>
         <translation>Увеличьте, если звук телефона прерывается. Добавляет небольшую задержку.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="235"/>
         <source>Listen on %1 or set up a microphone for other apps.</source>
         <translation>Слушайте через %1 или настройте микрофон для других приложений.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="239"/>
+        <source>Live from %1, playing into %2. For other apps, install a virtual audio cable such as VB-CABLE.</source>
+        <translation>Прямо с %1, воспроизводится в %2. Для других приложений установите виртуальный аудиокабель, например VB-CABLE.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
+        <source>Plays into %1. For other apps, install a virtual audio cable such as VB-CABLE.</source>
+        <translation>Воспроизводится в %1. Для других приложений установите виртуальный аудиокабель, например VB-CABLE.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3146"/>
         <source>Microphone for other apps</source>
         <translation>Микрофон для других приложений</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="278"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
         <source>Still going. Windows may be waiting for your answer.</source>
         <translation>Ещё выполняется. Возможно, Windows ждёт вашего ответа.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
         <source>Removing VB-CABLE…</source>
         <translation>Удаление VB-CABLE…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
         <source>Setting up…</source>
         <translation>Настройка…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3160"/>
         <source>Select %1 as the microphone in your app.</source>
         <translation>Выберите %1 в качестве микрофона в приложении.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3161"/>
         <source>Use %1</source>
         <translation>Использовать %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3159"/>
         <source>Check VB-CABLE in Windows sound settings.</source>
         <translation>Проверьте VB-CABLE в параметрах звука Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="303"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3158"/>
         <source>Restart Windows to finish setup.</source>
         <translation>Перезапустите Windows для завершения настройки.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
         <source>Install VB-CABLE from VB-Audio&apos;s website, then restart Windows.</source>
         <translation>Установите VB-CABLE с сайта VB-Audio, затем перезагрузите Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="287"/>
         <source>One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.</source>
         <translation>Однократная настройка для Zoom, Teams и Meet. Windows запросит подтверждение.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="288"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="289"/>
         <source>Restart Windows to finish removing VB-CABLE.</source>
         <translation>Перезагрузите Windows, чтобы завершить удаление VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="290"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="291"/>
         <source>Couldn&apos;t confirm removal. Check VB-CABLE in Windows&apos; installed apps.</source>
         <translation>Не удалось подтвердить удаление. Проверьте наличие VB-CABLE в списке установленных приложений Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="292"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="293"/>
         <source>VB-CABLE&apos;s setup didn&apos;t work. Try again, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>Не удалось настроить VB-CABLE. Попробуйте ещё раз или установите его сами с сайта VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="294"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="295"/>
         <source>Couldn&apos;t download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>Не удалось скачать VB-CABLE. Проверьте подключение к интернету или установите его сами с сайта VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="297"/>
         <source>VB-Audio changed the VB-CABLE package, so NectarLink didn&apos;t install it. Install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-Audio изменила пакет VB-CABLE, поэтому NectarLink не стал его устанавливать. Установите его сами с сайта VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="298"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="299"/>
         <source>VB-CABLE&apos;s setup is still open. Answer Windows if it asks something, then restart it.</source>
         <translation>Установка VB-CABLE ещё открыта. Ответьте Windows, если она что-то спрашивает, затем перезагрузите её.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="300"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="301"/>
         <source>Windows kept the current name. You can change it in Sound settings.</source>
         <translation>Windows сохранила текущее имя. Его можно изменить в параметрах звука.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
         <source>VB-Audio&apos;s website</source>
         <translation>Сайт VB-Audio</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="337"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="338"/>
         <source>Input level</source>
         <translation>Уровень входного сигнала</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
         <source>Plays when a phone rings this PC.</source>
         <translation>Звучит, когда телефон звонит на этот ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="410"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>Не удаётся найти %1, поэтому играет звук по умолчанию.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="412"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>Когда телефон вызывает этот ПК, играет %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="419"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
         <source>Play</source>
         <translation>Воспроизвести</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
         <source>Stop the ring sound</source>
         <translation>Остановить звук вызова</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
         <source>Play the ring sound</source>
         <translation>Воспроизвести звук вызова</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="435"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
         <source>Use default</source>
         <translation>По умолчанию</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="445"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
         <source>Choose file</source>
         <translation>Выбрать файл</translation>
     </message>
@@ -31886,10 +26222,6 @@ What it needs
         <translation>Компактно</translation>
     </message>
     <message>
-        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
-        <translation type="vanished">Панель сверху показывает все кнопки в один ряд. Боковая панель ставит их вдоль левого или правого края окна. Компактно показывает самые нужные, а остальные прячет в «Ещё». Это можно поменять и правым щелчком по панели инструментов.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="102"/>
         <location filename="../qml/pages/SettingsPage.qml" line="882"/>
         <source>Save received files in</source>
@@ -31918,10 +26250,6 @@ What it needs
         <translation>Также использовать контакты Mac</translation>
     </message>
     <message>
-        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
-        <translation type="vanished">Контакты телефона используются всегда, как они есть на телефоне. Это добавляет людей, которых знает только этот Mac: их имена и фото в звонках и сообщениях и в подсказках для нового сообщения. macOS спросит один раз.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="113"/>
         <source>Test call audio</source>
         <translation>Проверить звук звонков</translation>
@@ -31944,17 +26272,9 @@ What it needs
         <translation>Устройство Windows для звонков</translation>
     </message>
     <message>
-        <source>Talking through this PC on a call plays on %1.</source>
-        <translation type="vanished">При разговоре через этот ПК звук идёт на: %1.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="101"/>
         <source>Speaker</source>
         <translation>Динамик</translation>
-    </message>
-    <message>
-        <source>Speak into this PC&apos;s microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.</source>
-        <translation type="vanished">Говорите в микрофон этого ПК и слушайте, как звук возвращается через телефон, с уровнями и цифрами, как в звонке. Работает без звонка.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="118"/>
@@ -31963,22 +26283,10 @@ What it needs
         <translation>Проверить</translation>
     </message>
     <message>
-        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
-        <translation type="vanished">Нужно, чтобы NectarLink был в папке по умолчанию, Program Files. Переустановите его туда, чтобы пользоваться этим; настройки и связи устройств сохранятся.</translation>
-    </message>
-    <message>
-        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
-        <translation type="vanished">Windows загружает это только из NectarLink в Program Files. Переустановите его в папку по умолчанию, затем выключите и включите это снова.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="69"/>
         <source>Play one at a time</source>
         <translation>Играть по одному</translation>
-    </message>
-    <message>
-        <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
-        <translation type="vanished">Нажатие «Воспроизвести» в NectarLink ставит на паузу всё остальное, что играет на этом ПК и ваших телефонах.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
@@ -31987,17 +26295,9 @@ What it needs
         <translation>Простой «Сейчас играет»</translation>
     </message>
     <message>
-        <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
-        <translation type="vanished">«Сейчас играет» на главной и во всплывающем окне в трее использует цвета приложения, а не обложки.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
         <source>Player order</source>
         <translation>Порядок плееров</translation>
-    </message>
-    <message>
-        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
-        <translation type="vanished">Порядок кнопок плееров этого ПК в «Сейчас играет». В режиме «Свой» перетащите кнопку там, чтобы переместить её.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="144"/>
@@ -32016,22 +26316,10 @@ What it needs
         <translation>Свой</translation>
     </message>
     <message>
-        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
-        <translation type="vanished">При «Смотреть на телефоне» или «Звук на телефоне» звук всё равно идёт на телефон.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="119"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="125"/>
         <source>Clear copied codes</source>
         <translation>Удалять скопированные коды</translation>
-    </message>
-    <message>
-        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
-        <translation type="vanished">Убирать автоматически скопированный код из буфера обмена через 45 секунд, если с тех пор ничего не копировалось. В Linux для этого нужен рабочий стол Wayland, который даёт приложениям работать с буфером обмена в фоне, например KDE Plasma или Sway; в остальных код остаётся.</translation>
-    </message>
-    <message>
-        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
-        <translation type="vanished">Убирать автоматически скопированный код из буфера обмена через 45 секунд, если с тех пор ничего не копировалось.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="36"/>
@@ -32103,13 +26391,14 @@ What it needs
         <translation>Сочетание для «Оставлять мышь на этом ПК»</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="376"/>
+        <source>To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <translation>Чтобы использовать кнопку мыши, назначьте ей те же клавиши в программе мыши.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="482"/>
         <source>This desktop doesn&apos;t tell whether someone is at the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect.</source>
         <translation>Этот рабочий стол не сообщает, есть ли кто-то за ПК, поэтому правило не может его заблокировать. Используйте «Блокировать ПК при отключении».</translation>
-    </message>
-    <message>
-        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
-        <translation type="vanished">Вводит последний одноразовый код за 2 минуты в поле, где стоит курсор. Буфер обмена не используется.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="244"/>
@@ -32127,17 +26416,9 @@ What it needs
         <translation>Сочетание для блокировки телефона</translation>
     </message>
     <message>
-        <source>Goes straight to the phone beside this PC, without the screen edge.</source>
-        <translation type="vanished">Сразу переходит на телефон рядом с этим ПК, минуя край экрана.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="298"/>
         <source>Mouse to the phone and back shortcut</source>
         <translation>Сочетание для перехода мыши на телефон и обратно</translation>
-    </message>
-    <message>
-        <source>Turns the left edge on or off.</source>
-        <translation type="vanished">Включает или выключает левый край.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="310"/>
@@ -32145,17 +26426,9 @@ What it needs
         <translation>Сочетание для «Рядом с этим ПК: слева»</translation>
     </message>
     <message>
-        <source>Turns the right edge on or off.</source>
-        <translation type="vanished">Включает или выключает правый край.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="321"/>
         <source>Beside this PC: right shortcut</source>
         <translation>Сочетание для «Рядом с этим ПК: справа»</translation>
-    </message>
-    <message>
-        <source>Turns the top edge on or off.</source>
-        <translation type="vanished">Включает или выключает верхний край.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="332"/>
@@ -32168,17 +26441,9 @@ What it needs
         <translation>Команды adb выключены в разделе «Подключение», поэтому это правило ничего не делает.</translation>
     </message>
     <message>
-        <source>This desktop environment doesn&apos;t report whether someone is using the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect instead.</source>
-        <translation type="vanished">Эта среда рабочего стола не сообщает, пользуется ли кто-то ПК, поэтому это правило не может его заблокировать. Вместо него используйте «Блокировать ПК при отключении».</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="383"/>
         <source>Quit NectarLink</source>
         <translation>Выйти из NectarLink</translation>
-    </message>
-    <message>
-        <source>Stop running on this PC until you open it again</source>
-        <translation type="vanished">Прекращает работу на этом ПК, пока вы снова его не откроете</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="385"/>
@@ -32199,11 +26464,6 @@ What it needs
         <location filename="../qml/components/SettingsDevicesSection.qml" line="171"/>
         <source>Mirroring and control: only while near</source>
         <translation>Показ экрана и управление: только рядом</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsDevicesSection.qml" line="172"/>
-        <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
-        <translation>Задано на %1. Показ экрана, окна приложений, управление с этого ПК и просмотр файлов работают, только когда он рядом.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="356"/>
@@ -32243,70 +26503,50 @@ What it needs
         <translation>Этот ПК не может передавать сигнал Bluetooth, поэтому телефон может проверить только, что он в той же сети.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="684"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="683"/>
         <source>Sidebar pages</source>
         <translation>Страницы на боковой панели</translation>
     </message>
     <message>
-        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
-        <translation type="vanished">Перетаскивайте кнопки страниц на боковой панели или настройте их порядок здесь.</translation>
-    </message>
-    <message>
-        <source>Reorder pages</source>
-        <translation type="vanished">Изменить порядок страниц</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="700"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="699"/>
         <source>Reset order</source>
         <translation>Сбросить порядок</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="336"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="337"/>
         <source>Island shows</source>
         <translation>Когда видна Island</translation>
     </message>
     <message>
-        <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
-        <translation type="vanished">Всегда, пока что-то идёт, или несколько секунд, когда что-то начинается. Вызовы остаются на виду.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="342"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="343"/>
         <source>Always</source>
         <translation>Всегда</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="343"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="344"/>
         <source>While something&apos;s on</source>
         <translation>Пока что-то идёт</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="344"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="345"/>
         <source>Briefly</source>
         <translation>Ненадолго</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="518"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="519"/>
         <source>Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.</source>
         <translation>Над окном плашка уменьшается, и щелчки проходят сквозь неё. Задержите на ней курсор, чтобы вернуть её.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="549"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="550"/>
         <source>On top of App size.</source>
         <translation>Дополнительно к размеру приложения.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="568"/>
-        <location filename="../qml/components/SettingsGeneralSection.qml" line="572"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="573"/>
         <source>Small pill</source>
         <translation>Маленькая плашка</translation>
-    </message>
-    <message>
-        <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation type="vanished">Island остаётся маленькой, без текста и кнопок. Наведите на неё указатель, чтобы открыть. При чём-то новом она на несколько секунд показывается целиком.</translation>
-    </message>
-    <message>
-        <source>Global shortcuts are unavailable on macOS.</source>
-        <translation type="vanished">В macOS глобальные сочетания клавиш недоступны.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="296"/>
@@ -32355,10 +26595,6 @@ What it needs
         <translation>Насыщеннее и немного громче на динамике телефона. Для наушников оставьте выключенным.</translation>
     </message>
     <message>
-        <source>Makes this PC&apos;s sound fuller and a little louder on a phone&apos;s own speaker. Leave it off for headphones.</source>
-        <translation type="vanished">Делает звук этого ПК насыщеннее и немного громче на динамике телефона. Для наушников оставьте выключенным.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="94"/>
         <source>Last update</source>
         <translation>Последнее обновление</translation>
@@ -32386,25 +26622,15 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="208"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="212"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="211"/>
         <source>System title bar</source>
         <translation>Системный заголовок окна</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="210"/>
-        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
-        <translation>Заголовок и кнопки вашего рабочего стола на окне NectarLink.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="127"/>
         <location filename="../qml/components/SettingsScreenSection.qml" line="133"/>
         <source>Real mouse in apps</source>
         <translation>Настоящая мышь в приложениях</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="129"/>
-        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
-        <translation>Приложения на телефоне видят мышь вместо пальца: наведение, правая и средняя кнопки, колесо. Esc работает как «Назад». Нужен Elevated на телефоне.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="131"/>
@@ -32415,11 +26641,6 @@ What it needs
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="374"/>
         <source>In the phone&apos;s screen and app windows</source>
         <translation>На экране телефона и в окнах приложений</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="376"/>
-        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
-        <translation>Работают, пока клавиатура у одного из этих окон. Чтобы использовать кнопку мыши, назначьте ей те же клавиши в программе мыши.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="398"/>
@@ -32523,28 +26744,23 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>Выключать дополнительный монитор, когда он не используется</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
-        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
-        <translation>Windows выключает виртуальный монитор этого ПК через 30 секунд после того, как другой ПК перестал его показывать. Он вернётся на своё место, когда тот ПК снова его покажет.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="367"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="376"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="377"/>
         <source>Start when an app opens the microphone</source>
         <translation>Включать, когда приложение открывает микрофон</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="369"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
         <translation>Выключается, когда его закрывает последнее приложение. Телефон сначала спросит, если вы не разрешили этому компьютеру включать его микрофон без запроса.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="372"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="373"/>
         <source>Choose a virtual audio cable or microphone under Output first.</source>
         <translation>Сначала выберите виртуальный аудиокабель или микрофон в разделе «Вывод».</translation>
     </message>
@@ -32563,10 +26779,6 @@ What it needs
         <location filename="../qml/components/SecureDesktopControlRow.qml" line="92"/>
         <source>Answer administrator prompts from the phone</source>
         <translation>Отвечать на запросы администратора с телефона</translation>
-    </message>
-    <message>
-        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
-        <translation type="vanished">Смотрите запросы администратора Windows на этом телефоне и нажимайте там «Да» или «Нет». Каждый раз нужен ваш отпечаток или лицо.</translation>
     </message>
     <message>
         <location filename="../qml/components/SecureDesktopControlRow.qml" line="74"/>
@@ -32669,295 +26881,303 @@ What it needs
         <source>Turn off</source>
         <translation>Выключить</translation>
     </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="79"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="228"/>
+        <source>pointer</source>
+        <translation>указатель</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="100"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="248"/>
+        <source>scrolling</source>
+        <translation>прокрутка</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>DND, silent, focus</source>
         <translation>Не беспокоить, без звука, беззвучный режим, фокусировка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN, WoL, включить компьютер, разбудить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>Вайфай, интернет, сеть, брандмауэр, не подключается</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>accent color, wallpaper color</source>
         <translation>Акцентный цвет, цвет обоев, цветовая схема</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>Добавить телефон, подключить телефон, QR-код, сопряжение</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>address book, phone book</source>
         <translation>Адресная книга, телефонная книга</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>animations, effects</source>
         <translation>Анимация, эффекты, плавность</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>audio delay, latency, stutter</source>
         <translation>Задержка звука, заикание, отставание</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>audio, music, speakers, volume</source>
         <translation>Аудио, музыка, динамики, громкость</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>automation, routines, when phone leaves</source>
         <translation>Автоматизация, сценарии, автоматические действия</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>autostart, startup, boot</source>
         <translation>Автозапуск, автозагрузка, включение</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>bug, feedback, not working</source>
         <translation>Ошибка, баг, отзыв, не работает</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>call audio, headset, speakerphone</source>
         <translation>Звук звонка, гарнитура, громкая связь</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>camera upload, sync photos</source>
         <translation>Загрузка фото, синхронизация фото, копия камеры</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>Дублирование экрана, трансляция экрана, scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>changelog, release notes</source>
         <translation>Список изменений, обновления, новости версии</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>charging, low battery, full battery</source>
         <translation>Зарядка, низкий заряд, полный заряд, аккумулятор</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>clear cache, delete everything, reset</source>
         <translation>Очистить кеш, удалить всё, сброс</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>clear cache, free up space</source>
         <translation>Очистить кеш, освободить место</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>copy and paste</source>
         <translation>Копировать и вставить, копирование, вставка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>Тёмная тема, тёмный режим, ночной режим, светлая тема</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>disk space, data, delete</source>
         <translation>Место на диске, данные, удалить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>donate, sponsor</source>
         <translation>Пожертвовать, донат, спонсор</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>download folder, save location</source>
         <translation>Папка загрузок, загрузки, куда сохранять</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>drive, browse phone storage</source>
         <translation>Диск, память телефона, файлы телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>Экспорт, импорт, резервная копия, восстановить, перенести на другой компьютер</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>fingerprint, sign in, password</source>
         <translation>Отпечаток пальца, вход, пароль</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>Отпечаток пальца, вход, сон, спящий режим, Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>font size, bigger text, larger</source>
         <translation>Размер шрифта, крупный шрифт, увеличить текст</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>hide page, reorder pages, menu</source>
         <translation>Скрыть страницу, порядок страниц, меню</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>Горячие клавиши, сочетания клавиш, автоматизация</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>louder, volume</source>
         <translation>Громче, громкость</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>mark as read, unread</source>
         <translation>Отметить прочитанным, непрочитанные</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>minimize to tray, run in background</source>
         <translation>Свернуть в трей, работа в фоне, системный трей</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>mirroring, cast, screen share</source>
         <translation>Дублирование экрана, трансляция, демонстрация экрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>mobile data, save data</source>
         <translation>Мобильный интернет, экономия трафика</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>Мышь, клавиатура, пульт, тачпад, удалённое управление</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>mute, silent, ringtone</source>
         <translation>Без звука, отключить звук, рингтон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>phone as speaker, headphones</source>
         <translation>Телефон как колонка, наушники</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>pictures, gallery, camera roll</source>
         <translation>Фотографии, картинки, галерея, снимки</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>pop-ups, banners, alerts</source>
         <translation>Всплывающие окна, баннеры, оповещения</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>Удалённо, вне дома, интернет, LTE, 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>rename computer, device name</source>
         <translation>Переименовать компьютер, имя устройства</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>resolution, bitrate, blurry</source>
         <translation>Разрешение, битрейт, размыто, мутно</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>right-click menu, context menu</source>
         <translation>Правая кнопка мыши, контекстное меню</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>ringtone, find phone</source>
         <translation>Найти телефон, рингтон, мелодия</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>share mouse, second screen, Universal Control, monitors, crossing zone</source>
         <translation>Общая мышь, второй экран, Universal Control, мониторы, Зона перехода</translation>
     </message>
     <message>
-        <source>share mouse, second screen, Universal Control</source>
-        <translation type="vanished">Общая мышь, второй экран, Universal Control</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>skin, style, look</source>
         <translation>Стиль, оформление, внешний вид</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>Телеметрия, статистика, слежка, данные об использовании</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>Раздача интернета, мобильный хот-спот, режим модема</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>touchpad, remote control</source>
         <translation>Тачпад, пульт, удалённое управление</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>transfers, share files, downloads</source>
         <translation>Передача файлов, поделиться файлами, загрузки</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>translation, change language</source>
         <translation>Перевод, сменить язык, русский</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>Устранение неполадок, брандмауэр, не подключается, VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>Отвязать, удалить телефон, забыть устройство, отключить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>Веб-камера, видеозвонки, Zoom, Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>Масштаб, увеличить, крупнее, DPI</translation>
     </message>
@@ -32965,129 +27185,117 @@ What it needs
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>Выберите папку на диске внутри этого ПК, а не на USB- или сетевом диске.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Выберите папку на одном из дисков этого ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>Не удалось запустить установку: %1</translation>
     </message>
     <message>
-        <source>Couldn&apos;t uninstall NectarLink: %1</source>
-        <translation type="vanished">Не удалось удалить NectarLink: %1</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>Установка не может использовать эту папку. Выберите другую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>Установка идёт слишком долго. Попробуйте снова после перезагрузки ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Setup stopped with code %1.</source>
         <translation>Установка остановилась с кодом %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>Этот диск не может надёжно хранить файлы приложения (он не NTFS). Выберите другой диск.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>Путь к этой папке слишком длинный. Выберите папку ближе к корню диска.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>Нет программы удаления. Переустановите NectarLink, затем удалите его.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>Там есть файл с именем %1. Выберите другое место.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>Там уже есть папка %1 с файлами. Выберите другое место.</translation>
     </message>
     <message>
-        <source>Uninstall stopped with code %1.</source>
-        <translation type="vanished">Удаление остановилось с кодом %1.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>Обновления здесь каждый раз будут спрашивать разрешение.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>Adding shortcuts</source>
         <translation>Добавление ярлыков</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Разрешение в брандмауэре Windows</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>Closing NectarLink</source>
         <translation>Закрытие NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>Copying files</source>
         <translation>Копирование файлов</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>NectarLink needs %1 MB of free space on drive %2, which has %3 MB. Free up some space and try again.</source>
         <translation>NectarLink нужно %1 МБ свободного места на диске %2, а там %3 МБ. Освободите место и попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>Not enough space on the disk.</source>
         <translation>Недостаточно места на диске.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>Removing files</source>
         <translation>Удаление файлов</translation>
     </message>
     <message>
-        <source>Setting up the firewall</source>
-        <translation type="vanished">Настройка брандмауэра</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>Setting up updates</source>
         <translation>Настройка обновлений</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>Для установки нужно ваше разрешение. Ничего не изменено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>Для удаления нужно ваше разрешение. Ничего не изменено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>Waiting for permission</source>
         <translation>Ожидание разрешения</translation>
     </message>
@@ -33153,14 +27361,6 @@ What it needs
         <translation>Удалить NectarLink?</translation>
     </message>
     <message>
-        <source>Sorry to see you go. This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
-        <translation type="vanished">Жаль, что вы уходите. Это удалит NectarLink, его настройки и связи на этом ПК. Полученные файлы останутся в %1.</translation>
-    </message>
-    <message>
-        <source>Update from %1 to %2. Your settings and pairings stay as they are.</source>
-        <translation type="vanished">Обновление с %1 до %2. Настройки и связи останутся как есть.</translation>
-    </message>
-    <message>
         <location filename="../qml/setup/SetupWindow.qml" line="341"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>Версия %1 уже установлена. Установите её снова, чтобы восстановить.</translation>
@@ -33169,10 +27369,6 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="343"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>На этом ПК более новая версия (%1). Установка %2 заменит её.</translation>
-    </message>
-    <message>
-        <source>Your Android phone and your PC, working as one.</source>
-        <translation type="vanished">Ваш телефон Android и ПК работают как одно целое.</translation>
     </message>
     <message>
         <location filename="../qml/setup/SetupWindow.qml" line="416"/>
@@ -33267,14 +27463,6 @@ What it needs
         <translation>Приложение проверяет обновления и отправляет небольшой ежедневный счётчик. И то и другое можно отключить в настройках. Всё остальное отправляется только на ваши собственные устройства.</translation>
     </message>
     <message>
-        <source>Your received files are still in %1. Thanks for giving it a try.</source>
-        <translation type="vanished">Полученные файлы по-прежнему в %1. Спасибо, что попробовали.</translation>
-    </message>
-    <message>
-        <source>Next, get the Android app. Scan this code with your phone&apos;s camera to open its download page.</source>
-        <translation type="vanished">Теперь установите приложение для Android. Отсканируйте этот код камерой телефона, чтобы открыть страницу загрузки.</translation>
-    </message>
-    <message>
         <location filename="../qml/setup/SetupWindow.qml" line="621"/>
         <source>QR code for the Android app download page</source>
         <translation>QR-код страницы загрузки приложения для Android</translation>
@@ -33298,10 +27486,6 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="707"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>добавляет задачу, которая ставит обновления без запроса администратора, и менять эту папку могут только администраторы</translation>
-    </message>
-    <message>
-        <source>It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.</source>
-        <translation type="vanished">Приложение проверяет обновления на GitHub и отправляет небольшой ежедневный счётчик. И то и другое можно отключить в настройках. Всё остальное отправляется только на ваши собственные устройства.</translation>
     </message>
     <message>
         <location filename="../qml/setup/SetupWindow.qml" line="706"/>
@@ -33369,10 +27553,6 @@ What it needs
         <location filename="../qml/setup/SetupWindow.qml" line="709"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>добавляет его в окно «Поделиться» Windows</translation>
-    </message>
-    <message>
-        <source>It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.</source>
-        <translation type="vanished">Раз в день он проверяет обновления на GitHub, это можно выключить в настройках. В остальном телефон и ПК общаются только друг с другом.</translation>
     </message>
     <message>
         <location filename="../qml/setup/SetupWindow.qml" line="716"/>
@@ -33444,22 +27624,6 @@ What it needs
         <translation>телефон</translation>
     </message>
     <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
-    <message>
         <location filename="../qml/ShelfWindow.qml" line="1425"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
@@ -33515,10 +27679,6 @@ What it needs
         <location filename="../qml/ShelfWindow.qml" line="1474"/>
         <source>Close Shelf</source>
         <translation>Закрыть Shelf</translation>
-    </message>
-    <message>
-        <source>Incognito ends in %1 min. New clips aren&apos;t saved.</source>
-        <translation type="vanished">Режим инкогнито закончится через %1 мин. Новые фрагменты не сохраняются.</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1499"/>
@@ -33601,10 +27761,6 @@ What it needs
         </translation>
     </message>
     <message>
-        <source>%1 devices</source>
-        <translation type="vanished">Устройств: %1</translation>
-    </message>
-    <message>
         <location filename="../qml/ShelfWindow.qml" line="2877"/>
         <source>Online</source>
         <translation>В сети</translation>
@@ -33643,10 +27799,6 @@ What it needs
         <location filename="../qml/components/ShelfDropBanner.qml" line="75"/>
         <source>Drop items here to send</source>
         <translation>Бросьте сюда объекты, чтобы отправить</translation>
-    </message>
-    <message>
-        <source>Drop or flick items here to send</source>
-        <translation type="vanished">Бросьте или смахните сюда, чтобы отправить</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfDropBanner.qml" line="109"/>
@@ -33714,18 +27866,6 @@ What it needs
         <translation>Открыть</translation>
     </message>
     <message>
-        <source>Current clip</source>
-        <translation type="vanished">Текущий фрагмент</translation>
-    </message>
-    <message>
-        <source>Send clip to %1</source>
-        <translation type="vanished">Отправить фрагмент на %1</translation>
-    </message>
-    <message>
-        <source>Send clip to phone</source>
-        <translation type="vanished">Отправить фрагмент на телефон</translation>
-    </message>
-    <message>
         <location filename="../qml/ShelfWindow.qml" line="930"/>
         <source>the copied image</source>
         <translation>скопированное изображение</translation>
@@ -33739,14 +27879,6 @@ What it needs
         <location filename="../qml/ShelfWindow.qml" line="2165"/>
         <source>Copy clip</source>
         <translation>Копировать фрагмент</translation>
-    </message>
-    <message>
-        <source>Clipboard is empty</source>
-        <translation type="vanished">Буфер обмена пуст</translation>
-    </message>
-    <message>
-        <source>Current clip: %1</source>
-        <translation type="vanished">Текущий фрагмент: %1</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2527"/>
@@ -33788,14 +27920,6 @@ What it needs
         <location filename="../qml/ShelfWindow.qml" line="2660"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
-    </message>
-    <message>
-        <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
-        <translation type="vanished">Смахните карточку вверх, чтобы отправить на %1, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
-    </message>
-    <message>
-        <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
-        <translation type="vanished">Смахните карточку вверх, чтобы отправить на телефон, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2409"/>
@@ -33850,21 +27974,9 @@ What it needs
         <translation>Подходящих файлов нет</translation>
     </message>
     <message>
-        <source>Clear recent</source>
-        <translation type="vanished">Очистить недавние</translation>
-    </message>
-    <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="45"/>
         <source>Clip text</source>
         <translation>Текст элемента</translation>
-    </message>
-    <message>
-        <source>Clear recent history?</source>
-        <translation type="vanished">Очистить недавнюю историю?</translation>
-    </message>
-    <message>
-        <source>Remove unpinned clips from this PC. Pinned clips and received files stay on the Shelf.</source>
-        <translation type="vanished">Удалить незакреплённые элементы с этого ПК. Закреплённые элементы и полученные файлы останутся в Shelf.</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2293"/>
@@ -33880,124 +27992,108 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
         <translation>Клавиатуру на этом Mac занимает поле пароля. Сначала выйдите из него или выключите безопасный ввод с клавиатуры в Терминале.</translation>
     </message>
     <message>
-        <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
-        <translation type="vanished">«Рядом с этим ПК» выключено. Выберите сторону телефона в разделе «Настройки › Управление».</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>%1 shows this PC&apos;s screen now, so the mouse can&apos;t go over to it.</source>
         <translation>%1 сейчас показывает экран этого ПК, поэтому мышь не может туда перейти.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Another PC&apos;s mouse is on this PC. Bring it back first.</source>
         <translation>На этом ПК сейчас мышь другого ПК. Сначала верните её.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Another mouse is there right now. Bring that one back first.</source>
         <translation>Сейчас там другая мышь. Сначала верните её.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Lock phone</source>
         <translation>Заблокировать телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>No device is beside this PC. Put one there in Settings › Control.</source>
         <translation>Рядом с этим ПК нет устройств. Добавьте устройство в разделе «Настройки › Управление».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Open Command Palette</source>
         <translation>Открыть палитру команд</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>Open File Shelf</source>
         <translation>Открыть Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Scan document with phone</source>
         <translation>Сканировать документ телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>Take photo with phone</source>
         <translation>Сделать фото телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
         <translation>У этого устройства нет места у подключённых сейчас мониторов. Поместите его у одного из них в разделе «Настройки › Управление».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>The mouse can go over again</source>
         <translation>Мышь снова может переходить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>Мышь пока не может перейти на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>The mouse stays on this PC</source>
         <translation>Мышь остаётся на этом ПК</translation>
     </message>
     <message>
-        <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
-        <translation type="vanished">Телефон спрашивает, прежде чем показать свой экран. Сначала включите трансляцию экрана, затем попробуйте снова.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>Телефон сейчас не может принять мышь. Проверьте, что Elevated включён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>To let it go over again, press %1.</source>
         <translation>Чтобы она снова могла переходить, нажмите %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>Чтобы блокировать телефон с этого ПК, включите на нём Assist или Elevated и разрешите этому ПК показывать его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Turn off Keep the mouse on this PC in Settings › Control to let it go over again.</source>
         <translation>Чтобы она снова могла переходить, выключите «Оставлять мышь на этом ПК» в разделе «Настройки › Управление».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Update NectarLink on the other device to use the mouse there from this edge.</source>
         <translation>Обновите NectarLink на другом устройстве, чтобы переводить туда мышь через этот край.</translation>
     </message>
     <message>
-        <source>Update NectarLink on the other device to use the mouse there from the top edge.</source>
-        <translation type="vanished">Обновите NectarLink на другом устройстве, чтобы пользоваться там мышью через верхний край.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>Обновите NectarLink на телефоне, чтобы блокировать его с этого ПК.</translation>
     </message>
 </context>
 <context>
     <name>StarPrompt</name>
-    <message>
-        <source>Thank you!</source>
-        <translation type="vanished">Спасибо!</translation>
-    </message>
     <message>
         <location filename="../qml/components/StarPrompt.qml" line="320"/>
         <source>Enjoying NectarLink?</source>
@@ -34027,180 +28123,172 @@ What it needs
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>%1 changed on both devices</source>
         <translation>Файл %1 изменён на обоих устройствах</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>Не удалось сохранить %1 на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>%1 files are waiting for %2</source>
         <translation>Файлов ждут отправки на %2: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>%1 files never reached %2</source>
         <translation>Файлов не дошло до %2: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>Файлы %1 не открыты этому ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>Папки %1 нельзя изменить отсюда</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>1 file is waiting for %1</source>
         <translation>1 файл ждёт отправки на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>1 file never reached %1</source>
         <translation>1 файл не дошёл до %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>Сохранены обе версии. Версия с этого ПК теперь называется «%1».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>NectarLink отправит ожидающие файлы, как только телефон сможет их принять.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>На том ПК откройте Настройки › Файлы. Включите «Ваш ПК в кармане», а затем «Просматривать папки этого ПК» для компьютера, за которым вы сейчас работаете.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>На телефоне разрешите NectarLink доступ ко всем файлам.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>На телефоне включите в NectarLink «Просматривать память этого телефона» для этого компьютера.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>Некоторые файлы не скопированы. Освободите место на телефоне и скопируйте их снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Your version is saved. The phone&apos;s is now “%1”.</source>
         <translation>Ваша версия сохранена. Версия с телефона теперь называется «%1».</translation>
     </message>
     <message>
-        <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
-        <translation type="vanished">На телефоне включите в NectarLink «Просматривать память этого телефона».</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Still on this PC, in %1.</source>
         <translation>Всё ещё на этом ПК, в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>Папка телефона недоступна</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>There&apos;s no room left on %1</source>
         <translation>На %1 не осталось места</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>Unsaved file</source>
         <translation>Несохранённый файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>То, что вы написали, лежит в %1 на этом ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>Файлы можно открывать и копировать. Всё, что вы добавите или измените, останется на этом ПК.</translation>
     </message>
     <message>
-        <source>Phone storage folder is not available</source>
-        <translation type="vanished">Папка хранилища телефона недоступна</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>“%1” is still on %2</source>
         <translation>«%1» всё ещё на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
         <translation>Другая программа удалила папку, не заглянув внутрь. Чтобы удалить её со всем содержимым, удалите ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>Downloaded files from %1 stay</source>
         <translation>Загруженные файлы с %1 остаются</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>“%1” isn&apos;t on %2 any more</source>
         <translation>«%1» больше нет на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
         <translation>Загруженное оттуда остаётся на этом ПК. Если оно не нужно, удалите папку здесь.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>No room to keep files from %1 on this PC</source>
         <translation>Нет места, чтобы хранить файлы с %1 на этом ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
         <translation>«Всегда сохранять на этом устройстве» оставляет %1 ГБ свободными для Windows и продолжит, когда места станет больше. То, что уже здесь, остаётся.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>Files in “%1” aren&apos;t on %2 any more</source>
         <translation>Файлов из «%1» больше нет на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
         <translation>Загруженное остаётся на этом ПК. Удалите его здесь, если оно не нужно.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>“%1” is another file on %2 now</source>
         <translation>«%1» теперь другой файл на %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>The one you downloaded before is in %1.</source>
         <translation>Загруженный ранее файл находится в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>%1 files on %2 are different ones now</source>
         <translation>Файлов на %2, которые теперь другие: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>The ones you downloaded before are in %1.</source>
         <translation>Загруженные ранее файлы находятся в %1.</translation>
     </message>
@@ -34208,72 +28296,72 @@ What it needs
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>Check your settings</source>
         <translation>Проверьте настройки</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>NectarLink вернулся к копии с последнего обновления. Проверьте свои устройства в настройках.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>База данных NectarLink была повреждена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>Please pair your devices again.</source>
         <translation>Свяжите свои устройства заново.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>Не удалось очистить часть истории</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>Некоторые не удалось прочитать, и они сброшены.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>Файл был повреждён, поэтому NectarLink вернулся к последней копии.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>Файл был повреждён, поэтому настройки сброшены, а обмен буфером обмена выключен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>Её можно очистить в настройках, в разделе «Хранение и конфиденциальность».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>Ваши устройства по-прежнему связаны, но часть истории могла пропасть.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
         <translation>Более новая версия изменила ваши данные, поэтому эта не может их прочитать. Следующее обновление вернёт их.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>NectarLink can&apos;t open your data</source>
         <translation>NectarLink не может открыть ваши данные</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>NectarLink uses its copy from before the update</source>
         <translation>NectarLink использует копию, сделанную до обновления</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
         <translation>Нет изменений, сделанных после этого, и чатов из приложений телефона. Неотправленное приостановлено.</translation>
     </message>
@@ -34281,102 +28369,102 @@ What it needs
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>Не удалось прочитать MMS (%1) в этот раз. Следующее копирование попробует снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>A phone no longer paired</source>
         <translation>Телефон, который больше не связан</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Копирование журнала вызовов, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>Копирование MMS, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>Копирование SMS, просмотрено: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Журнал вызовов пропущен: телефон не даёт NectarLink его читать, или для него выключены Вызовы.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Не удалось удалить резервную копию. Попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Не удалось сохранить файл туда. Попробуйте другую папку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>Больше не связан. Резервная копия остаётся на этом ПК, пока вы её не удалите.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>Not backed up yet</source>
         <translation>Копии ещё нет</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Выключено. Включите «Резервная копия SMS и вызовов» для %1 выше.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Часть резервной копии не удалось прочитать, поэтому файл не сохранён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Часть последнего копирования не завершилась. Повтор будет позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>Saved to %1</source>
         <translation>Сохранено в %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Saving the file…</source>
         <translation>Сохранение файла…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>SMS пропущены: телефон не даёт NectarLink их читать, или для него выключены Сообщения.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · Вызовы: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>Последнее копирование не завершилось. Повтор будет позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Эта копия сделана под другой учётной записью или до сброса системных ключей, поэтому этот ПК не может её открыть. Удалите её, чтобы начать новую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>Waiting for %1</source>
         <translation>Ожидание %1</translation>
     </message>
@@ -34384,202 +28472,202 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>%1h %2m</source>
         <translation>%1 ч %2 мин</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>%1m %2s</source>
         <translation>%1 мин %2 с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>%1s</source>
         <translation>%1 с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>App window #%1</source>
         <translation>Окно приложения №%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Фрагмент (удалён из истории буфера обмена)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>Copied image</source>
         <translation>Изображение скопировано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>Copied link to clipboard.</source>
         <translation>Ссылка скопирована в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>Copied to clipboard.</source>
         <translation>Скопировано в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>Document</source>
         <translation>Документ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>Files: %1</source>
         <translation>Файлы: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>Folder</source>
         <translation>Папка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>From %1</source>
         <translation>С %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>In progress</source>
         <translation>В процессе</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>Markers: %1</source>
         <translation>Метки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>No phone is paired yet.</source>
         <translation>Телефон ещё не связан.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Only %1 of %2 files</source>
         <translation>Только %1 из %2 файлов</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>Opened from %1</source>
         <translation>Открыто с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Opened on %1</source>
         <translation>Открыто на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Phone microphone</source>
         <translation>Микрофон телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Phone webcam</source>
         <translation>Веб-камера телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Photo</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Recorded on %1</source>
         <translation>Записано на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Saved from %1</source>
         <translation>Сохранено с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Screen mirroring</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Sending to %1…</source>
         <translation>Отправка на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Sent clip to %1.</source>
         <translation>Фрагмент отправлен на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Session</source>
         <translation>Сеанс</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Этого фрагмента больше нет в истории буфера обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Не удалось удалить запись. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>That file was moved or deleted.</source>
         <translation>Этот файл перемещён или удалён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Это не веб-ссылка.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>That photo was moved or deleted.</source>
         <translation>Это фото перемещено или удалено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Не удалось очистить Timeline. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не удалось скопировать фото в буфер обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Voice recording</source>
         <translation>Голосовая запись</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>With %1</source>
         <translation>С %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>device</source>
         <translation>устройство</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Sent note to %1.</source>
         <translation>Заметка отправлена на %1.</translation>
     </message>
@@ -34634,14 +28722,6 @@ What it needs
         <location filename="../qml/pages/TimelinePage.qml" line="45"/>
         <source>A removed device</source>
         <translation>Удалённое устройство</translation>
-    </message>
-    <message>
-        <source>Today</source>
-        <translation type="vanished">Сегодня</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation type="vanished">Вчера</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="151"/>
@@ -34699,10 +28779,6 @@ What it needs
         <translation>Очистите поиск или фильтр.</translation>
     </message>
     <message>
-        <source>Shared files, clips, links, and photos appear here.</source>
-        <translation type="vanished">Здесь появятся отправленные файлы, фрагменты, ссылки и фото.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/TimelinePage.qml" line="601"/>
         <source>Open</source>
         <translation>Открыть</translation>
@@ -34756,31 +28832,31 @@ What it needs
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>%1 B</source>
         <translation>%1 Б</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>%1 KB</source>
         <translation>%1 КБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>%1 MB</source>
         <translation>%1 МБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>%1 GB</source>
         <translation>%1 ГБ</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>%1 TB</source>
         <translation>%1 ТБ</translation>
     </message>
@@ -34805,10 +28881,6 @@ What it needs
         <translation>Осталось %1 ч %2 мин</translation>
     </message>
     <message>
-        <source>%1 wants to send this · %2</source>
-        <translation type="vanished">%1 хочет отправить это · %2</translation>
-    </message>
-    <message>
         <location filename="../qml/components/TransferItem.qml" line="82"/>
         <source>Nearby device</source>
         <translation>Устройство рядом</translation>
@@ -34822,10 +28894,6 @@ What it needs
         <location filename="../qml/components/TransferItem.qml" line="86"/>
         <source>Waiting for %1</source>
         <translation>Ожидание %1</translation>
-    </message>
-    <message>
-        <source>%1 of %2 · %3/s</source>
-        <translation type="vanished">%1 из %2 · %3/с</translation>
     </message>
     <message>
         <location filename="../qml/components/TransferItem.qml" line="92"/>
@@ -34867,10 +28935,6 @@ What it needs
         <location filename="../qml/components/TransferItem.qml" line="113"/>
         <source>Not enough space on %1</source>
         <translation>Недостаточно места на %1</translation>
-    </message>
-    <message>
-        <source>Integrity check failed · partial file kept to resume</source>
-        <translation type="vanished">Проверка целостности не прошла · часть файла сохранена для докачки</translation>
     </message>
     <message>
         <location filename="../qml/components/TransferItem.qml" line="81"/>
@@ -34953,326 +29017,282 @@ What it needs
 <context>
     <name>Transfers</name>
     <message>
-        <source>Accept in NectarLink to save to %1</source>
-        <translation type="vanished">Примите в NectarLink, чтобы сохранить в %1</translation>
-    </message>
-    <message>
-        <source>BLAKE3 integrity check failed</source>
-        <translation type="vanished">Не удалось подтвердить целостность по хешу BLAKE3</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>Camera request</source>
         <translation>Запрос камеры</translation>
     </message>
     <message>
-        <source>Cannot read source file: %1</source>
-        <translation type="vanished">Не удаётся прочитать исходный файл: %1</translation>
-    </message>
-    <message>
-        <source>Cannot read source files</source>
-        <translation type="vanished">Не удаётся прочитать исходные файлы</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>Clipboard text</source>
         <translation>Текст из буфера обмена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>Copied image</source>
         <translation>Скопированное изображение</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Не удалось прочитать файл: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Не удалось прочитать файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>Couldn&apos;t send</source>
         <translation>Не удалось отправить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Device unreachable</source>
         <translation>Устройство недоступно</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Document handoff</source>
         <translation>Передача документа</translation>
     </message>
     <message>
-        <source>Expired (camera requests expire after 2 minutes)</source>
-        <translation type="vanished">Истекло (срок действия запросов камеры истекает через 2 минуты)</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Истекло (ожидание более 24 часов)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Истекло (ожидание более 7 дней)</translation>
     </message>
     <message>
-        <source>Failed to send</source>
-        <translation type="vanished">Не удалось отправить</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>File sharing is disabled for this device</source>
         <translation>Обмен файлами для этого устройства отключён</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>File was deleted before sending: %1</source>
         <translation>Файл удалён до отправки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>File was modified before sending: %1</source>
         <translation>Файл изменён до отправки: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>Files are turned off for that device.</source>
         <translation>Файлы выключены для этого устройства.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>Folder · %1 files</source>
         <translation>Папка · Файлов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>Folder · 1 file</source>
         <translation>Папка · 1 файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>From %1, opened from %2</source>
         <translation>С %1, открыто из %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>From %1, saved in %2</source>
         <translation>С %1, сохранено в %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>Interrupted by shutdown</source>
         <translation>Прервано из-за выключения</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>Nearby device</source>
         <translation>Устройство рядом</translation>
     </message>
     <message>
-        <source>Not enough storage space on receiving device</source>
-        <translation type="vanished">Недостаточно места на принимающем устройстве</translation>
-    </message>
-    <message>
-        <source>Refused by receiving device</source>
-        <translation type="vanished">Отклонено принимающим устройством</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Scan document with phone</source>
         <translation>Сканировать документ телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Take photo with phone</source>
         <translation>Сделать фото телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Task finished</source>
         <translation>Задача завершена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Task started</source>
         <translation>Задача запущена</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Слишком много файлов, чтобы отправить за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Файл пришёл повреждённым. Отправьте его ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Окно выбора файлов не открылось. Вместо этого можно перетащить файлы в это окно.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>The other device refused it</source>
         <translation>Другое устройство отказало</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Передача не удалась.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>На этом ПК нет места, чтобы сохранить копию на потом. Отправьте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Там нечего отправлять.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>Эти файлы уже отправляются. Отмена остановит их все.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Voice recording</source>
         <translation>Голосовая запись</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>Voice recording · %1 markers</source>
         <translation>Голосовая запись · меток: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>Voice recording · 1 marker</source>
         <translation>Голосовая запись · 1 метка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (ещё %2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>%1 and %2 more</source>
         <translation>%1 и ещё %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>1 file</source>
         <translation>1 файл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>Expired (after 2 minutes)</source>
         <translation>Истекло (через 2 минуты)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>NectarLink закрыли до отправки. Отправьте снова.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Это не связанное устройство. Примите, чтобы сохранить в %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Not enough space on the other device</source>
         <translation>На другом устройстве недостаточно места</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Это не ваше связанное устройство %1: устройство рядом использует то же имя. Принимайте, только если вы этого ждёте. Сохранится в %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <translation>Папка для полученных файлов недоступна, поэтому они сохраняются в %1. Проверьте Настройки › Файлы.</translation>
     </message>
     <message>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation type="vanished">Примите в NectarLink, чтобы сохранить в Downloads\Nectarlink</translation>
-    </message>
-    <message>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation type="vanished">С %1, открыто из Downloads\Nectarlink</translation>
-    </message>
-    <message>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation type="vanished">С %1, сохранено в Downloads\Nectarlink</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>%1 files</source>
         <translation>Файлов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>%1 items</source>
         <translation>Элементов: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>%1 wants to send %2</source>
         <translation>%1 хочет отправить: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>Accept</source>
         <translation>Принять</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Decline</source>
         <translation>Отклонить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Paused when NectarLink went back to an older version</source>
         <translation>На паузе после возврата NectarLink к прежней версии</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>Expired (waited more than 14 days)</source>
         <translation>Истекло (ожидание более 14 дней)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Send again</source>
         <translation>Отправить снова</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>%1 waited two weeks for %2 and was dropped.</source>
         <translation>%1: ожидание %2 длилось две недели, отправка отменена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Not sent to %1</source>
         <translation>Не отправлено на %1</translation>
     </message>
@@ -35439,10 +29459,6 @@ What it needs
         <translation>Если отличается от щелчка средней кнопкой, одиночный средний щелчок срабатывает чуть позже.</translation>
     </message>
     <message>
-        <source>When this is different from the left-click, one click waits a moment to see if a second follows.</source>
-        <translation type="vanished">Если действие отличается от левого клика, одиночный клик немного ждёт, не последует ли второй.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/TrayClickRows.qml" line="166"/>
         <source>Tray middle-click</source>
         <translation>Средний клик по значку в трее</translation>
@@ -35451,10 +29467,6 @@ What it needs
         <location filename="../qml/components/TrayClickRows.qml" line="166"/>
         <source>Media icon middle-click</source>
         <translation>Средний клик по значку мультимедиа</translation>
-    </message>
-    <message>
-        <source>Play or pause acts on what&apos;s playing. The phone comes first when both play.</source>
-        <translation type="vanished">«Воспроизведение или пауза» действует на то, что сейчас играет. Если играют оба, приоритет у телефона.</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="177"/>
@@ -35466,28 +29478,16 @@ What it needs
         <source>Media icon middle double-click</source>
         <translation>Двойной средний клик по значку мультимедиа</translation>
     </message>
-    <message>
-        <source>When this is different from the middle-click, one middle-click waits a moment to see if a second follows.</source>
-        <translation type="vanished">Если действие отличается от среднего клика, одиночный средний клик немного ждёт, не последует ли второй.</translation>
-    </message>
-    <message>
-        <source>Skip by</source>
-        <translation type="vanished">Перематывать на</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation type="vanished">%1 с</translation>
-    </message>
 </context>
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Снова настройте разблокировку с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows не принял сохранённый пароль — вероятно, он был изменён. Настройте заново в разделе «Разблокировать этот ПК телефоном».</translation>
     </message>
@@ -35495,193 +29495,193 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Не удалось проверить обновления. Проверьте подключение к интернету.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>NectarLink %1 is available</source>
         <translation>Доступен NectarLink %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>NectarLink %1 is available.</source>
         <translation>Доступен NectarLink %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>NectarLink can&apos;t install the update by itself here. Download it from the release page.</source>
         <translation>Здесь NectarLink не может установить обновление сам. Скачайте его со страницы выпуска.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink остался на прежней версии. Попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink обновлён до последней версии.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink обновлён до %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>Setup couldn&apos;t be opened. Download it from the release page.</source>
         <translation>Не удалось открыть установщик. Скачайте его со страницы выпуска.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Загрузка повреждена, поэтому не установлена. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Не удалось загрузить обновление. Проверьте подключение к интернету и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Не удалось сохранить обновление. Проверьте, что есть свободное место, и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Не удалось запустить обновление. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>The update didn&apos;t install</source>
         <translation>Обновление не установилось</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Обновление установлено. Перезапустите NectarLink, чтобы его использовать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>На диске недостаточно свободного места. Освободите его и попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>Update now, or later from Settings.</source>
         <translation>Обновите сейчас или позже в настройках.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Обновления для этой копии устанавливаются через ваш менеджер пакетов.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Телефон переподключится сам.</translation>
     </message>
     <message>
         <location filename="../qml/components/UpdateButton.qml" line="16"/>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>Файлы NectarLink использовала другая программа. Перезагрузите ПК и попробуйте снова из настроек.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>There&apos;s no update to install.</source>
         <translation>Нет обновлений для установки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>It couldn&apos;t be downloaded.</source>
         <translation>Не удалось загрузить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>It didn&apos;t run on this PC.</source>
         <translation>Эта версия не заработала на этом ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>It didn&apos;t start, so the older version is back.</source>
         <translation>Она не запустилась, поэтому вернулась старая версия.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>It waits for the next version after %1.</source>
         <translation>Ждёт следующую версию после %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>NectarLink %1 had trouble starting</source>
         <translation>NectarLink %1 запускался с трудом</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>NectarLink %1 is back</source>
         <translation>NectarLink %1 снова с вами</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
         <translation>Не удалось вернуться к прежней версии. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
         <translation>Не найдена программа обновления NectarLink. Установите новую версию со страницы загрузки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>Setup couldn&apos;t finish.</source>
         <translation>Не удалось завершить установку.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
         <translation>Новая версия не работает на этом ПК, поэтому остаётся эта.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
         <translation>Прежняя версия не может прочитать ваши текущие данные, поэтому остаётся эта.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>There wasn&apos;t enough free space on your drive.</source>
         <translation>На диске было недостаточно свободного места.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>You went back to the older version.</source>
         <translation>Вы вернулись к прежней версии.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
         <translation>Версия %1 не запустилась на этом ПК. NectarLink ждёт следующую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Another program was using NectarLink&apos;s files.</source>
         <translation>Файлы NectarLink использовала другая программа.</translation>
     </message>
@@ -35762,10 +29762,6 @@ What it needs
         <translation>Пропустить настройку</translation>
     </message>
     <message>
-        <source>Notifications and Calls</source>
-        <translation type="vanished">Уведомления и вызовы</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="25"/>
         <source>Notifications and calls</source>
         <translation>Уведомления и вызовы</translation>
@@ -35806,37 +29802,9 @@ What it needs
         <translation>Телефон ещё не связан. Это шаг 4.</translation>
     </message>
     <message>
-        <source>Clipboard and Send files</source>
-        <translation type="vanished">Буфер обмена и отправка файлов</translation>
-    </message>
-    <message>
-        <source>Copy text or images once, or drop files and folders to send them over your own Wi-Fi.</source>
-        <translation type="vanished">Копируйте текст и изображения один раз или бросайте файлы и папки, чтобы отправить их по своей сети Wi-Fi.</translation>
-    </message>
-    <message>
-        <source>Mirroring, Camera, and Audio</source>
-        <translation type="vanished">Экран, камера и звук</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="40"/>
         <source>Between your own devices</source>
         <translation>Только между вашими устройствами</translation>
-    </message>
-    <message>
-        <source>Your files and messages aren&apos;t stored in a cloud, and there&apos;s no account to make.</source>
-        <translation type="vanished">Ваши файлы и сообщения не хранятся в облаке, и создавать аккаунт не нужно.</translation>
-    </message>
-    <message>
-        <source>Direct local QUIC link</source>
-        <translation type="vanished">Прямое локальное подключение по QUIC</translation>
-    </message>
-    <message>
-        <source>End-to-end encrypted over QUIC</source>
-        <translation type="vanished">Сквозное шифрование через QUIC</translation>
-    </message>
-    <message>
-        <source>Hardware-backed device keys</source>
-        <translation type="vanished">Аппаратно защищённые ключи устройств</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="19"/>
@@ -35879,25 +29847,9 @@ What it needs
         <translation>Связывание и передачи остаются в вашей сети, пока вы не включите «Подключаться через мобильные данные». NectarLink проверяет обновления в интернете. Это можно выключить в Настройках.</translation>
     </message>
     <message>
-        <source>Option 1: Download the Android APK (Android 8.0+)</source>
-        <translation type="vanished">Вариант 1: скачайте APK для Android (Android 8.0+)</translation>
-    </message>
-    <message>
-        <source>Open the latest GitHub Release on your phone or copy the release link.</source>
-        <translation type="vanished">Откройте последний выпуск на GitHub на телефоне или скопируйте ссылку на выпуск.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="82"/>
         <source>Open release page</source>
         <translation>Открыть страницу выпуска</translation>
-    </message>
-    <message>
-        <source>Option 2: Install over USB with ADB</source>
-        <translation type="vanished">Вариант 2: установите по USB через ADB</translation>
-    </message>
-    <message>
-        <source>Paired with %1. You can continue to the next step.</source>
-        <translation type="vanished">Связано с %1. Можно переходить к следующему шагу.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughDoneStep.qml" line="20"/>
@@ -35920,14 +29872,6 @@ What it needs
         <location filename="../qml/components/WalkthroughShareStep.qml" line="121"/>
         <source>Off until you turn them on</source>
         <translation>Выключено, пока вы не включите</translation>
-    </message>
-    <message>
-        <source>Change these per phone on Home after pairing.</source>
-        <translation type="vanished">Это можно изменить для каждого телефона на главной после связывания.</translation>
-    </message>
-    <message>
-        <source>Sharing settings for %1</source>
-        <translation type="vanished">Настройки доступа для %1</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughShareStep.qml" line="104"/>
@@ -35985,18 +29929,6 @@ What it needs
         <translation>Сначала свяжите телефон. Он может запросить это и позже.</translation>
     </message>
     <message>
-        <source>Screen mirroring</source>
-        <translation type="vanished">Экран телефона</translation>
-    </message>
-    <message>
-        <source>Remote input</source>
-        <translation type="vanished">Удалённый ввод</translation>
-    </message>
-    <message>
-        <source>Share PC folders</source>
-        <translation type="vanished">Общие папки ПК</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="53"/>
         <source>Windows notifications</source>
         <translation>Уведомления Windows</translation>
@@ -36044,17 +29976,9 @@ What it needs
         <translation>Открывается в трее при входе в систему.</translation>
     </message>
     <message>
-        <source>Keep NectarLink ready in the system tray when you sign in.</source>
-        <translation type="vanished">Держать NectarLink готовым в трее после входа в систему.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="212"/>
         <source>Firewall and network check</source>
         <translation>Проверка брандмауэра и сети</translation>
-    </message>
-    <message>
-        <source>Command Palette (Ctrl+K)</source>
-        <translation type="vanished">Палитра команд (Ctrl+K)</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughDoneStep.qml" line="33"/>
@@ -36070,18 +29994,6 @@ What it needs
         <location filename="../qml/pages/WalkthroughPage.qml" line="462"/>
         <source>Open features guide</source>
         <translation>Открыть обзор функций</translation>
-    </message>
-    <message>
-        <source>Messages and Calls</source>
-        <translation type="vanished">Сообщения и вызовы</translation>
-    </message>
-    <message>
-        <source>Photos</source>
-        <translation type="vanished">Фото</translation>
-    </message>
-    <message>
-        <source>Find my phone</source>
-        <translation type="vanished">Найти телефон</translation>
     </message>
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="66"/>
@@ -36104,29 +30016,9 @@ What it needs
         <translation>Свяжите телефон и ПК</translation>
     </message>
     <message>
-        <source>Choose what to share</source>
-        <translation type="vanished">Выберите, чем делиться</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="71"/>
         <source>Optional setup</source>
         <translation>Дополнительная настройка</translation>
-    </message>
-    <message>
-        <source>You are set</source>
-        <translation type="vanished">Всё готово</translation>
-    </message>
-    <message>
-        <source>Your Android phone and your PC, working together on your local network.</source>
-        <translation type="vanished">Ваш телефон Android и ПК работают вместе в вашей локальной сети.</translation>
-    </message>
-    <message>
-        <source>No accounts and no cloud servers. Only an anonymous daily count, which you can turn off.</source>
-        <translation type="vanished">Без учётных записей и облачных серверов. Только анонимный ежедневный подсчёт, который можно отключить.</translation>
-    </message>
-    <message>
-        <source>Get the Android app from GitHub Releases or install the APK over USB.</source>
-        <translation type="vanished">Скачайте приложение для Android из GitHub Releases или установите APK по USB.</translation>
     </message>
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="79"/>
@@ -36134,46 +30026,14 @@ What it needs
         <translation>Отсканируйте QR-код в приложении NectarLink на Android или выберите телефон среди устройств рядом.</translation>
     </message>
     <message>
-        <source>Safe features are on by default. Higher-trust access stays off until you turn it on.</source>
-        <translation type="vanished">Безопасные функции включены по умолчанию. Доступ с большим доверием выключен, пока вы его не включите.</translation>
-    </message>
-    <message>
-        <source>Three quick checks so notifications and discovery work reliably on your PC.</source>
-        <translation type="vanished">Три быстрые проверки, чтобы уведомления и обнаружение надёжно работали на ПК.</translation>
-    </message>
-    <message>
-        <source>Reopen it from Settings or the Command Palette.</source>
-        <translation type="vanished">Открыть снова можно из настроек или палитры команд.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="113"/>
         <source>Your phone</source>
         <translation>Ваш телефон</translation>
     </message>
     <message>
-        <source>Checking firewall and local network...</source>
-        <translation type="vanished">Проверка брандмауэра и локальной сети...</translation>
-    </message>
-    <message>
-        <source>Run a quick check to verify your firewall and local discovery.</source>
-        <translation type="vanished">Запустите быструю проверку брандмауэра и локального обнаружения.</translation>
-    </message>
-    <message>
-        <source>Run a quick check to verify Windows Firewall and local discovery.</source>
-        <translation type="vanished">Запустите быструю проверку брандмауэра Windows и локального обнаружения.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="70"/>
         <source>What&apos;s shared</source>
         <translation>Чем вы делитесь</translation>
-    </message>
-    <message>
-        <source>No accounts and no cloud servers. Only a daily count, which you can turn off.</source>
-        <translation type="vanished">Без учётных записей и облачных серверов. Только ежедневный подсчёт, который можно отключить.</translation>
-    </message>
-    <message>
-        <source>Checking the local network...</source>
-        <translation type="vanished">Проверка локальной сети...</translation>
     </message>
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="72"/>
@@ -36237,14 +30097,6 @@ What it needs
         <translation>Проблем не найдено.</translation>
     </message>
     <message>
-        <source>Run a quick check to verify the network and local discovery.</source>
-        <translation type="vanished">Быстро проверить сеть и локальное обнаружение.</translation>
-    </message>
-    <message>
-        <source>All network and firewall checks passed.</source>
-        <translation type="vanished">Все проверки сети и брандмауэра пройдены.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="189"/>
         <source>1 item needs attention.</source>
         <translation>1 пункт требует внимания.</translation>
@@ -36274,54 +30126,10 @@ What it needs
         <translation>Пропустить пошаговую настройку</translation>
     </message>
     <message>
-        <source>Reply to notifications, read SMS threads, and answer calls from your PC.</source>
-        <translation type="vanished">Отвечайте на уведомления, читайте SMS и принимайте вызовы с ПК.</translation>
-    </message>
-    <message>
-        <source>Copy text or images once, or drop files and folders at full Wi-Fi speed.</source>
-        <translation type="vanished">Копируйте текст и изображения один раз или бросайте файлы и папки на полной скорости Wi-Fi.</translation>
-    </message>
-    <message>
-        <source>Stream your phone screen, use your phone as a webcam, or route PC audio.</source>
-        <translation type="vanished">Показывайте экран телефона, используйте телефон как веб-камеру или выводите звук ПК.</translation>
-    </message>
-    <message>
-        <source>Everything runs directly between your devices with zero cloud accounts.</source>
-        <translation type="vanished">Всё работает напрямую между вашими устройствами без облачных учётных записей.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughPairStep.qml" line="39"/>
         <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="130"/>
         <source>Paired with %1.</source>
         <translation>Связано с %1.</translation>
-    </message>
-    <message>
-        <source>No phone paired yet. You can pair in Step 4 or skip setup anytime.</source>
-        <translation type="vanished">Телефон ещё не связан. Связать можно на шаге 4 или пропустить настройку в любой момент.</translation>
-    </message>
-    <message>
-        <source>All traffic between your phone and PC uses TLS 1.3 with device certificates pinned during pairing.</source>
-        <translation type="vanished">Весь трафик между телефоном и ПК идёт по TLS 1.3 с сертификатами устройств, закреплёнными при связывании.</translation>
-    </message>
-    <message>
-        <source>Device keys stay on your devices</source>
-        <translation type="vanished">Ключи остаются на ваших устройствах</translation>
-    </message>
-    <message>
-        <source>Device keys are protected by Windows DPAPI and the Android Keystore.</source>
-        <translation type="vanished">Ключи устройств защищены Windows DPAPI и Android Keystore.</translation>
-    </message>
-    <message>
-        <source>Device keys are protected by the login Keychain and the Android Keystore.</source>
-        <translation type="vanished">Ключи устройств защищены связкой ключей входа и Android Keystore.</translation>
-    </message>
-    <message>
-        <source>This PC&apos;s key is in a file only your account can read. The phone&apos;s is protected by the Android Keystore.</source>
-        <translation type="vanished">Ключ этого ПК хранится в файле, который может читать только ваша учётная запись. Ключ телефона защищает Android Keystore.</translation>
-    </message>
-    <message>
-        <source>Pairing and transfers stay on your local network unless you turn on &quot;Connect over mobile data&quot;, and automatic update checks can be turned off in Settings.</source>
-        <translation type="vanished">Связывание и передачи остаются в локальной сети, пока вы не включите «Подключаться через мобильные данные», а автоматическую проверку обновлений можно выключить в настройках.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="45"/>
@@ -36332,10 +30140,6 @@ What it needs
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="65"/>
         <source>QR code of the download page</source>
         <translation>QR-код страницы загрузки</translation>
-    </message>
-    <message>
-        <source>Scan this with the phone&apos;s camera to open the download page there, then open the .apk file it downloads.</source>
-        <translation type="vanished">Отсканируйте его камерой телефона, чтобы открыть там страницу загрузки, а затем откройте скачанный файл .apk.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="70"/>
@@ -36369,30 +30173,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="151"/>
-        <source>NectarLink shows you each step.</source>
-        <translation>NectarLink покажет вам каждый шаг.</translation>
-    </message>
-    <message>
-        <source>NectarLink downloads what it needs and guides you step by step.</source>
-        <translation type="vanished">NectarLink скачает всё нужное и проведёт вас по шагам.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/WalkthroughInstallStep.qml" line="160"/>
         <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Install over USB</source>
         <translation>Установить по USB</translation>
-    </message>
-    <message>
-        <source>Copied</source>
-        <translation type="vanished">Скопировано</translation>
-    </message>
-    <message>
-        <source>Copy command</source>
-        <translation type="vanished">Копировать команду</translation>
-    </message>
-    <message>
-        <source>Copy ADB install command</source>
-        <translation type="vanished">Копировать команду установки через ADB</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="60"/>
@@ -36410,10 +30193,6 @@ What it needs
         <translation>Включены в параметрах Windows.</translation>
     </message>
     <message>
-        <source>Notifications are muted or Do Not Disturb is active.</source>
-        <translation type="vanished">Уведомления без звука или включено «Не беспокоить».</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="67"/>
         <source>Notifications are off for NectarLink in Windows Settings.</source>
         <translation>Уведомления для NectarLink выключены в параметрах Windows.</translation>
@@ -36427,10 +30206,6 @@ What it needs
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="91"/>
         <source>Recheck notification status</source>
         <translation>Проверить состояние уведомлений снова</translation>
-    </message>
-    <message>
-        <source>Keep NectarLink ready in the menu bar when you log in.</source>
-        <translation type="vanished">Держать NectarLink в строке меню после входа.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughOptionalStep.qml" line="211"/>
@@ -36479,29 +30254,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/WalkthroughDoneStep.qml" line="29"/>
-        <source>Press Ctrl+K to find features, send files or run actions.</source>
-        <translation>Нажмите Ctrl+K, чтобы находить функции, отправлять файлы и выполнять действия.</translation>
+        <source>Finds features, sends files and runs actions.</source>
+        <translation>Находит функции, отправляет файлы и выполняет действия.</translation>
     </message>
     <message>
         <location filename="../qml/components/WalkthroughDoneStep.qml" line="34"/>
         <source>What each feature needs and where to find it.</source>
         <translation>Что нужно каждой функции и где её найти.</translation>
-    </message>
-    <message>
-        <source>Your phone is linked and ready on your local network.</source>
-        <translation type="vanished">Телефон связан и готов в вашей локальной сети.</translation>
-    </message>
-    <message>
-        <source>Open the NectarLink Android app whenever you are ready to scan the QR code.</source>
-        <translation type="vanished">Откройте приложение NectarLink на Android, когда будете готовы отсканировать QR-код.</translation>
-    </message>
-    <message>
-        <source>Press Ctrl+K from anywhere in the app to jump to features, send files, or run actions.</source>
-        <translation type="vanished">Нажмите Ctrl+K в любом месте приложения, чтобы перейти к функциям, отправить файлы или выполнить действия.</translation>
-    </message>
-    <message>
-        <source>Browse every feature in NectarLink, see what permissions it needs, and jump straight to it.</source>
-        <translation type="vanished">Просмотрите все функции NectarLink, узнайте, какие разрешения им нужны, и сразу перейдите к ним.</translation>
     </message>
     <message>
         <location filename="../qml/pages/WalkthroughPage.qml" line="455"/>
@@ -36528,121 +30287,97 @@ What it needs
         <source>Next</source>
         <translation>Далее</translation>
     </message>
-    <message>
-        <source>Finish walkthrough</source>
-        <translation type="vanished">Завершить настройку</translation>
-    </message>
-    <message>
-        <source>Next step</source>
-        <translation type="vanished">Следующий шаг</translation>
-    </message>
 </context>
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>Choose files</source>
         <translation>Выбрать файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Didn&apos;t go through</source>
         <translation>Не прошло</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>Download</source>
         <translation>Скачать</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>Files</source>
         <translation>Файлы</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>Files from %1</source>
         <translation>Файлы с %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>Not enough room on %1</source>
         <translation>Недостаточно места на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>Nothing to download yet.</source>
         <translation>Пока нечего скачивать.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>Reconnecting…</source>
         <translation>Повторное подключение…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>Send files to %1</source>
         <translation>Отправить файлы на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>Sending…</source>
         <translation>Отправка…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>Sent</source>
         <translation>Отправлено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Эта раздача закончилась. Попросите новый QR-код.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>or drop them here</source>
         <translation>или перетащите их сюда</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Выделено. Скопируйте через меню браузера.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>Text</source>
         <translation>Текст</translation>
     </message>
 </context>
 <context>
     <name>WebShareSheet</name>
-    <message>
-        <source>%1 B</source>
-        <translation type="vanished">%1 Б</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation type="vanished">%1 КБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="vanished">%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="vanished">%1 ГБ</translation>
-    </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="64"/>
         <source>Ends in less than a minute</source>
@@ -36698,17 +30433,9 @@ What it needs
         <translation>Сейчас ничего не передаётся.</translation>
     </message>
     <message>
-        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files you pick, and send files back to this PC.</source>
-        <translation type="vanished">Телефон или компьютер в той же сети сканирует код и открывает страницу в браузере, без всяких приложений. Он может скачать выбранные вами файлы и отправить файлы обратно на этот ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WebShareSheet.qml" line="205"/>
         <source>Let them send files to this PC</source>
         <translation>Разрешить отправлять файлы на этот ПК</translation>
-    </message>
-    <message>
-        <source>This PC isn&apos;t on a network another device could reach. Connect it to Wi-Fi or a network cable, then try again.</source>
-        <translation type="vanished">Этот ПК не подключён к сети, в которой его видят другие устройства. Подключите его к Wi-Fi или сетевому кабелю и попробуйте снова.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="226"/>
@@ -36746,10 +30473,6 @@ What it needs
         <translation>QR-код ссылки</translation>
     </message>
     <message>
-        <source>Scan it with a phone&apos;s camera, or open this link in a browser on the same network:</source>
-        <translation type="vanished">Отсканируйте его камерой телефона или откройте эту ссылку в браузере в той же сети:</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WebShareSheet.qml" line="399"/>
         <source>This link has ended.</source>
         <translation>Срок действия ссылки истёк.</translation>
@@ -36780,17 +30503,9 @@ What it needs
         <translation>Любой в этой сети, у кого есть ссылка, может пользоваться ею, пока она действует, поэтому делитесь ею только в доверенных сетях.</translation>
     </message>
     <message>
-        <source>Other devices may not be able to open the link: Windows treats this network as public, or its firewall doesn&apos;t let NectarLink in.</source>
-        <translation type="vanished">Другие устройства, возможно, не смогут открыть ссылку: Windows считает эту сеть общедоступной, или брандмауэр не пропускает NectarLink.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WebShareSheet.qml" line="486"/>
         <source>Connection Doctor</source>
         <translation>Диагностика подключения</translation>
-    </message>
-    <message>
-        <source>Shared files</source>
-        <translation type="vanished">Общие файлы</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="543"/>
@@ -36801,10 +30516,6 @@ What it needs
         <location filename="../qml/components/WebShareSheet.qml" line="573"/>
         <source>None. The other device can still send files here.</source>
         <translation>Нет. Другое устройство всё равно может присылать файлы сюда.</translation>
-    </message>
-    <message>
-        <source>Nothing is shared now. Add something for the other device to download.</source>
-        <translation type="vanished">Сейчас ничего не передаётся. Добавьте что-нибудь, чтобы другое устройство могло это скачать.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="619"/>
@@ -36879,10 +30590,6 @@ What it needs
         <translation>Добавить папку</translation>
     </message>
     <message>
-        <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
-        <translation type="vanished">Телефон или компьютер в той же сети сканирует код и открывает страницу в браузере, без приложения. Он может скачать выбранные файлы и папки, скопировать написанный текст и отправить файлы на этот ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/WebShareSheet.qml" line="246"/>
         <location filename="../qml/components/WebShareSheet.qml" line="551"/>
         <source>Folder</source>
@@ -36947,288 +30654,272 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 слишком далеко от этого ПК. Поднесите его ближе, чтобы использовать его экран.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Разрешите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1541"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Выберите видеофайл перед запуском веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1542"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Выберите окно перед запуском веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1544"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>Не удалось открыть этот видеофайл. Попробуйте видео в формате MP4, MOV или WMV.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1546"/>
+        <location filename="rust_strings.h" line="1523"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>Не удалось запустить этот источник веб-камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1545"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Не удалось начать захват этого окна.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>Работает виртуальная камера другого приложения. Камера NectarLink будет удалена после перезагрузки ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1540"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>Работает виртуальная камера другого приложения. Перезагрузите ПК, чтобы добавить камеру NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1543"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Не удалось получить для этого права администратора.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1547"/>
+        <location filename="rust_strings.h" line="1524"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Если после обновления другие приложения показывают только неподвижное изображение, перезагрузите ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1548"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>Повтор: %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1549"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>Переместите NectarLink.app в папку «Программы» и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1550"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Opening video file…</source>
         <translation>Открытие видеофайла…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1551"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>PC window</source>
         <translation>Окно ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1552"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>Phone camera</source>
         <translation>Камера телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1553"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>Phone screen</source>
         <translation>Экран телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1554"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Для воспроизведения видеофайла нужен Media Feature Pack для Windows. Добавьте его в разделе Параметры › Система › Дополнительные компоненты.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1555"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>Показ экрана для этого телефона выключен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1556"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Starting camera on %1…</source>
         <translation>Запуск камеры на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1557"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>Starting window capture…</source>
         <translation>Запуск захвата окна…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1558"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>Stopped reading the video file.</source>
         <translation>Чтение видеофайла остановлено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1559"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Трансляция: %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1560"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Трансляция %1 × %2 · %3 к/с с %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1561"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>Трансляция экрана %1 · %2 × %3 · %4 к/с</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1562"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>В этом файле не нашлось ни одного видеокадра.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1563"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>В этом файле нет видеодорожки, которую может прочитать этот ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1564"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>That window is no longer open.</source>
         <translation>Это окно больше не открыто.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1565"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>В этой копии NectarLink.app нет расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1566"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>The camera extension request failed (%1).</source>
         <translation>Запрос расширения камеры не выполнен (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1567"/>
+        <location filename="rust_strings.h" line="1544"/>
         <source>The camera extension request failed: %1</source>
         <translation>Запрос расширения камеры не выполнен: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1568"/>
+        <location filename="rust_strings.h" line="1545"/>
         <source>The camera extension request was canceled.</source>
         <translation>Запрос расширения камеры отменён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1569"/>
+        <location filename="rust_strings.h" line="1546"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Расширение камеры не одобрено вовремя. Нажмите «Настроить» ещё раз, затем включите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1570"/>
+        <location filename="rust_strings.h" line="1547"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Расширение камеры будет готово после перезагрузки Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1571"/>
+        <location filename="rust_strings.h" line="1548"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1572"/>
+        <location filename="rust_strings.h" line="1549"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Выбранный видеофайл не найден.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1573"/>
+        <location filename="rust_strings.h" line="1550"/>
         <source>The selected window was closed.</source>
         <translation>Выбранное окно было закрыто.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1574"/>
+        <location filename="rust_strings.h" line="1551"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>Модуль v4l2loopback не загрузился. Установите его через менеджер пакетов и попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1575"/>
+        <location filename="rust_strings.h" line="1552"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Не удалось удалить виртуальную камеру. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1576"/>
+        <location filename="rust_strings.h" line="1553"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Не удалось настроить виртуальную камеру. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1577"/>
+        <location filename="rust_strings.h" line="1554"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>Этот ПК не может декодировать формат этого видеофайла.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1580"/>
+        <location filename="rust_strings.h" line="1557"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>Включите «Экран телефона» и «Веб-камеру» для этого телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1581"/>
+        <location filename="rust_strings.h" line="1558"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>Обновите NectarLink на телефоне, чтобы использовать его как веб-камеру.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1587"/>
+        <location filename="rust_strings.h" line="1564"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>macOS не разрешает этой копии NectarLink добавить камеру. Она для этого не подписана.</translation>
     </message>
     <message>
-        <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
-        <translation type="vanished">Этот ПК не может декодировать видео с камеры телефона.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1578"/>
+        <location filename="rust_strings.h" line="1555"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>В этой копии NectarLink нет расширения камеры. Установите NectarLink из его DMG в папку «Программы».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1579"/>
+        <location filename="rust_strings.h" line="1556"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Этот телефон не может показывать свой экран. Обновите NectarLink на телефоне.</translation>
     </message>
     <message>
-        <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
-        <translation type="vanished">Приложение на этом телефоне пока не поддерживает веб-камеру. Обновите NectarLink на телефоне.</translation>
-    </message>
-    <message>
-        <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
-        <translation type="vanished">Чтобы использовать экран этого телефона как веб-камеру, включите для него «Экран телефона» и «Веб-камеру».</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1582"/>
+        <location filename="rust_strings.h" line="1559"/>
         <source>Video file</source>
         <translation>Видеофайл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1583"/>
+        <location filename="rust_strings.h" line="1560"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>Ожидание, пока %1 покажет свой экран…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1584"/>
+        <location filename="rust_strings.h" line="1561"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Ожидание вашего одобрения: включите NectarLink Webcam в разделе Системные настройки › Основные › Объекты входа и расширения › Расширения камеры.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1585"/>
+        <location filename="rust_strings.h" line="1562"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>Веб-камера для этого телефона выключена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1586"/>
+        <location filename="rust_strings.h" line="1563"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>Захват окна в macOS пока недоступен.</translation>
     </message>
     <message>
-        <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
-        <translation type="vanished">macOS не разрешила этой копии NectarLink установить расширение камеры: её подпись или профиль обеспечения не разрешает системные расширения.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="1588"/>
+        <location filename="rust_strings.h" line="1565"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS отклонила расширение камеры: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1589"/>
+        <location filename="rust_strings.h" line="1566"/>
         <source>video file</source>
         <translation>видеофайл</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1590"/>
+        <location filename="rust_strings.h" line="1567"/>
         <source>window</source>
         <translation>окно</translation>
     </message>
@@ -37254,10 +30945,6 @@ What it needs
         <location filename="../qml/pages/WelcomePage.qml" line="57"/>
         <source>Pair your phone once, and the two find each other from then on.</source>
         <translation>Свяжите телефон один раз, и дальше они будут находить друг друга сами.</translation>
-    </message>
-    <message>
-        <source>Your phone and this PC, together. Pair once and they find each other from then on.</source>
-        <translation type="vanished">Ваш телефон и этот ПК вместе. Свяжите один раз, и дальше они найдут друг друга сами.</translation>
     </message>
     <message>
         <location filename="../qml/components/CoreStoppedPanel.qml" line="64"/>
@@ -37297,10 +30984,6 @@ What it needs
             <numerusform>и ещё %n</numerusform>
             <numerusform>и ещё %n</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>and %1 more</source>
-        <translation type="vanished">и ещё %1</translation>
     </message>
     <message>
         <location filename="../qml/components/WhatsNewPanel.qml" line="121"/>
@@ -37404,197 +31087,197 @@ What it needs
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1591"/>
+        <location filename="rust_strings.h" line="1568"/>
         <source>%1 already has %2</source>
         <translation>На %1 уже есть %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1592"/>
+        <location filename="rust_strings.h" line="1569"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>%1 сейчас не может принять сеть. Попробуйте позже.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1593"/>
+        <location filename="rust_strings.h" line="1570"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>На %1 не удалось сохранить сеть</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1594"/>
+        <location filename="rust_strings.h" line="1571"/>
         <source>%1 didn&apos;t save it</source>
         <translation>На %1 сеть не сохранили</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1595"/>
+        <location filename="rust_strings.h" line="1572"/>
         <source>%1 had already got the password.</source>
         <translation>%1 уже получил пароль.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1596"/>
+        <location filename="rust_strings.h" line="1573"/>
         <source>%1 has %2 now</source>
         <translation>На %1 теперь есть %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1597"/>
+        <location filename="rust_strings.h" line="1574"/>
         <source>%1 is on this PC already.</source>
         <translation>Сеть %1 уже есть на этом ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1598"/>
+        <location filename="rust_strings.h" line="1575"/>
         <source>%1 is saved.</source>
         <translation>Сеть %1 сохранена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1599"/>
+        <location filename="rust_strings.h" line="1576"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>%1 делится сетью Wi-Fi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1600"/>
+        <location filename="rust_strings.h" line="1577"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>%1 больше не подключён</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1601"/>
+        <location filename="rust_strings.h" line="1578"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 не подключён.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1602"/>
+        <location filename="rust_strings.h" line="1579"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>Рабочей или учебной сетью нельзя поделиться.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1603"/>
+        <location filename="rust_strings.h" line="1580"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>Поделиться нельзя. Добавьте вручную.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1604"/>
+        <location filename="rust_strings.h" line="1581"/>
         <source>Connected</source>
         <translation>Подключено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1605"/>
+        <location filename="rust_strings.h" line="1582"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>Не удалось скопировать пароль.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1606"/>
+        <location filename="rust_strings.h" line="1583"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>Не удалось связаться с %1. Попробуйте ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1607"/>
+        <location filename="rust_strings.h" line="1584"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>Не удалось прочитать пароль. Введите его.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1608"/>
+        <location filename="rust_strings.h" line="1585"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>Введите имя и пароль: от 8 до 63 латинских букв, цифр или знаков.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1609"/>
+        <location filename="rust_strings.h" line="1586"/>
         <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
         <translation>Если уведомления NectarLink там выключены, включите их и поделитесь сетью ещё раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1610"/>
+        <location filename="rust_strings.h" line="1587"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>Устройство получило пароль, но сообщает, что не сохранило его.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1611"/>
+        <location filename="rust_strings.h" line="1588"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>Неизвестно, сохранена ли сеть.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1612"/>
+        <location filename="rust_strings.h" line="1589"/>
         <source>It stays there until someone removes it.</source>
         <translation>Она останется там, пока её не удалят.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1613"/>
+        <location filename="rust_strings.h" line="1590"/>
         <source>Joined %1.</source>
         <translation>Подключено к %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1614"/>
+        <location filename="rust_strings.h" line="1591"/>
         <source>No answer from %1</source>
         <translation>%1 не отвечает</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1615"/>
+        <location filename="rust_strings.h" line="1592"/>
         <source>No password</source>
         <translation>Без пароля</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1616"/>
+        <location filename="rust_strings.h" line="1593"/>
         <source>Nothing was changed.</source>
         <translation>Ничего не изменилось.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1617"/>
+        <location filename="rust_strings.h" line="1594"/>
         <source>Open NectarLink to answer.</source>
         <translation>Откройте NectarLink, чтобы ответить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1618"/>
+        <location filename="rust_strings.h" line="1595"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>Пароль скопирован. Через минуту он исчезнет из буфера обмена.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1619"/>
+        <location filename="rust_strings.h" line="1596"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>Сеть %1 сохранена, но подключиться не удалось: она вне зоны действия или пароль неверный.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1620"/>
+        <location filename="rust_strings.h" line="1597"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1621"/>
+        <location filename="rust_strings.h" line="1598"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>Не получилось. Поделитесь ещё раз с %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1622"/>
+        <location filename="rust_strings.h" line="1599"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>Пароль не отправлен.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1623"/>
+        <location filename="rust_strings.h" line="1600"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>Этот ПК не может её сохранить. Выберите %1 в его списке Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1624"/>
+        <location filename="rust_strings.h" line="1601"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>Этот ПК не поддерживает WPA3, а он нужен для %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1625"/>
+        <location filename="rust_strings.h" line="1602"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>Этот ПК оставил свою сеть %1 с другой защитой. Если верна новая, сначала удалите старую.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1626"/>
+        <location filename="rust_strings.h" line="1603"/>
         <source>To share %1 with %2</source>
         <translation>Чтобы поделиться %1 с %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1627"/>
+        <location filename="rust_strings.h" line="1604"/>
         <source>Turned off on %1.</source>
         <translation>Выключено на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1628"/>
+        <location filename="rust_strings.h" line="1605"/>
         <source>Turned off on this PC.</source>
         <translation>Выключено на этом ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1629"/>
+        <location filename="rust_strings.h" line="1606"/>
         <source>Update NectarLink on %1.</source>
         <translation>Обновите NectarLink на %1.</translation>
     </message>
@@ -37711,10 +31394,6 @@ What it needs
         <translation>Вы</translation>
     </message>
     <message>
-        <source>Someone with the same problem</source>
-        <translation type="vanished">Кто-то с той же проблемой</translation>
-    </message>
-    <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="85"/>
         <source>Your reports</source>
         <translation>Ваши отчёты</translation>
@@ -37723,10 +31402,6 @@ What it needs
         <location filename="../qml/components/YourReportsSheet.qml" line="99"/>
         <source>Check for answers</source>
         <translation>Проверить ответы</translation>
-    </message>
-    <message>
-        <source>Reports sent from NectarLink stay here for 30 days, with the answers to them. You can reply from here without a GitHub account. Replies are public on GitHub, like the report.</source>
-        <translation type="vanished">Отчёты, отправленные из NectarLink, хранятся здесь 30 дней вместе с ответами. Отвечать можно отсюда без аккаунта GitHub. Ответы публичны на GitHub, как и отчёт.</translation>
     </message>
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="116"/>
@@ -37769,17 +31444,9 @@ What it needs
         <translation>Не удалось загрузить ответы. Проверьте подключение и попробуйте снова.</translation>
     </message>
     <message>
-        <source>This report can&apos;t take replies from NectarLink, so answer it on GitHub.</source>
-        <translation type="vanished">На этот отчёт нельзя ответить из NectarLink, поэтому ответьте на GitHub.</translation>
-    </message>
-    <message>
-        <source>This report was sent before replies from NectarLink, so answer it on GitHub.</source>
-        <translation type="vanished">Этот отчёт отправлен до появления ответов из NectarLink, поэтому ответьте на GitHub.</translation>
-    </message>
-    <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="109"/>
-        <source>Your reports and the answers stay here for 30 days. You can reply without a GitHub account. Replies are public on GitHub.</source>
-        <translation>Ваши отчёты и ответы хранятся здесь 30 дней. Отвечать можно без аккаунта GitHub. Ответы на GitHub видны всем.</translation>
+        <source>Your reports and the answers stay here for 30 days. Your replies are public on GitHub.</source>
+        <translation>Ваши отчёты и ответы хранятся здесь 30 дней. То, что ответите вы, на GitHub видно всем.</translation>
     </message>
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="242"/>
