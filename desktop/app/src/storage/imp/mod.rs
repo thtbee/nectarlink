@@ -447,6 +447,14 @@ fn open_folder(device: DeviceId) -> Result<(), String> {
     }
 }
 
+/// The folder the phones' folders are in.
+#[cfg(target_os = "linux")]
+pub(crate) fn base_sync_dir() -> Option<PathBuf> {
+    platform::storage::phones_folder()
+}
+
+/// The folder the phones' folders are in.
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn base_sync_dir() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join("Nectarlink"))
 }

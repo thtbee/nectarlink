@@ -1524,6 +1524,28 @@ Item {
             Diagnostics.keyPlace = ""
         }
 
+        // Where a phone is mounted on Linux (#1835).
+        function test_the_phones_folder_says_where_it_is() {
+            const page = make()
+            page.showSection("files")
+            const row = findChild(page, "phonesFolderRow")
+            const reset = findChild(row, "resetPhonesFolder")
+            compare(row.visible, Qt.platform.os === "linux")
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            verify(row.description.indexOf("/home/me/Nectarlink") === 0, row.description)
+            verify(!reset.visible)
+            Preferences.phonesFolderIsDefault = false
+            Preferences.phonesFolder = "/mnt/phones"
+            compare(row.description, "/mnt/phones")
+            compare(reset.visible, row.visible)
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            Preferences.phonesFolderUnavailable = true
+            verify(row.description.indexOf("isn't available") > 0, row.description)
+            Preferences.phonesFolderUnavailable = false
+            Preferences.phonesFolderIsDefault = true
+            Preferences.phonesFolder = ""
+        }
+
         // Files opened in the phone's folder in File Explorer (#1866).
         function test_opened_phone_files_can_give_their_space_back() {
             const page = make()

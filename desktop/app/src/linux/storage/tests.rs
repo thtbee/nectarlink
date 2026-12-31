@@ -109,6 +109,66 @@ fn finds_a_mount_left_by_an_earlier_run() {
     assert!(!is_listed_mount(mounts, Path::new("/run/user/1000/doc")), "only NectarLink's own mounts");
 }
 
+#[test]
+fn a_chosen_folder_is_used_while_it_can_be() {
+    let (chosen, usual) = (PathBuf::from("/mnt/phones"), PathBuf::from("/home/bee/Nectarlink"));
+    let pick = |chosen: Option<&PathBuf>, there: bool| pick_base(chosen.cloned(), usual.clone(), |_| there);
+    assert_eq!(pick(None, true), (usual.clone(), false));
+    assert_eq!(pick(Some(&chosen), true), (chosen.clone(), false));
+    assert_eq!(pick(Some(&chosen), false), (usual.clone(), true), "its drive isn't in");
+
+    let dir = tempfile::tempdir().unwrap();
+    assert!(takes_phones(dir.path()));
+    assert!(!takes_phones(&dir.path().join("missing")));
+    assert!(!takes_phones(Path::new("relative")));
+    let phone = dir.path().join("Pixel");
+    fs::create_dir(&phone).unwrap();
+    note_mounted_at(&phone);
+    assert!(!takes_phones(&phone), "never inside a phone");
+    assert!(in_a_phones_folder(&phone.join("DCIM")) && !in_a_phones_folder(dir.path()));
+}
+
+/// Somebody may have a folder of their own called like the phone.
+#[test]
+fn a_phone_is_never_mounted_over_the_users_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")));
+    fs::create_dir(base.join("Pixel")).unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")), "empty, as the app leaves it");
+    fs::write(base.join("Pixel").join("backup.zip"), b"mine").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (2)")));
+    fs::write(base.join("Pixel (2)"), b"a file").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (3)")));
+    // Where it's mounted, the phone's own files are in it.
+    let current = base.join("Pixel");
+    assert_eq!(free_place(base, "Pixel", Some(&current)), Some(current));
+    let renamed = base.join("Old name");
+    assert_eq!(free_place(base, "Pixel", Some(&renamed)), Some(base.join("Pixel (3)")));
+}
+
+#[test]
+fn search_tools_are_kept_only_from_a_folder_with_nothing_but_phones() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("phones");
+    let phone = base.join("Pixel");
+    fs::create_dir_all(&phone).unwrap();
+    fs::write(base.join("notes.txt"), b"mine").unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(!base.join(".trackerignore").exists(), "the user's files stay in their search");
+    leave_base(&base);
+    assert!(base.join("notes.txt").exists() && phone.exists());
+
+    fs::remove_file(base.join("notes.txt")).unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(base.join(".trackerignore").exists());
+    leave_base(&base);
+    assert!(phone.exists(), "a phone's folder is still in it");
+    leave_place(&phone);
+    assert!(!phone.exists() && !base.join(".trackerignore").exists());
+    assert!(base.exists(), "the folder is the user's");
+}
+
 fn test_spool_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nl-spool-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
