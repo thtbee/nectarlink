@@ -397,24 +397,29 @@ fn mute(phone: DeviceId, on: bool) -> Result<(), Error> {
     Ok(())
 }
 
-/// The microphone was muted for a call from here.
-static MUTED: Mutex<bool> = Mutex::new(false);
+/// The microphone that was muted for a call from here.
+#[cfg(target_os = "linux")]
+static MUTED: Mutex<crate::platform::bt_hfp::CallMute> = Mutex::new(crate::platform::bt_hfp::CallMute::new());
 
+#[cfg(target_os = "linux")]
 fn microphone(mute: bool) -> bool {
-    #[cfg(target_os = "linux")]
-    let done = crate::platform::bt_hfp::mute_microphone(mute);
-    #[cfg(not(target_os = "linux"))]
-    let done = false;
-    if done {
-        *MUTED.lock().unwrap_or_else(|e| e.into_inner()) = mute;
-    }
-    done
+    MUTED.lock().unwrap_or_else(|e| e.into_inner()).set(mute)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn microphone(_: bool) -> bool {
+    false
 }
 
 /// Gives the microphone back once no call needs it muted.
 fn unmute_if_quiet() {
-    let muted = *MUTED.lock().unwrap_or_else(|e| e.into_inner());
-    if muted && phones().values().all(|p| p.calls.is_empty()) {
-        microphone(false);
+    if phones().values().all(|p| p.calls.is_empty()) {
+        shutdown();
     }
+}
+
+/// Gives a microphone that was muted for a call back, also when one goes on: the app quits.
+pub fn shutdown() {
+    #[cfg(target_os = "linux")]
+    MUTED.lock().unwrap_or_else(|e| e.into_inner()).give_back();
 }
