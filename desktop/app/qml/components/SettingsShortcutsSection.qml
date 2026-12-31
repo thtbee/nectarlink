@@ -17,6 +17,13 @@ SettingsSection {
         try { return JSON.parse(Preferences.desktopShortcutsJson || "null") !== null } catch (e) { return false }
     }
 
+    // The saved adb commands: [{ id, name, keys }], none while adb commands are off.
+    readonly property var adbSaved: {
+        if (!AdbCommands.enabled)
+            return []
+        try { return JSON.parse(AdbCommands.saved || "[]") } catch (e) { return [] }
+    }
+
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
         // The desktop has its own keys for these, or there are none (macOS).
@@ -32,14 +39,15 @@ SettingsSection {
             { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: noGlobal || !besidePhone },
             { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: noGlobal || !besidePhone },
             { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: noGlobal || !besidePhone },
+            { setting: "mouseStaysHotkey", name: qsTranslate("SettingsPage", "Keep the mouse on this PC"), off: noGlobal || !besidePhone },
             { setting: "mirrorBackHotkey", name: qsTranslate("SettingsPage", "Back on the phone") },
             { setting: "mirrorHomeHotkey", name: qsTranslate("SettingsPage", "Home on the phone") },
             { setting: "mirrorRecentsHotkey", name: qsTranslate("SettingsPage", "Recent apps on the phone") },
             { setting: "mirrorNotificationsHotkey", name: qsTranslate("SettingsPage", "Notifications on the phone") }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
+            .concat(noGlobal ? [] : adbSaved.filter((s) => s.keys && s.id !== setting))
     }
 
-            { setting: "mouseStaysHotkey", name: qsTranslate("SettingsPage", "Keep the mouse on this PC"), off: noGlobal || !besidePhone },
     // The same for one that works in the phone's windows, with what those have already.
     function exceptInWindows(setting) {
         return except(setting).concat([
@@ -324,6 +332,32 @@ SettingsSection {
                     label: qsTranslate("SettingsPage", "Beside this PC: top shortcut")
                     others: shortcuts.except("besideTopHotkey")
                 }
+                Divider { width: parent.width; visible: shortcuts.besidePhone }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.desktop
+                    title: qsTranslate("SettingsPage", "Keep the mouse on this PC")
+                    description: qsTranslate("SettingsPage", "Press it again to let the mouse go over.")
+                    setting: "mouseStaysHotkey"
+                    label: qsTranslate("SettingsPage", "Keep the mouse on this PC shortcut")
+                    others: shortcuts.except("mouseStaysHotkey")
+                }
+            }
+        }
+
+        // Saved adb commands (#1878), while there are any.
+        Card {
+            objectName: "adbShortcuts"
+            readonly property bool platformExcluded: page.onMac
+            visible: !platformExcluded && shortcuts.adbSaved.length > 0
+            width: parent.width
+            AdbShortcutRows {
+                width: parent.width
+                saved: shortcuts.adbSaved
+                desktop: desktopShortcuts.desktop
+                others: shortcuts.except
             }
         }
 

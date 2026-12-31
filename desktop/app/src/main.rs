@@ -889,6 +889,7 @@ fn main() -> ExitCode {
     );
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
+    adb_commands::register_shortcuts();
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).

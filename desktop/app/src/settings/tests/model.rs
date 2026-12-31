@@ -354,6 +354,7 @@ fn round_trips_and_defaults() {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         bluetooth_link: true,
         notification_history_days: 7,
@@ -367,8 +368,8 @@ fn round_trips_and_defaults() {
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),
         hide_cursor_on_phone: false,
-        beside_options: std::collections::HashMap::from([(
         mouse_stays_here: true,
+        beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),
             BesideDeviceOptions {
                 zone_position: "middle".into(),
@@ -943,7 +944,6 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
 }
 
 #[test]
-#[test]
 fn a_macs_keys_on_a_pc_are_as_on_the_mac_unless_picked() {
     use crate::pointer_flow::PcKeys;
     let read = |json: &str| {
@@ -956,6 +956,7 @@ fn a_macs_keys_on_a_pc_are_as_on_the_mac_unless_picked() {
     assert_eq!(read(r#"{ "pcKeys": "pc" }"#).pc_keys(), PcKeys::AsOnAPc);
 }
 
+#[test]
 fn the_keys_on_a_mac_are_as_on_windows_unless_picked() {
     use crate::pointer_flow::{MacKey, MacKeys};
     let read = |json: &str| {

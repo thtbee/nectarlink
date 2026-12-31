@@ -80,6 +80,12 @@ fn selected() -> Option<DeviceId> {
     core_host::try_host()?.hub.read(|s| s.devices.get(row).map(|d| d.id))
 }
 
+/// The phone the main window shows, or the one there is.
+pub fn phone_shown() -> Option<DeviceId> {
+    let selected = selected();
+    core_host::try_host()?.hub.read(|s| s.the_phone(selected.as_ref()).map(|d| d.id))
+}
+
 /// Which device a shortcut puts beside the PC: the last one that was, while
 /// it's paired, or else the phone the app shows or the only one there is.
 pub fn device_to_put_beside() -> Option<DeviceId> {
@@ -181,12 +187,6 @@ pub fn say_beside_is_off() {
     say(tr!("Shortcuts", "No device is beside this PC. Put one there in Settings › Control."));
 }
 
-/// The device beside the PC couldn't take the mouse. `too_old`: it takes it at
-/// its sides, but is from before it did at its bottom edge.
-pub fn say_cant_go_over(error: &Error, too_old: bool, pc: bool) {
-    say(match error {
-        Error::Unsupported if too_old => {
-            tr!("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge.")
 /// Whether the mouse stays on this PC now. A notification: the window is seldom open when
 /// the shortcut is pressed, and one takes the place of the last.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -210,6 +210,12 @@ fn whether_it_stays_toast(stays: bool, keys: &str) -> crate::platform::toast::To
     toast("stays".into(), title, body)
 }
 
+/// The device beside the PC couldn't take the mouse. `too_old`: it takes it at
+/// its sides, but is from before it did at its bottom edge.
+pub fn say_cant_go_over(error: &Error, too_old: bool, pc: bool) {
+    say(match error {
+        Error::Unsupported if too_old => {
+            tr!("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge.")
         }
         Error::Unsupported if !pc => {
             tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")
@@ -287,16 +293,16 @@ fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::
 
 fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> crate::platform::toast::Toast {
     let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    toast(device.to_string(), tr!("Shortcuts", "The mouse can't go over to %1 yet", name), body)
+}
+
+fn toast(key: String, title: String, body: String) -> crate::platform::toast::Toast {
     crate::platform::toast::Toast {
         device: TOAST_GROUP.into(),
         key,
         title,
         body,
         attribution: "NectarLink".into(),
-    toast(device.to_string(), tr!("Shortcuts", "The mouse can't go over to %1 yet", name), body)
-}
-
-fn toast(key: String, title: String, body: String) -> crate::platform::toast::Toast {
         icon: None,
         image: None,
         actions: Vec::new(),
@@ -325,11 +331,6 @@ mod tests {
         assert_eq!(can_lock(true, false, false, false), Ok(()), "a HarmonyOS phone through HDC");
     }
 
-    #[test]
-    fn no_shortcut_has_keys_until_the_user_sets_them() {
-        assert_eq!(Keys::of(&Settings::default()), Keys::default());
-    }
-}
     /// The way back is always said.
     #[test]
     fn a_mouse_that_stays_says_how_it_goes_over_again() {
@@ -341,3 +342,8 @@ mod tests {
         assert_eq!((over.device, over.key), (toast.device, toast.key), "one takes the other's place");
     }
 
+    #[test]
+    fn no_shortcut_has_keys_until_the_user_sets_them() {
+        assert_eq!(Keys::of(&Settings::default()), Keys::default());
+    }
+}

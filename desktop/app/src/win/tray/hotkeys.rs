@@ -121,6 +121,22 @@ pub fn set_beside_hotkeys(keys: crate::beside_shortcuts::Keys) {
     apply_soon();
 }
 
+/// Sets the shortcuts of saved adb commands.
+pub fn set_adb_hotkeys(shortcuts: Vec<crate::adb_commands::Shortcut>) {
+    let mut now = ADB_HOTKEYS.lock().unwrap_or_else(|e| e.into_inner());
+    if *now != shortcuts {
+        *now = shortcuts;
+        drop(now);
+        apply_soon();
+    }
+}
+
+/// The number of the saved adb command the shortcut `id` was registered for.
+pub(super) fn adb_command_of(id: i32) -> Option<u64> {
+    let at = usize::try_from(id.checked_sub(HOTKEY_ADB_ID)?).ok()?;
+    ADB_REGISTERED.lock().unwrap_or_else(|e| e.into_inner()).get(at).copied()
+}
+
 /// The shortcut with this ID was pressed where Windows doesn't see its keys
 /// (`pointer_hooks`): it does what Windows' own message for it does.
 pub fn shortcut_pressed(id: i32) {
@@ -144,10 +160,13 @@ pub(super) unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
     let beside = BESIDE_HOTKEYS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default();
     // SAFETY: Unregistering and registering hotkeys on the thread that owns `hwnd`.
     unsafe {
-        for id in HOTKEY_IDS {
+        for id in hotkey_ids() {
             let _ = UnregisterHotKey(Some(hwnd), id);
         }
     }
+    let mut adb = ADB_HOTKEYS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    adb.truncate(crate::adb_commands::MAX_SAVED);
+    *ADB_REGISTERED.lock().unwrap_or_else(|e| e.into_inner()) = adb.iter().map(|a| a.number).collect();
     let mut taken = Vec::new();
     // Those the keyboard hook looks for while the mouse is on the phone.
     let mut on_phone = Vec::new();
@@ -162,7 +181,11 @@ pub(super) unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
         (HOTKEY_BESIDE_LEFT_ID, "beside on the left", beside.left),
         (HOTKEY_BESIDE_RIGHT_ID, "beside on the right", beside.right),
         (HOTKEY_BESIDE_TOP_ID, "beside at the top", beside.top),
-    ] {
+        (HOTKEY_STAY_ID, "mouse stays here", beside.stay),
+    ]
+    .into_iter()
+    .chain((HOTKEY_ADB_ID..).zip(adb).map(|(id, shortcut)| (id, "adb command", shortcut.keys)))
+    {
         let Some((mods, vk)) = parse_hotkey(&spec) else { continue };
         let vk = layout_vk(vk);
         // SAFETY: on the thread that owns `hwnd`, as above.

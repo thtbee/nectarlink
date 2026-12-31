@@ -147,6 +147,7 @@ fn every_field_set() -> Settings {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
