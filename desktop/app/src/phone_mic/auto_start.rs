@@ -98,11 +98,15 @@ fn run(woken: &Receiver<()>, wake: Sender<()>) {
     let mut uses = MicUse::new(move || {
         let _ = wake.send(());
     });
-    let mut output = None;
+    let mut output: Option<String> = None;
     let mut was_in_use = false;
     loop {
         // Woken, or it's time: the rest of a burst says nothing new.
-        match demand(|d| d.look_in()).or(LOOK_EVERY) {
+        let wait = demand(|d| d.look_in()).or(LOOK_EVERY);
+        // Without an output nothing looks.
+        #[cfg(target_os = "linux")]
+        let wait = wait.or_else(|| output.as_deref().and_then(|_| uses.look_again()));
+        match wait {
             Some(wait) => {
                 let _ = woken.recv_timeout(wait);
             }
