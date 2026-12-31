@@ -136,6 +136,22 @@ pub fn parse(line: &str, windows: bool) -> Result<AdbCommand, Refusal> {
     Ok(AdbCommand { args, forward })
 }
 
+/// Reads `text`, a list of commands to run one after another, one on each line; empty lines
+/// don't count. What each line says, or the number of the first line that can't run, as an
+/// editor counts them, and why.
+pub fn parse_list(text: &str, windows: bool) -> Result<Vec<String>, (usize, Refusal)> {
+    let mut commands = Vec::new();
+    for (at, line) in text.lines().enumerate() {
+        let line = line.trim_start();
+        if line.is_empty() {
+            continue;
+        }
+        parse(line, windows).map_err(|refusal| (at + 1, refusal))?;
+        commands.push(line.to_owned());
+    }
+    if commands.is_empty() { Err((1, Refusal::Empty)) } else { Ok(commands) }
+}
+
 /// Everything adb gets to run `command` over its one connection numbered `transport`
 /// (`-t`). A serial (`-s`) could be another device's by the time adb starts, or two devices'
 /// at once; adb finds no device once that connection is gone.
@@ -388,6 +404,18 @@ mod tests {
         for alone in ["root", "unroot", "remount", "reboot", "reboot bootloader", "get-state"] {
             assert!(parse(alone, true).is_ok(), "{alone}");
         }
+    }
+
+    #[test]
+    fn a_list_has_a_command_on_each_line_and_says_which_one_is_wrong() {
+        let text = "push a.apk /data/local/tmp/\r\n\n  adb shell pm list \n\t\nreboot\n";
+        assert_eq!(
+            parse_list(text, true).unwrap(),
+            ["push a.apk /data/local/tmp/", "adb shell pm list ", "reboot"]
+        );
+        let wrong = "shell id\n\nkill-server\nconnect x";
+        assert_eq!(parse_list(wrong, true), Err((3, Refusal::Server("kill-server".into()))));
+        assert_eq!(parse_list(" \n\n", true), Err((1, Refusal::Empty)));
     }
 
     #[test]

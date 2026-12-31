@@ -312,7 +312,7 @@ fn install_session(dump: &str, total: u64, since: u64) -> Option<Session> {
 
 /// The options and the paths of a `push` or a `pull`, as adb reads them; `None` for an option
 /// it doesn't know.
-fn copy_args(args: &[String]) -> Option<(Vec<&str>, Vec<&str>)> {
+pub(super) fn copy_args(args: &[String]) -> Option<(Vec<&str>, Vec<&str>)> {
     let (mut options, mut paths) = (Vec::new(), Vec::new());
     let mut args = args.iter().map(String::as_str);
     while let Some(arg) = args.next() {
