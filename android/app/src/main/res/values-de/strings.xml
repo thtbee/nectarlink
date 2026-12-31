@@ -1606,6 +1606,25 @@
     <string name="guide_remote_phone_2">Wechsle zwischen Touchpad, Air-Maus, Folien, Bildschirm und Tastatur.</string>
     <string name="guide_remote_pc_1">Erlaube es auf deinem PC, wenn er fragt.</string>
     <string name="guide_remote_limits">Die Air-Maus braucht ein Telefon mit Gyroskop.</string>
+    <string name="guide_gamepad_summary">Spiele die Spiele deines PCs mit dem Telefon als Xbox-Controller oder mit einem daran angeschlossenen Controller.</string>
+    <string name="guide_gamepad_where">Startseite › Steuerung › PC steuern › Gamepad</string>
+    <string name="guide_gamepad_need_1">Unter Windows der kostenlose ViGEmBus-Treiber auf dem PC.</string>
+    <string name="guide_gamepad_phone_1">Um über dem Bild deines PCs zu spielen, öffne „Bildschirm“ in „PC steuern“, wechsle zum Vollbild und tippe auf „Gamepad“.</string>
+    <string name="guide_gamepad_phone_2">Tippe auf den Namen des PCs oder über dem Bild auf ⋮ für Größe, Vibration und „Vibration im Spiel“. Mit „Anpassen“ verschiebst du dort die Tasten, änderst ihre Größe oder blendest sie aus.</string>
+    <string name="guide_gamepad_limits">Braucht WLAN oder ein USB-Kabel. Funktioniert nicht mit einem Mac.</string>
+    <string name="guide_admin_title">Administratoranfragen</string>
+    <string name="guide_admin_summary">Wenn Windows fragt, ob eine App Änderungen vornehmen darf (UAC), antworte auf dem Telefon mit Ja oder Nein.</string>
+    <string name="guide_admin_where">Auf deinem PC: Einstellungen › Steuerung › Administratoranfragen auf dem Handy beantworten</string>
+    <string name="guide_admin_need_1">Android 11 oder neuer mit eingerichtetem Fingerabdruck und NectarLink unter „Programme“ (Program Files) auf dem PC.</string>
+    <string name="guide_admin_phone_1">Gib den Code ein, den dein PC zeigt, wenn du es dort einschaltest.</string>
+    <string name="guide_admin_phone_2">Während du den PC steuerst oder seinen Bildschirm ansiehst, öffnet sich eine Anfrage hier. Prüfe das Bild und tippe dann auf Ja oder Nein.</string>
+    <string name="guide_admin_pc_1">Schalte es für dieses Telefon ein und erlaube es, wenn Windows fragt.</string>
+    <string name="guide_admin_privacy">Jedes Ja braucht deinen Fingerabdruck. Bei einer Anfrage sieht dieses Telefon auch den PC-Bildschirm dahinter, selbst wenn die Bildschirmfreigabe aus ist.</string>
+    <string name="guide_admin_limits">Eine Anfrage, die ein Passwort oder eine PIN verlangt, musst du am PC beantworten. Nur über Bluetooth funktioniert es nicht.</string>
+    <string name="guide_widgets_summary">Status und Tasten deines PCs, was gerade läuft und was er dir geschickt hat, auf dem Startbildschirm deines Telefons.</string>
+    <string name="guide_widgets_where">Einstellungen › Darstellung › Widgets auf dem Startbildschirm</string>
+    <string name="guide_widgets_phone_1">Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets.</string>
+    <string name="guide_widgets_phone_2">Jedes Widget hat eigene Farben, Tasten und einen eigenen PC. Wähle sie in seinen Einstellungen.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

@@ -1621,6 +1621,25 @@
     <string name="guide_remote_phone_2">Przełączaj między trybami Touchpad, Mysz powietrzna, Slajdy, Ekran i Klawiatura.</string>
     <string name="guide_remote_pc_1">Zezwól na to na komputerze, gdy zapyta.</string>
     <string name="guide_remote_limits">Mysz powietrzna wymaga telefonu z żyroskopem.</string>
+    <string name="guide_gamepad_summary">Graj w gry z komputera, używając telefonu jako kontrolera Xbox albo kontrolera podłączonego do telefonu.</string>
+    <string name="guide_gamepad_where">Ekran główny › Sterowanie › Steruj komputerem › Gamepad</string>
+    <string name="guide_gamepad_need_1">W systemie Windows: bezpłatny sterownik ViGEmBus na komputerze.</string>
+    <string name="guide_gamepad_phone_1">Aby grać na obrazie z komputera, otwórz Ekran w „Steruj komputerem”, przejdź na pełny ekran i dotknij Gamepad.</string>
+    <string name="guide_gamepad_phone_2">Dotknij nazwy komputera albo ⋮ na obrazie, aby ustawić rozmiar, wibracje i „Wibracje z gry”. „Dostosuj” pozwala tam przenosić przyciski, zmieniać ich rozmiar i je ukrywać.</string>
+    <string name="guide_gamepad_limits">Wymaga Wi-Fi lub kabla USB. Nie działa z komputerem Mac.</string>
+    <string name="guide_admin_title">Monity administratora</string>
+    <string name="guide_admin_summary">Gdy Windows pyta, czy aplikacja może wprowadzać zmiany (UAC), odpowiedz Tak lub Nie na telefonie.</string>
+    <string name="guide_admin_where">Na komputerze: Ustawienia › Sterowanie › Odpowiadaj na monity administratora z telefonu</string>
+    <string name="guide_admin_need_1">Android 11 lub nowszy z ustawionym odciskiem palca oraz NectarLink w folderze Program Files na komputerze.</string>
+    <string name="guide_admin_phone_1">Wpisz kod, który komputer pokazuje, gdy włączasz tam tę funkcję.</string>
+    <string name="guide_admin_phone_2">Gdy sterujesz komputerem lub oglądasz jego ekran, monit otwiera się tutaj. Sprawdź obraz, a potem dotknij Tak lub Nie.</string>
+    <string name="guide_admin_pc_1">Włącz to dla tego telefonu i zezwól, gdy Windows zapyta.</string>
+    <string name="guide_admin_privacy">Każde Tak wymaga odcisku palca. Podczas monitu ten telefon widzi też ekran komputera za nim, nawet gdy udostępnianie ekranu jest wyłączone.</string>
+    <string name="guide_admin_limits">Na monit, który wymaga hasła lub kodu PIN, trzeba odpowiedzieć na komputerze. Samo Bluetooth nie wystarczy.</string>
+    <string name="guide_widgets_summary">Stan i przyciski komputera, to, co jest odtwarzane, i to, co z niego przyszło, na ekranie głównym telefonu.</string>
+    <string name="guide_widgets_where">Ustawienia › Wygląd › Widżety na ekranie głównym</string>
+    <string name="guide_widgets_phone_1">Przytrzymaj puste miejsce na ekranie głównym, a potem wybierz Widżety.</string>
+    <string name="guide_widgets_phone_2">Każdy widżet ma własne kolory, przyciski i komputer. Wybierz je w jego ustawieniach.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

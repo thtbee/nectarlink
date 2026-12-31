@@ -1616,6 +1616,25 @@
     <string name="guide_remote_phone_2">Cambia entre Panel táctil, Ratón aéreo, Diapositivas, Pantalla y Teclado.</string>
     <string name="guide_remote_pc_1">Permítelo en tu PC cuando lo pregunte.</string>
     <string name="guide_remote_limits">El ratón aéreo necesita un teléfono con giroscopio.</string>
+    <string name="guide_gamepad_summary">Juega a los juegos de tu PC con el teléfono como mando de Xbox, o con un mando conectado a él.</string>
+    <string name="guide_gamepad_where">Inicio › Control › Controlar PC › Mando</string>
+    <string name="guide_gamepad_need_1">En Windows, el controlador gratuito ViGEmBus en el PC.</string>
+    <string name="guide_gamepad_phone_1">Para jugar sobre la imagen de tu PC, abre Pantalla en Controlar PC, pasa a pantalla completa y toca Mando.</string>
+    <string name="guide_gamepad_phone_2">Toca el nombre del PC, o ⋮ sobre la imagen, para el tamaño, la vibración y Vibración del juego. Personalizar permite mover los botones, cambiar su tamaño u ocultarlos.</string>
+    <string name="guide_gamepad_limits">Necesita Wi-Fi o un cable USB. No funciona con un Mac.</string>
+    <string name="guide_admin_title">Solicitudes de administrador</string>
+    <string name="guide_admin_summary">Cuando Windows pregunte si una app puede hacer cambios (UAC), responde Sí o No en tu teléfono.</string>
+    <string name="guide_admin_where">En tu PC: Ajustes › Control › Responder a las solicitudes de administrador desde el teléfono</string>
+    <string name="guide_admin_need_1">Android 11 o posterior con una huella configurada, y NectarLink en Archivos de programa (Program Files) en el PC.</string>
+    <string name="guide_admin_phone_1">Escribe el código que muestra tu PC cuando lo activas allí.</string>
+    <string name="guide_admin_phone_2">Mientras controlas el PC o ves su pantalla, la solicitud se abre aquí. Comprueba la imagen y toca Sí o No.</string>
+    <string name="guide_admin_pc_1">Actívalo para este teléfono y permítelo cuando Windows lo pregunte.</string>
+    <string name="guide_admin_privacy">Cada Sí necesita tu huella. Con una solicitud, este teléfono también ve la pantalla del PC que hay detrás, aunque no compartas la pantalla.</string>
+    <string name="guide_admin_limits">Si la solicitud pide una contraseña o un PIN, hay que responder en el PC. No funciona solo con Bluetooth.</string>
+    <string name="guide_widgets_summary">El estado y los botones de tu PC, lo que está sonando y lo que te ha enviado, en la pantalla de inicio del teléfono.</string>
+    <string name="guide_widgets_where">Ajustes › Apariencia › Widgets de la pantalla de inicio</string>
+    <string name="guide_widgets_phone_1">Mantén pulsado un espacio vacío de la pantalla de inicio y elige Widgets.</string>
+    <string name="guide_widgets_phone_2">Cada widget tiene sus propios colores, botones y PC. Elígelos en sus ajustes.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

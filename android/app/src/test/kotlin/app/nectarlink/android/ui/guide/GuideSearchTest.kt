@@ -36,6 +36,22 @@ class GuideSearchTest {
     }
 
     @Test
+    fun theGamepadPromptsAndWidgetsAreFoundByWhatPeopleCallThem() {
+        for (word in listOf("gamepad", "controller", "Xbox", "rumble", "customize", "game")) assertTrue(word, "gamepad" in found(word))
+        for (word in listOf("administrator", "admin", "UAC", "fingerprint")) assertTrue(word, "admin_prompts" in found(word))
+        for (word in listOf("widget", "home screen", "now playing", "colors")) assertTrue(word, "home_screen_widgets" in found(word))
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun theirPartsAreFoundByTheAppsNamesForThem() {
+        assertTrue("gamepad" in found("Vibration im Spiel"))
+        assertTrue("gamepad" in found("Anpassen"))
+        assertTrue("admin_prompts" in found("Administratoranfrage"))
+        assertTrue("home_screen_widgets" in found("Aktuelle Wiedergabe"))
+    }
+
+    @Test
     @Config(qualifiers = "de")
     fun itFindsThemInTheAppsLanguageToo() {
         val access = RuntimeEnvironment.getApplication().getString(app.nectarlink.android.R.string.guide_req_notification_access)

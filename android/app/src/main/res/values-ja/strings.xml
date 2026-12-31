@@ -1597,6 +1597,25 @@
     <string name="guide_remote_phone_2">タッチパッド、エアマウス、スライド、画面、キーボードを切り替えます。</string>
     <string name="guide_remote_pc_1">PCで確認が出たら許可してください。</string>
     <string name="guide_remote_limits">エアマウスには、ジャイロセンサー付きのスマートフォンが必要です。</string>
+    <string name="guide_gamepad_summary">スマートフォンをXboxコントローラーとして、またはスマートフォンにつないだコントローラーで、PCのゲームをプレイできます。</string>
+    <string name="guide_gamepad_where">ホーム › 操作 › PCの操作 › ゲームパッド</string>
+    <string name="guide_gamepad_need_1">Windowsでは、PCに無料のViGEmBusドライバーが必要です。</string>
+    <string name="guide_gamepad_phone_1">PCの画面に重ねてプレイするには、「PCの操作」で「画面」を開き、全画面表示にして「ゲームパッド」をタップします。</string>
+    <string name="guide_gamepad_phone_2">PCの名前、または画面の上の ⋮ をタップすると、サイズ、振動、「ゲームの振動」を変えられます。そこの「カスタマイズ」で、ボタンの移動、サイズ変更、非表示ができます。</string>
+    <string name="guide_gamepad_limits">Wi-FiまたはUSBケーブルが必要です。Macでは使えません。</string>
+    <string name="guide_admin_title">管理者の確認</string>
+    <string name="guide_admin_summary">アプリによる変更を許可するかWindowsが確認したとき（UAC）、スマートフォンで「はい」か「いいえ」と応答できます。</string>
+    <string name="guide_admin_where">PCで：設定 › 操作 › スマートフォンから管理者の確認に応答</string>
+    <string name="guide_admin_need_1">指紋を登録したAndroid 11以降と、PCのProgram FilesにあるNectarLinkが必要です。</string>
+    <string name="guide_admin_phone_1">PCでオンにしたときに表示されるコードを入力します。</string>
+    <string name="guide_admin_phone_2">PCを操作しているときや画面を見ているときに、確認がここに開きます。画像を確かめてから「はい」か「いいえ」をタップします。</string>
+    <string name="guide_admin_pc_1">このスマートフォンでオンにし、Windowsの確認で許可します。</string>
+    <string name="guide_admin_privacy">「はい」と応答するたびに指紋が必要です。確認が出ている間は、画面共有がオフでも、その後ろのPCの画面がこのスマートフォンに表示されます。</string>
+    <string name="guide_admin_limits">パスワードやPINを求める確認には、PCで応答してください。Bluetoothだけでは使えません。</string>
+    <string name="guide_widgets_summary">PCの状態とボタン、再生中のもの、PCから届いたものを、スマートフォンのホーム画面に表示します。</string>
+    <string name="guide_widgets_where">設定 › 外観 › ホーム画面のウィジェット</string>
+    <string name="guide_widgets_phone_1">ホーム画面の空いている場所を長押しして、「ウィジェット」を選びます。</string>
+    <string name="guide_widgets_phone_2">色、ボタン、PCはウィジェットごとに選べます。それぞれの設定で選んでください。</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

@@ -117,5 +117,6 @@ internal fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
     GuideHighlightTarget.SETTINGS_CLIPBOARD,
     GuideHighlightTarget.SETTINGS_LOCALSEND,
     GuideHighlightTarget.SETTINGS_SCREEN,
-    GuideHighlightTarget.SETTINGS_CONNECTION -> Tab.Settings
+    GuideHighlightTarget.SETTINGS_CONNECTION,
+    GuideHighlightTarget.SETTINGS_WIDGETS -> Tab.Settings
 }

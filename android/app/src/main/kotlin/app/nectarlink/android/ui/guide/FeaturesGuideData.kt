@@ -46,6 +46,7 @@ enum class GuideHighlightTarget {
     SETTINGS_LOCALSEND,
     SETTINGS_SCREEN,
     SETTINGS_CONNECTION,
+    SETTINGS_WIDGETS,
 }
 
 /**
@@ -105,6 +106,8 @@ data class FeatureGuideEntry(
     @StringRes val titleRes: Int,
     @StringRes val summaryRes: Int,
     val keywords: List<String>,
+    /** What the app calls parts of it that the card doesn't name: search finds the card by them in every language. */
+    val searchNameResIds: List<Int> = emptyList(),
     @StringRes val whereTextRes: Int,
     val showMeTarget: GuideHighlightTarget?,
     val externalStepResIds: List<Int> = emptyList(),
@@ -725,6 +728,86 @@ object FeaturesGuideCatalog {
             evaluateFixAction = { null },
         ),
 
+        // Gamepad, also over the PC's picture
+        FeatureGuideEntry(
+            id = "gamepad",
+            area = FeatureArea.InputControl,
+            titleRes = R.string.gamepad_open,
+            summaryRes = R.string.guide_gamepad_summary,
+            keywords = listOf("gamepad", "game pad", "controller", "xbox", "joystick", "play", "games", "rumble", "vibration", "customize", "layout", "vigembus"),
+            searchNameResIds = listOf(R.string.gamepad_rumble, R.string.gamepad_vibration, R.string.desk_customize),
+            whereTextRes = R.string.guide_gamepad_where,
+            showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
+            whatYouNeedResIds = listOf(
+                R.string.guide_gamepad_need_1,
+            ),
+            stepByStepPhoneResIds = listOf(
+                R.string.guide_gamepad_phone_1,
+                R.string.guide_gamepad_phone_2,
+            ),
+            stepByStepPcResIds = listOf(
+                R.string.guide_remote_pc_1,
+            ),
+            limitsRes = R.string.guide_gamepad_limits,
+            evaluateBadge = { state ->
+                if (state.devices.none { it.online }) {
+                    FeatureLiveBadge.ConnectPcToCheck
+                } else {
+                    FeatureLiveBadge.Available
+                }
+            },
+            evaluateFixAction = { null },
+        ),
+
+        // Administrator prompts
+        FeatureGuideEntry(
+            id = "admin_prompts",
+            area = FeatureArea.InputControl,
+            titleRes = R.string.guide_admin_title,
+            summaryRes = R.string.guide_admin_summary,
+            keywords = listOf("administrator prompts", "admin", "uac", "user account control", "fingerprint", "permission", "approve"),
+            whereTextRes = R.string.guide_admin_where,
+            showMeTarget = null,
+            whatYouNeedResIds = listOf(
+                R.string.guide_admin_need_1,
+            ),
+            stepByStepPhoneResIds = listOf(
+                R.string.guide_admin_phone_1,
+                R.string.guide_admin_phone_2,
+            ),
+            stepByStepPcResIds = listOf(
+                R.string.guide_admin_pc_1,
+            ),
+            dataAndPrivacyRes = R.string.guide_admin_privacy,
+            limitsRes = R.string.guide_admin_limits,
+            evaluateBadge = { state ->
+                if (state.devices.none { it.online }) {
+                    FeatureLiveBadge.ConnectPcToCheck
+                } else {
+                    FeatureLiveBadge.Available
+                }
+            },
+            evaluateFixAction = { null },
+        ),
+
+        // Home screen widgets
+        FeatureGuideEntry(
+            id = "home_screen_widgets",
+            area = FeatureArea.InputControl,
+            titleRes = R.string.widget_settings_title,
+            summaryRes = R.string.guide_widgets_summary,
+            keywords = listOf("widget", "home screen", "launcher", "colors", "buttons"),
+            searchNameResIds = listOf(R.string.widget_pc_title, R.string.widget_actions_title, R.string.widget_now_playing_title, R.string.widget_from_pc_title, R.string.action_unlock_pc),
+            whereTextRes = R.string.guide_widgets_where,
+            showMeTarget = GuideHighlightTarget.SETTINGS_WIDGETS,
+            stepByStepPhoneResIds = listOf(
+                R.string.guide_widgets_phone_1,
+                R.string.guide_widgets_phone_2,
+            ),
+            evaluateBadge = { FeatureLiveBadge.Available },
+            evaluateFixAction = { null },
+        ),
+
         // 21. Assist
         FeatureGuideEntry(
             id = "control_phone_from_pc",
@@ -1000,7 +1083,7 @@ object FeaturesGuideCatalog {
                 context.getString(entry.titleRes).lowercase().contains(q) ||
                 context.getString(entry.summaryRes).lowercase().contains(q) ||
                 context.getString(entry.whereTextRes).lowercase().contains(q) ||
-                (entry.accessNameResIds + entry.whatYouNeedResIds).any { context.getString(it).lowercase().contains(q) } ||
+                (entry.accessNameResIds + entry.whatYouNeedResIds + entry.searchNameResIds).any { context.getString(it).lowercase().contains(q) } ||
                 entry.keywords.any { it.lowercase().contains(q) }
             matchesArea && matchesQuery
         }
