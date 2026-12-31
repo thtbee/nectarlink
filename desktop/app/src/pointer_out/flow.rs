@@ -11,7 +11,7 @@ use std::time::Instant;
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    AT_IT_SINCE, Event, ON, Os, Stays, clock, gone_to, lock,
+    AT_IT_SINCE, EDGE_IN_USE, Event, ON, Os, Stays, clock, gone_to, lock,
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
@@ -668,7 +668,7 @@ impl<O: Os> Flow<O> {
                 over = over.or(Some((*edge, watch.pushed_ms())));
             }
         }
-        super::beside::edge_is_in_use(in_use);
+        EDGE_IN_USE.store(in_use, Ordering::Release);
         let Some((edge, pushed_ms)) = over else { return };
         if let Some(why) = self.os.has_the_mouse().or_else(|| self.os.looks_at_this_pc(edge.device)) {
             tracing::debug!(why, "the mouse stays: an app here has it");
