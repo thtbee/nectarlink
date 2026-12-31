@@ -27,7 +27,8 @@ pub(super) fn refresh_before_install(
 pub(super) fn prepare_install() -> Option<(u64, Update)> {
     let started = *revision();
     let remembered = available()?;
-    let refreshed = refresh_before_install(remembered, latest);
+    // Both places: one that's behind would look as if the build had been withdrawn.
+    let refreshed = refresh_before_install(remembered, || latest(true));
     let current = revision();
     let Some((update, refreshed)) = refreshed else {
         // After a channel switch meanwhile, that answer was the old channel's.
