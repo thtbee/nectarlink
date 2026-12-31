@@ -597,8 +597,9 @@ fn a_push_that_goes_on_leaves_a_maximized_window() {
     assert_eq!(push.goes_up(AtEdge::Window, 1000), Some(1000));
     // Where Windows only says where the cursor ends up (remote desktop, virtual
     // machines), a push looks like a hand resting on a tab: it stays, however long.
-    assert_eq!(push.clamped().goes_up(AtEdge::Window, 200), None);
-    assert_eq!(push.clamped().goes_up(AtEdge::HiddenBar, 0), None);
+    let clamped = push.clamped();
+    assert_eq!(clamped.goes_up(AtEdge::Window, 200), None);
+    assert_eq!(clamped.goes_up(AtEdge::HiddenBar, 0), None);
     assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtEdge::Window, 200), None);
     assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtEdge::Nothing, 0).is_some());
 }
