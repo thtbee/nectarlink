@@ -538,6 +538,8 @@ impl qobject::Mirror {
                     "desktop": mirror::is_desktop(&window),
                     "phase": phase,
                     "online": online,
+                    // It lost its connection, and comes back by itself.
+                    "returning": mirror::is_returning(&window),
                     "reason": reason,
                     "canControl": control || hdc,
                     "keyMapping": control && key_mapping,

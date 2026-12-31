@@ -226,6 +226,7 @@ pub fn reopen(window: Window) {
     }
     let app_key = state(|s| {
         s.reset_screen_off(&window.device);
+        s.returning.remove(&window);
         let shown = s.windows.get_mut(&window)?;
         let app_key = shown.pkg.clone()?;
         shown.phase = Phase::Asking;
