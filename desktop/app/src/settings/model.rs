@@ -588,6 +588,11 @@ pub struct Settings {
     /// In mirroring and app windows, right-click is a long press instead of Back.
     #[serde(default)]
     pub right_click_long_press: bool,
+    /// In mirroring and app windows, the mouse is a mouse to the phone's apps,
+    /// with hover and its own buttons, instead of a finger (#1856). Only where
+    /// the phone takes one (Elevated).
+    #[serde(default)]
+    pub mirror_mouse: bool,
     /// No floating toolbar in mirroring and app windows (D475): it sits over
     /// the app's own top corner. Ctrl+Shift+T in a window brings it back.
     #[serde(default)]
@@ -820,6 +825,17 @@ pub struct Settings {
     #[serde(default, alias = "local_api_enabled")]
     pub local_api_enabled: bool,
     /// TCP port on `127.0.0.1` for the localhost automation API.
+    /// The keys for Back, Home, Recent apps and the notifications while a
+    /// mirroring or app window has the keyboard (#1857). Never global, and
+    /// empty until the user sets them.
+    #[serde(default)]
+    pub mirror_back_hotkey: String,
+    #[serde(default)]
+    pub mirror_home_hotkey: String,
+    #[serde(default)]
+    pub mirror_recents_hotkey: String,
+    #[serde(default)]
+    pub mirror_notifications_hotkey: String,
     #[serde(default = "default_local_api_port", alias = "local_api_port")]
     pub local_api_port: u16,
     /// Whether the local API may also hand out the phone's notifications and
@@ -1204,6 +1220,7 @@ impl Default for Settings {
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
             mirror_toolbar_outside: false,
+            mirror_mouse: false,
             mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
@@ -1276,6 +1293,10 @@ impl Default for Settings {
             local_api_private: false,
             agent_access_enabled: false,
             agent_read_only: false,
+            mirror_back_hotkey: String::new(),
+            mirror_home_hotkey: String::new(),
+            mirror_recents_hotkey: String::new(),
+            mirror_notifications_hotkey: String::new(),
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
             received_folder: None,

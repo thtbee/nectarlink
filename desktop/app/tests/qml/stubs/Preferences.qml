@@ -217,6 +217,11 @@ QtObject {
     // A small stand-in for home_layout.rs: enough rules for the page's menu,
     // keys, drags and undo to be checked here. The rules themselves are
     // tested in Rust. `homeOps` is every change the page asked for. The
+    property bool mirrorMouse: false
+    property string mirrorBackHotkey: ""
+    property string mirrorHomeHotkey: ""
+    property string mirrorRecentsHotkey: ""
+    property string mirrorNotificationsHotkey: ""
     // layout is free-form, as the PC's is: on a 12-column grid, cards in
     // order, each with its first column (x) and span (w).
     readonly property var homeCatalogData: ({

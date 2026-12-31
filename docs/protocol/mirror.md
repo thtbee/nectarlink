@@ -30,6 +30,7 @@ windows of their own (§6).
 | `mirror.apps.all` | phone | With `mirror.apps.manage`: lists every app of its main user when asked (`all`), and removes (keeping the data or not) and restores them (§6.1) |
 | `mirror.apps.icons` | phone | Sends sharper app icons a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev` (§6) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
+| `mirror.input.mouse` | phone | Takes the PC's mouse as a mouse (`mouse`, §4): Elevated through the shell helper, while the phone doesn't refuse its input |
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
@@ -290,6 +291,7 @@ t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: flo
                    | { type: "key", key: text }
                    | { type: "text", text: text }
                    | { type: "gamepad", buttons: uint, lx: int, ly: int, rx: int, ry: int, lt: uint, rt: uint }
+                   | { type: "mouse", x: float, y: float, ? buttons: uint, ? dx: float, ? dy: float, ? away: bool }
 ```
 
 Sent by the PC, not answered (input is only worth it right away), and
@@ -322,6 +324,19 @@ bottom), so they hold at any size and rotation.
   the phone, over a slider that its accessibility service sees, in an app that says it's a game, while the PC holds a finger down
   and through the system service, it is Android's own mouse wheel event. The PC
   sends the same either way.
+- `mouse`: the PC's mouse as a mouse, for apps that know one (#1856). Only to
+  a phone that offers `mirror.input.mouse`; phones from before it can't read
+  the message. Always the whole mouse, never a change: where it is, every
+  button held (`buttons`: 1 left, 2 right, 4 middle, left out for none) and the
+  notches the wheel turned (`dx`, `dy`, positive: right or down, left out for
+  0). `away` says that it left the picture; it then holds and turns nothing.
+  The phone injects what Android makes of a mouse plugged into it: hover while
+  no button is down, one press from the first button down to the last one up,
+  each button with its own press and release inside it, and the wheel. When the
+  mirroring ends, or its helper's connection closes, the buttons come up. A
+  finger that goes down takes the mouse away, and a button that goes down lifts
+  the fingers, as Android takes one of the two at a time. Without this
+  capability, and by default, a PC sends `touch` and `scroll`.
 - `page` on a `scroll` (left out for false) is a whole page, down for a
   positive `dy` and up for a negative one (#1633). At Elevated the phone plays
   it as one finger's swipe, start to end, before any input after it: it starts
@@ -372,14 +387,14 @@ for the phone's screen, which it would end.
 
 While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
-`pointer.move` moves without its buttons. The phone says so on its screen. An
+`pointer.move` moves without its buttons, as a `mouse` that only moves does. The phone says so on its screen. An
 answer to one of the phone's questions within 2 s of that PC's own tap doesn't
 count. Neither holds for a PC that shows it has USB debugging access to the
 phone (`adb.prove`, [Elevated over USB](elevated-usb.md) §4): its taps and keys
 go through on those screens, and its answers count. Phones before 0.1.8 took input whenever mirroring was on for the PC.
 
-The Windows app maps the left button to a finger, right-click to Back,
-middle-click to Home, Ctrl+C to syncing the phone's clipboard back to the PC,
+The desktop app maps the left button to a finger, right-click to Back,
+middle-click to Home (unless **Real mouse in apps** is on and the phone takes a `mouse`), Ctrl+C to syncing the phone's clipboard back to the PC,
 and Ctrl+V to syncing the PC's clipboard (`clip.set`) and pasting/typing into
 the phone. Dragging and dropping files onto the mirror canvas sends them to
 the phone via the `files` service (`files.offer`). The app also offers a
