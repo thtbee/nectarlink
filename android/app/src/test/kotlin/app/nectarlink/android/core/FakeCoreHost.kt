@@ -77,10 +77,10 @@ internal class FakeCoreHost(override val context: Context) : CoreHost {
         }
     }
 
-    /** A run's scope, as Core makes one in startCore(); cancelled as stop() cancels it. */
+    /** A [CoreRun]'s scope, without a node; its job is cancelled as a stop cancels it. */
     fun startRun(): Job {
-        val run = Job()
-        runScope = CoroutineScope(scope.coroutineContext + run)
-        return run
+        val run = CoreRun(Any(), scope, InputBacklog(), stopAsked = { false }, closeNode = {})
+        runScope = run.scope
+        return run.job
     }
 }

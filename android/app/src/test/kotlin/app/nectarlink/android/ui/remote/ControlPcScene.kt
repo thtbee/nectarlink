@@ -4,8 +4,11 @@ package app.nectarlink.android.ui.remote
 
 import android.content.Context
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreRun
+import app.nectarlink.android.core.CoreRuns
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.InputBacklog
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
@@ -13,6 +16,8 @@ import app.nectarlink.core.Link
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.NoHandle
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,12 +86,21 @@ internal class ControlPcScene(context: Context) {
     val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
 
     init {
-        field("node").set(core, node)
-        field("isRunning").set(core, true)
+        // What's launched on the run waits for good; what's queued for the node is there for [sent].
+        run(object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+        })
     }
 
     /** The core runs, so asking for the PC's screen reaches the PC, and at once. */
-    fun running() = field("runScope").set(core, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
+    fun running() = run(Dispatchers.Unconfined)
+
+    /** A run that's up, with [node]. */
+    private fun run(on: CoroutineDispatcher) {
+        val run = CoreRun(Any(), CoroutineScope(on), InputBacklog(), stopAsked = { false }, closeNode = {})
+        runBlocking { run.open { node } }
+        CoreRuns::class.java.getDeclaredField("current").apply { isAccessible = true }.set(field("runs").get(core), run)
+    }
 
     /** Shows [devices] as paired. */
     fun paired(vararg devices: Device) {
@@ -97,7 +111,8 @@ internal class ControlPcScene(context: Context) {
     /** What the PC got since the last time, in order; the same several times in a row once. */
     fun sent(): List<String> {
         @Suppress("UNCHECKED_CAST")
-        val waiting = field("remoteOps").get(core) as Channel<suspend (NectarlinkNode) -> Unit>
+        val waiting = CoreRun::class.java.getDeclaredField("remoteOps").apply { isAccessible = true }
+            .get((field("runs").get(core) as CoreRuns).current) as Channel<suspend (NectarlinkNode) -> Unit>
         while (true) {
             val op = waiting.tryReceive().getOrNull() ?: break
             runBlocking { op(node) }
