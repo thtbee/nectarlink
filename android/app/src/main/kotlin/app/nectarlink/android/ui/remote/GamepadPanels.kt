@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.remote
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -206,7 +207,6 @@ internal fun GamepadCard(
 }
 
 /** What can be picked for the pad, over it. [autoHide] is null without a controller attached to the phone. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GamepadOptionsPanel(
     title: String,
@@ -217,6 +217,8 @@ internal fun GamepadOptionsPanel(
     onHideControls: () -> Unit,
     onLeave: () -> Unit,
     onDone: () -> Unit,
+    /** The pad lies over the PC's picture, where how solid it is can be picked. */
+    overPicture: Boolean = false,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -230,25 +232,17 @@ internal fun GamepadOptionsPanel(
         // A tap beside a switch isn't one beside the card.
         PadCard(Modifier.pointerInput(Unit) { detectTapGestures {} }) {
             CardTitle(title)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(stringResource(R.string.home_size_label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                val names = listOf(R.string.home_size_small, R.string.home_size_medium, R.string.home_size_large)
-                SingleChoiceSegmentedButtonRow {
-                    GamepadOptions.SIZES.forEachIndexed { i, size ->
-                        SegmentedButton(
-                            selected = options.size == size,
-                            onClick = { onOptions(options.copy(size = size)) },
-                            shape = segmentShape(i, GamepadOptions.SIZES.size),
-                            icon = {},
-                        ) {
-                            Text(stringResource(names[i]), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+            ChoiceLine(
+                R.string.home_size_label, GamepadOptions.SIZES,
+                listOf(R.string.home_size_small, R.string.home_size_medium, R.string.home_size_large),
+                options.size,
+            ) { onOptions(options.copy(size = it)) }
+            if (overPicture) {
+                ChoiceLine(
+                    R.string.gamepad_visibility, GamepadOptions.VISIBILITIES,
+                    listOf(R.string.gamepad_visibility_faint, R.string.gamepad_visibility_medium, R.string.gamepad_visibility_strong),
+                    options.visibility,
+                ) { onOptions(options.copy(visibility = it)) }
             }
             SwitchLine(stringResource(R.string.gamepad_vibration), null, options.vibration) { onOptions(options.copy(vibration = it)) }
             SwitchLine(stringResource(R.string.gamepad_partway), stringResource(R.string.gamepad_partway_hint), options.partway) {
@@ -265,6 +259,31 @@ internal fun GamepadOptionsPanel(
                 OutlinedButton(onClick = onHideControls) { Text(stringResource(R.string.gamepad_hide_controls)) }
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.gamepad_leave)) }
                 Button(onClick = onDone) { Text(stringResource(R.string.action_done)) }
+            }
+        }
+    }
+}
+
+/** One of three [values], each called by its name in [names]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChoiceLine(@StringRes title: Int, values: List<Int>, names: List<Int>, picked: Int, onPick: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        SingleChoiceSegmentedButtonRow {
+            values.forEachIndexed { i, value ->
+                SegmentedButton(
+                    selected = picked == value,
+                    onClick = { onPick(value) },
+                    shape = segmentShape(i, values.size),
+                    icon = {},
+                ) {
+                    Text(stringResource(names[i]), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

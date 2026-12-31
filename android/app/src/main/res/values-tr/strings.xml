@@ -633,6 +633,10 @@
     <string name="gamepad_partway_hint">Daha güçlü basmak için aşağı kaydırın</string>
     <string name="gamepad_rumble">Oyun titreşimi</string>
     <string name="gamepad_rumble_hint">Oyunla birlikte titrer</string>
+    <string name="gamepad_visibility">Görünürlük</string>
+    <string name="gamepad_visibility_faint">Soluk</string>
+    <string name="gamepad_visibility_medium">Orta</string>
+    <string name="gamepad_visibility_strong">Belirgin</string>
     <string name="gamepad_leave">Çık</string>
     <string name="gamepad_reconnects">Kendiliğinden yeniden bağlanır.</string>
     <string name="gamepad_intro">Başparmaklar çubuklarda, işaret parmakları üstte. Tıklamak için çubuğa iki kez dokunup basılı tutun.</string>

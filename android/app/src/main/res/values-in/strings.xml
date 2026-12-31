@@ -77,6 +77,10 @@
     <string name="gamepad_partway_hint">Geser ke bawah untuk menekan lebih kuat</string>
     <string name="gamepad_rumble">Getaran game</string>
     <string name="gamepad_rumble_hint">Bergetar mengikuti game</string>
+    <string name="gamepad_visibility">Kejelasan</string>
+    <string name="gamepad_visibility_faint">Samar</string>
+    <string name="gamepad_visibility_medium">Sedang</string>
+    <string name="gamepad_visibility_strong">Jelas</string>
     <string name="gamepad_leave">Keluar</string>
     <string name="gamepad_reconnects">Akan tersambung kembali sendiri.</string>
     <string name="gamepad_intro">Ibu jari di stik, telunjuk di atas. Ketuk stik dua kali lalu tahan untuk mengeklik.</string>

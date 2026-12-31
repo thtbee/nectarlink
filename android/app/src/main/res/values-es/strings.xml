@@ -640,6 +640,10 @@
     <string name="gamepad_partway_hint">Desliza hacia abajo para pulsar más fuerte</string>
     <string name="gamepad_rumble">Vibración del juego</string>
     <string name="gamepad_rumble_hint">Vibra junto con el juego</string>
+    <string name="gamepad_visibility">Visibilidad</string>
+    <string name="gamepad_visibility_faint">Tenue</string>
+    <string name="gamepad_visibility_medium">Media</string>
+    <string name="gamepad_visibility_strong">Fuerte</string>
     <string name="gamepad_leave">Salir</string>
     <string name="gamepad_reconnects">Se vuelve a conectar solo.</string>
     <string name="gamepad_intro">Pulgares en los sticks, índices arriba. Toca un stick dos veces y mantén para pulsarlo.</string>

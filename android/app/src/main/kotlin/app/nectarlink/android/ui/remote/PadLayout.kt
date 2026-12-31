@@ -5,6 +5,7 @@ package app.nectarlink.android.ui.remote
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -19,6 +20,10 @@ import kotlin.math.min
  * [scale] is the size the user picked. [cutouts] are the camera's places in pixels: the controls
  * move away from one that would cover them, touches still count up to the edge. [topInset] is what
  * a window's own bar takes at the top.
+ *
+ * [overPicture] is for the pad over the PC's picture. Back and Start then lie beside the bar at the
+ * top, or under it where the shoulder buttons leave too little room, and Home at the bottom: their
+ * usual places are the middle of the picture, where games put what one looks at.
  */
 internal class PadLayout(
     private val size: IntSize,
@@ -26,6 +31,7 @@ internal class PadLayout(
     scale: Float = 1f,
     cutouts: List<Rect> = emptyList(),
     topInset: Float = 0f,
+    overPicture: Boolean = false,
 ) {
     /** One dp, in pixels. */
     val dp = density
@@ -71,6 +77,10 @@ internal class PadLayout(
     val smallRadius: Float
     private val smallReach: Float
 
+    /** Over the picture: where the bar starts, [BAR_HEIGHT] dp high, and what's said in words under it. */
+    val barTop: Float
+    val wordsTop: Float
+
     /** How far in from each side the controls are moved, for a cut-out. */
     private val aside: Float
 
@@ -88,11 +98,29 @@ internal class PadLayout(
         fun beside(unit: Float) = cutouts.maxOfOrNull {
             roomFor(it, unit, w, shoulders(unit), height(unit))
         } ?: 0f
+        // A camera in the middle of the top edge: the bar over the picture goes under it.
+        val camera = cutouts.filter { !it.isEmpty && it.top <= 0f && abs(it.center.x - size.width / 2f) < 160f * dp }
+            .maxOfOrNull { it.bottom / dp } ?: 0f
+        val barMiddle = max(bar, camera) + 8f + BAR_HEIGHT / 2f
+        val barHalf = 2f * BAR_HEIGHT
+        // Whether the shoulder buttons, and the touches just above them, are clear of the bar's row.
+        fun low(unit: Float) = shoulders(unit) > barMiddle + 50f
         // Where that leaves less room than the pad needs (split screen, a deep cut-out on a small
         // phone) all of it shrinks rather than overlaps.
         var unit = usual
         // A smaller pad's sticks lie nearer the side, so it's asked again: each time changes less.
-        repeat(6) { unit = min(usual, min((w - 2f * beside(unit)) / 608f, (h - bar - 20f) / 300f)).coerceAtLeast(0f) }
+        repeat(6) {
+            val aside = beside(unit)
+            // Over the picture it only ever shrinks: a camera in the corner misses a smaller pad's
+            // shoulder buttons, which would let it grow back into them.
+            unit = min(if (overPicture) unit else usual, min((w - 2f * aside) / 608f, (h - bar - 20f) / 300f))
+            if (overPicture) {
+                // Home lies between the d-pad and the right stick there, and the bar between LB and RB.
+                unit = min(unit, (w / 2f - aside - 24f) / 298f)
+                if (!low(unit)) unit = min(unit, (w / 2f - aside - barHalf - 28f) / 210f)
+            }
+            unit = unit.coerceAtLeast(0f)
+        }
         u = unit * dp
         aside = beside(unit)
         val cy = height(unit)
@@ -130,12 +158,25 @@ internal class PadLayout(
         shoulderTouch = Rect(0f, touchTop, leftTray.right + 12f * dp, leftTray.bottom + 8f * dp)
         stillAbove = leftTray.bottom + 20f * dp
 
-        back = Offset(min(size.width / 2f - 60f * u, (aside + 300f * unit) * dp), (cy - 75f * unit) * dp)
-        guide = Offset(size.width / 2f, back.y)
+        barTop = (barMiddle - BAR_HEIGHT / 2f) * dp
+        if (overPicture) {
+            val room = if (low(unit)) w - 32f else w - 2f * shoulderTouch.right / dp
+            // The bar's four buttons, and one of these on each side.
+            val besideBar = room >= 2f * (barHalf + 58f)
+            back = Offset(size.width / 2f - (if (besideBar) 124f else 32f) * dp, (if (besideBar) barMiddle else barMiddle + 54f) * dp)
+            guide = Offset(size.width / 2f, size.height - 34f * dp)
+            smallRadius = 20f * dp
+            smallReach = 25f * dp
+            wordsTop = (barMiddle + if (besideBar) 60f else 82f) * dp
+        } else {
+            back = Offset(min(size.width / 2f - 60f * u, (aside + 300f * unit) * dp), (cy - 75f * unit) * dp)
+            guide = Offset(size.width / 2f, back.y)
+            smallRadius = 22f * u
+            // Never under 48 dp across, but no further than halfway to the next one.
+            smallReach = min(max(24f * dp, 28f * u), 30f * u)
+            wordsTop = guide.y
+        }
         start = mirrored(back)
-        smallRadius = 22f * u
-        // Never under 48 dp across, but no further than halfway to the next one.
-        smallReach = min(max(24f * dp, 28f * u), 30f * u)
 
         triggerTravel = 48f * u
     }
@@ -241,6 +282,9 @@ internal class PadLayout(
     companion object {
         /** The sizes the user can pick: small, medium and large. */
         val SIZES = listOf(0.9f, 1f, 1.1f)
+
+        /** The bar over the picture: 48 dp high, and so is each of its buttons, both ways. */
+        const val BAR_HEIGHT = 48f
     }
 }
 

@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+package app.nectarlink.android.ui.remote
+
+import android.app.Application
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.IntSize
+import app.nectarlink.android.R
+import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.NectarlinkTheme
+import app.nectarlink.core.Event
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+/** The Gamepad over the PC's picture from full screen to Leave: what the PC gets, with the real viewer and [ControlPcScene]'s PC. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w873dp-h393dp-land-mdpi")
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class PcPadOverPictureTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val app = RuntimeEnvironment.getApplication()
+    private val scene = ControlPcScene(app)
+    private lateinit var backs: OnBackPressedDispatcher
+
+    private fun fullScreen(device: Device = ControlPcScene.pc()) {
+        scene.running()
+        scene.paired(device)
+        compose.setContent {
+            backs = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            NectarlinkTheme(Appearance(dynamicColor = false)) {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    Box(Modifier.fillMaxSize()) {
+                        RemoteScreen(
+                            device = device, core = scene.core, sensitivity = 1f, onBack = {}, initialMode = RemoteMode.Screen,
+                            defaultResolution = 720, defaultFrameRate = 30,
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        press(R.string.pc_mirror_fullscreen)
+    }
+
+    private fun button(id: Int, vararg args: Any): SemanticsNodeInteraction =
+        compose.onNode(hasContentDescription(app.getString(id, *args)) and hasClickAction())
+
+    /** Not with a touch: a finger may be on the pad meanwhile. */
+    private fun press(id: Int, vararg args: Any) {
+        button(id, *args).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    private fun pad() = compose.onNodeWithContentDescription(app.getString(R.string.gamepad_title, "Studio PC"))
+
+    /** The controller as the PC has it now. */
+    private fun onPc(): PadSnapshot {
+        compose.waitForIdle()
+        scene.sent()
+        return scene.pads.last().first
+    }
+
+    private fun holdA() {
+        pad().performTouchInput {
+            val layout = PadLayout(IntSize(width, height), density, overPicture = true)
+            down(0, layout.faces.first { it.first == PadSnapshot.A }.second)
+        }
+        assertEquals(PadSnapshot(PadSnapshot.A), onPc())
+    }
+
+    private fun back() {
+        compose.runOnUiThread { backs.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `it plugs in once and stays through the mouse, with everything let go`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        assertEquals(listOf(PadSnapshot() to true), scene.pads.filter { it.second })
+        button(R.string.pc_mirror_exit_fullscreen).assertDoesNotExist()
+        holdA()
+        press(R.string.pc_mirror_mode_mouse)
+        assertEquals(PadSnapshot(), onPc())
+        pad().assertDoesNotExist()
+        press(R.string.gamepad_open)
+        press(R.string.gamepad_options, "Studio PC")
+        compose.onNodeWithText(app.getString(R.string.gamepad_leave)).assertExists()
+        assertEquals("plugged in once", 1, scene.pads.count { it.second })
+        assertEquals("and never out", 0, scene.unplugged)
+        // Back closes the options, then asks for a second one, and leaves the gamepad but not full screen.
+        back()
+        compose.onNodeWithText(app.getString(R.string.gamepad_leave)).assertDoesNotExist()
+        back()
+        pad().assertExists()
+        back()
+        pad().assertDoesNotExist()
+        button(R.string.pc_mirror_exit_fullscreen).assertExists()
+        scene.sent()
+        assertEquals(1, scene.unplugged)
+    }
+
+    @Test
+    fun `typing for more than a minute doesn't unplug it`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        holdA()
+        press(R.string.pc_mirror_keyboard)
+        assertEquals(PadSnapshot(), onPc())
+        for (second in 1..70) {
+            val before = scene.pads.size
+            compose.mainClock.advanceTimeBy(1_000)
+            scene.sent()
+            assertTrue("the PC hears of it in second $second", scene.pads.size > before)
+        }
+        assertTrue(scene.pads.takeLast(70).all { it.first.isNeutral })
+        assertEquals(0, scene.unplugged)
+    }
+
+    @Test
+    fun `Windows' question lets go of everything`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        holdA()
+        scene.core.onEvent(Event.PcMirrorSecureScreen("pc", on = true, locked = false))
+        compose.waitForIdle()
+        scene.sent()
+        assertEquals("the PC lets go as it's unplugged", 1, scene.unplugged)
+        val before = scene.pads.size
+        compose.mainClock.advanceTimeBy(1_000)
+        scene.sent()
+        assertEquals("nothing is sent", before, scene.pads.size)
+        scene.core.onEvent(Event.PcMirrorSecureScreen("pc", on = false, locked = false))
+        compose.waitForIdle()
+        assertEquals("and it comes back by itself", PadSnapshot(), onPc())
+        assertEquals(2, scene.pads.count { it.second })
+    }
+
+    @Test
+    fun `a PC that takes no controller has no Gamepad button`() {
+        fullScreen(ControlPcScene.pc(features = listOf("input.remote"), os = "macos"))
+        button(R.string.pc_mirror_exit_fullscreen).assertExists()
+        button(R.string.gamepad_open).assertDoesNotExist()
+    }
+}

@@ -73,6 +73,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 - A double tap on the picture is a double click on the PC, zoomed in or not. The full-screen button makes the picture bigger, and pinching zooms it in and back out.
 - The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them. In full screen, tap **Hide controls** (the crossed-out eye) to hide the sidebars and other controls altogether, and tap the faint handle at the top edge to bring them back.
 - A USB-C or Bluetooth game controller attached to your phone (such as a Backbone, Razer Kishi, Redragon, DualShock or Xbox controller) also works here as your PC's Xbox controller, so you can watch and play PC games on your phone like a handheld. Turn on **Hide gamepad buttons when a controller is connected** under Android **Settings › Screen and control** to hide the full-screen sidebars automatically as soon as you use the controller.
+- **Gamepad** (on the left side in full screen, or in **⋮** if you changed the sides) lays the [Gamepad](#gamepad-over-the-picture) over the picture, to play on the phone.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes. In full screen, closing the phone's keyboard closes the box too.
 - **Choose what to share** (on a Windows PC) opens a picker with a preview of each screen. Its **Applications** tab lists the PC's open app windows: pick one and the phone shows only that app, view-only and without sound. If an app closes while you watch, the phone asks you to pick again.
 - The quality button sets the resolution (480p, 720p, 1080p or 1440p) and frame rate (15, 30 or 60 fps, plus 90 fps on compatible displays). Change the defaults under **Settings › Screen and control** on the phone. The PC can override either setting under **Settings › Screen › This PC's screen on your phones**.
@@ -134,6 +135,18 @@ Tap the controller button at the top of **Control PC** to use your phone as a ga
 - **Rumble**: when a game makes the controller vibrate, the phone does too, or the controller attached to it if that has motors of its own. It follows the game's strength where the phone's motor can. Turn **Rumble** off in the options to stop it; **Vibration** there is only the click under the buttons. It needs NectarLink 0.1.9 or later on the phone and the PC, and on Linux read access to `/dev/uinput`, which the install sets up.
 - If you put the phone down or it loses the connection, the PC lets go of every button within a second.
 - The Gamepad needs Wi-Fi or a USB cable. Over Bluetooth alone it doesn't work, and says so.
+
+##### Gamepad over the picture
+
+To see the game on the phone and play it there, open **Screen**, go to full screen and tap **Gamepad**. The same pad then lies over the PC's picture, see-through, with a bar at the top:
+
+- **Mouse** takes the pad away, and the whole picture moves the PC's pointer: drag to move it, tap to click. The bar gets **Right click** and **Esc**. **Gamepad** brings the pad back.
+- **Keyboard** opens the phone's keyboard. Close it to go back to what was there.
+- **⋮** has the Gamepad's options, and **Visibility**: how solid the pad is (**Faint**, **Medium** or **Strong**).
+
+The controller stays plugged in while you use the mouse or the keyboard, with every button let go, so the game doesn't pause for a lost controller. **Back** and **Start** lie beside the bar (on small phones under it) and **Home** at the bottom, away from the middle of the game.
+
+**Leave** in the options, or **Back** twice, returns to plain full screen. Held upright, a phone has no room for the pad: it goes away and comes back when you turn the phone sideways. It isn't there for a Mac, or for a single app window or the PC's webcam. Full screen always opens without the pad.
 
 On Windows, if the PC doesn't have ViGEmBus yet, the Gamepad says so: tap **Open download on `<PC>`**, install it on the PC, then tap **Try again**.
 

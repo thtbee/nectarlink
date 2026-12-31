@@ -90,6 +90,9 @@ internal fun hiveAmoledEdge(alpha: Float = 0.16f): Color =
 
 /** Graphite: cards share the page's colour, so they draw a 1 px outlineVariant border instead. */
 val LocalGraphiteTheme = compositionLocalOf { false }
+
+/** The theme's dark colours, in light mode too: for what lies over the PC's picture, which is dark in every mode. */
+internal val LocalDarkColors = compositionLocalOf { darkColorScheme() }
 internal val LocalHomeCardColors = compositionLocalOf<HomeCardColors?> { null }
 
 /** True when Android's "Remove animations" (animator duration scale 0) is enabled. */
@@ -417,6 +420,38 @@ private fun wallpaperScheme(
     return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 }
 
+/** The colours of [appearance] in one mode, before what Glass, Hive and Pure black change. */
+private fun plainScheme(
+    appearance: Appearance,
+    dark: Boolean,
+    hiveAmoled: Boolean,
+    artworkSeed: UInt?,
+    /** The colours come from the wallpaper. */
+    wallpaper: Boolean,
+    wallpaperSeed: UInt?,
+    context: android.content.Context,
+): ColorScheme {
+    val hive = appearance.theme == "hive"
+    val error = when {
+        hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
+        else -> if (dark) Tokens.errorDark else Tokens.errorLight
+    }
+    return when {
+        hive -> hivePalette(dark, hiveAmoled).toScheme(dark, error, hivePalette(!dark, false))
+        appearance.theme == "graphite" -> if (dark) {
+            Tokens.graphiteSlate.toScheme(true, error, Tokens.graphitePaper)
+        } else {
+            Tokens.graphitePaper.toScheme(false, error, Tokens.graphiteSlate)
+        }
+        artworkSeed != null -> paletteFromSeed(artworkSeed, dark).toScheme(dark, error, paletteFromSeed(artworkSeed, !dark))
+        wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> wallpaperScheme(context, dark, error, wallpaperSeed)
+        else -> {
+            val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
+            if (dark) seed.dark.toScheme(true, error, seed.light) else seed.light.toScheme(false, error, seed.dark)
+        }
+    }
+}
+
 /** Applies true #000000 OLED black surfaces and deep contrast containers when in dark + AMOLED mode. */
 private fun ColorScheme.toAmoledScheme(glass: Boolean): ColorScheme = copy(
     background = Color.Black,
@@ -505,37 +540,16 @@ fun NectarlinkTheme(
     val isBlackSwatch = !appearance.dynamicColor && appearance.seed == "black"
     // Hive takes its own warm blacks from the palette, not the cool override.
     val (amoledActive, hiveAmoled) = pureBlack(appearance.theme, dark, appearance.amoled, isBlackSwatch)
-    val error = when {
-        hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
-        else -> if (dark) Tokens.errorDark else Tokens.errorLight
-    }
     val context = LocalContext.current
     // The settings alone pick the color source. Artwork applies only when the user turned
     // "Media artwork color" on; with nothing playing, it falls back to the wallpaper or preset.
     val artworkSeed = if (!graphite && !hive && appearance.seed == "artwork") mediaSeedColor else null
     val wallpaper = !graphite && !hive && appearance.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val wallpaperSeed = rememberWallpaperSeed(enabled = wallpaper && artworkSeed == null)
-    val baseScheme = when {
-        hive -> remember(dark, hiveAmoled, error) {
-            hivePalette(dark, hiveAmoled).toScheme(dark, error, hivePalette(!dark, false))
-        }
-        graphite -> remember(dark, error) {
-            if (dark) {
-                Tokens.graphiteSlate.toScheme(true, error, Tokens.graphitePaper)
-            } else {
-                Tokens.graphitePaper.toScheme(false, error, Tokens.graphiteSlate)
-            }
-        }
-        artworkSeed != null -> remember(artworkSeed, dark, error) {
-            paletteFromSeed(artworkSeed, dark).toScheme(dark, error, paletteFromSeed(artworkSeed, !dark))
-        }
-        wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> remember(context, dark, error, wallpaperSeed) {
-            wallpaperScheme(context, dark, error, wallpaperSeed)
-        }
-        else -> remember(appearance.seed, dark, error) {
-            val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
-            if (dark) seed.dark.toScheme(true, error, seed.light) else seed.light.toScheme(false, error, seed.dark)
-        }
+    // Dark for true, light for false.
+    fun schemeIn(mode: Boolean) = plainScheme(appearance, dark = mode, hiveAmoled, artworkSeed, wallpaper, wallpaperSeed, context)
+    val baseScheme = remember(appearance.theme, appearance.seed, dark, hiveAmoled, artworkSeed, wallpaper, wallpaperSeed, context) {
+        schemeIn(dark)
     }
     val cardPalette = remember(appearance.homeCardSeed, dark) {
         homeCardColors(appearance.homeCardSeed, dark)
@@ -551,6 +565,9 @@ fun NectarlinkTheme(
         val withAmoled = if (amoledActive) withGlass.toAmoledScheme(glass) else withGlass
         // Screens let the comb show through; the window paints the surface under it.
         if (combBehind) withAmoled.copy(background = Color.Transparent) else withAmoled
+    }
+    val darkColors = if (dark) targetScheme else remember(appearance.theme, appearance.seed, artworkSeed, wallpaper, wallpaperSeed, context) {
+        schemeIn(true)
     }
     val reducedMotion = rememberReducedMotion()
     val powerSaver = rememberPowerSaver()
@@ -582,6 +599,7 @@ fun NectarlinkTheme(
         LocalGlassTheme provides glass,
         LocalHiveAmoled provides hiveAmoled,
         LocalGraphiteTheme provides graphite,
+        LocalDarkColors provides darkColors,
         LocalHomeCardColors provides cardPalette,
         LocalHiveTheme provides hive,
     ) {

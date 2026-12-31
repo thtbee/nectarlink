@@ -630,6 +630,10 @@
     <string name="gamepad_partway_hint">Проведите вниз, чтобы нажать сильнее</string>
     <string name="gamepad_rumble">Вибрация из игры</string>
     <string name="gamepad_rumble_hint">Вибрирует вместе с игрой</string>
+    <string name="gamepad_visibility">Видимость</string>
+    <string name="gamepad_visibility_faint">Слабая</string>
+    <string name="gamepad_visibility_medium">Средняя</string>
+    <string name="gamepad_visibility_strong">Сильная</string>
     <string name="gamepad_leave">Выйти</string>
     <string name="gamepad_reconnects">Подключится снова само.</string>
     <string name="gamepad_intro">Большие пальцы на стиках, указательные сверху. Чтобы нажать стик, коснитесь его дважды и удерживайте.</string>
