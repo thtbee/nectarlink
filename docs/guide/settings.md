@@ -560,7 +560,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 - **Standard**, always on: notifications, calls, messages, photos, files, the Send clipboard tile and view-only mirroring.
 - **Assist**, on or off: mouse and keyboard from your PC while it shows this screen. **Allow** opens Android's Accessibility settings. On HarmonyOS 5 and later the system doesn't run it, and Settings says so.
-- **Elevated**: real touch and every key, the clipboard in the background, apps in their own PC windows, the camera and microphone without a tap. It shows its state (Not set up, Waiting, Starting, On, Stopped) with the step to take: **Set up**, **Try again**, **Developer options**, **Type the code**, **Open Shizuku** or **Turn off**. **Start it with** picks Wireless debugging, Shizuku or root when the phone has more than one. With the system add-on that covers it, it's on by itself.
+- **Elevated**: real touch and every key, the clipboard in the background, apps in their own PC windows, the camera and microphone without a tap. It shows its state (Not set up, Waiting, Starting, On, Stopped) with the step to take: **Set up**, **Try again**, **Developer options**, **Type the code**, **Open Shizuku** or **Turn off**. **Start it with** picks Wireless debugging, Shizuku (or Shevery) or root when the phone has more than one. With the system add-on that covers it, it's on by itself.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |

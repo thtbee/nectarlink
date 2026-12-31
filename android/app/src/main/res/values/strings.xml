@@ -155,19 +155,20 @@
     <string name="elevated_start_with">Start it with</string>
     <string name="elevated_method_wireless">Wireless</string>
     <string name="elevated_method_shizuku" translatable="false">Shizuku</string>
+    <string name="elevated_method_shevery" translatable="false">Shevery</string>
     <string name="elevated_method_root" translatable="false">Root</string>
     <string name="elevated_set_up">Set up</string>
     <string name="elevated_root_hint">No pairing, and it starts again after a restart, also away from Wi-Fi. Same permissions as Wireless debugging.</string>
     <string name="elevated_running_root">Started with root.</string>
     <string name="elevated_root_failed">Root wasn\'t allowed, or your root manager can\'t start Elevated. On KernelSU or APatch, add NectarLink to the Superuser list and try again. Or use Wireless debugging.</string>
     <string name="elevated_root_no_groups">Your root manager didn\'t give NectarLink\'s helper the access it needs. Update Magisk to 26 or newer and try again, or set it up with Wireless debugging.</string>
-    <string name="elevated_shizuku_hint">No pairing of its own, and it keeps working away from Wi-Fi while Shizuku runs. Same permissions as Wireless debugging.</string>
-    <string name="elevated_running_shizuku">Started with Shizuku.</string>
-    <string name="elevated_shizuku_waiting">Waiting for Shizuku. Start it in the Shizuku app, then open NectarLink.</string>
-    <string name="elevated_shizuku_not_running">Shizuku isn\'t running. Start it in the Shizuku app, then try again.</string>
-    <string name="elevated_shizuku_denied">Shizuku didn\'t let NectarLink in. Allow it in Shizuku (and update Shizuku if it\'s old), then try again.</string>
-    <string name="elevated_shizuku_root">This didn\'t work with Shizuku running as root. Start Shizuku with Wireless debugging, or choose Root.</string>
-    <string name="elevated_open_shizuku">Open Shizuku</string>
+    <string name="elevated_shizuku_hint">No pairing of its own, and it keeps working away from Wi-Fi while %1$s runs. Same permissions as Wireless debugging.</string>
+    <string name="elevated_running_shizuku">Started with %1$s.</string>
+    <string name="elevated_shizuku_waiting">Waiting for %1$s. Start it in the %1$s app, then open NectarLink.</string>
+    <string name="elevated_shizuku_not_running">%1$s isn\'t running. Start it in the %1$s app, then try again.</string>
+    <string name="elevated_shizuku_denied">%1$s didn\'t let NectarLink in. Allow it in %1$s (and update %1$s if it\'s old), then try again.</string>
+    <string name="elevated_shizuku_root">This didn\'t work with %1$s running as root. Start %1$s with Wireless debugging, or choose Root.</string>
+    <string name="elevated_open_shizuku">Open %1$s</string>
     <string name="elevated_turn_off">Turn off</string>
     <string name="elevated_try_again">Try again</string>
     <string name="elevated_steps_title">Set up Wireless debugging</string>
