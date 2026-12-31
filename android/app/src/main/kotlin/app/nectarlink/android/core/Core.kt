@@ -545,7 +545,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         // Headphones unplugged while this phone plays a PC's sound mute it.
         scope.launch(Dispatchers.Default) {
-            pcSpeakerPlayer.playing.collect { app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it) }
+            pcSpeakerPlayer.playing.collect {
+                app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it)
+                app.nectarlink.android.audio.PcSoundInBackground.onPlaying(this@Core.context, it)
+            }
         }
         // Phone as speaker turned off: turned on again, it's meant to be heard.
         scope.launch(Dispatchers.Default) {

@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundInBackground
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.PauseDecider
 import app.nectarlink.android.banking.awaitScreenWake
@@ -74,6 +75,7 @@ class ConnectionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        startedOnScreen = false
         locales = resources.configuration.locales
         createConnectionChannel(this)
         // Foreground first, even when this is about to stop. Android wants startForeground()
@@ -293,6 +295,10 @@ class ConnectionService : LifecycleService() {
             runCatching { countHealth("watchdog", "ok") }
             (application as NectarlinkApplication).core.start()
         }
+        if (intent?.action == ACTION_ON_SCREEN) {
+            startInForeground(initialStatus())
+            PcSoundInBackground.clear(this)
+        }
         if (intent?.action == ACTION_REPOST) {
             postedLook?.let {
                 postedWhileBlocked = false
@@ -407,6 +413,7 @@ class ConnectionService : LifecycleService() {
             if (it.line == OngoingLook.Line.USB_ONLY) it.copy(usbWait = AdbState.waitingFor(this)) else it
         }
         ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(look), type)
+        if (isProcessInForeground()) startedOnScreen = true
         postedLook = look
         postedWhileBlocked = !NotificationManagerCompat.from(this).areNotificationsEnabled()
     }.onFailure {
@@ -623,6 +630,11 @@ class ConnectionService : LifecycleService() {
         private const val EXTRA_FOREGROUND_START = ForegroundServiceStart.EXTRA_FOREGROUND_START
         @Volatile
         internal var runningInForeground: Boolean = false
+        /** Whether the running service was started, or started again, with the app on the screen. */
+        @Volatile
+        internal var startedOnScreen: Boolean = false
+            private set
+        private const val ACTION_ON_SCREEN = "app.nectarlink.action.ON_SCREEN"
         private const val ACTION_REPOST = "app.nectarlink.action.REPOST_ONGOING"
         /**
          * The ongoing notification last went out while notifications were off, so
@@ -684,7 +696,15 @@ class ConnectionService : LifecycleService() {
             }
         }
 
-        private fun isProcessInForeground(): Boolean = runCatching {
+        /**
+         * Whether the running service is started once more, now that the app is on the screen:
+         * Android 17 only lets it be heard in the background if it was started from there. The
+         * service and its connections go on; its notification is posted once more.
+         */
+        internal fun startsAgain(sdk: Int, onScreen: Boolean, startedOnScreen: Boolean): Boolean =
+            sdk >= Build.VERSION_CODES.CINNAMON_BUN && onScreen && !startedOnScreen
+
+        internal fun isProcessInForeground(): Boolean = runCatching {
             ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }.getOrDefault(false)
 
@@ -717,7 +737,14 @@ class ConnectionService : LifecycleService() {
             allowForegroundFallback: Boolean = false,
         ): Boolean {
             if (Preferences.isAppQuit(context)) return false
-            if (runningInForeground) return true
+            if (runningInForeground) {
+                if (startsAgain(Build.VERSION.SDK_INT, fromForeground, startedOnScreen)) {
+                    runCatching {
+                        context.startService(Intent(context, ConnectionService::class.java).setAction(ACTION_ON_SCREEN))
+                    }.onFailure { Log.w("ConnectionService", "can't start again from the screen", it) }
+                }
+                return true
+            }
             val strategy = resolveStartStrategy(
                 backgroundServiceEnabled = Preferences.isBackgroundServiceEnabled(context),
                 usbOnlyEnabled = Preferences.isUsbOnlyEnabled(context),

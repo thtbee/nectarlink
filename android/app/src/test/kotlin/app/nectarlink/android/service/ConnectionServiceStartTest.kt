@@ -18,6 +18,15 @@ class ConnectionServiceStartTest {
     }
 
     @Test
+    fun `a service android started by itself starts once more when the app is on the screen`() {
+        assertTrue(ConnectionService.startsAgain(sdk = 37, onScreen = true, startedOnScreen = false))
+        // Once is enough, the background doesn't help, and older versions don't need it.
+        assertFalse(ConnectionService.startsAgain(sdk = 37, onScreen = true, startedOnScreen = true))
+        assertFalse(ConnectionService.startsAgain(sdk = 37, onScreen = false, startedOnScreen = false))
+        assertFalse(ConnectionService.startsAgain(sdk = 36, onScreen = true, startedOnScreen = false))
+    }
+
+    @Test
     fun `foreground launch uses startService to avoid arming FGS timer`() {
         assertEquals(
             ConnectionService.StartStrategy.START_SERVICE,
