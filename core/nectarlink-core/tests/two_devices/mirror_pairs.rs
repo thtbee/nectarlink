@@ -113,12 +113,44 @@ impl Pair {
         if kind.on_pc() { &self.phone } else { &self.pc }
     }
 
-    async fn ask(&self, kind: Kind) -> Result<(), Error> {
-        let (viewer, sharer) = (self.viewer(kind), self.sharer(kind));
+    async fn offer(&self, kind: Kind) {
         if kind == Kind::Play {
             let phone = self.phone.node.device_id();
             with_timeout("offer", self.pc.node.offer_watch(phone, "Chrome".into(), None)).await.unwrap();
         }
+    }
+
+    /// Asks with the number `run` or none, whatever was asked before.
+    async fn ask_as(&self, kind: Kind, run: Option<u64>) -> Result<(), Error> {
+        self.offer(kind).await;
+        let sharer = self.sharer(kind).node.device_id();
+        let options = MirrorStart { run, ..kind.options() };
+        with_timeout("start", self.viewer(kind).node.mirror_start_as(sharer, options)).await
+    }
+
+    async fn stop_as(&self, kind: Kind, run: u64) {
+        let sharer = self.sharer(kind).node.device_id();
+        with_timeout("stop", self.viewer(kind).node.mirror_stop_as(sharer, MIRROR_SCREEN, run))
+            .await
+            .unwrap();
+    }
+
+    /// The number of what the sharer of `kind` has on or asks about for its viewer.
+    fn given(&self, kind: Kind) -> Option<u64> {
+        self.sharer(kind).node.mirror_given(self.viewer(kind).node.device_id(), MIRROR_SCREEN)
+    }
+
+    /// Without the wait for the app that a stop has on Wayland: as on Windows and X11.
+    fn unordered(self) -> Pair {
+        for device in [&self.pc, &self.phone] {
+            device.platform.ordered_pc_mirror_control.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
+        self
+    }
+
+    async fn ask(&self, kind: Kind) -> Result<(), Error> {
+        let (viewer, sharer) = (self.viewer(kind), self.sharer(kind));
+        self.offer(kind).await;
         with_timeout("start", viewer.node.mirror_start(sharer.node.device_id(), kind.options())).await
     }
 
@@ -161,8 +193,13 @@ impl Pair {
     /// Everything ends, and what was heard of it is forgotten.
     async fn clean_up(&self, on: &[On]) {
         let (pc, phone) = (self.pc.node.device_id(), self.phone.node.device_id());
+        for device in [&self.pc, &self.phone] {
+            device.platform.mirror_asks.lock().unwrap().clear();
+        }
         with_timeout("stop", self.pc.node.mirror_stop(phone, MIRROR_SCREEN)).await;
         with_timeout("stop", self.phone.node.mirror_stop(pc, MIRROR_SCREEN)).await;
+        // The apps may hear it a moment later, which would be in the middle of what comes next.
+        eventually("both apps hear it", || heard(&self.pc, "stop 0") && heard(&self.phone, "stop 0")).await;
         for on in on {
             on.stream.close();
         }
@@ -217,6 +254,16 @@ impl Pair {
         self.clean_up(&streams).await;
         left
     }
+}
+
+/// Whether the app of `device` heard exactly `what`.
+fn heard(device: &TestDevice, what: &str) -> bool {
+    device.platform.mirror_asks.lock().unwrap().iter().any(|asked| asked == what)
+}
+
+/// How many mirrorings the app of `device` was asked to start.
+fn starts(device: &TestDevice) -> usize {
+    device.platform.mirror_asks.lock().unwrap().iter().filter(|asked| asked.starts_with("start ")).count()
 }
 
 /// Every line of the table for `runs` holds for `pair`, and none is missing.
@@ -280,6 +327,134 @@ async fn with_numbers_on_one_side_its_the_same() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_late_end_of_a_numbered_mirroring_ends_only_that_one() {
     check(&Pair::new(true, true).await, "both").await;
+}
+
+/// Most PCs don't wait for the app with a stop.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_end_is_the_same_where_a_stop_doesnt_wait_for_the_app() {
+    check(&Pair::new(true, true).await.unordered(), "both").await;
+}
+
+/// A start is handled beside the messages after it, so they can change places.
+#[tokio::test(flavor = "multi_thread")]
+async fn starts_and_stops_out_of_order_come_to_the_same() {
+    let pair = Pair::new(true, true).await.unordered();
+    let phone = pair.phone.node.device_id();
+    for toggle in [PC_MIRROR_TOGGLE, PC_CAMERA_TOGGLE] {
+        pair.pc.node.set_device_toggle(phone, toggle, true).unwrap();
+    }
+    let mut want = TABLE.lines().filter(|line| line.starts_with("order "));
+    let mut wrong = Vec::new();
+    let mut run = 1_000;
+    for first in Kind::ALL {
+        for second in Kind::ALL {
+            run += 10;
+            pair.stop_as(first, run).await;
+            pair.ask_as(first, Some(run)).await.unwrap();
+            let begun = if starts(pair.sharer(first)) == 0 { "not begun" } else { "begun" };
+            pair.clean_up(&[]).await;
+
+            let (one, two) = (run + 1, run + 2);
+            pair.ask_as(second, Some(two)).await.unwrap();
+            pair.ask_as(first, Some(one)).await.unwrap();
+            let on = match (pair.given(first) == Some(one), pair.given(second) == Some(two)) {
+                (true, true) => "both",
+                (false, true) => "the later one",
+                (true, false) => "the earlier one",
+                (false, false) => "neither",
+            };
+
+            let app = pair.sharer(second);
+            let same_app = first.on_pc() == second.on_pc();
+            pair.stop_as(first, one).await;
+            let stays = pair.given(second) == Some(two) && !(same_app && heard(app, "stop 0"));
+            pair.stop_as(second, two).await;
+            let ends = pair.given(second).is_none() && heard(app, "stop 0");
+            let stops = if stays && ends { "each its own" } else { "wrong" };
+            pair.clean_up(&[]).await;
+
+            let is = format!(
+                "order {} > {}: stopped before its start {begun}, starts swapped {on} on, stops {stops}",
+                first.name(),
+                second.name()
+            );
+            let said = want.next().unwrap_or("nothing");
+            if said != is {
+                wrong.push(format!("- {said}\n+ {is}"));
+            }
+        }
+    }
+    assert_eq!(want.next(), None);
+    assert!(wrong.is_empty(), "not as in tests/mirror-pairs.txt:\n{}", wrong.join("\n"));
+}
+
+/// The numbers come from the other device, which can send any. It never sees more for that, and at
+/// most shuts itself out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_lies_about_its_number_gains_nothing() {
+    let mut pair = Pair::new(true, true).await;
+    let phone = pair.phone.node.device_id();
+    let once = |pair: &Pair, on| {
+        pair.pc.node.set_pc_mirror_session_allowed(phone, on);
+        pair.pc.node.set_pc_camera_session_allowed(phone, on);
+    };
+    let denied = |answer: Result<(), Error>| matches!(answer, Err(Error::Denied));
+
+    // The same number for something else: it begins nothing, and the stop ends the yes it's for.
+    once(&pair, true);
+    pair.ask_as(Kind::PcScreen, Some(5)).await.unwrap();
+    pair.ask_as(Kind::PcWebcam, Some(5)).await.unwrap();
+    pair.ask_as(Kind::Play, Some(5)).await.unwrap();
+    assert_eq!(starts(&pair.pc), 1);
+    pair.stop_as(Kind::PcScreen, 5).await;
+    assert!(denied(pair.ask_as(Kind::PcScreen, Some(6)).await));
+    once(&pair, false);
+    pair.clean_up(&[]).await;
+
+    // Zero is lower than all: its stop ends nothing newer, and it doesn't start again itself.
+    once(&pair, true);
+    pair.ask_as(Kind::PcScreen, Some(20)).await.unwrap();
+    pair.stop_as(Kind::PcScreen, 0).await;
+    assert_eq!(pair.given(Kind::PcScreen), Some(20));
+    pair.ask_as(Kind::PcWebcam, Some(0)).await.unwrap();
+    assert_eq!(starts(&pair.pc), 1);
+    once(&pair, false);
+    pair.clean_up(&[]).await;
+
+    // None after some, and some after none: the yes to the view before ends as without numbers.
+    for (screen, webcam) in [(Some(30), None), (None, Some(40))] {
+        once(&pair, true);
+        pair.ask_as(Kind::PcScreen, screen).await.unwrap();
+        pair.ask_as(Kind::PcWebcam, webcam).await.unwrap();
+        let again = Some(webcam.or(screen).unwrap() + 1);
+        assert!(denied(pair.ask_as(Kind::PcScreen, again).await), "{screen:?}, then {webcam:?}");
+        once(&pair, false);
+        pair.clean_up(&[]).await;
+    }
+
+    // Another device's number is only that: a number.
+    let offers = [MIRROR_VIEW, MIRROR_RUN];
+    let mut tablet = device_with("Tablet", DeviceKind::Tablet, &offers).await;
+    pair_qr(&mut pair.pc, &mut tablet).await;
+    let (pc, tablet_id) = (pair.pc.node.device_id(), tablet.node.device_id());
+    pair.pc.node.set_pc_mirror_session_allowed(tablet_id, true);
+    let view = MirrorStart { run: Some(60), ..Kind::PcScreen.options() };
+    with_timeout("the tablet looks", tablet.node.mirror_start_as(pc, view)).await.unwrap();
+
+    // The highest there is ends all of its own, and everything it asks for after that is past.
+    once(&pair, true);
+    pair.ask_as(Kind::PcScreen, Some(60)).await.unwrap();
+    pair.stop_as(Kind::PcScreen, u64::MAX).await;
+    assert_eq!(pair.given(Kind::PcScreen), None);
+    pair.pc.platform.mirror_asks.lock().unwrap().clear();
+    pair.ask_as(Kind::PcWebcam, Some(61)).await.unwrap();
+    assert_eq!(starts(&pair.pc), 0);
+    let late = pair.pc.node.mirror_open_run(phone, MIRROR_SCREEN, false, Some(61)).await;
+    assert!(matches!(late, Err(Error::Denied)), "{late:?}");
+    assert_eq!(pair.pc.node.mirror_given(tablet_id, MIRROR_SCREEN), Some(60), "the tablet's goes on");
+    // What this PC asks of it has numbers of its own.
+    pair.ask(Kind::Screen).await.unwrap();
+    assert!(pair.pc.node.mirror_run(phone, MIRROR_SCREEN).is_some_and(|run| run < u64::MAX));
 }
 
 /// What a person ends goes without a number, and ends everything between the two devices.

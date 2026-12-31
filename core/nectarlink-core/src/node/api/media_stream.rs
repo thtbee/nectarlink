@@ -571,6 +571,29 @@ impl Node {
         crate::mirror::open_unchecked(&session, audio).await
     }
 
+    /// Tests only (`test-support`): asks `peer` with `options` as they are, its number too, as a
+    /// changed app or one whose messages changed places could.
+    #[cfg(feature = "test-support")]
+    pub async fn mirror_start_as(&self, peer: DeviceId, options: crate::MirrorStart) -> Result<()> {
+        let session = self.connected(&peer)?;
+        let env = Envelope::new(types::MIRROR_START, &options)?;
+        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+        Ok(())
+    }
+
+    /// Tests only (`test-support`): stops what `peer` was asked for with any number.
+    #[cfg(feature = "test-support")]
+    pub async fn mirror_stop_as(&self, peer: DeviceId, mirroring: u32, run: u64) -> Result<()> {
+        let session = self.connected(&peer)?;
+        let stop = nectarlink_protocol::messages::MirrorStop {
+            session: mirroring,
+            reason: None,
+            run: Some(run),
+            shared: false,
+        };
+        crate::mirror::send_stop(&session, stop).await
+    }
+
     // ---- Webcam (docs/protocol/webcam.md) ----
 
     /// Webcam codecs accepted by the connected receiver, in preference order.
