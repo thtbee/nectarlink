@@ -426,6 +426,7 @@ fn reseal_rest(dir: &Path, protector: &SecretServiceProtector, sealed: bool) -> 
     let own = [
         crate::notification_store::KEY_FILE,
         crate::conversation_marks::KEY_FILE,
+        crate::agents::ACTIVITY_KEY_FILE,
     ];
     for name in nectarlink_core::KEY_STORE_FILES.into_iter().chain(own) {
         nectarlink_core::reseal_file(&dir.join(name), protector, sealed)?;

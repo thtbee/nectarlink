@@ -22,7 +22,7 @@ use nectarlink_actions::{
     host::BoxFuture,
     store::label_ok,
 };
-use nectarlink_core::{DeviceId, MediaPlayer, NodeEvent, Notification, PowerAction};
+use nectarlink_core::{DataKey, DeviceId, KeyProtector, MediaPlayer, NodeEvent, Notification, PowerAction};
 use serde_json::{Value, json};
 use tokio::{
     net::TcpListener,
@@ -114,6 +114,46 @@ const PREVIEWS_WAIT: Duration = Duration::from_secs(10);
 
 static AGENTS: OnceLock<Option<Agents>> = OnceLock::new();
 
+/// In the data folder: the key the activity's arguments are sealed with, itself sealed by
+/// the platform's key store.
+pub const ACTIVITY_KEY_FILE: &str = "agents/activity.key";
+
+fn activity_key() -> Option<Arc<DataKey>> {
+    static KEY: OnceLock<Arc<DataKey>> = OnceLock::new();
+    if let Some(key) = KEY.get() {
+        return Some(key.clone());
+    }
+    let store = core_host::key_protector()?;
+    let data_dir = &core_host::try_host()?.data_dir;
+    Some(KEY.get_or_init(|| Arc::new(DataKey::new(data_dir, ACTIVITY_KEY_FILE, store))).clone())
+}
+
+fn activity_seal() -> Option<Arc<dyn KeyProtector>> {
+    let key: Arc<dyn KeyProtector> = activity_key()?;
+    Some(key)
+}
+
+/// Whether there's a database: without agents and tools there's none, and none is made
+/// just to look.
+fn has_database() -> bool {
+    agents_dir(&core_host::host().data_dir).join("agents.db").exists()
+}
+
+/// The key store opened this PC's own key: an activity key it still can't open is set
+/// aside, and arguments an earlier version kept in plain text are sealed.
+pub fn key_store_opens() {
+    if let Some(Err(e)) = activity_key().map(|key| key.set_aside_unreadable()) {
+        tracing::warn!(error = %e, "can't read the agents' activity key yet");
+        return;
+    }
+    if has_database()
+        && let Some(a) = agents()
+        && let Err(e) = a.gateway.store().seal_old()
+    {
+        tracing::warn!(error = %e, "can't seal the agents' activity yet");
+    }
+}
+
 fn agents() -> Option<&'static Agents> {
     AGENTS
         .get_or_init(|| {
@@ -122,7 +162,7 @@ fn agents() -> Option<&'static Agents> {
                 tracing::warn!(error = %e, "can't make the agents folder");
             }
             let store = match Store::open(&dir.join("agents.db")) {
-                Ok(s) => Arc::new(s),
+                Ok(s) => Arc::new(s.sealed_with(activity_seal)),
                 Err(e) => {
                     tracing::warn!(error = %e, "agent access unavailable");
                     return None;
@@ -877,7 +917,7 @@ fn end_unanswered(pending: &Mutex<Vec<Pending>>, which: impl Fn(&Pending) -> boo
 /// Lets agents kept to the device `old` use `new`, the same one paired again.
 /// Without agents there's no database, and none is made for this.
 pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
-    if !agents_dir(&core_host::host().data_dir).join("agents.db").exists() {
+    if !has_database() {
         return false;
     }
     let Some(a) = agents() else { return false };
@@ -993,8 +1033,19 @@ pub fn activity(client: Option<&str>, limit: usize) -> Vec<nectarlink_actions::A
 }
 
 pub fn clear_activity() {
-    if let Some(a) = agents() {
-        let _ = a.gateway.store().clear_activity();
+    if has_database()
+        && let Some(a) = agents()
+    {
+        match a.gateway.store().clear_activity() {
+            Ok(()) => {
+                // Nothing is sealed with it any more, so an unreadable one can go.
+                if let Some(key) = activity_key() {
+                    key.replace_unreadable();
+                }
+                crate::notification_store::remove_aside(&core_host::host().data_dir, ACTIVITY_KEY_FILE);
+            }
+            Err(e) => tracing::warn!(error = %e, "can't clear the agents' activity"),
+        }
     }
     core_host::host().hub.changed(Changes::AGENTS);
 }
