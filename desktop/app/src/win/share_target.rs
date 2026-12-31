@@ -224,7 +224,7 @@ fn locked_custom_folder(dir: &Path) -> bool {
 /// Whether `dir` is under Program Files (either one), which setup doesn't
 /// lock itself. From Windows, not the environment, which the user can set
 /// to anything.
-fn in_program_files(dir: &Path) -> bool {
+pub(super) fn in_program_files(dir: &Path) -> bool {
     use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86};
     let bases: Vec<PathBuf> = [&FOLDERID_ProgramFiles, &FOLDERID_ProgramFilesX86]
         .into_iter()

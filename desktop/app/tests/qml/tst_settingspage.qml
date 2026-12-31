@@ -491,6 +491,32 @@ Item {
             AppController.deviceTogglesFor = ({})
         }
 
+        // Unpairing can't take the right to answer administrator prompts away without Windows.
+        function test_phones_that_still_answer_prompts_can_be_removed() {
+            if (Qt.platform.os !== "windows")
+                skip("Administrator prompts are Windows'")
+            const page = make()
+            page.showSection("control")
+            const section = page.sectionItem("control")
+            tryVerify(() => findChild(section, "promptsLeftCard") !== null)
+            const card = findChild(section, "promptsLeftCard")
+            verify(!card.visible)
+            AppController.secureDesktopOrphansForTest = 1
+            // As when a phone unpairs itself: only the devices change.
+            DeviceList.revision += 1
+            verify(card.visible)
+            const calls = AppController.removeSecureDesktopOrphansCalls
+            findChild(card, "promptsLeftRemove").clicked()
+            compare(AppController.removeSecureDesktopOrphansCalls, calls + 1)
+            AppController.secureDesktopResult("orphans", "declined")
+            verify(card.failed)
+            AppController.secureDesktopOrphansForTest = 0
+            AppController.secureDesktopResult("orphans", "ok")
+            AppController.togglesRevision += 1
+            verify(!card.failed)
+            verify(!card.visible)
+        }
+
         function test_every_choice_lays_out_in_a_line_when_it_fits_data() {
             return [{ tag: "100%", textSize: 100 }, { tag: "200%", textSize: 200 }]
         }

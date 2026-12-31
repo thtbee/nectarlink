@@ -31,6 +31,45 @@ SettingsSection {
             onOpenPermissions: page.showSection("permissions")
         }
 
+        // Phones unpaired since that can still answer this PC's administrator
+        // prompts: unpairing couldn't take that away without Windows' permission.
+        Card {
+            id: promptsLeftCard
+            objectName: "promptsLeftCard"
+            // Follows the devices too: a phone that unpairs itself shows up at once.
+            readonly property int count: Qt.platform.os === "windows" && AppController.togglesRevision >= 0
+                                         && DeviceList.revision >= 0 && DeviceList.count >= 0
+                                         ? AppController.secureDesktopOrphans() : 0
+            property bool failed: false
+            visible: count > 0
+            width: parent.width
+            ListRow {
+                width: parent.width
+                iconPath: StrokeIcons.shield
+                title: qsTranslate("SettingsPage", "Unpaired phones can still answer administrator prompts")
+                description: promptsLeftCard.failed
+                    ? qsTranslate("SettingsPage", "Nothing was removed. Windows has to allow it.")
+                    : qsTranslate("SettingsPage", "Windows asks for permission to remove them.")
+                Button {
+                    objectName: "promptsLeftRemove"
+                    size: "sm"
+                    variant: "tonal"
+                    text: qsTranslate("SettingsPage", "Remove")
+                    onClicked: {
+                        promptsLeftCard.failed = false
+                        AppController.removeSecureDesktopOrphans()
+                    }
+                }
+            }
+            Connections {
+                target: AppController
+                function onSecureDesktopResult(device, result) {
+                    if (device === "orphans")
+                        promptsLeftCard.failed = result !== "ok"
+                }
+            }
+        }
+
         // macOS Accessibility permission, required for incoming mouse and keyboard control.
         Card {
             id: macAccessibilityCard

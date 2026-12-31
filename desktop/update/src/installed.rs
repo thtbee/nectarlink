@@ -309,6 +309,8 @@ pub fn clean_out(dir: &Path) {
     let _ = std::fs::remove_file(dir.join(swap::FILES));
     tasks::remove(tasks::WATCH);
     tasks::remove(tasks::FINISH);
+    // It runs a program that goes too.
+    tasks::remove(tasks::PROMPTS);
     for name in [UPDATER, UPDATER_LEVEL, TASKS_FOR] {
         registry::remove(KEY, name);
     }

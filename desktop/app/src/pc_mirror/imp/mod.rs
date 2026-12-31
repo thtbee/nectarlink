@@ -1782,10 +1782,12 @@ impl<'a> ScreenShare<'a> {
                         self.dxgi_capture = None;
                         self.dxgi_wait_started = None;
                         self.gpu_nv12 = None;
+                        let _ = crate::remote::show_prompt_on(&self.peer);
                     }
                     Some(platform::secure_desktop::Change::Gone) => {
                         tracing::info!(peer = %self.peer.short(), "the desktop is back; sharing it again");
                         self.told_locked = None;
+                        platform::secure_desktop_service::relay::desktop_is_back();
                         self.tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
                         self.dxgi_capture = None;
                         self.dxgi_retry_after = None;
@@ -1795,7 +1797,10 @@ impl<'a> ScreenShare<'a> {
                     }
                     None => {}
                 }
-                if self.secure_desktop.shown() {
+                // While the phone sees the prompt itself, it needs no notice.
+                // It gets one as soon as that ends with the prompt still up.
+                let sees_prompt = platform::secure_desktop_service::relay::is_active_for(&self.peer);
+                if self.secure_desktop.shown() && !sees_prompt {
                     // Asked at each look: Windows can mark the session
                     // locked a moment after the lock screen shows.
                     let locked = platform::unlock::this_session_locked();

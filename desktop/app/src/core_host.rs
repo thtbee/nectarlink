@@ -377,6 +377,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     #[cfg(any(windows, target_os = "linux"))]
     // A phone viewing only the webcam doesn't make the screen on offer.
     let mut pc_mirror_enabled = crate::pc_mirror::is_active() && !crate::pc_mirror::is_camera_active();
+    #[cfg(windows)]
+    let mut answers_prompts = false;
     let mut remote_input_enabled = false;
     if let Some(node) = node
         && let Ok(devices) = node.paired_devices()
@@ -390,6 +392,10 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
                     }
                     if on && name == "remote_input" {
                         remote_input_enabled = true;
+                        #[cfg(windows)]
+                        if crate::platform::secure_desktop_service::is_device_allowed(&d.id) {
+                            answers_prompts = true;
+                        }
                     }
                 }
             }
@@ -414,6 +420,12 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     }
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
+    }
+    // Administrator prompts on a phone: only while one was let in with the
+    // code and may control this PC.
+    #[cfg(windows)]
+    if answers_prompts {
+        caps.push(cap::INPUT_SECURE_DESKTOP.into());
     }
     // Unlock with phone: only once the credential provider is in place.
     #[cfg(windows)]
@@ -2092,6 +2104,8 @@ mod capability_tests {
             (nectarlink_core::INPUT_HOLD, "input.hold"),
             (nectarlink_core::INPUT_MAGNIFIER, "input.magnifier"),
             (nectarlink_core::MIRROR_PEN, "mirror.pen"),
+            // Windows, once a phone was let in with the code.
+            (nectarlink_core::INPUT_SECURE_DESKTOP, "input.secure_desktop"),
         ];
         for (id, pinned) in ids {
             assert_eq!(id, pinned);
