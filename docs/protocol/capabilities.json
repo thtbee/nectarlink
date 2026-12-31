@@ -301,6 +301,11 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "input.rumble",
+      "doc": "Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is open",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "input.secure_desktop",
       "doc": "Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up, which each Yes needs. PC: a phone was let in with the code",
       "sent_by": ["phone/android", "pc/windows"]

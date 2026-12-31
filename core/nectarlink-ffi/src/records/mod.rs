@@ -238,6 +238,14 @@ pub enum Event {
         id: String,
         outputs: Vec<PcOutput>,
     },
+    /// How this phone's controller on a paired PC vibrates now, as a game there asked: 0 to
+    /// 255 for the heavy and the light motor. Repeated while either is above 0, so without one
+    /// for a second it's over (phones only).
+    PadRumble {
+        id: String,
+        strong: u8,
+        weak: u8,
+    },
     /// A paired phone's camera started or stopped streaming as a webcam
     /// (PCs only).
     Webcam {

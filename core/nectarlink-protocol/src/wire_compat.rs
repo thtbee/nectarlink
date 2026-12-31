@@ -906,7 +906,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         LinkOpen, TaskNotify,
         RecordingMarker, FileEntry, FilesOffer, FilesAccept, FilesControl, FilesPaused, ClipSet, ClipImage,
         PeerIdentity,
-        PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
+        PadState, PadRumble, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
         RemoteInput => remote_inputs,
         PhoneToggles,
         PhoneToggleValue => toggle_values,

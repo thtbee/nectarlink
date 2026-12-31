@@ -93,6 +93,14 @@ impl Node {
         crate::remote::pad(&self.shared, &session, pad).await
     }
 
+    /// Tells a paired phone that offers [`crate::INPUT_RUMBLE`] how its controller on this PC
+    /// vibrates now. Never waits. To be called on every change and again a few times a second
+    /// while either motor runs: the phone stops a second after the last one.
+    pub fn remote_rumble(&self, peer: DeviceId, rumble: crate::PadRumble) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::remote::rumble(&self.shared, &session, rumble)
+    }
+
     /// Tells a paired PC every key ([`crate::held_keys`]) and mouse button this
     /// phone has down on it now (`docs/protocol/remote.md` §3.5). To be called on
     /// every change and again every 100 ms while anything is down. Returns once
