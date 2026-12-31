@@ -74,6 +74,7 @@ mod tls;
 pub mod toggles;
 mod traffic;
 mod transfer;
+mod typed_late;
 pub mod unlock;
 pub mod usb;
 mod usb_net;
@@ -314,6 +315,7 @@ pub use transfer::{
     TransferFailure, TransferState, incoming_staging_sub_dir, is_from_app, mark_from_elsewhere,
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
+pub use typed_late::TOO_LATE as TYPED_TOO_LATE;
 pub use usb::{
     AdbLook, AdbPairing, AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner,
     ProvedAdb, USB_PORT_COUNT,

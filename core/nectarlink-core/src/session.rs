@@ -188,6 +188,8 @@ pub(crate) struct Session {
     /// This PC's mouse on that device, and that PC's on this one.
     pub(crate) pointer_out: crate::pointer::Outgoing,
     pub(crate) pointer_in: Mutex<Option<Arc<crate::pointer::Incoming>>>,
+    /// How late what that device types gets here ([`crate::typed_late`]).
+    pub(crate) typed: Mutex<nectarlink_protocol::typed_late::Arrivals>,
     /// What the control stream carried, by message type ([`crate::traffic`]).
     pub(crate) traffic: crate::traffic::Traffic,
     /// Lets the session's task run ([`Session::start`]).
@@ -323,6 +325,7 @@ impl Session {
             proximity_held: Default::default(),
             pointer_out: Default::default(),
             pointer_in: Default::default(),
+            typed: Default::default(),
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
