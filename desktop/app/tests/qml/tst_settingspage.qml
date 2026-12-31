@@ -1425,6 +1425,82 @@ Item {
             Preferences.shelfHotkey = ""
         }
 
+        // Local mode (Discussion #432): one switch for every device, and a shortcut on Windows.
+        function test_the_mouse_can_be_kept_on_this_pc() {
+            AppController.sendsMouseForTest = true
+            addPhone()
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: "right", monitor: "" }])
+            Preferences.mouseStaysHere = false
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const stays = findChild(page, "besideMouseStays")
+            verify(stays !== null)
+            verify(!stays.checked, "it goes over as ever")
+            stays.toggled(true)
+            compare(Preferences.mouseStaysHere, true)
+            // As the shortcut does it.
+            Preferences.mouseStaysHere = false
+            verify(!stays.checked)
+            page.showSection("shortcuts")
+            tryVerify(() => findChild(page, "mouseStaysHotkey") !== null)
+            const field = findChild(page, "mouseStaysHotkey")
+            compare(field.value, "", "no keys until they're set")
+            field.recorded("Ctrl+Alt+L")
+            compare(Preferences.mouseStaysHotkey, "Ctrl+Alt+L")
+            Preferences.mouseStaysHotkey = ""
+            Preferences.besidePlaces = "[]"
+        }
+
+        // #1878
+        function test_a_saved_adb_command_gets_keys_of_its_own() {
+            if (Qt.platform.os === "osx")
+                skip("macOS has no global shortcuts")
+            AdbCommands.reset()
+            AdbCommands.saved = JSON.stringify([
+                { id: "adb-1", name: "Update", command: "", commands: ["push a /sdcard", "reboot"] },
+                { id: "adb-2", name: "Restart", command: "reboot" }
+            ])
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const card = findChild(page, "adbShortcuts")
+            verify(!card.visible, "nothing of it while adb commands are off")
+            AdbCommands.enabled = true
+            tryVerify(() => card.visible)
+            tryVerify(() => findChild(card, "adbShortcut:adb-1") !== null)
+            const update = findChild(card, "adbShortcut:adb-1")
+            const restart = findChild(card, "adbShortcut:adb-2")
+            compare([update.value, restart.value], ["", ""])
+            update.recorded("Ctrl+Alt+1")
+            compare(JSON.parse(AdbCommands.saved)[0].keys, "Ctrl+Alt+1")
+            tryCompare(update, "value", "Ctrl+Alt+1")
+            compare(update.problem, "")
+            // The same keys twice are said on both, here and at the app's others.
+            restart.recorded("Ctrl+Alt+1")
+            tryVerify(() => update.problem.indexOf("Restart") >= 0)
+            verify(restart.problem.indexOf("Update") >= 0, restart.problem)
+            restart.recorded("Ctrl+Alt+S")
+            Preferences.shelfHotkey = "Ctrl+Alt+S"
+            tryVerify(() => restart.problem.indexOf("Shelf") >= 0)
+            verify(findChild(page, "shelfHotkey").problem.indexOf("Restart") >= 0)
+            Preferences.shelfHotkey = ""
+
+            // Where the desktop keeps the keys, each has a switch.
+            Preferences.desktopShortcutsJson = JSON.stringify({ keys: { "adb-1": "Meta+U" }, canChange: true })
+            verify(!update.visible)
+            compare(findChild(card, "adbDesktopKey:adb-1").text, "Meta+U")
+            const toggle = findChild(card, "adbDesktopToggle:adb-1")
+            verify(toggle.checked)
+            toggle.toggled(false)
+            compare(JSON.parse(AdbCommands.saved)[0].keys, "")
+            toggle.toggled(true)
+            verify(JSON.parse(AdbCommands.saved)[0].keys.length > 0, "asked for with a key")
+            Preferences.desktopShortcutsJson = ""
+            AdbCommands.reset()
+            tryVerify(() => !card.visible)
+        }
+
         function test_shortcuts_for_the_phones_buttons_have_no_keys_at_first() {
             const page = make()
             waitForSections(page)
@@ -2246,6 +2322,33 @@ Item {
             Preferences.besideOptions = "{}"
         }
 
+        // And a Mac's on a PC (#1807), never on another Mac or a phone.
+        function test_a_pc_beside_a_mac_has_its_keys() {
+            AppController.sendsMouseForTest = true
+            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
+            Preferences.besideOptions = "{}"
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = findChild(page, "besidePcKeysRow")
+            verify(row !== null)
+            compare(row.fromAMac, Qt.platform.os === "osx")
+            row.fromAMac = true
+            tryVerify(() => row.visible)
+            const keys = findChild(row, "besidePcKeys")
+            compare(keys.value, "mac", "as it always was")
+            const before = row.description
+            keys.picked("pc")
+            compare(JSON.parse(Preferences.besideOptions)["pc-1"].pcKeys, "pc")
+            compare(keys.value, "pc")
+            verify(row.description !== before)
+            row.fromAMac = false
+            verify(!row.visible)
+            Preferences.besideOptions = "{}"
+            Preferences.besidePlaces = "[]"
+        }
+
         // Ctrl+Alt+Esc has other names on a Mac's keyboard, and Command isn't one of them.
         function test_a_mac_names_its_own_keys_to_bring_the_mouse_back() {
             AppController.sendsMouseForTest = true
@@ -2322,33 +2425,6 @@ Item {
 
         function test_sidebar_pages_row_reorders_and_resets_order() {
             const page = make()
-        // And a Mac's on a PC (#1807), never on another Mac or a phone.
-        function test_a_pc_beside_a_mac_has_its_keys() {
-            AppController.sendsMouseForTest = true
-            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
-            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
-            Preferences.besideOptions = "{}"
-            const page = make()
-            page.showSection("control")
-            tryVerify(() => page.sectionItem("control").loaded)
-            const row = findChild(page, "besidePcKeysRow")
-            verify(row !== null)
-            compare(row.fromAMac, Qt.platform.os === "osx")
-            row.fromAMac = true
-            tryVerify(() => row.visible)
-            const keys = findChild(row, "besidePcKeys")
-            compare(keys.value, "mac", "as it always was")
-            const before = row.description
-            keys.picked("pc")
-            compare(JSON.parse(Preferences.besideOptions)["pc-1"].pcKeys, "pc")
-            compare(keys.value, "pc")
-            verify(row.description !== before)
-            row.fromAMac = false
-            verify(!row.visible)
-            Preferences.besideOptions = "{}"
-            Preferences.besidePlaces = "[]"
-        }
-
             page.showSection("appearance")
             tryVerify(() => page.sectionItem("appearance").loaded)
             const reorderBtn = findChild(page, "reorderRailPagesBtn")

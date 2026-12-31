@@ -653,6 +653,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
             name: "Model".into(),
             command: String::new(),
             commands: vec!["shell getprop ro.product.model".into(), "shell id".into()],
+            keys: "Ctrl+Alt+1".into(),
         }],
         notification_badge_all: true,
         mirror_quality: "sharper".into(),

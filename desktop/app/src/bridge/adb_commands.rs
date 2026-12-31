@@ -37,8 +37,8 @@ pub mod qobject {
         #[qproperty(bool, busy)]
         /// What the page shows of its phone, as JSON (see `state_json`).
         #[qproperty(QString, state)]
-        /// The saved commands, as JSON: `[{ "id", "name", "command", "commands" }]`; only a
-        /// list has `commands`, and its `command` is "".
+        /// The saved commands, as JSON: `[{ "id", "name", "command", "commands", "keys" }]`;
+        /// only a list has `commands`, and its `command` is "", and only one with a shortcut `keys`.
         #[qproperty(QString, saved)]
         /// The commands run on the page since the app started, the oldest first, as JSON.
         #[qproperty(QString, history)]
@@ -99,6 +99,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveList"]
         fn save_list(self: &AdbCommands, id: &QString, name: &QString, text: &QString) -> QString;
+        /// Gives the saved command `id` a global shortcut (`"Ctrl+Alt+1"`), or none for "".
+        #[qinvokable]
+        #[cxx_name = "setKeys"]
+        fn set_keys(self: &AdbCommands, id: &QString, keys: &QString);
         /// Removes a saved command.
         #[qinvokable]
         fn remove(self: &AdbCommands, id: &QString);
@@ -256,6 +260,10 @@ impl qobject::AdbCommands {
 
     pub fn save_list(&self, id: &QString, name: &QString, text: &QString) -> QString {
         reason(adb_commands::save_list(&String::from(id), &String::from(name), &String::from(text)))
+    }
+
+    pub fn set_keys(&self, id: &QString, keys: &QString) {
+        adb_commands::set_keys(&String::from(id), &String::from(keys));
     }
 
     pub fn remove(&self, id: &QString) {
