@@ -298,6 +298,12 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
+     * Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+     * open. Sent by phone/android.
+     */
+    const val INPUT_RUMBLE = "input.rumble"
+
+    /**
      * Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
      * which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
      * pc/windows.
@@ -991,6 +997,7 @@ object CapabilityIds {
         INPUT_INJECT,
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
+        INPUT_RUMBLE,
         INPUT_SECURE_DESKTOP,
         LINK_OPEN,
         LINK_REST,
