@@ -1524,6 +1524,28 @@ Item {
             Diagnostics.keyPlace = ""
         }
 
+        // Files opened in the phone's folder in File Explorer (#1866).
+        function test_opened_phone_files_can_give_their_space_back() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "phoneCopies")
+            const button = findChild(row, "freePhoneCopies")
+            compare(row.visible, Qt.platform.os === "windows", "elsewhere nothing stays here")
+            Diagnostics.dataRetentionSummary = "{}"
+            verify(!button.visible, "nothing to give back")
+            const none = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 1, phoneCopyBytes: 2048 })
+            const one = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 12, phoneCopyBytes: 5000000 })
+            verify(none !== one && one !== row.description, row.description)
+            compare(row.description.indexOf("%"), -1, row.description)
+            compare(button.visible, row.visible)
+            const before = Diagnostics.freePhoneCopiesCalls
+            button.clicked()
+            compare(Diagnostics.freePhoneCopiesCalls, before + 1)
+            Diagnostics.dataRetentionSummary = ""
+        }
+
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
             Preferences.chatRetentionDays = 30
             Preferences.chatNotesToDelete = 3

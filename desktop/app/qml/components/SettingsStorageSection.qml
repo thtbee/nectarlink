@@ -426,6 +426,36 @@ SettingsSection {
                 }
             }
 
+            // What's opened in the phone's folder in File Explorer stays downloaded (#1866).
+            Divider {
+                width: parent.width
+                visible: phoneCopiesRow.visible
+            }
+            ListRow {
+                id: phoneCopiesRow
+                objectName: "phoneCopies"
+                readonly property int files: Number(page.retentionSummary.phoneCopies || 0)
+                width: parent.width
+                visible: Qt.platform.os === "windows"
+                iconPath: StrokeIcons.folder
+                title: qsTranslate("SettingsPage", "Phone files opened on this PC")
+                description: {
+                    const size = Format.bytes(page.retentionSummary.phoneCopyBytes)
+                    return files === 0 ? qsTranslate("SettingsPage", "Files you open in the phone's folder keep a copy here.")
+                        : files === 1 ? qsTranslate("SettingsPage", "1 file · %1 · also on the phone").arg(size)
+                        : qsTranslate("SettingsPage", "%n files · %1 · also on the phone", "", files).arg(size)
+                }
+                Button {
+                    objectName: "freePhoneCopies"
+                    variant: "text"
+                    size: "sm"
+                    visible: phoneCopiesRow.files > 0
+                    text: qsTranslate("SettingsPage", "Free up space")
+                    Accessible.description: qsTranslate("SettingsPage", "The files stay on the phone and download again when you open them.")
+                    onClicked: Diagnostics.freePhoneCopies()
+                }
+            }
+
             Divider { width: parent.width }
             ListRow {
                 width: parent.width
