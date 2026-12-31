@@ -708,6 +708,10 @@ pub struct Settings {
     /// for each phone's own in `hidden_apps`, a phone paired later included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_hidden_apps: Option<Vec<String>>,
+    /// Groups of apps that open together (#1085), each on one phone, in the
+    /// order they were made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_groups: Vec<AppGroup>,
     /// The phones whose Apps page leaves out turned-off apps (#1606), by
     /// device ID. Shown by default, as they always were.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -821,10 +825,6 @@ pub struct Settings {
     pub beside_top_hotkey: String,
     /// Global hotkey that locks the phone (#1633; Windows and Linux).
     pub lock_phone_hotkey: String,
-    /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
-    #[serde(default, alias = "local_api_enabled")]
-    pub local_api_enabled: bool,
-    /// TCP port on `127.0.0.1` for the localhost automation API.
     /// The keys for Back, Home, Recent apps and the notifications while a
     /// mirroring or app window has the keyboard (#1857). Never global, and
     /// empty until the user sets them.
@@ -836,6 +836,10 @@ pub struct Settings {
     pub mirror_recents_hotkey: String,
     #[serde(default)]
     pub mirror_notifications_hotkey: String,
+    /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
+    #[serde(default, alias = "local_api_enabled")]
+    pub local_api_enabled: bool,
+    /// TCP port on `127.0.0.1` for the localhost automation API.
     #[serde(default = "default_local_api_port", alias = "local_api_port")]
     pub local_api_port: u16,
     /// Whether the local API may also hand out the phone's notifications and
@@ -1216,11 +1220,11 @@ impl Default for Settings {
             enter_sends: false,
             enter_sends_asked: false,
             right_click_long_press: false,
+            mirror_mouse: false,
             hide_mirror_toolbar: false,
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
             mirror_toolbar_outside: false,
-            mirror_mouse: false,
             mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
@@ -1251,6 +1255,7 @@ impl Default for Settings {
             shared_pinned_apps: None,
             hidden_apps: std::collections::HashMap::new(),
             shared_hidden_apps: None,
+            app_groups: Vec::new(),
             apps_hide_off: Vec::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
@@ -1288,15 +1293,15 @@ impl Default for Settings {
             beside_right_hotkey: String::new(),
             beside_top_hotkey: String::new(),
             lock_phone_hotkey: String::new(),
+            mirror_back_hotkey: String::new(),
+            mirror_home_hotkey: String::new(),
+            mirror_recents_hotkey: String::new(),
+            mirror_notifications_hotkey: String::new(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
             local_api_private: false,
             agent_access_enabled: false,
             agent_read_only: false,
-            mirror_back_hotkey: String::new(),
-            mirror_home_hotkey: String::new(),
-            mirror_recents_hotkey: String::new(),
-            mirror_notifications_hotkey: String::new(),
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
             received_folder: None,
@@ -1457,6 +1462,7 @@ impl Settings {
         self.shared_pinned_apps = self.shared_pinned_apps.take().map(normalize_pinned_apps);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
         self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
+        self.app_groups = normalize_app_groups(std::mem::take(&mut self.app_groups));
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();
         // A file from before there could be several devices has only the older fields.

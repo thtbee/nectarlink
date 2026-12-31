@@ -127,6 +127,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startApp"]
         fn start_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
+        /// Opens a group of a phone's apps (`Preferences.appGroups`, #1085), each
+        /// in a window of its own, or says why it can't.
+        #[qinvokable]
+        #[cxx_name = "openAppGroup"]
+        fn open_app_group(self: &Mirror, id: &QString);
         /// Opens one of a phone's apps in a window of its own from one of its
         /// notifications (`notification_key`), on that notification's screen
         /// where the phone can (#879).
@@ -221,11 +226,6 @@ pub mod qobject {
         /// fraction of its width and height.
         #[qinvokable]
         fn touch(self: &Mirror, key: &QString, action: &QString, x: f64, y: f64);
-        /// The mouse wheel, in notches (positive: down / right).
-        #[qinvokable]
-        fn scroll(self: &Mirror, key: &QString, x: f64, y: f64, dx: f64, dy: f64);
-        /// A key without text ("back", "home", "enter"...).
-        #[qinvokable]
         /// The mouse as a mouse on a window whose phone takes one (#1856): where
         /// it is, the buttons held (1 left, 2 right, 4 middle), the notches the
         /// wheel turned (positive: right / down), and whether it left the picture.
@@ -235,6 +235,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "takesMouse"]
         fn takes_mouse(self: &Mirror, device: &QString) -> bool;
+        /// The mouse wheel, in notches (positive: down / right).
+        #[qinvokable]
+        fn scroll(self: &Mirror, key: &QString, x: f64, y: f64, dx: f64, dy: f64);
+        /// A key without text ("back", "home", "enter"...).
+        #[qinvokable]
         fn press(self: &Mirror, key: &QString, name: &QString);
         /// Typed text.
         #[qinvokable]
@@ -435,28 +440,28 @@ fn recent_apps_json(recent_pkgs: &[String], apps: &[App]) -> QString {
     QString::from(&serde_json::Value::Array(recent).to_string())
 }
 
-impl qobject::Mirror {
-    fn refresh(mut self: Pin<&mut Self>) {
-        let host = crate::core_host::host();
-        let hub = &host.hub;
-        let data_dir = &host.data_dir;
 /// Whether `device` takes this PC's mouse as a mouse now (#1856).
 fn takes_mouse(device: DeviceId) -> bool {
     crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::MIRROR_INPUT_MOUSE))
 }
 
+impl qobject::Mirror {
+    fn refresh(mut self: Pin<&mut Self>) {
+        let host = crate::core_host::host();
+        let hub = &host.hub;
+        let data_dir = &host.data_dir;
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
                 // A HarmonyOS phone's screen controlled through HDC (#541).
                 // Read outside the hub: it reads the hub itself.
                 let hdc = crate::hdc::controls(&window);
+                let mouse = takes_mouse(window.device);
                 let (control, input_blocked, can_screen_off, key_mapping, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
                     } else {
-                let mouse = takes_mouse(window.device);
                         "mirroring.app_windows"
                     };
                     let matrix = s.matrices.get(&window.device);
@@ -526,12 +531,12 @@ fn takes_mouse(device: DeviceId) -> bool {
                     "reason": reason,
                     "canControl": control || hdc,
                     "keyMapping": control && key_mapping,
+                    "mouse": control && mouse && !hdc,
                     "inputBlocked": input_blocked && !hdc,
                     "hdc": hdc,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
                         mirror::has_sound(&window.device)
-                    "mouse": control && mouse && !hdc,
                     } else {
                         crate::phone_sound::playing(&window.device)
                     },
@@ -867,6 +872,12 @@ fn takes_mouse(device: DeviceId) -> bool {
         }
     }
 
+    pub fn open_app_group(&self, id: &QString) {
+        if let Err(why) = mirror::open_group(&String::from(id)) {
+            super::app::show_message(why);
+        }
+    }
+
     pub fn start_app_from_notification(
         &self,
         device: &QString,
@@ -1000,17 +1011,6 @@ fn takes_mouse(device: DeviceId) -> bool {
         self.send(key, MirrorInput::Touch { action, x: fraction(x), y: fraction(y), pointer: 0 });
     }
 
-    pub fn scroll(&self, key: &QString, x: f64, y: f64, dx: f64, dy: f64) {
-        self.send(
-            key,
-            MirrorInput::Scroll {
-                x: fraction(x),
-                y: fraction(y),
-                dx: dx.clamp(-100.0, 100.0) as f32,
-                dy: dy.clamp(-100.0, 100.0) as f32,
-                page: false,
-            },
-        );
     pub fn mouse(&self, key: &QString, x: f64, y: f64, buttons: i32, dx: f64, dy: f64, away: bool) {
         self.send(
             key,
@@ -1029,6 +1029,17 @@ fn takes_mouse(device: DeviceId) -> bool {
         super::parse_device(device).is_some_and(takes_mouse)
     }
 
+    pub fn scroll(&self, key: &QString, x: f64, y: f64, dx: f64, dy: f64) {
+        self.send(
+            key,
+            MirrorInput::Scroll {
+                x: fraction(x),
+                y: fraction(y),
+                dx: dx.clamp(-100.0, 100.0) as f32,
+                dy: dy.clamp(-100.0, 100.0) as f32,
+                page: false,
+            },
+        );
     }
 
     pub fn press(&self, key: &QString, name: &QString) {

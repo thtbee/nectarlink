@@ -116,6 +116,43 @@ Sheet {
             setSteps(macroSteps.length === 2 ? macroSteps : [null, null])
     }
 
+    // The groups of phone apps to pick one from, for a tile or a step (#1085).
+    component GroupPicker: Column {
+        id: groupPicker
+        property string chosen: ""
+        signal picked(var group)
+        spacing: 6
+        Flow {
+            width: parent.width
+            spacing: 6
+            visible: page.appGroups.length > 0
+            Repeater {
+                model: page.appGroups
+                delegate: Chip {
+                    required property var modelData
+                    objectName: "deckAppGroup_" + modelData.id
+                    interactive: true
+                    selected: groupPicker.chosen === modelData.id
+                    verbatim: true
+                    text: modelData.name
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: selected
+                    onClicked: groupPicker.picked(modelData)
+                }
+            }
+        }
+        Txt {
+            objectName: "deckNoGroups"
+            width: parent.width
+            visible: page.appGroups.length === 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            role: "bodySmall"
+            muted: true
+            text: qsTranslate("DeckPage", "No app groups yet. Make one on the Apps page: More › New app group.")
+        }
+    }
+
     Column {
         width: parent.width
         spacing: 10
@@ -430,6 +467,19 @@ Sheet {
                         }
                     }
 
+                    GroupPicker {
+                        objectName: "deckGroupPicker"
+                        width: parent.width
+                        visible: editorSheet.actionKind === "app_group"
+                        chosen: editorSheet.paramValue
+                        onPicked: (group) => {
+                            editorSheet.paramValue = group.id
+                            // Named after the group, unless it has a name of its own.
+                            if (!editorSheet.labelCustomized)
+                                editorSheet.tileLabel = group.name
+                        }
+                    }
+
                     // What the touchpad tile does, as nothing here shows it (#1704).
                     Txt {
                         objectName: "deckTouchpadNote"
@@ -551,6 +601,13 @@ Sheet {
                                             text: Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Super") : qsTranslate("DeckPage", "Win")
                                             onClicked: editorSheet.changeStep(stepRow.index, "win", !stepRow.modelData.win)
                                         }
+                                    }
+
+                                    GroupPicker {
+                                        width: parent.width
+                                        visible: stepRow.kind === "app_group"
+                                        chosen: stepRow.chosen ? (stepRow.modelData.param || "") : ""
+                                        onPicked: (group) => editorSheet.changeStep(stepRow.index, "param", group.id)
                                     }
 
                                     Row {
