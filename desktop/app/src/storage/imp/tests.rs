@@ -50,6 +50,34 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
     assert!(rereads.0.is_empty(), "nothing left behind");
 }
 
+/// Files that go into a folder one after the other, for a minute.
+#[tokio::test(start_paused = true)]
+async fn a_folder_that_keeps_changing_is_left_alone_between_two_reads() {
+    use std::{cell::Cell, sync::Mutex, time::Duration};
+    let phone = DeviceId([1; 32]);
+    let rereads = Mutex::new(Rereads::default());
+    let start = tokio::time::Instant::now();
+    let (reads, last) = (Cell::new(0), Cell::new(start));
+    let changed = || {
+        reread(&rereads, phone, "DCIM", || async {
+            last.set(tokio::time::Instant::now());
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            reads.set(reads.get() + 1);
+        })
+    };
+    let changes = async {
+        while start.elapsed() < Duration::from_secs(60) {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            // Being read, or just was: noted, which takes no time.
+            changed().await;
+        }
+    };
+    tokio::join!(changed(), changes);
+    assert!((10..=14).contains(&reads.get()), "a second of every five: {}", reads.get());
+    assert!(last.get().duration_since(start) >= Duration::from_secs(60), "and once after the last change");
+    assert!(rereads.lock().unwrap().0.is_empty());
+}
+
 /// #1850: FastStone asks for the phone's folders on its window's thread, one
 /// after the other, and each took the full wait.
 #[tokio::test(start_paused = true)]
