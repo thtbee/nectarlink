@@ -1215,6 +1215,16 @@ pub(super) fn copies_a_file(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) 
     }
 }
 
+/// The folder a request removes. That can take long: each photo of it in the phone's trash is
+/// moved out of it first.
+pub(super) fn removes_a_folder(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) -> Option<u64> {
+    if hdr.opcode != FUSE_RMDIR {
+        return None;
+    }
+    // The kernel looked it up before it asks for this.
+    paths_changed(state, hdr, body).first().and_then(|path| state.path_to_ino.get(path)).copied()
+}
+
 /// Deletes a file, or an empty folder, on the phone.
 fn fuse_unlink_or_rmdir(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader, body: &[u8]) {
     let Some(child_name) = parse_cstr(body) else {
