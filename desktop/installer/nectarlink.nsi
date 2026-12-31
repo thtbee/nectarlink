@@ -54,6 +54,7 @@ SetCompressorDictSize 32
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "WordFunc.nsh"
+!include /CHARSET=UTF8 "languages.nsh"
 
 ; APP names the install folder and registry keys; DISPLAY is the name people
 ; see.
@@ -177,7 +178,9 @@ Var FirstUpdater
 ; What setup needs beside the files themselves, in MB: the last bits of a
 ; drive are never all to be had.
 !define SPARE_MB 50
-; With $R2 to $R4 as CheckSpace leaves them.
+; With $R2 to $R4 as CheckSpace leaves them. For the progress file, so always
+; in English: the setup window puts it in the app's language (setup.rs,
+; space_reason), and has to know it by these words.
 !define SPACE_ERROR "NectarLink needs $R2 MB of free space on drive $R3, which has $R4 MB. Free up some space and try again."
 ; desktop/update/src/tasks.rs has these too.
 !define UPDATE_TASK "Nectarlink Update"
@@ -337,7 +340,7 @@ Function .onInit
     IntOp $R2 $R2 + ${SPARE_MB}
     Call CheckDriveSpace
     ${If} ${Errors}
-      MessageBox MB_ICONSTOP "${SPACE_ERROR}"
+      MessageBox MB_ICONSTOP "$(SpaceMessage)"
       Abort
     ${EndIf}
     ; No NSIS window: the window is NectarLink's own.
