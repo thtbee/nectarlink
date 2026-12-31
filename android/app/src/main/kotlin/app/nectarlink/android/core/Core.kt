@@ -1121,6 +1121,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     private suspend fun shutdownAndCloseNode(node: NectarlinkNode) {
+        // Ended here: nothing a PC saw comes back by itself (LostViews).
+        app.nectarlink.android.mirror.ShareStops.stopAll()
         try {
             node.shutdown()
         } finally {
@@ -3208,6 +3210,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
             // The PC's mouse as a mouse in its mirror and app windows (#1856).
             (if (Elevated.supportsMouse) listOf(CapabilityIds.MIRROR_INPUT_MOUSE) else emptyList()) +
+            // What a PC saw until the connection was lost goes on without a question (#1877).
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR) || runsAppWindows()) {
+                listOf(CapabilityIds.MIRROR_RESUME)
+            } else {
+                emptyList()
+            }) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) {
                 listOf(CapabilityIds.MIRROR_POINTER, CapabilityIds.MIRROR_POINTER_MOTION)
@@ -4280,6 +4288,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Stops reconnecting to a paired PC by itself ("Stop reconnecting"), or starts again. */
     fun setReconnect(pcId: String, on: Boolean) {
+        // Disconnected here: what that PC saw doesn't come back by itself with the next connection.
+        if (!on) app.nectarlink.android.mirror.ShareStops.stopAll(pcId)
         _state.update { it.reduce(Event.ReconnectChanged(pcId, on)) }
         onDialing { reviewDialing() }
         scope.launch(Dispatchers.IO) {
