@@ -1152,6 +1152,9 @@ fn main() -> ExitCode {
     if !settings::flush(Duration::from_secs(2)) {
         tracing::warn!("settings changes weren't all saved before quitting");
     }
+    if !photo_backup::flush(Duration::from_secs(2)) {
+        tracing::warn!("photo backup's settings weren't all saved before quitting");
+    }
     if !badges::flush(Duration::from_secs(2)) {
         tracing::warn!("what was looked at wasn't saved before quitting");
     }

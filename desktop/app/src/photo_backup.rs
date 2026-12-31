@@ -50,6 +50,7 @@ use crate::{
     core_host,
     platform::toast::{self, Toast},
     state::Changes,
+    worker::Worker,
 };
 
 /// The toast "device" for the backup's notice; its key is the phone's ID.
@@ -226,6 +227,7 @@ pub enum Activity {
 
 #[derive(Default)]
 struct State {
+    /// The files were read ([`read_files`]). Until then nothing's known, and nothing saved.
     loaded: bool,
     /// When this state was first used (after a restart, downloads from
     /// before have had no progress seen yet).
@@ -278,21 +280,37 @@ impl Failure {
     }
 }
 
+impl State {
+    /// Whether what's kept for `device` is known, if only that there's nothing.
+    fn knows(&self, device: &DeviceId) -> bool {
+        self.loaded && !self.unread.contains(device)
+    }
+}
+
+/// Never locked over a file: the interface waits for it, and so does everything that waits for
+/// the hub, which asks [`claims`] while it's locked itself.
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+/// The turn at the backup's files, taken before [`STATE`] and never while that's locked. Whoever
+/// has it reads the state to save, so a slow save can't end up over a newer one.
+static DISK: Mutex<()> = Mutex::new(());
+/// Saves what was changed where nobody may wait for the disk.
+static WRITES: Worker = Worker::new("photo-backup-save");
 static WAKE: OnceLock<Notify> = OnceLock::new();
 /// A download was filed, or couldn't be.
 static FILED: Notify = Notify::const_new();
 /// Something changed that a phone may show.
 static TELL: Notify = Notify::const_new();
 
+fn shared() -> &'static Mutex<State> {
+    STATE.get_or_init(Default::default)
+}
+
 fn state() -> MutexGuard<'static, State> {
-    let mut guard = STATE.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
-    if !guard.loaded {
-        guard.loaded = true;
-        guard.since = Some(Instant::now());
-        (guard.devices, guard.unread) = load_all();
-    }
-    guard
+    shared().lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn disk() -> MutexGuard<'static, ()> {
+    DISK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn wake() -> &'static Notify {
@@ -344,23 +362,46 @@ pub fn summary(device: DeviceId, name: &str) -> Summary {
     }
 }
 
-fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
-    {
-        let mut s = state();
-        read_unread(&mut s);
-        if s.unread.contains(&device) {
+/// Changes what's kept for `device`, or gives `f` back while that isn't known.
+fn change<F: FnOnce(&mut DeviceBackup)>(device: DeviceId, f: F) -> Option<F> {
+    let mut s = state();
+    if !s.knows(&device) {
+        return Some(f);
+    }
+    f(s.devices.entry(device).or_default());
+    None
+}
+
+/// Changes what the user set for `device`. Counts at once, and is saved in the background.
+fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup) + Send + 'static) {
+    let Some(f) = change(device, f) else {
+        save_soon(device);
+        changed();
+        return;
+    };
+    // Its files weren't read yet, or something held them.
+    WRITES.run(move || {
+        read_files();
+        if change(device, f).is_some() {
             tracing::warn!("a photo backup's settings can't be read, so they aren't changed");
             return;
         }
-        let backup = s.devices.entry(device).or_default();
-        f(backup);
-        save(device, &s);
+        save_now(device);
+        changed();
+        wake().notify_one();
+    });
+}
+
+/// Notes how `device`'s backup goes.
+fn note(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
+    if change(device, f).is_none() {
+        save_soon(device);
+        changed();
     }
-    changed();
 }
 
 pub fn set_enabled(device: DeviceId, on: bool) {
-    update(device, |b| b.enabled = on);
+    update(device, move |b| b.enabled = on);
     if on {
         keep_folder(device);
         back_up_now(device);
@@ -378,7 +419,7 @@ fn keep_folder(device: DeviceId) {
 }
 
 pub fn set_videos(device: DeviceId, on: bool) {
-    update(device, |b| {
+    update(device, move |b| {
         b.videos = on;
         // Videos the earlier passes skipped are found by looking again.
         b.full_scan_ms = 0;
@@ -410,12 +451,17 @@ pub fn back_up_again(device: DeviceId) {
         backup.done.clear();
         backup.retries.clear();
         backup.full_scan_ms = 0;
+    }
+    WRITES.run(move || {
+        let turn = disk();
+        // What was copied since is in it.
+        let done = state().devices.get(&device).map(|b| b.done.clone()).unwrap_or_default();
         // The list first: if the app stops here, it's just looked at again.
-        if let Err(e) = rewrite_done(&dir(), device, &HashMap::new()) {
+        if let Err(e) = rewrite_done(&dir(), device, &done) {
             tracing::warn!(error = %e, "can't clear the photo backup's list");
         }
-        save(device, &s);
-    }
+        save(&turn, device);
+    });
     changed();
     back_up_now(device);
 }
@@ -424,10 +470,11 @@ pub fn back_up_again(device: DeviceId) {
 /// are the same ones, so none are copied twice. Whether there was anything.
 pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
     let old_name = core_host::host().hub.read(|s| s.name_of(&old));
-    let enabled = {
+    read_files();
+    let turn = disk();
+    let (enabled, done) = {
         let mut s = state();
-        read_unread(&mut s);
-        if s.unread.contains(&old) || s.unread.contains(&new) || !s.devices.contains_key(&old) {
+        if !s.knows(&old) || !s.knows(&new) || !s.devices.contains_key(&old) {
             return false;
         }
         let moved =
@@ -436,21 +483,23 @@ pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
         s.wanted.remove(&old);
         forget_todo(&mut s, old);
         s.heard.remove(&old);
-        let enabled = moved.enabled;
-        // Written whole under the new name before the old one goes.
-        let written = rewrite_done(&dir(), new, &moved.done).and_then(|()| save_to(&dir(), new, &moved));
+        let kept = (moved.enabled, moved.done.clone());
         s.devices.insert(new, moved);
-        match written {
-            Ok(()) => {
-                for ext in ["json", "done"] {
-                    let _ = std::fs::remove_file(dir().join(format!("{old}.{ext}")));
-                }
-            }
-            // The old files stay, and move at the next start.
-            Err(e) => tracing::warn!(error = %e, "can't move a photo backup to the phone's new identity"),
-        }
-        enabled
+        kept
     };
+    // Written whole under the new name before the old one goes.
+    let written = rewrite_done(&dir(), new, &done)
+        .and_then(|()| save_current(&turn, shared(), new, |bytes| write_settings(&dir(), new, bytes)));
+    match written {
+        Ok(()) => {
+            for ext in ["json", "done"] {
+                let _ = std::fs::remove_file(dir().join(format!("{old}.{ext}")));
+            }
+        }
+        // The old files stay, and move at the next start.
+        Err(e) => tracing::warn!(error = %e, "can't move a photo backup to the phone's new identity"),
+    }
+    drop(turn);
     changed();
     if enabled {
         back_up_now(new);
@@ -590,40 +639,80 @@ fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBacku
     Some(backup)
 }
 
-/// Reads the files that couldn't be read before, if they can be now.
-fn read_unread(s: &mut State) {
-    if s.unread.is_empty() {
+/// Reads what's kept, once, and later the files that couldn't be read then, if they can be now.
+/// Run before the core starts: its events ask for it.
+pub fn read_files() {
+    let _turn = disk();
+    let (loaded, unread) = {
+        let s = state();
+        (s.loaded, s.unread.clone())
+    };
+    if !loaded {
+        let (devices, unread) = load_all();
+        let mut s = state();
+        (s.devices, s.unread) = (devices, unread);
+        s.since = Some(Instant::now());
+        s.loaded = true;
         return;
     }
-    let dir = dir();
-    for device in std::mem::take(&mut s.unread) {
-        match load_device(&dir, device, state_file::read_once) {
-            Some(backup) => {
-                s.devices.insert(device, backup);
-            }
-            None => {
-                s.unread.insert(device);
-            }
+    for device in unread {
+        if let Some(backup) = load_device(&dir(), device, state_file::read_once) {
+            let mut s = state();
+            s.unread.remove(&device);
+            s.devices.insert(device, backup);
         }
     }
 }
 
-fn save(device: DeviceId, s: &MutexGuard<'_, State>) {
-    if let Err(e) = save_current(&dir(), device, s) {
+/// Saves `device`'s backup as it is by then, without waiting for it.
+fn save_soon(device: DeviceId) {
+    WRITES.run(move || save_now(device));
+}
+
+/// The same, and waits for the disk: only on a thread nobody waits for.
+fn save_now(device: DeviceId) {
+    save(&disk(), device);
+}
+
+/// Waits until what was changed is on the disk, for `limit` at most. For quitting. Whether it is.
+pub fn flush(limit: Duration) -> bool {
+    let (done, saved) = std::sync::mpsc::channel();
+    WRITES.run(move || {
+        let _ = done.send(());
+    });
+    saved.recv_timeout(limit).is_ok()
+}
+
+fn save(turn: &MutexGuard<'_, ()>, device: DeviceId) {
+    if let Err(e) = save_current(turn, shared(), device, |bytes| write_settings(&dir(), device, bytes)) {
         tracing::warn!(error = %e, "can't save the photo backup's state");
     }
 }
 
-// Keep the state locked through rename so saves cannot overtake one another.
-fn save_current(dir: &Path, device: DeviceId, s: &MutexGuard<'_, State>) -> std::io::Result<()> {
-    let Some(backup) = s.devices.get(&device).filter(|_| !s.unread.contains(&device)) else { return Ok(()) };
-    save_to(dir, device, backup)
+/// Has `write` save what `shared` has of `device`. It's read once it's this save's turn at the
+/// files, so the newest is written last, and it isn't locked meanwhile.
+fn save_current(
+    _turn: &MutexGuard<'_, ()>,
+    shared: &Mutex<State>,
+    device: DeviceId,
+    write: impl FnOnce(&[u8]) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let bytes = {
+        let s = shared.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(backup) = s.devices.get(&device).filter(|_| s.knows(&device)) else { return Ok(()) };
+        serde_json::to_vec(backup).map_err(std::io::Error::other)?
+    };
+    write(&bytes)
 }
 
 /// Saves the settings and what's under way, whole or not at all.
 fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Result<()> {
+    write_settings(dir, device, &serde_json::to_vec(backup).map_err(std::io::Error::other)?)
+}
+
+fn write_settings(dir: &Path, device: DeviceId, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    state_file::write_json(&dir.join(format!("{device}.json")), backup)
+    state_file::write(&dir.join(format!("{device}.json")), bytes)
 }
 
 fn line(id: &str, done: &Done) -> std::io::Result<String> {
@@ -768,7 +857,8 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
     start_filing(&id, move || {
         std::thread::Builder::new().name("photo-backup-file".into()).spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
-            let tell = {
+            let turn = disk();
+            let (tell, saved) = {
                 let mut s = state();
                 s.filing.remove(&transfer);
                 s.seen.remove(&transfer);
@@ -797,17 +887,18 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                     }
                     _ => {}
                 }
-                // Before it stops being under way: stopped in between, it's
-                // filed again and found to be there.
-                if let Some((id, done)) = saved
-                    && let Err(e) = append_done(&dir(), device, &id, &done)
-                {
-                    tracing::warn!(error = %e, "can't note a backed-up item");
-                }
-                save(device, &s);
                 // Once per phone while the app runs, however many items it is.
-                tell && s.told.insert(device)
+                (tell && s.told.insert(device), saved)
             };
+            // Before it stops being under way in the files: stopped in between, it's
+            // filed again and found to be there.
+            if let Some((id, done)) = saved
+                && let Err(e) = append_done(&dir(), device, &id, &done)
+            {
+                tracing::warn!(error = %e, "can't note a backed-up item");
+            }
+            save(&turn, device);
+            drop(turn);
             FILED.notify_one();
             changed();
             if tell {
@@ -1106,6 +1197,11 @@ fn now_ms() -> i64 {
 /// Starts the backup (once the node is up). Transfers left from before a
 /// restart stay quiet and are filed when they finish.
 pub fn start() {
+    // Without a core nothing else reads them, and Settings shows them all the same.
+    WRITES.run(|| {
+        read_files();
+        changed();
+    });
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
         let transfers: Vec<(DeviceId, String)> = {
@@ -1120,9 +1216,12 @@ pub fn start() {
         }
         tokio::spawn(tell_phones(node.clone()));
         loop {
+            let unread = !state().unread.is_empty();
+            if unread {
+                let _ = tokio::task::spawn_blocking(read_files).await;
+            }
             let enabled: Vec<DeviceId> = {
                 let mut s = state();
-                read_unread(&mut s);
                 let all: Vec<DeviceId> =
                     s.devices.iter().filter(|(_, b)| b.enabled).map(|(d, _)| *d).collect();
                 s.wanted.retain(|d| all.contains(d));
@@ -1178,19 +1277,19 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
         return;
     };
     if !todo.is_empty() {
-        update(device, |b| b.behind = true);
+        note(device, |b| b.behind = true);
     }
     if !copy_all(node, device, todo, &mut pass).await {
         return;
     }
     if !pass.left.is_empty() {
         // After a restart nobody knows what they were: then everything is looked at.
-        update(device, |b| b.behind = true);
+        note(device, |b| b.behind = true);
         stopped(device, &if pass.no_room { no_room() } else { Error::Timeout });
         state().left_out.insert(device, pass.left);
         return;
     }
-    update(device, |b| {
+    note(device, |b| {
         b.behind = false;
         b.finished_ms = now_ms();
     });
@@ -1313,7 +1412,7 @@ async fn look(node: &nectarlink_core::Node, device: DeviceId, pass: &mut Pass) -
         search.take(&page, state().devices.get(&device)?, pass);
     }
     if search.complete {
-        update(device, |b| search.looked_at_everything(b, now_ms()));
+        note(device, |b| search.looked_at_everything(b, now_ms()));
     }
     Some(search.todo)
 }
@@ -1452,10 +1551,9 @@ enum Outcome {
 
 /// An item gone from the phone needs no more tries.
 fn forget_retry(device: DeviceId, id: &str) {
-    let mut s = state();
-    let Some(backup) = s.devices.get_mut(&device) else { return };
-    if backup.retries.remove(id).is_some() {
-        save(device, &s);
+    let forgot = state().devices.get_mut(&device).is_some_and(|b| b.retries.remove(id).is_some());
+    if forgot {
+        save_soon(device);
     }
 }
 
@@ -1465,9 +1563,9 @@ fn note_not_sent(device: DeviceId, id: &str) {
         let mut s = state();
         let Some(backup) = s.devices.get_mut(&device) else { return };
         let tell = record_failure(backup, id, now_ms());
-        save(device, &s);
         tell && s.told.insert(device)
     };
+    save_soon(device);
     if tell {
         tell_some_not_saved(device);
     }
@@ -1517,7 +1615,7 @@ async fn copy_one(
     give_back(node, &came);
     let transfer = asked?;
     // Keep the restart checkpoint. If filing already finished, save its newer state.
-    tokio::task::spawn_blocking(move || save(device, &state()))
+    tokio::task::spawn_blocking(move || save_now(device))
         .await
         .map_err(|e| Error::Io(std::io::Error::other(e)))?;
     // It may have finished before its ID was known.
@@ -1586,8 +1684,8 @@ fn give_up_stalled(device: DeviceId) {
         }
         let backup = s.devices.entry(device).or_default();
         backup.pending.retain(|t, _| !stalled.contains(t));
-        save(device, &s);
     }
+    save_soon(device);
     tracing::info!("photo backup gave up on downloads that stopped");
 }
 
@@ -1899,11 +1997,61 @@ mod tests {
         std::fs::create_dir(&path).unwrap();
         let (loaded, unread) = load_from(dir.path());
         assert!(loaded.is_empty() && unread.contains(&device));
-        let shared = Mutex::new(State { unread, ..State::default() });
-        let mut s = shared.lock().unwrap();
-        s.devices.insert(device, DeviceBackup::default());
-        save_current(dir.path(), device, &s).unwrap();
+        let shared = Mutex::new(State { loaded: true, unread, ..State::default() });
+        shared.lock().unwrap().devices.insert(device, DeviceBackup::default());
+        let turn = Mutex::new(());
+        let turn = turn.lock().unwrap();
+        save_current(&turn, &shared, device, |_| panic!("it's written over")).unwrap();
+        // Nor before anything was read.
+        *shared.lock().unwrap() =
+            State { devices: [(device, DeviceBackup::default())].into(), ..State::default() };
+        save_current(&turn, &shared, device, |_| panic!("it's written over")).unwrap();
         assert!(path.is_dir(), "left alone");
+    }
+
+    /// A disk that takes its time: what the window and the hub ask for doesn't wait for it.
+    #[test]
+    fn nobody_waits_for_the_disk_while_the_backup_is_saved() {
+        let device = DeviceId([6; 32]);
+        state().devices.insert(device, DeviceBackup { videos: true, ..Default::default() });
+        state().loaded = true;
+        let (began, begins) = std::sync::mpsc::channel();
+        let (go_on, waits) = std::sync::mpsc::channel::<()>();
+        let slow = std::thread::spawn(move || {
+            save_current(&disk(), shared(), device, |_| {
+                began.send(()).unwrap();
+                waits.recv().map_err(std::io::Error::other)
+            })
+        });
+        begins.recv().unwrap();
+
+        let (answered, answers) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            assert!(change(device, |b| b.videos = false).is_none());
+            // What Settings shows, and what the hub asks for each transfer.
+            let shown = summary(device, "Pixel");
+            assert!(!claims(&Transfer {
+                id: "another".into(),
+                device,
+                direction: nectarlink_core::Direction::Outgoing,
+                names: Vec::new(),
+                files: 1,
+                total: 1,
+                done: 0,
+                reading: None,
+                state: TransferState::Waiting,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+                share_on_arrival: false,
+            }));
+            answered.send(shown.videos).unwrap();
+        });
+        let shown = answers.recv_timeout(Duration::from_secs(20));
+        go_on.send(()).unwrap();
+        slow.join().unwrap().unwrap();
+        assert_eq!(shown, Ok(false), "changed and shown while the disk was busy");
+        state().devices.remove(&device);
     }
 
     #[test]
@@ -2325,14 +2473,16 @@ mod tests {
     fn concurrent_saves_keep_the_latest_backup() {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([7; 32]);
-        let shared = Mutex::new(State::default());
+        let shared = Mutex::new(State { loaded: true, ..State::default() });
+        let turn = Mutex::new(());
         std::thread::scope(|scope| {
             for _ in 0..4 {
                 scope.spawn(|| {
                     for _ in 0..8 {
-                        let mut s = shared.lock().unwrap();
-                        s.devices.entry(device).or_default().full_scan_ms += 1;
-                        save_current(dir.path(), device, &s).unwrap();
+                        shared.lock().unwrap().devices.entry(device).or_default().full_scan_ms += 1;
+                        let turn = turn.lock().unwrap();
+                        save_current(&turn, &shared, device, |b| write_settings(dir.path(), device, b))
+                            .unwrap();
                     }
                 });
             }

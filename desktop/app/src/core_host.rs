@@ -944,6 +944,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     };
     let (dir, store) = (data_dir.clone(), protector.clone());
     let _ = tokio::task::spawn_blocking(move || crate::notification_store::open(&dir, store)).await;
+    let _ = tokio::task::spawn_blocking(crate::photo_backup::read_files).await;
     let first = config();
     let initial_caps = first.capabilities.clone();
     #[cfg(windows)]
