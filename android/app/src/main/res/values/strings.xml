@@ -664,6 +664,9 @@
     <!-- A switch: the on-screen triggers (LT, RT) can be pressed a little or all the way, as on a real controller -->
     <string name="gamepad_partway">Press triggers partway</string>
     <string name="gamepad_partway_hint">Slide down to press harder</string>
+    <!-- A switch: the phone vibrates when a game on the PC makes the controller rumble. "Vibration" above it is the click under the buttons -->
+    <string name="gamepad_rumble">Rumble</string>
+    <string name="gamepad_rumble_hint">Vibrates along with the game</string>
     <!-- A button that closes the Gamepad -->
     <string name="gamepad_leave">Leave</string>
     <!-- Under "Desk PC is offline" -->

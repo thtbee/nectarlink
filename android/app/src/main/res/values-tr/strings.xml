@@ -631,6 +631,8 @@
     <string name="gamepad_vibration">Titreşim</string>
     <string name="gamepad_partway">Tetiklere kısmen basma</string>
     <string name="gamepad_partway_hint">Daha güçlü basmak için aşağı kaydırın</string>
+    <string name="gamepad_rumble">Oyun titreşimi</string>
+    <string name="gamepad_rumble_hint">Oyunla birlikte titrer</string>
     <string name="gamepad_leave">Çık</string>
     <string name="gamepad_reconnects">Kendiliğinden yeniden bağlanır.</string>
     <string name="gamepad_intro">Başparmaklar çubuklarda, işaret parmakları üstte. Tıklamak için çubuğa iki kez dokunup basılı tutun.</string>

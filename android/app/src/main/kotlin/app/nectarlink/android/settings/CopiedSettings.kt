@@ -369,6 +369,7 @@ internal object CopiedSettings {
         gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
         gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
         gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
+        gamepad("screen.gamepadRumble", GamepadPrefs.RUMBLE, true)
         add(
             CopiedSetting(
                 "screen.controlPages", Place.ControlPages, PagesJson.write(PageKinds.standard()),

@@ -212,6 +212,11 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     }
     // With the link lost too: it comes back by itself, and so should the game.
     GamepadBackHandler(physicalBridge, playing = allowed || access == Core.PadAccess.Offline, alwaysTwice = true)
+    val rumbling = rememberPadRumble(
+        core, device.id,
+        on = allowed && options.rumble,
+        controllerId = physicalBridge.connectedDevices.firstOrNull()?.id,
+    )
     // Someone in a game doesn't look at the phone: a lost link and its return are felt.
     var lost by remember(device.id) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(access) {
@@ -303,6 +308,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             }
         },
         onClose = onClose,
+        rumbling = rumbling,
     )
 }
 
@@ -331,6 +337,7 @@ internal fun GamepadContent(
     onRetry: () -> Unit,
     onOpenDownload: () -> Unit,
     onClose: () -> Unit,
+    rumbling: () -> Boolean = { false },
 ) {
     val reducedMotion = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
@@ -368,6 +375,7 @@ internal fun GamepadContent(
                     partway = options.partway,
                     vibration = options.vibration,
                     onFirstTouch = { if (live && !options.introSeen) onOptions(options.copy(introSeen = true)) },
+                    rumbling = rumbling,
                     modifier = Modifier.fillMaxSize(),
                 )
                 PadMessage(access, pcName, intro = controllerName == null && !options.introSeen, layout, Modifier.align(Alignment.TopCenter))

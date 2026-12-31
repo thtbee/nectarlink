@@ -617,6 +617,8 @@
     <string name="gamepad_vibration">震動</string>
     <string name="gamepad_partway">扳機可部分按下</string>
     <string name="gamepad_partway_hint">向下滑動可按得更深</string>
+    <string name="gamepad_rumble">遊戲震動</string>
+    <string name="gamepad_rumble_hint">隨遊戲一起震動</string>
     <string name="gamepad_leave">離開</string>
     <string name="gamepad_reconnects">會自動重新連線。</string>
     <string name="gamepad_intro">拇指放在搖桿上，食指放在上方。輕點搖桿兩次並按住即可按下搖桿。</string>

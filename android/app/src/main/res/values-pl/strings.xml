@@ -641,6 +641,8 @@
     <string name="gamepad_vibration">Wibracje</string>
     <string name="gamepad_partway">Częściowe wciskanie spustów</string>
     <string name="gamepad_partway_hint">Przesuń palec w dół, aby wcisnąć mocniej</string>
+    <string name="gamepad_rumble">Wibracje z gry</string>
+    <string name="gamepad_rumble_hint">Wibruje razem z grą</string>
     <string name="gamepad_leave">Wyjdź</string>
     <string name="gamepad_reconnects">Połączy się ponownie samo.</string>
     <string name="gamepad_intro">Kciuki na gałkach, palce wskazujące u góry. Stuknij gałkę dwa razy i przytrzymaj, aby ją wcisnąć.</string>
