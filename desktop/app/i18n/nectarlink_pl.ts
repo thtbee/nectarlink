@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb ma połączenie z telefonem, ale NectarLink na nim nie podał, który to telefon. Odblokuj %1 i otwórz na nim NectarLink.</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>Wiersz %1: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>Lista może mieć najwyżej %1 poleceń.</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Lista poleceń adb zatrzymała się na poleceniu %1 z %2</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Lista poleceń adb jest gotowa</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>Telefon może nie przyjąć niektórych nazw plików.</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Połączenie zostało przerwane. Ponowne łączenie adb z %1…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb nie ma połączenia z %1. Odblokuj telefon, a potem go połącz.</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb na tym komputerze nie jest sparowane z %1. Sparuj je tutaj albo użyj kabla.</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>Wpisz adres w postaci %1.</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb nadal nie ma połączenia z %1.</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>Kod parowania ma 6 cyfr.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>Nie udało się sparować. Sprawdź kod i nie zamykaj go na telefonie.</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink nie może znaleźć ekranu parowania. Wpisz też adres widoczny pod kodem.</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Sparowano, ale adb nie ma jeszcze połączenia z %1. Wpisz adres z góry strony Debugowanie bezprzewodowe i kliknij Połącz.</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>Usuń %1</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>Polecenie %1 z %2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>Nic jeszcze nie skopiowano.</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: połączono</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: brak połączenia</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: brak połączenia</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>Połącz ponownie NectarLink</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>Połącz adb</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>Jak adb łączy się z telefonem</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>Nowa lista…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android nie pozwala w nich na %1.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>i jeszcze %1</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>Kopiuj mimo to</translation>
     </message>
 </context>
 <context>
@@ -1014,6 +1139,11 @@
     <message>
         <source>Your user folders couldn&apos;t be found.</source>
         <translation type="vanished">Nie znaleziono folderów użytkownika.</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>Otwiera aplikacje z telefonu</translation>
     </message>
 </context>
 <context>
@@ -1851,11 +1981,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">Sprawdzanie nowej wersji…</translation>
+        <translation>Sprawdzanie nowej wersji…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">Powrót do starszej wersji. NectarLink uruchomi się ponownie sam.</translation>
+        <translation>Powrót do starszej wersji. NectarLink uruchomi się ponownie sam.</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>Wyczyść powiadomienia z telefonu…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>Kopie niektórych plików na razie tu zostają: telefon nie jest połączony albo jakiś program ma je otwarte.</translation>
     </message>
 </context>
 <context>
@@ -2509,6 +2648,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Klon</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>Grupy</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>Nowa grupa aplikacji…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>Otwórz grupę %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>Edytuj: %1</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>Kontynuuj to, co jest otwarte na telefonie</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>Aplikacja przechodzi z telefonu do okna. Po zamknięciu okna wraca na telefon.</translation>
     </message>
 </context>
 <context>
@@ -6312,6 +6481,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>Brakuje obrazu. Wybierz go ponownie.</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>Wybierz aplikację na tym Macu.</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>Wpisz polecenie do uruchomienia na tym Macu.</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>Wybierz grupę aplikacji.</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>Ta grupa aplikacji została usunięta</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7127,6 +7315,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>Edytuj: %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>Na Macu Deck działa tylko tutaj, nie z telefonu. Kafelki, które naciskają klawisze, nie działają.</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>Zablokuj Maca</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>Ten Mac</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>Polecenie powłoki do uruchomienia na tym Macu:</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>Grupa aplikacji (z telefonu)</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>Grupa aplikacji</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>Nie ma jeszcze grup aplikacji. Utwórz ją na stronie Aplikacje: Więcej › Nowa grupa aplikacji.</translation>
     </message>
 </context>
 <context>
@@ -8070,6 +8291,16 @@
         <location filename="rust_strings.h" line="583"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>Odblokuj go i stuknij Zezwól, gdy zapyta o debugowanie USB. Jeśli nie pyta, odłącz go i podłącz ponownie.</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS nie pozwala NectarLink znajdować urządzeń w twojej sieci</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>Włącz Ustawienia systemowe › Prywatność i ochrona › Sieć lokalna › NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -9742,35 +9973,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">Wrócić do %1?</translation>
+        <translation>Wrócić do %1?</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">Nie można wrócić do %1</translation>
+        <translation>Nie można wrócić do %1</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">Twoje dane pozostają bez zmian. NectarLink otworzy się ponownie sam.</translation>
+        <translation>Twoje dane pozostają bez zmian. NectarLink otworzy się ponownie sam.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Starsza wersja nie może odczytać obecnych danych i używa swojej kopii sprzed aktualizacji. Zabraknie późniejszych urządzeń i historii oraz czatów z aplikacji telefonu. Niewysłane elementy zostaną wstrzymane.</translation>
+        <translation>Starsza wersja nie może odczytać obecnych danych i używa swojej kopii sprzed aktualizacji. Zabraknie późniejszych urządzeń i historii oraz czatów z aplikacji telefonu. Niewysłane elementy zostaną wstrzymane.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">Starsza wersja nie może odczytać obecnych danych i nie ma kopii sprzed aktualizacji.</translation>
+        <translation>Starsza wersja nie może odczytać obecnych danych i nie ma kopii sprzed aktualizacji.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Anuluj</translation>
+        <translation>Anuluj</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">OK</translation>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Wróć</translation>
+        <translation>Wróć</translation>
     </message>
 </context>
 <context>
@@ -16016,6 +16247,22 @@ Wymagania
         <source>Now playing</source>
         <translation>W trakcie odtwarzania</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>Kółko myszy nad ikoną multimediów</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>Co robi przewijanie nad nią. W górę przewija utwór do przodu.</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Nic</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>Przewijaj utwór</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17340,6 +17587,16 @@ Wymagania
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 jest z dala od tego komputera. Przybliż go, aby wyświetlić jego ekran.</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>Tej grupy aplikacji już nie ma.</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>Żadnej aplikacji z tej grupy nie można teraz otworzyć na telefonie.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17961,6 +18218,11 @@ Wymagania
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>Pasek narzędzi obok obrazu</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>Działa na ekranie telefonu, nie w oknie aplikacji.</translation>
     </message>
 </context>
 <context>
@@ -18746,6 +19008,14 @@ Wymagania
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>Przeciągnij go albo naciśnij Ctrl i strzałkę, aby go przenieść.</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>Cofnij o %1 sekund</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>Przewiń do przodu o %1 sekund</translation>
     </message>
 </context>
 <context>
@@ -30642,23 +30912,170 @@ Wymagania
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">Ostatnia aktualizacja</translation>
+        <translation>Ostatnia aktualizacja</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">Strona pobierania</translation>
+        <translation>Strona pobierania</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">Wróć do %1</translation>
+        <translation>Wróć do %1</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">Gdyby ta wersja sprawiała problemy. Do %1.</translation>
+        <translation>Gdyby ta wersja sprawiała problemy. Do %1.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Wróć</translation>
+        <translation>Wróć</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>Systemowy pasek tytułu</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>Pasek tytułu i przyciski twojego środowiska w oknie NectarLink.</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>Prawdziwa mysz w aplikacjach</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>Aplikacje na telefonie widzą mysz zamiast palca: wskazywanie, prawy i środkowy przycisk oraz kółko. Esc działa jak Wróć. Wymaga Elevated na telefonie.</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>Na %1 to nadal palec: potrzebne są Elevated i NectarLink 0.1.9.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>Na ekranie telefonu i w oknach aplikacji</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>Działają, gdy jedno z tych okien ma klawiaturę. Aby użyć przycisku myszy, przypisz mu te same klawisze w programie myszy.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>Tylko na ekranie telefonu.</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>Wróć na telefonie</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>Ekran główny na telefonie</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>Ostatnie aplikacje na telefonie</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>Powiadomienia na telefonie</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>Przewijaj o</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>O ile przewijają przyciski w W trakcie odtwarzania i ikony w zasobniku.</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>O ile przewijają przyciski w W trakcie odtwarzania.</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>Pliki z telefonu otwarte na tym komputerze</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>Pliki otwierane w folderze telefonu zostawiają tu kopię.</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 plik · %1 · także na telefonie</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>Pliki: %n · %1 · także na telefonie</numerusform>
+            <numerusform>Pliki: %n · %1 · także na telefonie</numerusform>
+            <numerusform>Pliki: %n · %1 · także na telefonie</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>Zwolnij miejsce</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>Pliki zostają na telefonie i pobierają się ponownie, gdy je otworzysz.</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>Pokazuj foldery telefonów w</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>Wybrany folder jest niedostępny, więc na razie foldery telefonów są w %1.</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1. Jeśli programy wyszukujące ciągle czytają telefon, wybierz folder poza katalogiem domowym.</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>Wybierz, gdzie pokazywać foldery telefonów</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>Wyłączaj dodatkowy monitor, gdy nie jest używany</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>Windows wyłącza wirtualny monitor tego komputera 30 sekund po tym, jak inny komputer przestanie go pokazywać. Wraca na swoje miejsce, gdy tamten komputer znów go pokaże.</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>Uruchamiaj, gdy aplikacja otworzy mikrofon</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>Zatrzymuje się, gdy zamknie go ostatnia aplikacja. Telefon najpierw pyta, chyba że pozwolisz temu komputerowi uruchamiać jego mikrofon bez pytania.</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>Najpierw wybierz wirtualny kabel audio lub mikrofon pod przyciskiem „Wynik”.</translation>
     </message>
 </context>
 <context>
@@ -32054,6 +32471,16 @@ Wymagania
         <source>Phone storage folder is not available</source>
         <translation type="vanished">Folder pamięci telefonu jest niedostępny</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>„%1” nadal jest na %2</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Inny program usunął folder, nie zaglądając do środka. Aby usunąć go z całą zawartością, usuń go jeszcze raz.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -32109,19 +32536,19 @@ Wymagania
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">Nowsza wersja zmieniła Twoje dane, więc ta nie może ich odczytać. Przywróci je następna aktualizacja.</translation>
+        <translation>Nowsza wersja zmieniła Twoje dane, więc ta nie może ich odczytać. Przywróci je następna aktualizacja.</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLink nie może otworzyć Twoich danych</translation>
+        <translation>NectarLink nie może otworzyć Twoich danych</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLink używa kopii sprzed aktualizacji</translation>
+        <translation>NectarLink używa kopii sprzed aktualizacji</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Brakuje późniejszych zmian i czatów z aplikacji telefonu. Niewysłane elementy są wstrzymane.</translation>
+        <translation>Brakuje późniejszych zmian i czatów z aplikacji telefonu. Niewysłane elementy są wstrzymane.</translation>
     </message>
 </context>
 <context>
@@ -33098,7 +33525,7 @@ Wymagania
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">Wstrzymano, gdy NectarLink wrócił do starszej wersji</translation>
+        <translation>Wstrzymano, gdy NectarLink wrócił do starszej wersji</translation>
     </message>
 </context>
 <context>
@@ -33433,63 +33860,63 @@ Wymagania
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">Nie udało się pobrać.</translation>
+        <translation>Nie udało się pobrać.</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">Ta wersja nie zadziałała na tym komputerze.</translation>
+        <translation>Ta wersja nie zadziałała na tym komputerze.</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">Nie uruchomiła się, więc wróciła starsza wersja.</translation>
+        <translation>Nie uruchomiła się, więc wróciła starsza wersja.</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">Czeka na następną wersję po %1.</translation>
+        <translation>Czeka na następną wersję po %1.</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1 miał problemy z uruchomieniem</translation>
+        <translation>NectarLink %1 miał problemy z uruchomieniem</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">NectarLink %1 wrócił</translation>
+        <translation>NectarLink %1 wrócił</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">Nie udało się wrócić do starszej wersji. Spróbuj ponownie.</translation>
+        <translation>Nie udało się wrócić do starszej wersji. Spróbuj ponownie.</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">Brakuje programu aktualizującego NectarLink. Zainstaluj nową wersję ze strony pobierania.</translation>
+        <translation>Brakuje programu aktualizującego NectarLink. Zainstaluj nową wersję ze strony pobierania.</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">Nie udało się dokończyć instalacji.</translation>
+        <translation>Nie udało się dokończyć instalacji.</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">Nowa wersja nie działa na tym komputerze, więc zostaje ta.</translation>
+        <translation>Nowa wersja nie działa na tym komputerze, więc zostaje ta.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">Starsza wersja nie odczyta obecnych danych, więc zostaje ta.</translation>
+        <translation>Starsza wersja nie odczyta obecnych danych, więc zostaje ta.</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">Na dysku brakowało wolnego miejsca.</translation>
+        <translation>Na dysku brakowało wolnego miejsca.</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">Wrócono do starszej wersji.</translation>
+        <translation>Wrócono do starszej wersji.</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">Wersja %1 nie uruchomiła się na tym komputerze. NectarLink czeka na następną.</translation>
+        <translation>Wersja %1 nie uruchomiła się na tym komputerze. NectarLink czeka na następną.</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">Inny program używał plików NectarLink.</translation>
+        <translation>Inny program używał plików NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -35633,6 +36060,73 @@ Wymagania
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>Zamknij</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>Nowa grupa aplikacji</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>Edytuj grupę aplikacji</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>Jedno kliknięcie otwiera te aplikacje, każdą w osobnym oknie. Może je też otworzyć kafelek Deck.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>%1 z %2 aplikacji, otwierane w tej kolejności</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>%1 z %1 aplikacji: telefon nie otworzy więcej naraz.</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>Usuń tę grupę</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>W opcjach programisty na %1 włącz debugowanie bezprzewodowe i otwórz je. Za pierwszym razem dotknij tam Sparuj urządzenie za pomocą kodu parowania i wpisz kod tutaj.</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Kod parowania</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>Adres, jeśli nie znaleziono</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>Edytuj polecenia</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>Nowa lista poleceń</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>Jedno polecenie w wierszu, tak jak po adb. Działają po kolei i zatrzymują się na pierwszym, które się nie uda.</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>Polecenia, po jednym w wierszu</translation>
     </message>
 </context>
 </TS>

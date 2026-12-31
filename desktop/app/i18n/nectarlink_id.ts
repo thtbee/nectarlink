@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb menjangkau sebuah ponsel, tetapi NectarLink di sana tidak menyebutkan ponsel yang mana. Buka kunci %1 dan buka NectarLink di sana.</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>Baris %1: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>Satu daftar bisa berisi hingga %1 perintah.</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Daftar perintah adb berhenti di perintah %1 dari %2</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Daftar perintah adb selesai</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>Ponsel mungkin tidak menerima sebagian nama file.</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Koneksi terputus. Menghubungkan adb ke %1 lagi…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb tidak menjangkau %1. Buka kuncinya, lalu hubungkan.</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb di PC ini belum dipasangkan dengan %1. Pasangkan di sini, atau pakai kabel.</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>Ketik alamatnya seperti %1.</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb masih tidak menjangkau %1.</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>Kode pemasangan terdiri dari 6 angka.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>Gagal dipasangkan. Periksa kodenya, dan biarkan tetap terbuka di ponsel.</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink tidak menemukan layar pemasangan. Ketik juga alamat yang tampil di bawah kodenya.</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Sudah dipasangkan, tetapi adb belum menjangkau %1. Ketik alamat di bagian atas halaman Wireless debugging, lalu klik Hubungkan.</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>Hapus %1</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>Perintah %1 dari %2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>Belum ada yang disalin.</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: terhubung</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: tidak terhubung</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: tidak terhubung</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>Hubungkan ulang NectarLink</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>Hubungkan adb</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>Cara adb menjangkau ponsel</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>Daftar baru…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android tidak mengizinkan %1 di dalamnya.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>dan %1 lainnya</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>Tetap salin</translation>
     </message>
 </context>
 <context>
@@ -994,6 +1119,11 @@
         <location filename="rust_strings.h" line="65"/>
         <source>Types text</source>
         <translation>Mengetik teks</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>Membuka aplikasi dari ponsel</translation>
     </message>
 </context>
 <context>
@@ -1783,11 +1913,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">Mencoba versi baru…</translation>
+        <translation>Mencoba versi baru…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">Kembali ke versi lama. NectarLink akan terbuka kembali dengan sendirinya.</translation>
+        <translation>Kembali ke versi lama. NectarLink akan terbuka kembali dengan sendirinya.</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>Bersihkan notifikasi ponsel…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>Salinan beberapa berkas tetap di sini untuk sementara: ponsel tidak terhubung, atau ada program yang sedang membukanya.</translation>
     </message>
 </context>
 <context>
@@ -2441,6 +2580,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Klon</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>Grup</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>Grup aplikasi baru…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>Buka grup %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>Edit %1</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>Lanjutkan yang terbuka di ponsel</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>Aplikasi pindah dari ponsel ke jendela. Tutup jendelanya, dan aplikasi kembali ke ponsel.</translation>
     </message>
 </context>
 <context>
@@ -6221,6 +6390,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>Gambar tidak ada. Pilih lagi.</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>Pilih aplikasi di Mac ini.</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>Masukkan perintah untuk dijalankan di Mac ini.</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>Pilih grup aplikasi.</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>Grup aplikasi ini sudah dihapus</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7034,6 +7222,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>Edit %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>Di Mac, Deck hanya berfungsi di sini, bukan dari ponsel. Ubin yang menekan tombol tidak berjalan.</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>Kunci Mac</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>Mac ini</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>Perintah shell untuk dijalankan di Mac ini:</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>Grup aplikasi (aplikasi ponsel)</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>Grup aplikasi</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>Belum ada grup aplikasi. Buat di halaman Aplikasi: Lainnya › Grup aplikasi baru.</translation>
     </message>
 </context>
 <context>
@@ -7971,6 +8192,16 @@
         <location filename="rust_strings.h" line="583"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>Buka kuncinya lalu ketuk Izinkan saat ditanya tentang USB debugging. Jika tidak ditanya, cabut lalu colokkan kembali.</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS tidak mengizinkan NectarLink menemukan perangkat di jaringan Anda</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>Aktifkan Pengaturan Sistem › Privasi &amp; Keamanan › Jaringan Lokal › NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -9641,35 +9872,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">Kembali ke %1?</translation>
+        <translation>Kembali ke %1?</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">Tidak dapat kembali ke %1</translation>
+        <translation>Tidak dapat kembali ke %1</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">Data Anda tetap seperti semula. NectarLink terbuka lagi sendiri.</translation>
+        <translation>Data Anda tetap seperti semula. NectarLink terbuka lagi sendiri.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Versi lama tidak bisa membaca data Anda saat ini dan memakai salinannya dari sebelum pembaruan. Perangkat dan riwayat sejak itu tidak akan ada, begitu juga chat dari aplikasi ponsel Anda. Item yang belum terkirim dijeda.</translation>
+        <translation>Versi lama tidak bisa membaca data Anda saat ini dan memakai salinannya dari sebelum pembaruan. Perangkat dan riwayat sejak itu tidak akan ada, begitu juga chat dari aplikasi ponsel Anda. Item yang belum terkirim dijeda.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">Versi lama tidak bisa membaca data Anda saat ini, dan tidak punya salinan dari sebelum pembaruan.</translation>
+        <translation>Versi lama tidak bisa membaca data Anda saat ini, dan tidak punya salinan dari sebelum pembaruan.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Batal</translation>
+        <translation>Batal</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">OK</translation>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Kembali</translation>
+        <translation>Kembali</translation>
     </message>
 </context>
 <context>
@@ -15859,6 +16090,22 @@ Kebutuhannya
         <source>Now playing</source>
         <translation>Sedang diputar</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>Roda mouse di ikon media</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>Yang dilakukan guliran di atasnya. Ke atas melompat maju.</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Tidak ada</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>Lompat di dalam lagu</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17145,6 +17392,16 @@ Kebutuhannya
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 jauh dari PC ini. Dekatkan untuk mencerminkan layarnya.</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>Grup aplikasi ini sudah tidak ada.</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>Tidak ada aplikasi di grup ini yang bisa dibuka di ponsel sekarang.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17762,6 +18019,11 @@ Kebutuhannya
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>Bilah alat di samping gambar</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>Berfungsi di layar ponsel, bukan di jendela aplikasi.</translation>
     </message>
 </context>
 <context>
@@ -18539,6 +18801,14 @@ Kebutuhannya
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>Seret, atau tekan Ctrl dan tombol panah, untuk memindahkannya.</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>Mundur %1 detik</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>Maju %1 detik</translation>
     </message>
 </context>
 <context>
@@ -30311,23 +30581,168 @@ Kebutuhannya
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">Pembaruan terakhir</translation>
+        <translation>Pembaruan terakhir</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">Halaman unduhan</translation>
+        <translation>Halaman unduhan</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">Kembali ke %1</translation>
+        <translation>Kembali ke %1</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">Jika versi ini bermasalah. Sampai %1.</translation>
+        <translation>Jika versi ini bermasalah. Sampai %1.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Kembali</translation>
+        <translation>Kembali</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>Bilah judul sistem</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>Bilah judul dan tombol bawaan desktop di jendela NectarLink.</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>Mouse sungguhan di aplikasi</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>Aplikasi di ponsel melihat mouse, bukan jari: arahkan, klik kanan, klik tengah, dan roda. Esc untuk Kembali. Memerlukan Elevated di ponsel.</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>Masih jari di %1: perlu Elevated dan NectarLink 0.1.9.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>Di layar ponsel dan jendela aplikasi</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>Berfungsi saat salah satu jendela itu memegang keyboard. Untuk memakai tombol mouse, beri tombol yang sama di perangkat lunak mouse.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>Hanya di layar ponsel.</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>Kembali di ponsel</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>Layar utama di ponsel</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>Aplikasi terbaru di ponsel</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>Notifikasi di ponsel</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>Lompat sejauh</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>Seberapa jauh tombol lompat di Sedang diputar dan ikon baki melompat.</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>Seberapa jauh tombol lompat di Sedang diputar melompat.</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>Berkas ponsel yang dibuka di PC ini</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>Berkas yang Anda buka di folder ponsel menyimpan salinannya di sini.</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 berkas · %1 · juga ada di ponsel</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>%n berkas · %1 · juga ada di ponsel</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>Kosongkan ruang</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>Berkas tetap ada di ponsel dan diunduh lagi saat Anda membukanya.</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>Tampilkan folder ponsel di</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>Folder yang Anda pilih tidak tersedia, jadi folder ponsel ada di %1 untuk sementara.</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1. Jika alat pencarian terus membaca ponsel, pilih folder di luar folder home Anda.</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>Pilih tempat folder ponsel ditampilkan</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>Matikan monitor tambahan saat tidak dipakai</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>Windows mematikan monitor virtual PC ini 30 detik setelah PC lain berhenti menampilkannya. Monitor itu kembali ke tempatnya saat PC tersebut menampilkannya lagi.</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>Mulai saat aplikasi membuka mikrofon</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>Berhenti saat aplikasi terakhir menutupnya. Ponsel bertanya dulu, kecuali Anda mengizinkan PC ini memulai mikrofonnya tanpa bertanya.</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>Pilih dulu kabel audio atau mikrofon virtual di Output.</translation>
     </message>
 </context>
 <context>
@@ -31701,6 +32116,16 @@ Kebutuhannya
         <source>Phone storage folder is not available</source>
         <translation type="vanished">Folder penyimpanan ponsel tidak tersedia</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>“%1” masih ada di %2</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Program lain menghapus folder ini tanpa melihat isinya. Untuk menghapusnya beserta semua isinya, hapus sekali lagi.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -31756,19 +32181,19 @@ Kebutuhannya
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">Versi yang lebih baru mengubah data Anda, jadi versi ini tidak bisa membacanya. Pembaruan berikutnya akan mengembalikannya.</translation>
+        <translation>Versi yang lebih baru mengubah data Anda, jadi versi ini tidak bisa membacanya. Pembaruan berikutnya akan mengembalikannya.</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLink tidak bisa membuka data Anda</translation>
+        <translation>NectarLink tidak bisa membuka data Anda</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLink memakai salinannya dari sebelum pembaruan</translation>
+        <translation>NectarLink memakai salinannya dari sebelum pembaruan</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Perubahan sejak itu tidak ada, begitu juga chat dari aplikasi ponsel Anda. Item yang belum terkirim dijeda.</translation>
+        <translation>Perubahan sejak itu tidak ada, begitu juga chat dari aplikasi ponsel Anda. Item yang belum terkirim dijeda.</translation>
     </message>
 </context>
 <context>
@@ -32745,7 +33170,7 @@ Kebutuhannya
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">Dijeda saat NectarLink kembali ke versi lama</translation>
+        <translation>Dijeda saat NectarLink kembali ke versi lama</translation>
     </message>
 </context>
 <context>
@@ -33080,63 +33505,63 @@ Kebutuhannya
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">Tidak dapat diunduh.</translation>
+        <translation>Tidak dapat diunduh.</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">Versi itu tidak berjalan di PC ini.</translation>
+        <translation>Versi itu tidak berjalan di PC ini.</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">Tidak bisa dimulai, jadi versi lama kembali.</translation>
+        <translation>Tidak bisa dimulai, jadi versi lama kembali.</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">Menunggu versi berikutnya setelah %1.</translation>
+        <translation>Menunggu versi berikutnya setelah %1.</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1 sulit dimulai</translation>
+        <translation>NectarLink %1 sulit dimulai</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">NectarLink %1 dipakai lagi</translation>
+        <translation>NectarLink %1 dipakai lagi</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">NectarLink tidak dapat kembali. Coba lagi.</translation>
+        <translation>NectarLink tidak dapat kembali. Coba lagi.</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">Program pembaruan NectarLink tidak ada. Pasang versi baru dari halaman unduhan.</translation>
+        <translation>Program pembaruan NectarLink tidak ada. Pasang versi baru dari halaman unduhan.</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">Penginstalan tidak dapat diselesaikan.</translation>
+        <translation>Penginstalan tidak dapat diselesaikan.</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">Versi baru tidak berjalan di PC ini, jadi versi ini tetap dipakai.</translation>
+        <translation>Versi baru tidak berjalan di PC ini, jadi versi ini tetap dipakai.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">Versi lama tidak dapat membaca data Anda saat ini, jadi versi ini tetap dipakai.</translation>
+        <translation>Versi lama tidak dapat membaca data Anda saat ini, jadi versi ini tetap dipakai.</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">Ruang kosong di drive tidak cukup.</translation>
+        <translation>Ruang kosong di drive tidak cukup.</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">Anda kembali ke versi lama.</translation>
+        <translation>Anda kembali ke versi lama.</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">%1 tidak dapat dimulai di PC ini. NectarLink menunggu versi berikutnya.</translation>
+        <translation>%1 tidak dapat dimulai di PC ini. NectarLink menunggu versi berikutnya.</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">Program lain sedang memakai berkas NectarLink.</translation>
+        <translation>Program lain sedang memakai berkas NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -35257,6 +35682,73 @@ Kebutuhannya
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>Tutup</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>Grup aplikasi baru</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>Edit grup aplikasi</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>Satu klik membuka aplikasi ini, masing-masing di jendelanya sendiri. Ubin Deck juga bisa membukanya.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>%1 dari %2 aplikasi, dibuka dengan urutan ini</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>%1 dari %1 aplikasi: ponsel tidak membuka lebih banyak sekaligus.</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>Hapus grup ini</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>Di Opsi pengembang %1, aktifkan Wireless debugging lalu buka. Saat pertama kali, ketuk Pasangkan perangkat dengan kode pemasangan di sana dan ketik kodenya di sini.</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Kode pemasangan</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>Alamat, jika tidak ditemukan</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>Edit perintah</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>Daftar perintah baru</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>Satu perintah per baris, seperti yang diketik setelah adb. Dijalankan satu per satu dan berhenti di perintah pertama yang gagal.</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>Perintah, satu per baris</translation>
     </message>
 </context>
 </TS>

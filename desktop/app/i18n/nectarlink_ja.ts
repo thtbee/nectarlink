@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb はスマートフォンに接続できますが、どの端末かを NectarLink が答えませんでした。%1 のロックを解除し、NectarLink を開いてください。</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>%1 行目: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>リストに入れられるコマンドは %1 個までです。</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb コマンドのリストが %2 個中 %1 個目で止まりました</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb コマンドのリストが完了しました</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>スマートフォンが受け付けないファイル名があるかもしれません。</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>接続が切れました。adb を %1 に再接続しています…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb が %1 に届きません。ロックを解除してから接続してください。</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>この PC の adb は %1 とペアリングされていません。ここでペアリングするか、ケーブルを使ってください。</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>アドレスは %1 のように入力してください。</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb はまだ %1 に届きません。</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>ペアリング コードは 6 桁です。</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>ペアリングできませんでした。コードを確認し、スマートフォンに表示したままにしてください。</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink がペアリング画面を見つけられません。コードの下に表示されるアドレスも入力してください。</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>ペアリングしましたが、adb はまだ %1 に届きません。ワイヤレス デバッグの画面の上にあるアドレスを入力し、［接続］を押してください。</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>%1 を削除</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>コマンド %1/%2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>まだ何もコピーしていません。</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: 接続済み</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: 未接続</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: 未接続</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>NectarLink を再接続</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>adb を接続</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>adb がスマートフォンにつながる方法</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>新しいリスト…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android のファイル名に %1 は使えません。</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>ほか %1 件</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>それでもコピー</translation>
     </message>
 </context>
 <context>
@@ -1014,6 +1139,11 @@
     <message>
         <source>Your user folders couldn&apos;t be found.</source>
         <translation type="vanished">ユーザーフォルダーが見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>スマートフォンのアプリを開きます</translation>
     </message>
 </context>
 <context>
@@ -1851,11 +1981,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">新しいバージョンを試しています…</translation>
+        <translation>新しいバージョンを試しています…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">前のバージョンに戻しています。NectarLink は自動的に再起動します。</translation>
+        <translation>前のバージョンに戻しています。NectarLink は自動的に再起動します。</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>スマートフォンの通知をクリア…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>一部のファイルのコピーは当面ここに残ります。スマートフォンが接続されていないか、プログラムがファイルを開いています。</translation>
     </message>
 </context>
 <context>
@@ -2509,6 +2648,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>クローン</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>グループ</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>新しいアプリグループ…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>グループ「%1」を開く</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>%1 を編集</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>スマートフォンで開いている画面の続きを使う</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>アプリがスマートフォンからウィンドウに移ります。ウィンドウを閉じると、スマートフォンに戻ります。</translation>
     </message>
 </context>
 <context>
@@ -6289,6 +6458,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>画像が見つかりません。もう一度選んでください。</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>このMac上のアプリを選択してください。</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>このMacで実行するコマンドを入力してください。</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>アプリグループを選んでください。</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>このアプリグループは削除されました</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7102,6 +7290,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>%1 を編集</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>Mac では、Deck はここだけで使えます。スマートフォンからは使えません。キーを押すタイルは動作しません。</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>Macをロック</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>このMac</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>このMacで実行するシェルコマンド：</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>アプリグループ（スマートフォンのアプリ）</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>アプリグループ</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>アプリグループはまだありません。「アプリ」ページの「その他」›「新しいアプリグループ」で作成できます。</translation>
     </message>
 </context>
 <context>
@@ -8039,6 +8260,16 @@
         <location filename="rust_strings.h" line="583"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>ロックを解除し、USB デバッグの確認が出たら「許可」をタップしてください。確認が出ない場合は、一度抜いて差し直してください。</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS が NectarLink によるネットワーク上のデバイスの検出を許可していません</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>システム設定 › プライバシーとセキュリティ › ローカルネットワーク › NectarLink をオンにしてください。</translation>
     </message>
 </context>
 <context>
@@ -9709,35 +9940,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">%1に戻しますか？</translation>
+        <translation>%1に戻しますか？</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">%1には戻せません</translation>
+        <translation>%1には戻せません</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">データはそのまま残ります。NectarLinkは自動的に開き直します。</translation>
+        <translation>データはそのまま残ります。NectarLinkは自動的に開き直します。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">以前のバージョンは現在のデータを読み込めないため、更新前のコピーを使用します。それ以降のデバイスと履歴、スマートフォンのアプリのチャットはなくなります。未送信の項目は一時停止されます。</translation>
+        <translation>以前のバージョンは現在のデータを読み込めないため、更新前のコピーを使用します。それ以降のデバイスと履歴、スマートフォンのアプリのチャットはなくなります。未送信の項目は一時停止されます。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">以前のバージョンは現在のデータを読み込めず、更新前のコピーもありません。</translation>
+        <translation>以前のバージョンは現在のデータを読み込めず、更新前のコピーもありません。</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">キャンセル</translation>
+        <translation>キャンセル</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">OK</translation>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">戻す</translation>
+        <translation>戻す</translation>
     </message>
 </context>
 <context>
@@ -15927,6 +16158,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Now playing</source>
         <translation>再生中</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>メディアアイコンのマウスホイール</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>その上でスクロールしたときの動作。上に回すと早送りします。</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>何もしない</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>曲の中を移動</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17213,6 +17460,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 がこのPCから離れています。画面をミラーリングするには近づけてください。</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>このアプリグループはもうありません。</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>このグループのアプリは、今はどれもスマートフォンで開けません。</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17830,6 +18087,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>ツールバーを画面の外に置く</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>スマートフォンの画面で使えます。アプリのウィンドウでは使えません。</translation>
     </message>
 </context>
 <context>
@@ -18607,6 +18869,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>ドラッグするか、Ctrl キーと矢印キーで移動できます。</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>%1秒巻き戻し</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>%1秒進む</translation>
     </message>
 </context>
 <context>
@@ -30399,23 +30669,168 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">前回のアップデート</translation>
+        <translation>前回のアップデート</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">ダウンロードページ</translation>
+        <translation>ダウンロードページ</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">%1に戻す</translation>
+        <translation>%1に戻す</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">このバージョンに問題がある場合に使います。%1まで。</translation>
+        <translation>このバージョンに問題がある場合に使います。%1まで。</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">戻す</translation>
+        <translation>戻す</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>システムのタイトルバー</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>NectarLink のウィンドウに、デスクトップ標準のタイトルバーとボタンを使います。</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>アプリで本物のマウスを使う</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>スマートフォンのアプリには、指ではなくマウスとして見えます。ホバー、右クリック、中クリック、ホイールが使えます。Esc は「戻る」です。スマートフォンに Elevated が必要です。</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>%1 では指のままです。Elevated と NectarLink 0.1.9 が必要です。</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>スマートフォンの画面とアプリのウィンドウで</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>これらのウィンドウでキーボードを使っているときに働きます。マウスのボタンで使うには、マウスの設定ソフトで同じキーを割り当ててください。</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>スマートフォンの画面でのみ使えます。</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>スマートフォンの「戻る」</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>スマートフォンの「ホーム」</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>スマートフォンの最近使ったアプリ</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>スマートフォンの通知</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>移動する秒数</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>「再生中」の移動ボタンとトレイアイコンで移動する長さ。</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>「再生中」の移動ボタンで移動する長さ。</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>このPCで開いたスマートフォンのファイル</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>スマートフォンのフォルダーで開いたファイルは、ここにコピーが残ります。</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 個のファイル · %1 · スマートフォンにもあります</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>%n 個のファイル · %1 · スマートフォンにもあります</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>空き領域を増やす</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>ファイルはスマートフォンに残り、開くと再びダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>スマートフォンのフォルダーの表示場所</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>選んだフォルダーが使えないため、スマートフォンのフォルダーは当面 %1 にあります。</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1。検索ツールがスマートフォンを何度も読み取る場合は、ホームフォルダーの外にあるフォルダーを選んでください。</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>スマートフォンのフォルダーの表示場所を選択</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>使っていないときは追加のモニターをオフにする</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>別の PC がこの PC の仮想モニターを表示しなくなってから 30 秒後に、Windows がそのモニターをオフにします。その PC がもう一度表示すると、元の位置に戻ります。</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>アプリがマイクを開いたら開始</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>最後のアプリがマイクを閉じると停止します。確認なしでマイクを開始することをこのPCに許可していない場合は、先にスマートフォンで確認が表示されます。</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>先に「出力」で仮想オーディオケーブルまたは仮想マイクを選んでください。</translation>
     </message>
 </context>
 <context>
@@ -31789,6 +32204,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Phone storage folder is not available</source>
         <translation type="vanished">スマートフォンのストレージ フォルダーを利用できません</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>「%1」はまだ%2にあります</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>別のプログラムが中身を確認せずにフォルダーを削除しました。中身ごと削除するには、もう一度削除してください。</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -31844,19 +32269,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">新しいバージョンがデータを変更したため、このバージョンでは読み込めません。次の更新で元に戻ります。</translation>
+        <translation>新しいバージョンがデータを変更したため、このバージョンでは読み込めません。次の更新で元に戻ります。</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLinkがデータを開けません</translation>
+        <translation>NectarLinkがデータを開けません</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLinkはアップデート前のコピーを使っています</translation>
+        <translation>NectarLinkはアップデート前のコピーを使っています</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">それ以降の変更とスマートフォンのアプリのチャットはありません。未送信の項目は一時停止中です。</translation>
+        <translation>それ以降の変更とスマートフォンのアプリのチャットはありません。未送信の項目は一時停止中です。</translation>
     </message>
 </context>
 <context>
@@ -32833,7 +33258,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">NectarLinkが前のバージョンに戻ったため一時停止しました</translation>
+        <translation>NectarLinkが前のバージョンに戻ったため一時停止しました</translation>
     </message>
 </context>
 <context>
@@ -33168,63 +33593,63 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">ダウンロードできませんでした。</translation>
+        <translation>ダウンロードできませんでした。</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">このPCで動作しませんでした。</translation>
+        <translation>このPCで動作しませんでした。</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">起動しなかったため、以前のバージョンに戻りました。</translation>
+        <translation>起動しなかったため、以前のバージョンに戻りました。</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">%1の次のバージョンを待ちます。</translation>
+        <translation>%1の次のバージョンを待ちます。</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1の起動に問題がありました</translation>
+        <translation>NectarLink %1の起動に問題がありました</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">NectarLink %1に戻りました</translation>
+        <translation>NectarLink %1に戻りました</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">NectarLinkを前のバージョンに戻せませんでした。もう一度お試しください。</translation>
+        <translation>NectarLinkを前のバージョンに戻せませんでした。もう一度お試しください。</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">NectarLinkの更新プログラムが見つかりません。ダウンロードページから新しいバージョンをインストールしてください。</translation>
+        <translation>NectarLinkの更新プログラムが見つかりません。ダウンロードページから新しいバージョンをインストールしてください。</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">インストールを完了できませんでした。</translation>
+        <translation>インストールを完了できませんでした。</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">新しいバージョンはこのPCで動作しないため、このバージョンを引き続き使用します。</translation>
+        <translation>新しいバージョンはこのPCで動作しないため、このバージョンを引き続き使用します。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">前のバージョンは今のデータを読み込めないため、このバージョンをそのまま使います。</translation>
+        <translation>前のバージョンは今のデータを読み込めないため、このバージョンをそのまま使います。</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">ドライブの空き容量が足りませんでした。</translation>
+        <translation>ドライブの空き容量が足りませんでした。</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">前のバージョンに戻しました。</translation>
+        <translation>前のバージョンに戻しました。</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">%1はこのPCで起動しませんでした。NectarLinkは次のバージョンを待ちます。</translation>
+        <translation>%1はこのPCで起動しませんでした。NectarLinkは次のバージョンを待ちます。</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">別のプログラムがNectarLinkのファイルを使用していました。</translation>
+        <translation>別のプログラムがNectarLinkのファイルを使用していました。</translation>
     </message>
 </context>
 <context>
@@ -35345,6 +35770,73 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>閉じる</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>新しいアプリグループ</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>アプリグループの編集</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>1 回のクリックで、これらのアプリをそれぞれのウィンドウで開きます。Deck のタイルからも開けます。</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>%1/%2 個のアプリ。この順に開きます</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>%1/%1 個のアプリ。スマートフォンが同時に開けるのはここまでです。</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>このグループを削除</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>%1 の開発者向けオプションでワイヤレス デバッグをオンにして開いてください。初回は、そこで［ペア設定コードによるデバイスのペア設定］をタップし、コードをここに入力します。</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>ペアリング コード</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>アドレス（見つからない場合）</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>コマンドを編集</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>新しいコマンド リスト</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>adb の後に入力するコマンドを 1 行に 1 つずつ書きます。順番に実行し、最初に失敗したところで止まります。</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>コマンド（1 行に 1 つ）</translation>
     </message>
 </context>
 </TS>

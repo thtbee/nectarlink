@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">يصل adb إلى هاتف، لكن NectarLink عليه لم يحدد أي هاتف هو. افتح قفل %1 وافتح NectarLink عليه.</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>السطر %1: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>يمكن أن تضم القائمة حتى %1 من الأوامر.</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>توقفت قائمة أوامر adb عند الأمر %1 من %2</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>انتهت قائمة أوامر adb</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>قد لا يقبل الهاتف بعض أسماء الملفات.</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>انقطع الاتصال. جارٍ توصيل adb بـ %1 من جديد…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>لا يصل adb إلى %1. افتح قفله ثم وصّله.</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>أداة adb على هذا الكمبيوتر غير مقترنة مع %1. أقرنهما هنا، أو استخدم كابلًا.</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>اكتب العنوان بهذا الشكل: %1.</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>ما زال adb لا يصل إلى %1.</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>رمز الإقران مكوّن من 6 أرقام.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>لم ينجح الإقران. تحقق من الرمز وأبقه مفتوحًا على الهاتف.</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>لا يجد NectarLink شاشة الإقران. اكتب أيضًا العنوان الظاهر تحت الرمز.</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>تم الإقران، لكن adb لا يصل إلى %1 بعد. اكتب العنوان الظاهر أعلى صفحة تصحيح الأخطاء اللاسلكي فيه، ثم اضغط اتصال.</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>إزالة %1</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>الأمر %1 من %2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>لم يُنسخ شيء بعد.</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: متصل</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: غير متصل</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: غير متصل</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>إعادة توصيل NectarLink</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>توصيل adb</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>كيف يصل adb إلى الهاتف</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>قائمة جديدة…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>لا يسمح Android فيها بـ %1.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>و%1 غيرها</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>النسخ على أي حال</translation>
     </message>
 </context>
 <context>
@@ -994,6 +1119,11 @@
         <location filename="rust_strings.h" line="65"/>
         <source>Types text</source>
         <translation>يكتب نصًا</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>يفتح تطبيقات من الهاتف</translation>
     </message>
 </context>
 <context>
@@ -1783,11 +1913,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">جارٍ تجربة الإصدار الجديد…</translation>
+        <translation>جارٍ تجربة الإصدار الجديد…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">جارٍ الرجوع. سيُعاد فتح NectarLink تلقائيًا.</translation>
+        <translation>جارٍ الرجوع. سيُعاد فتح NectarLink تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>مسح إشعارات الهاتف…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>تبقى نسخ بعض الملفات هنا حاليًا: الهاتف غير متصل، أو أن برنامجًا يفتحها.</translation>
     </message>
 </context>
 <context>
@@ -2441,6 +2580,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>نسخة</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>المجموعات</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>مجموعة تطبيقات جديدة…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>فتح المجموعة %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>تعديل %1</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>متابعة ما هو مفتوح على الهاتف</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>ينتقل التطبيق من الهاتف إلى النافذة. أغلق النافذة ليعود إلى الهاتف.</translation>
     </message>
 </context>
 <context>
@@ -6233,6 +6402,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>الصورة مفقودة. اخترها مرة أخرى.</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>اختر تطبيقًا على جهاز Mac هذا.</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>أدخل أمرًا لتشغيله على جهاز Mac هذا.</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>اختر مجموعة تطبيقات.</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>حُذفت مجموعة التطبيقات هذه</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7051,6 +7239,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>تعديل %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>على جهاز Mac، تعمل Deck هنا فقط، وليس من هاتفك. المربعات التي تضغط مفاتيح لا تعمل.</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>قفل جهاز Mac</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>جهاز Mac هذا</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>أمر Shell للتشغيل على جهاز Mac هذا:</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>مجموعة تطبيقات (تطبيقات الهاتف)</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>مجموعة تطبيقات</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>لا توجد مجموعات تطبيقات بعد. أنشئ واحدة في صفحة «التطبيقات»: المزيد › مجموعة تطبيقات جديدة.</translation>
     </message>
 </context>
 <context>
@@ -7988,6 +8209,16 @@
         <location filename="rust_strings.h" line="583"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>افتح قفله واضغط على «سماح» عندما يسأل عن تصحيح أخطاء USB. إذا لم يسأل، فافصله ثم أعد توصيله.</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>لا يسمح macOS لـ NectarLink بالعثور على الأجهزة في شبكتك</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>فعّل إعدادات النظام › الخصوصية والأمن › الشبكة المحلية › NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -9659,35 +9890,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">هل تريد الرجوع إلى %1؟</translation>
+        <translation>هل تريد الرجوع إلى %1؟</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">لا يمكن الرجوع إلى %1</translation>
+        <translation>لا يمكن الرجوع إلى %1</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">تبقى بياناتك كما هي. سيُعاد فتح NectarLink تلقائيًا.</translation>
+        <translation>تبقى بياناتك كما هي. سيُعاد فتح NectarLink تلقائيًا.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، ويستخدم نسخته من قبل التحديث. لن تجد الأجهزة والسجلّ المضافة منذ ذلك الحين، ولا دردشات تطبيقات هاتفك. العناصر غير المُرسلة ستتوقف مؤقتًا.</translation>
+        <translation>لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، ويستخدم نسخته من قبل التحديث. لن تجد الأجهزة والسجلّ المضافة منذ ذلك الحين، ولا دردشات تطبيقات هاتفك. العناصر غير المُرسلة ستتوقف مؤقتًا.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، وليست لديه نسخة من قبل التحديث.</translation>
+        <translation>لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، وليست لديه نسخة من قبل التحديث.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">إلغاء</translation>
+        <translation>إلغاء</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">حسنًا</translation>
+        <translation>حسنًا</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">رجوع</translation>
+        <translation>رجوع</translation>
     </message>
 </context>
 <context>
@@ -15799,6 +16030,22 @@ What it needs
         <source>Now playing</source>
         <translation>قيد التشغيل الآن</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>عجلة الماوس على أيقونة الوسائط</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>ما يفعله التمرير فوقها. التمرير للأعلى يتخطى للأمام.</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>لا شيء</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>التخطي داخل المقطع</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17164,6 +17411,16 @@ What it needs
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>‏%1 بعيد عن هذا الكمبيوتر. قرّبه لنسخ شاشته.</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>لم تعد مجموعة التطبيقات هذه موجودة.</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>لا يمكن فتح أي من تطبيقات هذه المجموعة على الهاتف الآن.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17781,6 +18038,11 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>شريط الأدوات بجانب الصورة</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>يعمل في شاشة الهاتف، وليس في نافذة تطبيق.</translation>
     </message>
 </context>
 <context>
@@ -18578,6 +18840,14 @@ What it needs
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>اسحبه، أو اضغط Ctrl مع مفتاح سهم، لتحريكه.</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>ترجيع بالثواني: %1</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>تقديم بالثواني: %1</translation>
     </message>
 </context>
 <context>
@@ -30334,23 +30604,173 @@ What it needs
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">آخر تحديث</translation>
+        <translation>آخر تحديث</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">صفحة التنزيل</translation>
+        <translation>صفحة التنزيل</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">الرجوع إلى %1</translation>
+        <translation>الرجوع إلى %1</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">إذا سبّب هذا الإصدار مشكلات. متاح حتى %1.</translation>
+        <translation>إذا سبّب هذا الإصدار مشكلات. متاح حتى %1.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">رجوع</translation>
+        <translation>رجوع</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>شريط عنوان النظام</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>شريط العنوان والأزرار الخاصة بسطح مكتبك على نافذة NectarLink.</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>فأرة حقيقية في التطبيقات</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>ترى تطبيقات الهاتف فأرة بدلًا من إصبع: التمرير فوق العناصر والنقر الأيمن والأوسط والعجلة. يعمل Esc كزر «رجوع». يتطلب Elevated على الهاتف.</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>ما زالت إصبعًا على %1: يلزم Elevated وNectarLink 0.1.9.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>في شاشة الهاتف ونوافذ التطبيقات</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>تعمل هذه عندما تستقبل إحدى تلك النوافذ لوحة المفاتيح. لاستخدام زر في الفأرة، عيّن له المفاتيح نفسها في برنامج الفأرة.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>في شاشة الهاتف فقط.</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>رجوع على الهاتف</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>الشاشة الرئيسية على الهاتف</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>التطبيقات الأخيرة على الهاتف</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>الإشعارات على الهاتف</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>مدة التخطي</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>مقدار التخطي بأزرار «قيد التشغيل الآن» ومن أيقونات منطقة الإعلام.</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>مقدار التخطي بأزرار «قيد التشغيل الآن».</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>ملفات الهاتف المفتوحة على هذا الكمبيوتر</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>الملفات التي تفتحها في مجلد الهاتف تترك نسخة هنا.</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>ملف واحد · %1 · موجود أيضًا على الهاتف</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+            <numerusform>الملفات: %n · %1 · موجودة أيضًا على الهاتف</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>تحرير مساحة</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>تبقى الملفات على الهاتف وتُنزَّل مجددًا عند فتحها.</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>إظهار مجلدات الهواتف في</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>المجلد الذي اخترته غير متاح، لذا توجد مجلدات الهواتف في %1 حاليًا.</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1. إذا استمرت أدوات البحث في قراءة الهاتف، فاختر مجلدًا خارج مجلدك الرئيسي.</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>اختيار مكان إظهار مجلدات الهواتف</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>إيقاف الشاشة الإضافية عند عدم استخدامها</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>يوقف Windows شاشة افتراضية لهذا الكمبيوتر بعد 30 ثانية من توقف كمبيوتر آخر عن عرضها. وتعود إلى مكانها عندما يعرضها ذلك الكمبيوتر من جديد.</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>التشغيل عندما يفتح تطبيق الميكروفون</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>يتوقف عندما يغلقه آخر تطبيق. يسأل الهاتف أولًا، ما لم تسمح لهذا الكمبيوتر بتشغيل ميكروفونه دون سؤال.</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>اختر أولًا كابل صوت أو ميكروفونًا افتراضيًا ضمن «المخرجات».</translation>
     </message>
 </context>
 <context>
@@ -31739,6 +32159,16 @@ What it needs
         <source>Phone storage folder is not available</source>
         <translation type="vanished">مجلد تخزين الهاتف غير متوفر</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>«%1» ما زال على %2</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>حذف برنامج آخر المجلد دون النظر إلى ما بداخله. لحذفه مع كل ما فيه، احذفه مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -31794,19 +32224,19 @@ What it needs
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">غيّر إصدار أحدث بياناتك، لذلك لا يستطيع هذا الإصدار قراءتها. سيعيدها التحديث التالي.</translation>
+        <translation>غيّر إصدار أحدث بياناتك، لذلك لا يستطيع هذا الإصدار قراءتها. سيعيدها التحديث التالي.</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">يتعذّر على NectarLink فتح بياناتك</translation>
+        <translation>يتعذّر على NectarLink فتح بياناتك</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">‏NectarLink يستخدم نسخته من قبل التحديث</translation>
+        <translation>‏NectarLink يستخدم نسخته من قبل التحديث</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">التغييرات منذ ذلك الحين غير موجودة، وكذلك دردشات تطبيقات هاتفك. العناصر غير المُرسلة متوقفة مؤقتًا.</translation>
+        <translation>التغييرات منذ ذلك الحين غير موجودة، وكذلك دردشات تطبيقات هاتفك. العناصر غير المُرسلة متوقفة مؤقتًا.</translation>
     </message>
 </context>
 <context>
@@ -32771,7 +33201,7 @@ What it needs
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">توقف مؤقتًا عند رجوع NectarLink إلى إصدار أقدم</translation>
+        <translation>توقف مؤقتًا عند رجوع NectarLink إلى إصدار أقدم</translation>
     </message>
 </context>
 <context>
@@ -33106,63 +33536,63 @@ What it needs
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">تعذّر التنزيل.</translation>
+        <translation>تعذّر التنزيل.</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">لم يعمل على هذا الكمبيوتر.</translation>
+        <translation>لم يعمل على هذا الكمبيوتر.</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">لم يبدأ تشغيله، لذلك عاد الإصدار الأقدم.</translation>
+        <translation>لم يبدأ تشغيله، لذلك عاد الإصدار الأقدم.</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">ينتظر الإصدار التالي بعد %1.</translation>
+        <translation>ينتظر الإصدار التالي بعد %1.</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">واجه NectarLink %1 مشكلة عند بدء التشغيل</translation>
+        <translation>واجه NectarLink %1 مشكلة عند بدء التشغيل</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">عاد NectarLink %1</translation>
+        <translation>عاد NectarLink %1</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">تعذّر على NectarLink الرجوع. حاول مجددًا.</translation>
+        <translation>تعذّر على NectarLink الرجوع. حاول مجددًا.</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">برنامج تحديث NectarLink غير موجود. ثبّت الإصدار الجديد من صفحة التنزيل.</translation>
+        <translation>برنامج تحديث NectarLink غير موجود. ثبّت الإصدار الجديد من صفحة التنزيل.</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">تعذّر إكمال التثبيت.</translation>
+        <translation>تعذّر إكمال التثبيت.</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">الإصدار الجديد لا يعمل على هذا الكمبيوتر، لذلك يبقى هذا الإصدار.</translation>
+        <translation>الإصدار الجديد لا يعمل على هذا الكمبيوتر، لذلك يبقى هذا الإصدار.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، لذلك يبقى هذا الإصدار.</translation>
+        <translation>لا يستطيع الإصدار الأقدم قراءة بياناتك الحالية، لذلك يبقى هذا الإصدار.</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">لم تكن هناك مساحة خالية كافية على القرص.</translation>
+        <translation>لم تكن هناك مساحة خالية كافية على القرص.</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">لقد رجعت إلى الإصدار الأقدم.</translation>
+        <translation>لقد رجعت إلى الإصدار الأقدم.</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">لم يبدأ تشغيل %1 على هذا الكمبيوتر. ينتظر NectarLink الإصدار التالي.</translation>
+        <translation>لم يبدأ تشغيل %1 على هذا الكمبيوتر. ينتظر NectarLink الإصدار التالي.</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">كان برنامج آخر يستخدم ملفات NectarLink.</translation>
+        <translation>كان برنامج آخر يستخدم ملفات NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -35303,6 +35733,73 @@ What it needs
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>إغلاق</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>مجموعة تطبيقات جديدة</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>تعديل مجموعة التطبيقات</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>تفتح نقرة واحدة هذه التطبيقات، كلًّا في نافذته. ويمكن لمربع في Deck فتحها أيضًا.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>%1 من %2 تطبيقات، تُفتح بهذا الترتيب</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>%1 من %1 تطبيقات: لا يفتح الهاتف أكثر من ذلك معًا.</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>حذف هذه المجموعة</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>في خيارات المطوّرين على %1، شغّل تصحيح الأخطاء اللاسلكي وافتحه. في المرة الأولى، اضغط هناك على إقران الجهاز باستخدام رمز الإقران واكتب الرمز هنا.</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>رمز الإقران</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>العنوان، إن لم يُعثر عليه</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>تعديل الأوامر</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>قائمة أوامر جديدة</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>أمر واحد في كل سطر، كما يُكتب بعد adb. تُنفَّذ واحدًا تلو الآخر وتتوقف عند أول أمر يفشل.</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>الأوامر، واحد في كل سطر</translation>
     </message>
 </context>
 </TS>
