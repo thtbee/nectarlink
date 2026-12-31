@@ -65,6 +65,33 @@ pub struct SmsThread {
     pub photo: Option<Vec<u8>>,
 }
 
+/// Where a page of conversations or messages ended: its last one's date (Unix milliseconds) and ID.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SmsPlace {
+    pub date: i64,
+    pub id: String,
+}
+
+/// A message a search found.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SmsFound {
+    pub thread: String,
+    /// The message's ID, as `sms_messages` gives it.
+    pub message: String,
+    /// Unix milliseconds.
+    pub date: i64,
+    pub outgoing: bool,
+    /// Its whole text: the core cuts it to a short piece.
+    pub text: String,
+}
+
+/// What a search found, and the conversations that's in, each once.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SmsResults {
+    pub found: Vec<SmsFound>,
+    pub threads: Vec<SmsThread>,
+}
+
 /// A message in a conversation.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SmsMessage {

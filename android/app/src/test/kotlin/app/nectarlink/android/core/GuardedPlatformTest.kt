@@ -11,6 +11,8 @@ import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.Platform
 import app.nectarlink.core.ReadFailure
 import app.nectarlink.core.SmsMessage
+import app.nectarlink.core.SmsPlace
+import app.nectarlink.core.SmsResults
 import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -54,6 +56,9 @@ class GuardedPlatformTest {
             override fun photoAlbums(): List<PhotoAlbum> = throw error
             override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = throw error
             override fun smsThreads(limit: UInt): List<SmsThread> = throw error
+            override fun smsThreadsBefore(before: SmsPlace, limit: UInt): List<SmsThread> = throw error
+            override fun smsThreadsWith(people: List<String>): List<SmsThread> = throw error
+            override fun smsSearch(text: String, before: SmsPlace?, limit: UInt): SmsResults = throw error
             override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> = throw error
         }
     }
@@ -172,6 +177,9 @@ class GuardedPlatformTest {
             runCatching { guarded.photoAlbums() }.exceptionOrNull(),
             runCatching { guarded.photoList(null, null, "", 10u) }.exceptionOrNull(),
             runCatching { guarded.smsThreads(10u) }.exceptionOrNull(),
+            runCatching { guarded.smsThreadsBefore(SmsPlace(1, "1"), 10u) }.exceptionOrNull(),
+            runCatching { guarded.smsThreadsWith(listOf("+15550100")) }.exceptionOrNull(),
+            runCatching { guarded.smsSearch("Anna", null, 10u) }.exceptionOrNull(),
             runCatching { guarded.smsMessages("1", null, 10u) }.exceptionOrNull(),
             runCatching { guarded.callLog(null, 10u) }.exceptionOrNull(),
             runCatching { guarded.contacts(null, 0u, 10u) }.exceptionOrNull(),
@@ -180,7 +188,7 @@ class GuardedPlatformTest {
             assertTrue(err is ReadFailure.Failed)
             assertFalse((err as ReadFailure.Failed).reason.contains("Anna"))
         }
-        assertEquals(listOf("photoAlbums", "photoList", "smsThreads", "smsMessages", "callLog", "contacts"), recorded)
+        assertEquals(listOf("photoAlbums", "photoList", "smsThreads", "smsThreadsBefore", "smsThreadsWith", "smsSearch", "smsMessages", "callLog", "contacts"), recorded)
     }
 
     @Test

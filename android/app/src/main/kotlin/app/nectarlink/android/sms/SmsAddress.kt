@@ -168,6 +168,9 @@ internal object SmsAddress {
     private fun plainNumber(number: String): String =
         (if (number.trimStart().startsWith('+')) "+" else "") + number.filter { it in '0'..'9' }
 
+    /** Whether [a] and [b] are one person's, as [people] tells them apart. */
+    fun samePerson(a: String, b: String): Boolean = sameKey(clean(a)) == sameKey(clean(b))
+
     /** What two addresses of one person share: the number's last digits, or the text itself. */
     private fun sameKey(address: String): String = when (kind(address)) {
         Kind.NUMBER -> address.filter { it in '0'..'9' }.takeLast(MIN_NUMBER_DIGITS + 2)

@@ -8,9 +8,9 @@ use std::sync::Arc;
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN,
     messages::{
-        CallSims, SmsAttachment, SmsChanged, SmsDelete, SmsMarkRead, SmsMarkUnread, SmsMessage, SmsMessages,
-        SmsMessagesGet, SmsPartData, SmsPartGet, SmsPlace, SmsResults, SmsSearch, SmsSend, SmsThread,
-        SmsThreads, SmsThreadsGet, calls, is_oversized_picture, sms, types,
+        CallSims, SmsAttachment, SmsChanged, SmsDelete, SmsFound, SmsMarkRead, SmsMarkUnread, SmsMessage,
+        SmsMessages, SmsMessagesGet, SmsPartData, SmsPartGet, SmsPlace, SmsResults, SmsSearch, SmsSend,
+        SmsThread, SmsThreads, SmsThreadsGet, calls, is_oversized_picture, sms, types,
     },
 };
 
@@ -639,19 +639,23 @@ fn search_page(
     let mut results = SmsResults::default();
     while results.found.len() < limit as usize {
         let page = read(before.as_ref(), limit)?;
-        let Some(last) = page.found.last().map(|f| f.place()) else { break };
+        // A phone gives as many as it's asked for, while it has them.
+        let is_last = page.found.len() < limit as usize;
+        before = page.found.last().map(|f| f.place());
         for t in page.threads {
             if !results.threads.iter().any(|known| known.id == t.id) {
                 results.threads.push(t);
             }
         }
-        let shows = |date: i64, outgoing: bool| outgoing || away_since.is_none_or(|since| date < since);
-        results.found.extend(page.found.into_iter().filter(|f| shows(f.date, f.outgoing)));
-        // One page is all there is to it, unless some of it was left out.
-        if away_since.is_none() || before.as_ref() == Some(&last) {
+        let shows = |f: &SmsFound| {
+            (f.outgoing || away_since.is_none_or(|since| f.date < since))
+                // The phone's store can hold messages of a conversation that's gone.
+                && results.threads.iter().any(|t| t.id == f.thread)
+        };
+        results.found.extend(page.found.into_iter().filter(shows));
+        if is_last {
             break;
         }
-        before = Some(last);
     }
     results.found.truncate(limit as usize);
     if let Some(since) = away_since {
@@ -761,8 +765,6 @@ pub(crate) fn fit<T: Clone>(
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_protocol::messages::SmsFound;
-
     use super::*;
 
     #[test]

@@ -217,9 +217,56 @@ impl Platform for TerminalPlatform {
                 }),
             }
         }
-        threads.sort_by_key(|t| std::cmp::Reverse(t.date));
+        threads.sort_by_key(|t| std::cmp::Reverse(nectarlink_core::SmsPlace::order(t.date, &t.id)));
         threads.truncate(limit as usize);
         Ok(threads)
+    }
+    fn sms_threads_before(
+        &self,
+        before: &nectarlink_core::SmsPlace,
+        limit: u32,
+    ) -> std::result::Result<Vec<nectarlink_core::SmsThread>, String> {
+        let mut threads = self.sms_threads(u32::MAX)?;
+        threads.retain(|t| before.is_followed_by(t.date, &t.id));
+        threads.truncate(limit as usize);
+        Ok(threads)
+    }
+    fn sms_threads_with(
+        &self,
+        people: &[String],
+    ) -> std::result::Result<Vec<nectarlink_core::SmsThread>, String> {
+        let mut threads = self.sms_threads(u32::MAX)?;
+        threads.retain(|t| t.addresses == people);
+        Ok(threads)
+    }
+    fn sms_search(
+        &self,
+        text: &str,
+        before: Option<&nectarlink_core::SmsPlace>,
+        limit: u32,
+    ) -> std::result::Result<nectarlink_core::SmsResults, String> {
+        let text = text.to_lowercase();
+        let mut threads = self.sms_threads(u32::MAX)?;
+        let mut found = Vec::new();
+        for t in &threads {
+            for m in self.sms_messages(&t.id, None, u32::MAX)? {
+                if m.body.to_lowercase().contains(&text)
+                    && before.is_none_or(|b| b.is_followed_by(m.date, &m.id))
+                {
+                    found.push(nectarlink_core::SmsFound {
+                        thread: m.thread,
+                        message: m.id,
+                        date: m.date,
+                        outgoing: m.outgoing,
+                        text: m.body,
+                    });
+                }
+            }
+        }
+        found.sort_by_key(|f| std::cmp::Reverse(nectarlink_core::SmsPlace::order(f.date, &f.message)));
+        found.truncate(limit as usize);
+        threads.retain(|t| found.iter().any(|f| f.thread == t.id));
+        Ok(nectarlink_core::SmsResults { found, threads })
     }
     fn sms_messages(
         &self,

@@ -30,6 +30,8 @@ import app.nectarlink.core.ReportDevice
 import app.nectarlink.core.SmsAttachment
 import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPartData
+import app.nectarlink.core.SmsPlace
+import app.nectarlink.core.SmsResults
 import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -291,6 +293,12 @@ internal class GuardedPlatform internal constructor(
     override fun allPhoneApps(): List<PhoneApp> = guard("allPhoneApps", emptyList()) { inner.allPhoneApps() }
 
     override fun smsThreads(limit: UInt): List<SmsThread> = guardRead("smsThreads") { inner.smsThreads(limit) }
+
+    override fun smsThreadsBefore(before: SmsPlace, limit: UInt): List<SmsThread> = guardRead("smsThreadsBefore") { inner.smsThreadsBefore(before, limit) }
+
+    override fun smsThreadsWith(people: List<String>): List<SmsThread> = guardRead("smsThreadsWith") { inner.smsThreadsWith(people) }
+
+    override fun smsSearch(text: String, before: SmsPlace?, limit: UInt): SmsResults = guardRead("smsSearch") { inner.smsSearch(text, before, limit) }
 
     override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> = guardRead("smsMessages") { inner.smsMessages(thread, before, limit) }
 

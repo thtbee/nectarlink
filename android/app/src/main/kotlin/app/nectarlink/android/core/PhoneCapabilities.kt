@@ -241,7 +241,7 @@ internal fun phoneCapabilities(phone: PhoneAnswers, elevated: ElevatedAnswers, b
         (if (phone.dials) listOf(CapabilityIds.CALL_DIAL) else emptyList()) +
         (if (phone.listsCallSims) listOf(CapabilityIds.CALL_SIMS) else emptyList()) +
         (if (phone.readsContacts) listOf(CapabilityIds.CONTACTS_READ) else emptyList()) +
-        (if (phone.readsTexts) listOf(CapabilityIds.SMS_READ) else emptyList()) +
+        (if (phone.readsTexts) listOf(CapabilityIds.SMS_READ, CapabilityIds.SMS_HISTORY) else emptyList()) +
         (if (phone.sendsTexts) listOf(CapabilityIds.SMS_SEND) else emptyList()) +
         (if (phone.sendsTexts && phone.listsTextSims) listOf(CapabilityIds.SMS_SIMS) else emptyList()) +
         // One group text to several numbers (#720): an MMS, so a phone that texts.

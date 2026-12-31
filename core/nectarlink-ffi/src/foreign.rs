@@ -415,6 +415,21 @@ pub trait Platform: Send + Sync {
         before: Option<i64>,
         limit: u32,
     ) -> Result<Vec<SmsMessage>, ReadFailure>;
+    /// A PC asked for the conversations after `before`, newest first and, of one date, from the
+    /// higher number down; only when this phone offers `sms.history`.
+    fn sms_threads_before(&self, before: SmsPlace, limit: u32) -> Result<Vec<SmsThread>, ReadFailure>;
+    /// A PC asked for the conversations with exactly `people`, their numbers however they're
+    /// written; only when this phone offers `sms.history`.
+    fn sms_threads_with(&self, people: Vec<String>) -> Result<Vec<SmsThread>, ReadFailure>;
+    /// A PC looks for `text` in every message: those that have it, after `before`, newest first
+    /// and, of one date, picture messages before texts, then from the higher number down; and the
+    /// conversations they're in. Only when this phone offers `sms.history`.
+    fn sms_search(
+        &self,
+        text: String,
+        before: Option<SmsPlace>,
+        limit: u32,
+    ) -> Result<SmsResults, ReadFailure>;
     /// A PC asked to send a text (checked: 1-20 recipients, not empty).
     /// False if it couldn't be sent.
     fn sms_send(&self, to: Vec<String>, body: String) -> bool;
