@@ -505,6 +505,7 @@ pub fn on_event(event: &NodeEvent) {
             sync();
         }
         NodeEvent::StorageChanged { device, path } => {
+            listing_changed(*device, path);
             if let Some(root) = get_active_root(device) {
                 core_host::spawn(reread_changed(root, path.clone()));
             }
@@ -1285,14 +1286,26 @@ unsafe extern "system" fn on_fetch_placeholders(
                 );
                 return;
             };
-            let (device, folder) = (root.device, rel_path.clone());
-            let listing = async move { node.storage_list(device, folder).await };
+            let (device, folder, silent) = (root.device, rel_path.clone(), root.silent.clone());
+            let listing = async move {
+                let listed = list_for_mount(&node, device, &folder, Some(silent)).await;
+                listed.map_err(|e| match &*e {
+                    nectarlink_core::Error::Timeout => nectarlink_core::Error::Timeout,
+                    nectarlink_core::Error::Denied => nectarlink_core::Error::Denied,
+                    nectarlink_core::Error::Unsupported => nectarlink_core::Error::Unsupported,
+                    other => nectarlink_core::Error::Internal(other.to_string()),
+                })
+            };
             match list_for_program(root.silent.clone(), listing_turn(device), listing).await {
-                Ok(entries) => {
-                    transfer_placeholders(connection_key, transfer_key, request_key, &entries);
+                Ok((listed, changed)) => {
+                    transfer_placeholders(connection_key, transfer_key, request_key, &listed.entries);
                     // Windows finishes the folder once it has the answer.
                     tokio::time::sleep(Duration::from_millis(500)).await;
-                    let _ = tokio::task::spawn_blocking(move || note_shown(&root, &rel_path)).await;
+                    let (shown, folder) = (root.clone(), rel_path.clone());
+                    let _ = tokio::task::spawn_blocking(move || note_shown(&shown, &folder)).await;
+                    if changed {
+                        reread_changed(root, rel_path).await;
+                    }
                 }
                 Err(e) => {
                     tracing::debug!(

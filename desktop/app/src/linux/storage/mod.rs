@@ -29,8 +29,7 @@ use std::{
 };
 
 use nectarlink_core::{
-    DeviceId, LinkState, NodeEvent, StorageEntry, StorageFetchOptions, StorageFolder, StorageSpace,
-    StorageVersion,
+    DeviceId, LinkState, NodeEvent, StorageEntry, StorageFetchOptions, StorageSpace, StorageVersion,
 };
 
 use crate::core_host;
@@ -406,7 +405,8 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::DeviceAdded(_) | NodeEvent::PeerInfoChanged { .. } | NodeEvent::Capabilities(_) => {
             sync();
         }
-        NodeEvent::StorageChanged { device, .. } => {
+        NodeEvent::StorageChanged { device, path } => {
+            crate::storage::listing_changed(*device, path);
             if let Some(mounted) = get_mounted_device(device) {
                 mounted.invalidate_cache();
             }

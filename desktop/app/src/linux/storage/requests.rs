@@ -122,6 +122,7 @@ impl FuseState {
     }
 
     pub(super) fn invalidate_dir(&mut self, dir_rel: &str) {
+        crate::storage::listing_changed(self.link.device, dir_rel);
         self.dir_cache.remove(dir_rel);
     }
 
@@ -463,12 +464,13 @@ fn fetch_dir_entries(state: &mut FuseState, dir_rel: &str) -> Result<Arc<Vec<Sto
         return Err(-libc::ENOTCONN);
     };
     let link = &state.link;
-    let StorageFolder { mut entries, space, .. } = link.ask(End::Stopping, async {
-        node.storage_list_folder(link.device, dir_rel).await.map_err(|e| storage_errno(&e))
+    // This holds up the whole mount, so not for as long as a big folder takes.
+    let (folder, _) = link.ask(End::Stopping, async {
+        crate::storage::list_for_mount(&node, link.device, dir_rel, None).await.map_err(|e| storage_errno(&e))
     })?;
-    state.note_space(dir_rel, space);
-    entries.retain(|entry| !crate::storage::in_trash(entry));
-    let entries = Arc::new(entries);
+    state.note_space(dir_rel, folder.space);
+    let shown = folder.entries.iter().filter(|entry| !crate::storage::in_trash(entry));
+    let entries: Arc<Vec<StorageEntry>> = Arc::new(shown.cloned().collect());
     state.cache_dir(dir_rel, entries.clone());
     Ok(entries)
 }
