@@ -320,31 +320,7 @@ class ReceiveDestinationTest {
     @Test
     @Config(sdk = [28])
     fun `Android 8 and 9 own Downloads folder opens in a folder app instead of system Downloads`() {
-        val filesApp = ComponentName("com.example.files", "com.example.files.FolderActivity")
-        shadowOf(context.packageManager).installPackage(
-            PackageInfo().apply {
-                packageName = filesApp.packageName
-                applicationInfo = ApplicationInfo().apply {
-                    packageName = filesApp.packageName
-                    flags = ApplicationInfo.FLAG_INSTALLED
-                }
-            },
-        )
-        shadowOf(context.packageManager).addOrUpdateActivity(
-            ActivityInfo().apply {
-                packageName = filesApp.packageName
-                name = filesApp.className
-                exported = true
-            },
-        )
-        shadowOf(context.packageManager).addIntentFilterForActivity(
-            filesApp,
-            IntentFilter(Intent.ACTION_VIEW).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                addDataScheme("content")
-                addDataType("vnd.android.document/directory")
-            },
-        )
+        showsFolders(ComponentName("com.example.files", "com.example.files.FolderActivity"))
 
         val ownIntent = ReceivedFolder.intent(context, null)
         assertEquals(Intent.ACTION_VIEW, ownIntent.action)
@@ -354,9 +330,67 @@ class ReceiveDestinationTest {
             ownIntent.data,
         )
 
-        // With storage permission, received files live in public Download/Nectarlink, so Android's Downloads stays the default.
+        // With storage permission, received files are in the public Download/Nectarlink.
         shadowOf(context).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        val downloadsIntent = ReceivedFolder.intent(context, null)
-        assertEquals(DownloadManager.ACTION_VIEW_DOWNLOADS, downloadsIntent.action)
+        val publicIntent = ReceivedFolder.intent(context, null)
+        assertEquals(documentAt("primary:Download/Nectarlink"), publicIntent.data)
+    }
+
+    @Test
+    fun `Show in folder opens the folder in Android's Files app when no app was picked`() {
+        assertEquals("nothing shows folders", DownloadManager.ACTION_VIEW_DOWNLOADS, ReceivedFolder.intent(context, null).action)
+
+        val other = ComponentName("com.example.files", "com.example.files.FolderActivity")
+        showsFolders(other)
+        val any = ReceivedFolder.intent(context, "Trip")
+        assertEquals(documentAt("primary:Download/Nectarlink/Trip"), any.data)
+        assertNull("the user's app for folders is Android's to choose", any.component)
+
+        val system = ComponentName("com.google.android.documentsui", "com.android.documentsui.files.FilesActivity")
+        showsFolders(system)
+        val files = ReceivedFolder.intent(context, "Trip")
+        assertEquals(Intent.ACTION_VIEW, files.action)
+        assertEquals(documentAt("primary:Download/Nectarlink/Trip"), files.data)
+        assertEquals(system, files.component)
+    }
+
+    @Test
+    fun `Show in folder finds the folder a file came in`() {
+        val address = "content://${context.packageName}.files/downloads/Trip/Day 1/a.jpg"
+        assertEquals("primary:Download/Nectarlink/Trip/Day 1", ReceivedFolder.placeOf(context, address).documentId)
+        val path = ReceiveDestination.sharedStorage().resolve("Download/Nectarlink/Trip/a.jpg").path
+        assertEquals("primary:Download/Nectarlink/Trip", ReceivedFolder.placeOf(context, path).documentId)
+        val traversal = "content://${context.packageName}.files/downloads/../../a.jpg"
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, traversal))
+    }
+
+    private fun documentAt(id: String) = DocumentsContract.buildDocumentUri(ReceivedFolder.STORAGE_AUTHORITY, id)
+
+    /** Installs an app that opens a folder. */
+    private fun showsFolders(activity: ComponentName) {
+        shadowOf(context.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = activity.packageName
+                applicationInfo = ApplicationInfo().apply {
+                    packageName = activity.packageName
+                    flags = ApplicationInfo.FLAG_INSTALLED
+                }
+            },
+        )
+        shadowOf(context.packageManager).addOrUpdateActivity(
+            ActivityInfo().apply {
+                packageName = activity.packageName
+                name = activity.className
+                exported = true
+            },
+        )
+        shadowOf(context.packageManager).addIntentFilterForActivity(
+            activity,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("content")
+                addDataType("vnd.android.document/directory")
+            },
+        )
     }
 }
