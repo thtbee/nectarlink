@@ -161,6 +161,41 @@ fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
 }
 
 #[test]
+fn only_a_file_that_got_longer_counts_as_appended_to() {
+    const HOUR: i64 = 3_600_000;
+    let date = 1_700_000_000_123;
+    let look = |size: u64, modified: i64| PhoneVersion { size, modified };
+    let appended = |identity: &[u8], here| was_appended_to(size_in(identity), version_in(identity), here);
+
+    // Fetched or sent by this version: whatever happens to its date.
+    for version in [Some(look(42, date)), None] {
+        let noted = identity_with_size(version, 42);
+        assert_eq!((size_in(&noted), version_in(&noted)), (Some(42), version));
+        for modified in [date, date - 123, date - 1_123, date + 877, date - 5 * HOUR, date + 5 * HOUR, 0] {
+            assert!(!appended(&noted, look(42, modified)), "{modified}");
+            assert!(appended(&noted, look(43, modified)), "{modified}");
+        }
+    }
+
+    // By a Nightly or 0.1.8, which noted the phone's version alone. The phone's date can be another
+    // than the file has here, and so can the size it gave.
+    let nightly = identity_of(Some(look(42, date)));
+    assert_eq!(size_in(&nightly), None);
+    for modified in [date, date - 1_123, date + 877, date - 5 * HOUR, date + 5 * HOUR] {
+        assert!(!appended(&nightly, look(42, modified)), "{modified}");
+    }
+    assert!(!appended(&nightly, look(43, date)) && !appended(&nightly, look(41, date + HOUR)));
+    assert!(appended(&nightly, look(43, date + HOUR)));
+
+    // By 0.1.7, which noted the path, also of a file whose name is a number.
+    for old in [&b"DCIM/a.jpg"[..], b"42", b"\0"] {
+        assert_eq!(size_in(old), None);
+        assert!(!appended(old, look(43, date + HOUR)));
+    }
+    assert_eq!(size_in(b"42\x0042:1700000000123"), None);
+}
+
+#[test]
 fn a_file_edited_on_the_phone_is_shown_anew() {
     let old = PhoneVersion { size: 10, modified: 1_700_000_000_000 };
     let new = PhoneVersion { size: 25, modified: 1_700_000_900_000 };
