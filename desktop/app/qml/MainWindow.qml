@@ -650,6 +650,7 @@ NativeWindow {
             window.contentItem.forceActiveFocus()
     }
     darkFrame: Theme.dark
+    systemTitleBar: Preferences.systemTitleBar
     surfaceColor: Theme.surface
     captionHeight: Theme.topBarHeight
 

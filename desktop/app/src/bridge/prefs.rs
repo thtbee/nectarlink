@@ -56,6 +56,8 @@ pub mod qobject {
         #[qproperty(bool, comb_motion)]
         /// Animations step at the screen's own refresh rate.
         #[qproperty(bool, smooth_motion)]
+        /// The desktop draws the main window's title bar on Linux.
+        #[qproperty(bool, system_title_bar)]
         /// What setup turned off for the first phone that pairs, with commas between.
         #[qproperty(QString, first_phone_off, cxx_name = "firstPhoneOff")]
         #[qproperty(bool, close_to_tray)]
@@ -970,6 +972,7 @@ pub struct PreferencesRust {
     fluent_backdrop: QString,
     comb_motion: bool,
     smooth_motion: bool,
+    system_title_bar: bool,
     first_phone_off: QString,
     close_to_tray: bool,
     close_choice_made: bool,
@@ -2590,6 +2593,7 @@ impl qobject::Preferences {
             fluent_backdrop: crate::settings::normalize_fluent_backdrop(&String::from(&p.fluent_backdrop)),
             comb_motion: p.comb_motion,
             smooth_motion: p.smooth_motion,
+            system_title_bar: p.system_title_bar,
             first_phone_off: String::from(&p.first_phone_off),
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,

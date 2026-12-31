@@ -352,7 +352,8 @@ public:
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
-        if (watched != window_)
+        // The desktop's frame moves and resizes the window by itself.
+        if (watched != window_ || window_->systemTitleBar())
             return QObject::eventFilter(watched, event);
 
         switch (event->type()) {
@@ -618,6 +619,45 @@ bool NativeWindow::hideFromScreenCaptureSupported()
 {
     return hide_from_screen_capture_supported();
 }
+
+void NativeWindow::setSystemTitleBar(bool on)
+{
+    if (m_systemTitleBar == on)
+        return;
+    m_systemTitleBar = on;
+#ifdef __linux__
+    // Later: it can come from a click in this window, which is hidden for a moment.
+    if (isVisible())
+        QMetaObject::invokeMethod(this, &NativeWindow::followTitleBar, Qt::QueuedConnection);
+    else
+        followTitleBar();
+#endif
+    emit systemTitleBarChanged();
+}
+
+#ifdef __linux__
+void NativeWindow::followTitleBar()
+{
+    if (flags().testFlag(Qt::FramelessWindowHint) != m_systemTitleBar)
+        return;
+    // On Wayland a window says as it's shown whether the desktop frames it; Qt doesn't
+    // ask again for one that was shown without a frame.
+    const bool again = isVisible() && QGuiApplication::platformName().startsWith(QLatin1String("wayland"));
+    if (again)
+        setVisible(false);
+    setFlag(Qt::FramelessWindowHint, !m_systemTitleBar);
+    if (!again)
+        return;
+    // Shown anew, it takes the size it has now for the one to go back to.
+    const Qt::WindowStates states = windowStates();
+    if (states != Qt::WindowNoState && m_normalSize.isValid()) {
+        setWindowStates(Qt::WindowNoState);
+        resize(m_normalSize);
+        setWindowStates(states);
+    }
+    setVisible(true);
+}
+#endif
 
 void NativeWindow::setBackdrop(bool on)
 {
@@ -999,6 +1039,10 @@ void NativeWindow::setCloseGuard(bool on)
 
 bool NativeWindow::event(QEvent *event)
 {
+#ifdef __linux__
+    if (event->type() == QEvent::Resize && !(windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen)))
+        m_normalSize = static_cast<QResizeEvent *>(event)->size();
+#endif
     // Once: this runs for every event, each mouse move too.
     if (!m_engineRegistered) {
         if (QQmlEngine *engine = qmlEngine(this)) {

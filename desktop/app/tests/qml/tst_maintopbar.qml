@@ -127,6 +127,17 @@ Item {
             tryVerify(() => root.problem() === "", 1000, what + ": " + root.problem())
         }
 
+        // The desktop's title bar has buttons of its own (#1847): ours make room.
+        function test_the_systems_title_bar_takes_the_buttons() {
+            const shown = Qt.platform.os !== "osx"
+            compare(captionButtons.visible, shown)
+            fake.systemTitleBar = true
+            verify(!captionButtons.visible)
+            compare(captionButtons.width, 0)
+            fake.systemTitleBar = false
+            compare(captionButtons.visible, shown)
+        }
+
         function test_its_height_and_the_buttons() {
             setDevices(["Pixel 9", "Desk PC"])
             compare(Theme.topBarHeight, 48)

@@ -282,6 +282,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("appearance", "Text").on(PC).choices(&["Sharp", "Smooth"]).english("ClearType, blurry text"),
     row("appearance", "Reduce motion").words(noop!("SettingsSearch", "animations, effects")),
     row("appearance", "Match the screen's refresh rate").english("animations, Hz, 120 Hz, smooth"),
+    row("appearance", "System title bar").on(LINUX).english("window decorations, KWin, close button"),
     row("appearance", "Color").words(noop!("SettingsSearch", "accent color, wallpaper color")),
     row("appearance", "Phone picture").from("PhonePictureRow").english("device image, wallpaper"),
     row("appearance", "Backdrop").on(WINDOWS).english("transparency, blur, acrylic"),
