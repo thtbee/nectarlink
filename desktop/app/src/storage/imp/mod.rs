@@ -382,16 +382,21 @@ impl Uploads {
 /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
 pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
     #[cfg(windows)]
-    if let Some(active) = get_active_root(&device) {
-        return Some(active.root_path.clone());
+    {
+        // Never by its name alone: that can be another phone's.
+        own_folder(device)
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(path) = platform::storage::mounted_path_for(&device) {
         return Some(path);
     }
-    let mut folders =
-        core_host::host().hub.read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
-    Some(base_sync_dir()?.join(folders.remove(&device)?))
+    #[cfg(not(windows))]
+    {
+        let mut folders = core_host::host()
+            .hub
+            .read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
+        Some(base_sync_dir()?.join(folders.remove(&device)?))
+    }
 }
 
 /// Each phone's folder under `Nectarlink`: its name, or its name and

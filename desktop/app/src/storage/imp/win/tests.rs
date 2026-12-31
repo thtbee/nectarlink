@@ -272,6 +272,53 @@ fn only_hidden_files_the_phone_had_go_back_to_it() {
     );
 }
 
+/// "Always keep" is only undone by a delete that's certain.
+#[cfg(windows)]
+#[test]
+fn a_kept_file_goes_only_when_it_was_surely_deleted_on_the_phone() {
+    let listed = |same, nothing, several| Listed { same, nothing, several };
+    let (same, other, unknown) = (Some(true), Some(false), None);
+    assert!(goes(true, false, listed(same, false, false)));
+    for doubt in [
+        listed(other, false, false),
+        listed(unknown, false, false),
+        listed(same, true, false),
+        listed(same, true, true),
+    ] {
+        assert!(!goes(true, false, doubt), "{doubt:?}");
+    }
+    // Any other download, as before 0.1.9, but for another card and an emptied folder.
+    assert!(
+        goes(false, false, listed(same, false, false)) && goes(false, false, listed(unknown, false, false))
+    );
+    assert!(goes(false, false, listed(same, true, false)), "the last one in its folder");
+    assert!(
+        !goes(false, false, listed(other, false, false)) && !goes(false, false, listed(same, true, true))
+    );
+    // What stayed once stays, however the folder looks later.
+    assert!(!goes(true, true, listed(same, false, false)) && !goes(false, true, listed(same, false, false)));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_thats_gone_isnt_taken_for_the_same_when_its_back() {
+    let on = |folder: &str, id: &str| (folder.to_owned(), id.to_owned());
+    let mut storages = HashMap::from([
+        on("", "internal"),
+        on("DCIM", "internal"),
+        on("DCIM/Trip", "internal"),
+        on("SD card", "1A2B-3C4D"),
+        on("SD card/DCIM", "1A2B-3C4D"),
+        on("SD cards", "internal"),
+    ]);
+    folder_gone(&mut storages, "SD card");
+    folder_gone(&mut storages, "DCIM");
+    let mut left: Vec<&str> = storages.keys().map(String::as_str).collect();
+    left.sort_unstable();
+    // The phone's own at the top is still known not to be a card.
+    assert_eq!(left, ["", "DCIM", "SD cards"]);
+}
+
 /// Plain files and folders (no placeholders) are all here: a folder
 /// made on the PC that hasn't reached the phone yet can leave.
 #[cfg(windows)]

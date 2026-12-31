@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What happens to downloaded files when the phone's folder goes: the phone is turned off here or
-//! unpaired, it gets another name, or NectarLink is uninstalled.
+//! unpaired, or NectarLink is uninstalled.
 //!
 //! They become normal files and stay. `CfUnregisterSyncRoot` is documented to do that with
 //! every file that's all here, and to delete the others. The page of the call the app uses
@@ -9,8 +9,9 @@
 //! first, and what's removed afterwards is only what has no data here.
 //!
 //! Which version of the phone's each was is noted, and whether the user keeps it here. When the
-//! phone's folder is back, a file that's still the same is the phone's copy again, without being
-//! read or sent, and still kept.
+//! same phone's folder is back, a file that's still the same is the phone's copy again, before
+//! anything is sent or asked ([`take_all_back`]). So a file the phone no longer has isn't sent
+//! there: only what was changed or made here is.
 
 use serde::{Deserialize, Serialize};
 
@@ -40,6 +41,9 @@ pub(super) struct Copies {
     files: std::collections::BTreeMap<String, Downloaded>,
     /// Folders the user keeps here.
     kept_folders: std::collections::BTreeSet<String>,
+    /// Folders the phone had. Made here, they'd be made there too.
+    #[serde(default)]
+    folders: std::collections::BTreeSet<String>,
 }
 
 impl Copies {
@@ -47,34 +51,16 @@ impl Copies {
         file_for(COPIES, device).map(|file| read_json(&file)).unwrap_or_default()
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.files.is_empty() && self.kept_folders.is_empty()
-    }
-
-    /// Whether there's a copy at `rel` or in it.
-    pub(super) fn any_in(&self, rel: &str) -> bool {
-        self.files
-            .range(rel.to_owned()..)
-            .take_while(|(at, _)| at.starts_with(rel))
-            .any(|(at, _)| is_within(at, rel))
-    }
-
-    pub(super) fn keeps_folder(&self, rel: &str) -> bool {
-        self.kept_folders.contains(rel)
-    }
-
     /// The copy at `rel`, if the normal file at `path` still is it.
     fn unchanged(&self, rel: &str, path: &Path, now: FileStamp) -> Option<Downloaded> {
-        let copy = self.files.get(rel)?;
-        let same = copy.size == now.size && copy.written == now.written && file_id(path) == Some(copy.id);
-        same.then(|| copy.clone())
+        self.files.get(rel).filter(|copy| copy.is(path, now)).cloned()
     }
 }
 
 /// What the folder of a phone that goes had in it.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct LetGo {
-    /// Files that never reached the phone.
+    /// Files that never reached the phone, or were changed since.
     pub(super) unsent: usize,
     /// Copies of the phone's, normal files now.
     pub(super) copies: usize,
@@ -106,9 +92,37 @@ fn dont_ask(path: &Path) {
 /// Makes every downloaded file in the folder at `root_path` a normal one, and notes for `device`
 /// what it was. Nothing may be connected to the folder any more.
 pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path) -> LetGo {
-    fn walk(path: &Path, rel: &str, found: &mut Copies, gone: &mut LetGo) {
+    let file = device.and_then(|device| file_for(COPIES, device));
+    // What an earlier time left and isn't the phone's copy again yet.
+    let found = file.as_deref().map(read_json).unwrap_or_default();
+    let mut letting = Letting { file, found, gone: LetGo::default(), unsaved: 0 };
+    letting.folder(root_path, "");
+    if letting.unsaved > 0 {
+        letting.save();
+    }
+    letting.gone
+}
+
+struct Letting {
+    file: Option<PathBuf>,
+    found: Copies,
+    gone: LetGo,
+    unsaved: usize,
+}
+
+impl Letting {
+    fn save(&mut self) {
+        self.unsaved = 0;
+        let Some(file) = &self.file else { return };
+        if let Err(error) = write_json(file, &self.found) {
+            tracing::warn!(%error, "can't note which files left here are the phone's");
+        }
+    }
+
+    fn folder(&mut self, path: &Path, rel: &str) {
         if space::pin_at(path) == space::Pin::Keep {
-            found.kept_folders.insert(rel.to_owned());
+            self.found.kept_folders.insert(rel.to_owned());
+            self.unsaved += 1;
         }
         // One nobody opened: Windows would delete it with what a program put there since, and
         // nobody answers for the phone now.
@@ -121,102 +135,220 @@ pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path) -> LetGo {
         for child in std::fs::read_dir(path).into_iter().flatten().flatten() {
             let (path, name) = (child.path(), child.file_name().to_string_lossy().into_owned());
             let rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
-            let Ok(data) = child.metadata() else { continue };
-            if data.is_dir() {
-                walk(&path, &rel, found, gone);
-                continue;
+            if child.file_type().is_ok_and(|kind| kind.is_dir()) {
+                if local_state(&path) == LocalState::Mirror {
+                    self.found.folders.insert(rel.clone());
+                    self.unsaved += 1;
+                }
+                self.folder(&path, &rel);
+            } else {
+                self.file(&path, rel);
             }
-            if local_state(&path) != LocalState::Mirror {
-                gone.unsent += 1;
-                continue;
-            }
-            if file_data_at(&path) != FileData::Here {
-                continue;
-            }
-            let version = shown_version(&path, version_here(&data));
-            let kept = space::pin_at(&path) == space::Pin::Keep;
-            gone.copies += 1;
-            if let Err(error) = revert_placeholder(&path, false) {
-                // Windows gets to it when the folder is unregistered.
-                tracing::warn!(%error, "couldn't make a downloaded file a normal one");
-            }
-            if let (Some(version), Some(id), Some(stamp)) = (version, file_id(&path), file_stamp(&path)) {
-                let (size, written) = (stamp.size, stamp.written);
-                found.files.insert(
-                    rel,
-                    Downloaded { id, size, written, version: (version.size, version.modified), kept },
-                );
+            // Cut off, the rest is noted at the next start, and nothing of this is lost.
+            if self.unsaved >= 500 {
+                self.save();
             }
         }
     }
-    let (mut found, mut gone) = (Copies::default(), LetGo::default());
-    walk(root_path, "", &mut found, &mut gone);
-    let Some(file) = device.and_then(|device| file_for(COPIES, device)) else { return gone };
-    if found.files.is_empty() && found.kept_folders.is_empty() {
-        return gone;
-    }
-    // Those of an earlier time that are still normal files.
-    let before: Copies = read_json(&file);
-    for (rel, copy) in before.files {
-        found.files.entry(rel).or_insert(copy);
-    }
-    found.kept_folders.extend(before.kept_folders);
-    if let Err(error) = write_json(&file, &found) {
-        tracing::warn!(%error, "the phone's files left here are compared with the phone's when it's back");
-    }
-    gone
-}
 
-/// Makes the normal file at `path` the phone's copy again, if it's one that [`let_go`] left and
-/// the phone still has a file there (`there`). One the phone has a newer version of shows that
-/// after the folder is read again. `None` when it has to be sent or compared like any other: also
-/// one that's gone from the phone, as this may be the last.
-pub(super) fn take_back(
-    root: &Arc<ActiveRoot>,
-    rel: &str,
-    path: &Path,
-    before: FileStamp,
-    there: Option<PhoneVersion>,
-) -> Option<Sent> {
-    let there = there?;
-    if placeholder_state(path).is_none_or(is_placeholder) {
-        return None;
-    }
-    let copy = lock(&root.copies).unchanged(rel, path, before)?;
-    let version = PhoneVersion { size: copy.version.0, modified: copy.version.1 };
-    if mark_sent(path, before, Some(version)) != Marked::Yes {
-        return None;
-    }
-    lock(&root.known).note(rel, version);
-    if copy.kept {
-        space::set_pin(path, CF_PIN_STATE_PINNED);
-    }
-    if version != there {
-        core_host::spawn(reread_changed(root.clone(), parent_of(rel).to_owned()));
-    }
-    Some(Sent::Done)
-}
-
-/// Moves what's left of a phone's folder to its new name. Whether it's there.
-pub(super) fn move_folder(old: &Path, new: &Path) -> bool {
-    if !old.exists() {
-        return true;
-    }
-    // An empty one is in the way. One with something in it stays, and so does the old.
-    let _ = std::fs::remove_dir(new);
-    for _ in 0..20 {
-        // The one who watched it may still have it open.
-        match std::fs::rename(old, new) {
-            Ok(()) => return true,
-            Err(error) if new.exists() => {
-                tracing::warn!(%error, "a phone's new name is taken; its downloaded files stay in the old folder");
-                return false;
+    fn file(&mut self, path: &Path, rel: String) {
+        // Before anything else: a change that's saved from here on doesn't pass for the phone's.
+        let (Some(id), Some(before)) = (file_id(path), file_stamp(path)) else {
+            self.gone.unsent += usize::from(local_state(path) != LocalState::Mirror);
+            return;
+        };
+        if local_state(path) != LocalState::Mirror {
+            // One left from an earlier time is no news.
+            if self.found.unchanged(&rel, path, before).is_none() {
+                self.gone.unsent += 1;
             }
-            Err(_) => std::thread::sleep(Duration::from_millis(100)),
+            return;
+        }
+        if file_data_at(path) != FileData::Here {
+            return;
+        }
+        let shown =
+            PhoneVersion { size: before.size, modified: filetime_ticks_to_unix_ms(before.written as i64) };
+        let version = shown_version(path, shown);
+        let kept = space::pin_at(path) == space::Pin::Keep;
+        if let Err(error) = revert_placeholder(path, false) {
+            // Windows gets to it when the folder is unregistered.
+            tracing::warn!(%error, "couldn't make a downloaded file a normal one");
+        }
+        if !file_stamp(path).is_some_and(|now| now.same_content(before)) {
+            self.gone.unsent += 1;
+            return;
+        }
+        self.gone.copies += 1;
+        if let Some(version) = version {
+            let (size, written, version) = (before.size, before.written, (version.size, version.modified));
+            self.found.files.insert(rel, Downloaded { id, size, written, version, kept });
+            self.unsaved += 1;
         }
     }
-    tracing::warn!("couldn't rename a phone's folder; its downloaded files stay in the old one");
-    false
+}
+
+/// Makes what [`let_go`] left in `root`'s folder the phone's copies again, in the same way and
+/// before anything is sent. The phone isn't asked: a file it doesn't list any more stays here as
+/// it is ([`names::LEFT`]), and one that was changed here is sent as made from the version it was.
+pub(super) fn take_all_back(root: &ActiveRoot) {
+    let copies = std::mem::take(&mut *lock(&root.copies));
+    if copies.files.is_empty() && copies.folders.is_empty() && copies.kept_folders.is_empty() {
+        return;
+    }
+    // The outer ones first.
+    for rel in &copies.folders {
+        let path = local_path(&root.root_path, rel);
+        if path.is_dir() && local_state(&path) == LocalState::NeedsUpload {
+            mark_path_in_sync(&path, true);
+        }
+    }
+    root.folders_back.store(copies.folders.len(), Ordering::Relaxed);
+    let mut left = HashSet::new();
+    let mut rest = Copies::default();
+    for (rel, copy) in copies.files {
+        let path = local_path(&root.root_path, &rel);
+        match copy.take_back(root, &rel, &path) {
+            Taken::Back => {
+                left.insert(rel);
+            }
+            Taken::Changed => {}
+            Taken::NotNow => {
+                rest.files.insert(rel, copy);
+            }
+        }
+    }
+    // Noted before the notes go: until the phone lists them, they aren't missing there.
+    lock(&root.unlisted).extend(left.iter().cloned());
+    lock(&root.left).add(left);
+    for rel in &copies.kept_folders {
+        let path = local_path(&root.root_path, rel);
+        if placeholder_state(&path).is_some_and(is_placeholder) || rel.is_empty() {
+            space::set_pin(&path, CF_PIN_STATE_PINNED);
+        }
+    }
+    *lock(&root.copies) = rest;
+    save(root);
+}
+
+/// Writes down what isn't the phone's copy again yet.
+fn save(root: &ActiveRoot) {
+    let Some(file) = file_for(COPIES, root.device) else { return };
+    let copies = lock(&root.copies);
+    let written =
+        if copies.files.is_empty() { std::fs::remove_file(&file) } else { write_json(&file, &*copies) };
+    if let Err(error) =
+        written.or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+    {
+        tracing::warn!(%error, "can't note which files left here are the phone's");
+    }
+}
+
+enum Taken {
+    Back,
+    /// It isn't the same file any more.
+    Changed,
+    /// A program has it open.
+    NotNow,
+}
+
+impl Downloaded {
+    fn take_back(&self, root: &ActiveRoot, rel: &str, path: &Path) -> Taken {
+        let version = PhoneVersion { size: self.version.0, modified: self.version.1 };
+        let Some(now) = file_stamp(path) else {
+            return if path.exists() { Taken::NotNow } else { Taken::Changed };
+        };
+        match placeholder_state(path) {
+            // It never became a normal one.
+            Some(state) if is_placeholder(state) && local_state(path) == LocalState::Mirror => {
+                return Taken::Back;
+            }
+            Some(state) if !is_placeholder(state) && state != CF_PLACEHOLDER_STATE_INVALID => {}
+            _ => return Taken::Changed,
+        }
+        // Changed here or not, it's made from this version.
+        lock(&root.known).note(rel, version);
+        if !self.is(path, now) {
+            return Taken::Changed;
+        }
+        match mark_sent(path, now, Some(version)) {
+            Marked::Yes => {}
+            Marked::ChangedSince => return Taken::Changed,
+            Marked::No => return Taken::NotNow,
+        }
+        if self.kept {
+            space::set_pin(path, CF_PIN_STATE_PINNED);
+        }
+        Taken::Back
+    }
+
+    fn is(&self, path: &Path, now: FileStamp) -> bool {
+        self.size == now.size && self.written == now.written && file_id(path) == Some(self.id)
+    }
+}
+
+/// Tries once more to make the normal file at `rel` the phone's copy, if [`let_go`] left it: such
+/// a file isn't sent. `None` for any other, and for one that was changed since.
+pub(super) fn take_back(root: &ActiveRoot, rel: &str, path: &Path) -> Option<Sent> {
+    let copy = lock(&root.copies).files.get(rel).cloned()?;
+    let sent = match copy.take_back(root, rel, path) {
+        Taken::NotNow => return Some(Sent::Busy),
+        Taken::Back => {
+            lock(&root.left).add(HashSet::from([rel.to_owned()]));
+            Some(Sent::Done)
+        }
+        Taken::Changed => None,
+    };
+    lock(&root.copies).files.remove(rel);
+    save(root);
+    sent
+}
+
+/// What's at `rel` and in it was deleted or moved away here. Put back later, it's a new file.
+pub(super) fn forget(root: &ActiveRoot, rel: &str) {
+    lock(&root.left).forget(|name| is_within(name, rel));
+    lock(&root.unlisted).retain(|name| !is_within(name, rel));
+    let any = {
+        let mut copies = lock(&root.copies);
+        let before = copies.files.len();
+        copies.files.retain(|name, _| !is_within(name, rel));
+        copies.files.len() != before
+    };
+    if any {
+        save(root);
+    }
+}
+
+/// Keeps a copy of a downloaded file outside the phone's folder, as a normal file: the phone has
+/// another file by its name now, and this may be the last. Whether it's there.
+pub(super) fn set_aside(root: &ActiveRoot, rel: &str, path: &Path) -> std::io::Result<PathBuf> {
+    let folder = root.root_path.file_name().unwrap_or_default().to_string_lossy();
+    let base = root.root_path.with_file_name(format!("{folder} (earlier files)"));
+    let to = local_path(&base, rel);
+    let into = to.parent().unwrap_or(&base);
+    std::fs::create_dir_all(into)?;
+    let name = to.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let part = into.join(format!(".nectarlink-{:016x}.part", rand_part()));
+    let copied = std::fs::copy(path, &part).and_then(|_| {
+        let modified = std::fs::metadata(path)?.modified()?;
+        let file = std::fs::File::options().write(true).open(&part)?;
+        file.set_modified(modified)?;
+        file.sync_all()?;
+        drop(file);
+        // Under a free name.
+        nectarlink_core::save_received(into, &name, &part)
+    });
+    if copied.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    copied
+}
+
+/// So that two at once don't share a file.
+fn rand_part() -> u64 {
+    use std::sync::atomic::AtomicU64;
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    (u64::from(std::process::id()) << 32) | NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 #[cfg(test)]
@@ -242,8 +374,6 @@ mod tests {
 
         assert!(copies.unchanged("DCIM/a.jpg", &path, stamp).is_some_and(|copy| copy.kept));
         assert!(copies.unchanged("DCIM/b.jpg", &path, stamp).is_none());
-        assert!(copies.any_in("DCIM") && copies.any_in("DCIM/a.jpg"));
-        assert!(!copies.any_in("DCI") && !copies.any_in("Download"));
 
         // Moved with its folder it's still that file; another one in its place isn't.
         let moved = dir.path().join("moved.jpg");
@@ -253,20 +383,5 @@ mod tests {
         assert!(copies.unchanged("DCIM/a.jpg", &path, file_stamp(&path).unwrap()).is_none());
         std::fs::write(&moved, b"edited here").unwrap();
         assert!(copies.unchanged("DCIM/a.jpg", &moved, file_stamp(&moved).unwrap()).is_none());
-    }
-
-    #[test]
-    fn a_folder_moves_only_where_nothing_is() {
-        let dir = tempfile::tempdir().unwrap();
-        let (old, new) = (dir.path().join("Pixel"), dir.path().join("Bee's Pixel"));
-        std::fs::create_dir(&old).unwrap();
-        std::fs::write(old.join("a.txt"), b"a").unwrap();
-        std::fs::create_dir(&new).unwrap();
-        assert!(move_folder(&old, &new), "an empty one makes way");
-        assert_eq!(std::fs::read(new.join("a.txt")).unwrap(), b"a");
-        std::fs::create_dir(&old).unwrap();
-        std::fs::write(old.join("b.txt"), b"b").unwrap();
-        assert!(!move_folder(&old, &new));
-        assert!(old.join("b.txt").exists() && new.join("a.txt").exists());
     }
 }
