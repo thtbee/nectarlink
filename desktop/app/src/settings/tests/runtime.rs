@@ -190,6 +190,44 @@ fn turned_off_apps_show_unless_left_out_for_that_phone() {
     assert!(apps_hide_off_phones().is_empty());
 }
 
+fn group(id: &str, device: &str, name: &str, apps: &[&str]) -> AppGroup {
+    AppGroup {
+        id: id.into(),
+        device: device.into(),
+        name: name.into(),
+        apps: apps.iter().map(|a| (*a).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn app_groups_are_kept_whole_or_not_at_all() {
+    let many: Vec<String> = (0..MAX_GROUP_APPS + 3).map(|n| format!("com.example.a{n}")).collect();
+    let many: Vec<&str> = many.iter().map(String::as_str).collect();
+    let kept = normalize_app_groups(vec![
+        group("a", "phone", "  Updates\n", &["com.a", "com.a", "not a key", "com.b@10"]),
+        group("a", "phone", "Twice", &["com.a"]),
+        group("b", "phone", " ", &["com.a"]),
+        group("c", "phone", "Empty", &[]),
+        group("d", "", "Nobody's", &["com.a"]),
+        group("not/an/id", "phone", "Odd", &["com.a"]),
+        group("e", "phone", "Many", &many),
+    ]);
+    assert_eq!(kept.len(), 2);
+    assert_eq!(kept[0], group("a", "phone", "Updates", &["com.a", "com.b@10"]));
+    assert_eq!(kept[1].apps.len(), MAX_GROUP_APPS, "as many as the phone opens");
+}
+
+#[test]
+fn an_app_group_follows_its_phone() {
+    let mut settings = Settings {
+        app_groups: vec![group("a", "old", "Updates", &["com.a"]), group("b", "tablet", "Work", &["com.b"])],
+        ..Settings::default()
+    };
+    assert!(settings.move_device("old", "new"));
+    assert_eq!(settings.app_groups[0].device, "new", "paired again");
+    assert_eq!(settings.app_groups[1].device, "tablet");
+}
+
 #[test]
 fn hidden_apps_are_tidied_when_read() {
     let hidden = std::collections::HashMap::from([

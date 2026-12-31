@@ -137,6 +137,7 @@ Item {
         { id: "type_text", hidden: page.onMac,        group: "type", label: qsTr("Type text") },
         { id: "launch_app",       group: "open", label: page.onMac ? qsTr("Launch app") : Qt.platform.os === "linux" ? qsTr("Launch application (.desktop / binary)") : qsTr("Launch application (.exe / .lnk)") },
         { id: "run_command",      group: "open", label: qsTr("Run shell command") },
+        { id: "app_group",        group: "open", label: qsTr("App group (phone apps)") },
         { id: "macro",            group: "several", label: qsTr("Macro (several actions)") },
         { id: "toggle",           group: "several", label: qsTr("On / off (two actions in turn)") },
         // Not on macOS yet: the Mac app doesn't restart or shut down the Mac.
@@ -153,6 +154,12 @@ Item {
         { id: "several", title: qsTr("Multiple actions") },
         { id: "power", title: qsTr("Power") }
     ].map(g => Object.assign(g, { choices: availableChoices.filter(c => c.group === g.id) })).filter(g => g.choices.length > 0)
+
+    // The groups of phone apps a tile can open (#1085), made on the Apps page.
+    readonly property var appGroups: {
+        Preferences.pinsRevision
+        try { return JSON.parse(Preferences.appGroups()) } catch (e) { return [] }
+    }
 
     // What a new tile is called, in the app's language. A tile still called
     // what its action was called to begin with is saved with that plain name,
@@ -176,6 +183,7 @@ Item {
         case "type_text": return qsTr("Type text")
         case "launch_app": return qsTr("Launch app")
         case "run_command": return qsTr("Run command")
+        case "app_group": return qsTr("App group")
         case "restart_pc": return qsTr("Restart")
         case "shut_down_pc": return qsTr("Shut down")
         case "macro": return qsTr("Macro")

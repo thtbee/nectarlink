@@ -199,9 +199,10 @@ const ALWAYS_SAVED_KEYS: [&str; 183] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 41] = [
+const SAVED_WHEN_SET_KEYS: [&str; 42] = [
     "adbCommands",
     "adbSavedCommands",
+    "appGroups",
     "appsHideOff",
     "automationRules",
     "besideLeftOut",

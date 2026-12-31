@@ -184,6 +184,19 @@ QtObject {
         hidden = next
         pinsRevision++
     }
+    // Groups of apps that open together (#1085).
+    property var groups: []
+    function appGroups() { return JSON.stringify(groups) }
+    function saveAppGroup(id, device, name, apps) {
+        const group = { id: id || "g" + (groups.length + 1), device: device, name: name, apps: JSON.parse(apps) }
+        groups = id ? groups.map(g => g.id === id ? group : g) : groups.concat([group])
+        pinsRevision++
+        return group.id
+    }
+    function removeAppGroup(id) {
+        groups = groups.filter(g => g.id !== id)
+        pinsRevision++
+    }
     function hideOffApps(device) { return hideOff[device] === true }
     function setHideOffApps(device, on) {
         const next = Object.assign({}, hideOff)
@@ -204,6 +217,11 @@ QtObject {
     property bool hideFromScreenCaptureSupported: false
     property bool clearPhotoThumbnailsOnDisconnect: false
     property bool rightClickLongPress: false
+    property bool mirrorMouse: false
+    property string mirrorBackHotkey: ""
+    property string mirrorHomeHotkey: ""
+    property string mirrorRecentsHotkey: ""
+    property string mirrorNotificationsHotkey: ""
     property bool hideMirrorToolbar: false
     property bool mirrorToolbarBottom: false
     property bool mirrorToolbarLeft: false
@@ -217,11 +235,6 @@ QtObject {
     // A small stand-in for home_layout.rs: enough rules for the page's menu,
     // keys, drags and undo to be checked here. The rules themselves are
     // tested in Rust. `homeOps` is every change the page asked for. The
-    property bool mirrorMouse: false
-    property string mirrorBackHotkey: ""
-    property string mirrorHomeHotkey: ""
-    property string mirrorRecentsHotkey: ""
-    property string mirrorNotificationsHotkey: ""
     // layout is free-form, as the PC's is: on a 12-column grid, cards in
     // order, each with its first column (x) and span (w).
     readonly property var homeCatalogData: ({

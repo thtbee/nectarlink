@@ -107,6 +107,11 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
             let preview: String = command.chars().take(28).collect();
             (command.clone(), false, false, false, false, format!("cmd · {preview}"))
         }
+        DeckAction::AppGroup { group } => {
+            let name = crate::settings::app_group(group)
+                .map_or_else(|| tr!("Deck", "This app group was deleted"), |g| g.name);
+            (group.clone(), false, false, false, false, name)
+        }
         DeckAction::RestartPc => {
             (String::new(), false, false, false, false, tr!("Deck", "Asks on the phone first"))
         }

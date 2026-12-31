@@ -739,6 +739,25 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setHidesAppsEverywhere"]
         fn set_hides_apps_everywhere(self: Pin<&mut Preferences>, on: bool);
+        /// Every phone's groups of apps that open together (#1085), as JSON:
+        /// `[{ id, device, name, apps: [app keys] }]`. `pinsRevision` follows them.
+        #[qinvokable]
+        #[cxx_name = "appGroups"]
+        fn app_groups(self: &Preferences) -> QString;
+        /// Saves a group on a phone: a new one with `id` empty. `apps` is a
+        /// JSON list of app keys. Returns its ID, or nothing if it can't be kept.
+        #[qinvokable]
+        #[cxx_name = "saveAppGroup"]
+        fn save_app_group(
+            self: Pin<&mut Preferences>,
+            id: &QString,
+            device_id: &QString,
+            name: &QString,
+            apps: &QString,
+        ) -> QString;
+        #[qinvokable]
+        #[cxx_name = "removeAppGroup"]
+        fn remove_app_group(self: Pin<&mut Preferences>, id: &QString);
         /// Whether a phone's Apps page leaves out turned-off apps (#1606).
         #[qinvokable]
         #[cxx_name = "hideOffApps"]
@@ -997,6 +1016,7 @@ pub struct PreferencesRust {
     enter_sends: bool,
     enter_sends_asked: bool,
     right_click_long_press: bool,
+    mirror_mouse: bool,
     hide_mirror_toolbar: bool,
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
@@ -1016,7 +1036,6 @@ pub struct PreferencesRust {
     disconnect_alerts: bool,
     battery_full_threshold: i32,
     battery_low_threshold: i32,
-    mirror_mouse: bool,
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
     home_layout_revision: i32,
@@ -1066,6 +1085,10 @@ pub struct PreferencesRust {
     beside_right_hotkey: QString,
     beside_top_hotkey: QString,
     lock_phone_hotkey: QString,
+    mirror_back_hotkey: QString,
+    mirror_home_hotkey: QString,
+    mirror_recents_hotkey: QString,
+    mirror_notifications_hotkey: QString,
     taken_hotkeys: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
@@ -1085,10 +1108,6 @@ pub struct PreferencesRust {
     clipboard_excluded_apps_supported: bool,
     clipboard_excluded_apps: QString,
     keep_popups_paused: bool,
-    mirror_back_hotkey: QString,
-    mirror_home_hotkey: QString,
-    mirror_recents_hotkey: QString,
-    mirror_notifications_hotkey: QString,
     usb_debugging: bool,
     bluetooth_link: bool,
     notification_history_days: i32,
@@ -1685,6 +1704,48 @@ impl qobject::Preferences {
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
+    }
+
+    pub fn app_groups(&self) -> QString {
+        let groups = crate::settings::app_groups_all();
+        QString::from(&serde_json::to_string(&groups).unwrap_or_else(|_| "[]".into()))
+    }
+
+    pub fn save_app_group(
+        mut self: Pin<&mut Self>,
+        id: &QString,
+        device_id: &QString,
+        name: &QString,
+        apps: &QString,
+    ) -> QString {
+        let mut id = String::from(id);
+        if id.is_empty() {
+            id = nectarlink_core::beacon::uuid_string(&rand::random());
+        }
+        let group = crate::settings::AppGroup {
+            id: id.clone(),
+            device: String::from(device_id),
+            name: String::from(name),
+            apps: serde_json::from_str(&String::from(apps)).unwrap_or_default(),
+        };
+        if !crate::settings::save_app_group(group) {
+            return QString::default();
+        }
+        self.as_mut().app_groups_changed();
+        QString::from(&id)
+    }
+
+    pub fn remove_app_group(self: Pin<&mut Self>, id: &QString) {
+        crate::settings::remove_app_group(&String::from(id));
+        self.app_groups_changed();
+    }
+
+    /// Saves the groups; the Apps page and the Deck, which names them, show them.
+    fn app_groups_changed(mut self: Pin<&mut Self>) {
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+        core_host::host().hub.changed(crate::state::Changes::DECK);
     }
 
     pub fn hide_off_apps(&self, device_id: &QString) -> bool {
@@ -2551,6 +2612,7 @@ impl qobject::Preferences {
             enter_sends: p.enter_sends,
             enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
+            mirror_mouse: p.mirror_mouse,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
@@ -2593,6 +2655,7 @@ impl qobject::Preferences {
             shared_pinned_apps: crate::settings::shared_pinned_apps(),
             hidden_apps: crate::settings::hidden_apps_all(),
             shared_hidden_apps: crate::settings::shared_hidden_apps(),
+            app_groups: crate::settings::app_groups_all(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),
             incognito_until: crate::settings::incognito_until(),
             home_layouts: crate::settings::home_layouts_all(),
@@ -2612,7 +2675,6 @@ impl qobject::Preferences {
             webcam_auto_start: crate::webcam::auto_start(),
             webcam_camera: crate::webcam::camera().to_owned(),
             webcam_source: crate::webcam::source().as_str().to_owned(),
-            mirror_mouse: p.mirror_mouse,
             webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
             phone_mic_gain: crate::phone_mic::gain(),
@@ -2632,6 +2694,10 @@ impl qobject::Preferences {
             beside_right_hotkey: String::from(&p.beside_right_hotkey),
             beside_top_hotkey: String::from(&p.beside_top_hotkey),
             lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
+            mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
+            mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
+            mirror_recents_hotkey: String::from(&p.mirror_recents_hotkey),
+            mirror_notifications_hotkey: String::from(&p.mirror_notifications_hotkey),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,
             local_api_enabled: p.local_api_enabled,
@@ -2694,10 +2760,6 @@ impl qobject::Preferences {
             pc_audio_phones: crate::settings::pc_audio_phones(),
             share_pc_storage: p.share_pc_storage,
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
-            mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
-            mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
-            mirror_recents_hotkey: String::from(&p.mirror_recents_hotkey),
-            mirror_notifications_hotkey: String::from(&p.mirror_notifications_hotkey),
             beside_places,
             beside_left_out: crate::settings::beside_left_out(),
             phone_beside,

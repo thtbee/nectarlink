@@ -32,6 +32,10 @@ impl Settings {
         moved |= map(&mut self.pinned_apps, old, new);
         moved |= map(&mut self.hidden_apps, old, new);
         moved |= map(&mut self.beside_options, old, new);
+        for group in self.app_groups.iter_mut().filter(|g| g.device == old) {
+            new.clone_into(&mut group.device);
+            moved = true;
+        }
         if let Some(layout) = self.home_layouts.layouts.remove(old) {
             self.home_layouts.layouts.entry(new.to_owned()).or_insert(layout);
             moved = true;
@@ -105,6 +109,9 @@ impl Settings {
         gone |= self.pinned_apps.remove(device).is_some();
         gone |= self.hidden_apps.remove(device).is_some();
         gone |= self.beside_options.remove(device).is_some();
+        let groups = self.app_groups.len();
+        self.app_groups.retain(|g| g.device != device);
+        gone |= self.app_groups.len() != groups;
         let places = self.beside_places.len();
         self.beside_places.retain(|p| p.device != device);
         gone |= self.beside_places.len() != places;
