@@ -51,6 +51,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -68,6 +69,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -647,7 +649,11 @@ internal fun ButtonLook(label: String, filled: Boolean) {
     }
 }
 
-/** A row with a button at its end (Clear, Reset, Check): the button is the control. */
+/**
+ * A row with a button at its end (Clear, Reset, Check): the button is the control. [otherHints] are
+ * what [hint] says at other moments: the row is as high as the longest of them needs, so it stays
+ * still when one follows the other.
+ */
 @Composable
 internal fun SettingsCardScope.ActionRow(
     key: String,
@@ -656,6 +662,8 @@ internal fun SettingsCardScope.ActionRow(
     button: String?,
     danger: Boolean = false,
     outlined: Boolean = false,
+    enabled: Boolean = true,
+    otherHints: List<String> = emptyList(),
     @DrawableRes icon: Int? = null,
     onClick: () -> Unit = {},
 ) {
@@ -671,10 +679,17 @@ internal fun SettingsCardScope.ActionRow(
                 androidx.compose.material3.ButtonDefaults.textButtonColors()
             }
             if (outlined) {
-                app.nectarlink.android.ui.kit.OutlinedButton(onClick = onClick) { Text(button) }
+                app.nectarlink.android.ui.kit.OutlinedButton(onClick = onClick, enabled = enabled) { Text(button) }
             } else {
-                TextButton(onClick = onClick, colors = colors) { Text(button) }
+                TextButton(onClick = onClick, enabled = enabled, colors = colors) { Text(button) }
             }
+        }
+    }
+    val text: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier, contentAlignment = Alignment.CenterStart) {
+            // Only take their room: not drawn, and not there for a screen reader.
+            otherHints.forEach { RowText(title, it, null, dim = false, modifier = Modifier.alpha(0f).clearAndSetSemantics {}) }
+            RowText(title, hint, null, dim = false, modifier = Modifier)
         }
     }
     if (large) {
@@ -688,7 +703,7 @@ internal fun SettingsCardScope.ActionRow(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LeadIcon(icon)
-                RowText(title, hint, null, dim = false, modifier = Modifier.weight(1f))
+                text(Modifier.weight(1f))
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { content() }
         }
@@ -704,7 +719,7 @@ internal fun SettingsCardScope.ActionRow(
                 .padding(start = 16.dp, end = end, top = 8.dp, bottom = 8.dp),
         ) {
             LeadIcon(icon)
-            RowText(title, hint, null, dim = false, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+            text(Modifier.weight(1f).padding(vertical = 4.dp))
             content()
         }
     }
