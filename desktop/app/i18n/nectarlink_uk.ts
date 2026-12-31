@@ -12897,6 +12897,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="145"/>
+        <location filename="../qml/components/MessagesFound.qml" line="34"/>
         <source>Messages</source>
         <translation>Повідомлення</translation>
     </message>
@@ -13559,27 +13560,27 @@ What it needs
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
         <source>Attach image or voice note</source>
         <translation>Вкласти зображення чи голосову нотатку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="345"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="373"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Медіа (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="346"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Зображення (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="347"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="375"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Аудіо (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="497"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="525"/>
         <source>Mark %n as read</source>
         <translation>
             <numerusform>Позначити %n як прочитану</numerusform>
@@ -13588,27 +13589,27 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="497"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="525"/>
         <source>Mark as read</source>
         <translation>Позначити як прочитану</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="501"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="549"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1079"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="529"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="577"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1124"/>
         <source>Archive</source>
         <translation>В архів</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="503"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="548"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1087"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="531"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="576"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1132"/>
         <source>Unarchive</source>
         <translation>Повернути з архіву</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="157"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="551"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>Позначити %n повідомлення непрочитаним</numerusform>
@@ -13628,38 +13629,49 @@ What it needs
         <translation>Учора</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="934"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="979"/>
         <source>Text from your PC</source>
         <translation>Пишіть із ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="937"/>
+        <location filename="../qml/components/MessagesFound.qml" line="18"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="982"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="938"/>
+        <location filename="../qml/components/MessagesFound.qml" line="21"/>
+        <source>Update NectarLink on %1 to search all messages.</source>
+        <translation>Оновіть NectarLink на %1, щоб шукати в усіх повідомленнях.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MessagesFound.qml" line="22"/>
+        <source>Couldn&apos;t search all messages.</source>
+        <translation>Не вдалося виконати пошук у всіх повідомленнях.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="983"/>
         <source>Messages are off for %1</source>
         <translation>Повідомлення вимкнено для %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="939"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="984"/>
         <source>Allow texting on %1</source>
         <translation>Дозвольте SMS на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="940"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1575"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="985"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Не вдалося завантажити повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="941"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="986"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Спарте телефон, щоб читати й надсилати SMS.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="501"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="529"/>
         <source>Archive %n conversations</source>
         <translation>
             <numerusform>Перенести %n розмову в архів</numerusform>
@@ -13668,7 +13680,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="503"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="531"/>
         <source>Unarchive %n conversations</source>
         <translation>
             <numerusform>Повернути %n розмову з архіву</numerusform>
@@ -13677,7 +13689,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="506"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="534"/>
         <source>Delete %n conversations</source>
         <translation>
             <numerusform>Видалити %n розмову</numerusform>
@@ -13686,93 +13698,94 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="945"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="990"/>
         <source>Turn on Messages in Settings.</source>
         <translation>Увімкніть «Повідомлення» у налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="950"/>
+        <location filename="../qml/components/MessagesFound.qml" line="75"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="995"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1036"/>
         <source>Conversations</source>
         <translation>Розмови</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1000"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1045"/>
         <source>New message (Ctrl+N)</source>
         <translation>Нове повідомлення (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1010"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1055"/>
         <source>Refresh</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1020"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1022"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1065"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1067"/>
         <source>Mark all as read</source>
         <translation>Позначити все як прочитане</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1066"/>
         <source>Mark all %1 conversations as read</source>
         <translation>Позначити всі розмови з %1 як прочитані</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1130"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1176"/>
         <source>Search conversations</source>
         <translation>Пошук розмов</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1181"/>
         <source>Search</source>
         <translation>Пошук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1145"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1191"/>
         <source>Clear search</source>
         <translation>Очистити пошук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1313"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1359"/>
         <source>Archived (%1)</source>
         <translation>В архіві (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>No conversations match.</source>
         <translation>Немає відповідних розмов.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>No conversations yet.</source>
         <translation>Розмов ще немає.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1457"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1530"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Відпустіть зображення, щоб вкласти (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1463"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1536"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF або BMP до 900 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1471"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1544"/>
         <source>Select a conversation</source>
         <translation>Виберіть розмову</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1472"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1545"/>
         <source>Or start a new one.</source>
         <translation>Або почніть нову.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1546"/>
         <source>New message</source>
         <translation>Нове повідомлення</translation>
     </message>
@@ -13802,22 +13815,27 @@ What it needs
         <translation>До %1 осіб у груповому повідомленні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1574"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>No mirrored messages yet</source>
         <translation>Дубльованих повідомлень ще немає</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1576"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
         <source>No messages</source>
         <translation>Немає повідомлень</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1628"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <source>Newest messages</source>
+        <translation>Найновіші повідомлення</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Надіслано як MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
         <source>Remove attachment</source>
         <translation>Вилучити вкладення</translation>
     </message>
@@ -13920,7 +13938,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesBubble.qml" line="365"/>
         <location filename="../qml/components/MessagesChatHeader.qml" line="146"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="522"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
         <source>Copy text</source>
         <translation>Копіювати текст</translation>
     </message>
@@ -13970,7 +13988,7 @@ What it needs
         <translation>З телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="384"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="412"/>
         <source>Save picture</source>
         <translation>Зберегти зображення</translation>
     </message>
@@ -13980,23 +13998,23 @@ What it needs
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>Зображення (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
         <source>All files (*)</source>
         <translation>Усі файли (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="495"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="520"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="548"/>
         <source>Select</source>
         <translation>Вибрати</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="499"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="527"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>Позначити %n як непрочитану</numerusform>
@@ -14006,10 +14024,10 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="157"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="499"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="547"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1069"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="527"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="551"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="575"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1114"/>
         <source>Mark as unread</source>
         <translation>Позначити як непрочитану</translation>
     </message>
@@ -14017,14 +14035,14 @@ What it needs
         <location filename="../qml/components/MessagesChatHeader.qml" line="165"/>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="90"/>
         <location filename="../qml/components/MessagesKeptRow.qml" line="85"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="506"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1095"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1140"/>
         <source>Delete</source>
         <translation>Видалити</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="522"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Копіювати текст %n повідомлення</numerusform>
@@ -14033,7 +14051,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="526"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="554"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>Видалити %n повідомлення</numerusform>
@@ -14042,30 +14060,30 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="526"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="554"/>
         <source>Delete message</source>
         <translation>Видалити повідомлення</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="95"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="546"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="574"/>
         <source>Select messages</source>
         <translation>Вибрати повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1032"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1077"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Вибрати розмови (або Ctrl+клік)</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="130"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1052"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
         <source>Cancel selection (Esc)</source>
         <translation>Скасувати вибір (Esc)</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="139"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1062"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1107"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Вибрано: %n</numerusform>
@@ -14226,17 +14244,17 @@ What it needs
         <translation>Вкладення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="936"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="981"/>
         <source>Your iPhone&apos;s texts, here too</source>
         <translation>Повідомлення iPhone і тут</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="942"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="987"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s texts on this PC yet.</source>
         <translation>NectarLink поки не вміє показувати SMS з iPhone на цьому ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="943"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="988"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
         <translation>Недавні повідомлення надходять через Bluetooth, і на них можна відповісти тут. Налаштуйте це, потім увімкніть там повідомлення. Це попередня версія.</translation>
     </message>
@@ -15471,6 +15489,7 @@ What it needs
         <translation>Надсилання: %1</translation>
     </message>
     <message>
+        <location filename="../qml/components/MessagesFoundRow.qml" line="12"/>
         <location filename="../qml/components/NotificationItem.qml" line="639"/>
         <source>You: %1</source>
         <translation>Ви: %1</translation>
