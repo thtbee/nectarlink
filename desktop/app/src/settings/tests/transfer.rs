@@ -63,6 +63,7 @@ fn with_everything() -> Settings {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),

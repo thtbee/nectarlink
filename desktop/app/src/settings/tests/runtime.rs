@@ -646,7 +646,8 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
             id: "adb-1".into(),
             name: "Model".into(),
-            command: "shell getprop ro.product.model".into(),
+            command: String::new(),
+            commands: vec!["shell getprop ro.product.model".into(), "shell id".into()],
         }],
         notification_badge_all: true,
         mirror_quality: "sharper".into(),

@@ -903,7 +903,7 @@ pub struct Settings {
     /// The adb page and its commands on the selected phone (#1733). Off, there's no page.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub adb_commands: bool,
-    /// The commands saved on that page, for it and for automation rules.
+    /// The commands and lists of them saved on that page, for it and for automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub adb_saved_commands: Vec<crate::adb_commands::SavedAdbCommand>,
     /// Reach paired phones over Bluetooth when nothing else does (#313).
