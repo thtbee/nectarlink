@@ -1742,7 +1742,7 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 readonly property string howLong: qsTr("How long to push against the edge.")
-                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                description: deviceCard.isLevel && deviceCard.besideDwellMs > 0 && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 Row {

@@ -11,6 +11,13 @@ line is in [CHANGELOG.md](../CHANGELOG.md).
 `python .github/scripts/whats_new_zh.py --update` adds the lines that are
 missing.
 
+## 0.1.9
+
+### Fixed
+
+- Instant is instant at the top and bottom edges too
+  边缘延迟选“即时”时，在屏幕上下边缘也会立即过去
+
 ## 0.1.8
 
 ### New

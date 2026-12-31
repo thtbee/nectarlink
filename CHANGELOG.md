@@ -4,6 +4,16 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
+## 0.1.9 (unreleased)
+
+### Fixed
+
+- **Instant is instant at the top and bottom edges too.** With **Edge delay** on **Instant**, the mouse goes straight
+  over to the device above or below, also over a maximized window or the taskbar. A taskbar that hides still comes out
+  first. The first time over after a pause is quicker, and a hand that slips back a little no longer calls it off.
+  Thanks to [@h897105167](https://github.com/h897105167)
+  ([#1895](https://github.com/thtbee/nectarlink/pull/1895)).
+
 ## 0.1.8 (2026-12-31)
 
 See another Android phone's screen on your phone or tablet, or another PC's screen on this one, and use a laptop as
