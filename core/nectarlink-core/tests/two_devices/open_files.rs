@@ -45,6 +45,7 @@ async fn an_open_file_is_sent_at_once_and_copied_when_it_is_paused() {
 
     // Another one goes past it.
     let next = phone.node.send_files(pc_id, vec![only_open("next.bin", &small)]).await.unwrap();
+    assert!(copies(&phone, &next).is_empty(), "it goes at once, so it needs no copy");
     let received = wait_transfer(&mut pc, &next, "the next one", saved).await;
     assert_eq!(std::fs::read(&received[0]).unwrap(), small);
     wait_transfer(&mut phone, &next, "the next one sent", saved).await;
