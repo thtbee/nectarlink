@@ -110,7 +110,7 @@ QtObject {
         if (event.modifiers & Qt.AltModifier) mods.push("Alt")
         if (event.modifiers & Qt.ShiftModifier) mods.push("Shift")
         if (event.modifiers & Qt.MetaModifier) mods.push(Qt.platform.os === "linux" ? "Super" : "Win")
-        const key = shortcutKey(event.key)
+        const key = shortcutKey(event.key) || keyByPlace(event.key, event.nativeScanCode)
         return mods.length === 0 || key.length === 0 ? "" : mods.concat([key]).join("+")
     }
     function shortcutKey(key) {
@@ -121,6 +121,17 @@ QtObject {
         if (key >= Qt.Key_F1 && key <= Qt.Key_F12)
             return "F" + (key - Qt.Key_F1 + 1)
         return punctuationKey(key)
+    }
+    // The key of a keyboard that writes Greek, Cyrillic, Arabic or the like, by its place on a US
+    // one, as the system's own shortcuts go: "B" for the key of \u0438. "" for any other: a Latin
+    // letter with an accent is one AltGr types. Windows and Linux number the places alike.
+    function keyByPlace(key, scanCode) {
+        if (Qt.platform.os === "osx" || !scanCode || key < 0x370 || key >= 0x1d00)
+            return ""
+        const place = Qt.platform.os === "linux" ? scanCode - 8 : scanCode
+        const rows = [[0x02, "1234567890-="], [0x10, "QWERTYUIOP[]"], [0x1e, "ASDFGHJKL;'`"], [0x2b, "\\ZXCVBNM,./"]]
+        const row = rows.find((r) => place >= r[0] && place < r[0] + r[1].length)
+        return row ? row[1][place - row[0]] : ""
     }
     // A punctuation key by what it types on a US keyboard without Shift, as
     // the PC's shortcut parser reads it (hotkey_keys.rs): Ctrl+` (#1281), and

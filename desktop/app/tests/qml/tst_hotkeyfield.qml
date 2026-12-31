@@ -64,6 +64,25 @@ Item {
             compare(field.value, "Ctrl+Alt+K")
         }
 
+        // Greek, Cyrillic, Arabic: by the key's place, as the system's shortcuts go.
+        function test_a_keyboard_with_other_letters_records_too() {
+            if (Qt.platform.os === "osx") skip("not on a Mac")
+            const field = make()
+            const from = Qt.platform.os === "linux" ? 8 : 0
+            const press = (key, place, modifiers) => field.comboOf({ key: key, nativeScanCode: place + from, modifiers: modifiers })
+            const both = Qt.ControlModifier | Qt.AltModifier
+            compare(press(0x418, 0x30, both), "Ctrl+Alt+B", "Russian")
+            compare(press(0x3a9, 0x2f, both), "Ctrl+Alt+V", "Greek")
+            compare(press(0x634, 0x1e, both), "Ctrl+Alt+A", "Arabic")
+            compare(press(0x6f1, 0x02, both), "Ctrl+Alt+1", "a Persian digit")
+            compare(press(0x411, 0x33, both), "Ctrl+Alt+,")
+            compare(press(0x418, 0x30, Qt.NoModifier), "")
+            // What's Latin goes by its letter: Z on a German keyboard, and what AltGr types on a Polish one.
+            compare(press(Qt.Key_Z, 0x15, both), "Ctrl+Alt+Z")
+            compare(press(0x104, 0x1e, both), "")
+            compare(press(0x418, 0x57, both), "")
+        }
+
         function test_a_shortcut_with_no_keys_says_so() {
             const field = make()
             const none = findChild(field, "hotkeyNone")
