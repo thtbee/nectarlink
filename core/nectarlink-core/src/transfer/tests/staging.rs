@@ -944,7 +944,22 @@ fn a_second_transfer_counts_what_the_first_still_brings() {
     assert_eq!(first_room.0.still_needs(&second.dir), 55, "what's written is off the drive's free space");
     assert!(needed_by_others(&second.dir) >= 55);
     assert!(set_room_aside(coming(&second), |others| others(&second.dir) < 55).is_err());
-    let ptr = std::sync::Arc::downgrade(&first_room.0);
+    // Another begins while this one looks: it looks again, with that one counted. And room can be
+    // given back meanwhile.
+    let (looks, third) = (std::cell::Cell::new(0), std::cell::RefCell::new(None));
+    let second_room = set_room_aside(coming(&second), |others| {
+        looks.set(looks.get() + 1);
+        if looks.get() == 1 {
+            *third.borrow_mut() = Some(set_room_aside(coming(&second), |_| true).unwrap());
+            return true;
+        }
+        assert!(others(&second.dir) >= 55 + 105);
+        true
+    });
+    assert!(looks.get() >= 2 && second_room.is_ok());
+    drop((second_room, third));
+    let first_coming = first_room.0.clone();
     drop(first_room);
-    assert!(ptr.upgrade().is_none(), "given back");
+    let there = arriving_now().iter().any(|c| std::sync::Arc::ptr_eq(c, &first_coming));
+    assert!(!there, "given back");
 }

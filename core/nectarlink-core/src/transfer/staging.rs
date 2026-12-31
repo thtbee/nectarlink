@@ -1135,15 +1135,28 @@ impl Drop for SetAside {
 /// one by one can't both get a yes.
 pub(super) fn set_room_aside(
     coming: Coming,
-    fits: impl FnOnce(&dyn Fn(&Path) -> u64) -> bool,
+    fits: impl Fn(&dyn Fn(&Path) -> u64) -> bool,
 ) -> Result<SetAside, Coming> {
-    let mut arriving = ARRIVING.lock().unwrap_or_else(|e| e.into_inner());
-    if !fits(&|path| needed_by(&arriving, path)) {
-        return Err(coming);
+    loop {
+        let others = arriving_now();
+        // Looking at the drives can take long, on a network folder that's gone: nobody waits for
+        // it to give room back.
+        if !fits(&|path| needed_by(&others, path)) {
+            return Err(coming);
+        }
+        let mut arriving = ARRIVING.lock().unwrap_or_else(|e| e.into_inner());
+        // One that came meanwhile wasn't counted.
+        let counted = |c: &std::sync::Arc<Coming>| others.iter().any(|o| std::sync::Arc::ptr_eq(o, c));
+        if arriving.iter().all(counted) {
+            let coming = std::sync::Arc::new(coming);
+            arriving.push(coming.clone());
+            return Ok(SetAside(coming));
+        }
     }
-    let coming = std::sync::Arc::new(coming);
-    arriving.push(coming.clone());
-    Ok(SetAside(coming))
+}
+
+pub(super) fn arriving_now() -> Vec<std::sync::Arc<Coming>> {
+    ARRIVING.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 fn needed_by(arriving: &[std::sync::Arc<Coming>], path: &Path) -> u64 {
@@ -1152,7 +1165,7 @@ fn needed_by(arriving: &[std::sync::Arc<Coming>], path: &Path) -> u64 {
 
 /// Bytes the transfers coming in now still bring to the drive `path` is on.
 pub(super) fn needed_by_others(path: &Path) -> u64 {
-    needed_by(&ARRIVING.lock().unwrap_or_else(|e| e.into_inner()), path)
+    needed_by(&arriving_now(), path)
 }
 
 /// Whether two folders are on one drive, as far as their paths or the system tell.
