@@ -211,7 +211,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 ### `NectarLink Webcam` Does Not Appear in Zoom, Teams, Meet, or OBS
 
 1. Open NectarLink on your PC and go to **Settings › Camera**.
-2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
+2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt. If it says that NectarLink has to be installed for everyone, click **Install for everyone…** first.
 3. Close the app you want to use the camera in (Zoom, Teams, OBS or your browser) and open it again, so it reads its list of cameras again.
 4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, such as Windows' own Camera app, won't list it.
 
