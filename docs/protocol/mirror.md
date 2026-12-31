@@ -797,6 +797,13 @@ window of its own, beside whatever the phone's screen shows:
   | `desktop_no_windows` | Android keeps apps full screen on it |
   | `desktop_no_home` | Nothing showed on it within 8 seconds |
   | `desktop_locked` | The same, on a locked phone |
+  | `desktop_closed` | It was there, and is gone with the apps on it |
+
+  When the connection is lost, the phone keeps the display and its apps for 60
+  seconds, sending nothing, and the PC's next `mirror.start` for the same
+  `session` goes on with them. With `no_prompt` it never makes a new desktop: it
+  answers an error when the one from before is gone. `mirror.stop` with that
+  window's `run` closes the desktop at once.
 - `mirror.open_notification` (PC → phone, only to a phone offering
   `mirror.notification_link`): the same for a window `session` that's
   already open. Not answered; ignored for a window that isn't open.

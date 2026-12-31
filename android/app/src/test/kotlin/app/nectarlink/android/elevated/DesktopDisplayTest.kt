@@ -94,8 +94,8 @@ class DesktopDisplayTest {
     fun the_names_the_pc_knows() {
         assertEquals("app.nectarlink.desktop", DesktopMode.APP)
         assertEquals(
-            listOf("desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked"),
-            listOf(DesktopMode.NO_WINDOWS, DesktopMode.NO_HOME, DesktopMode.NO_DISPLAY, DesktopMode.LOCKED),
+            listOf("desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked", "desktop_closed"),
+            listOf(DesktopMode.NO_WINDOWS, DesktopMode.NO_HOME, DesktopMode.NO_DISPLAY, DesktopMode.LOCKED, DesktopMode.CLOSED),
         )
     }
 }

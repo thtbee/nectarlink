@@ -836,8 +836,21 @@ fn desktop_ended(code: &str) -> String {
         nectarlink_core::MIRROR_DESKTOP_LOCKED => {
             tr!("Mirror", "The phone is locked. Unlock it, then open its desktop again.")
         }
+        nectarlink_core::MIRROR_DESKTOP_CLOSED => desktop_closed(),
         _ => didnt_open(true),
     }
+}
+
+/// The phone's desktop is gone, and doesn't come back as it was.
+fn desktop_closed() -> String {
+    tr!("Mirror", "The phone's desktop was closed, and the apps on it with it.")
+}
+
+/// Why a window that lost its connection to the phone called `name` stays without a
+/// picture; with a `desktop` in it, what became of that too.
+fn connection_gone(desktop: bool, name: &str) -> String {
+    let lost = tr!("Mirror", "The connection to %1 was lost.", name);
+    if desktop { format!("{lost} {}", desktop_closed()) } else { lost }
 }
 
 /// The phone didn't open the app a window was for, or its `desktop`.
@@ -1205,6 +1218,10 @@ pub fn on_event(event: &NodeEvent) {
             if lost && showing && back::waits(window) {
                 state(|s| s.end_reasons.remove(&window));
                 return;
+            }
+            if lost && showing && is_desktop(&window) {
+                let reason = connection_gone(true, &phone_name(*device));
+                state(|s| s.end_reasons.insert(window, reason));
             }
             if retry_at_balanced(unproven, showing) {
                 tracing::warn!("the phone couldn't mirror at this quality; asking for Balanced");
