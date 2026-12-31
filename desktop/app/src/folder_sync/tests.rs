@@ -1716,6 +1716,8 @@ pub(crate) struct Two {
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
     /// The phone's app is from before 0.1.8.
     pub(crate) older: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    // Only the test with File Explorer changes them.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub(crate) cards: std::sync::Arc<Mutex<HashMap<String, Option<String>>>>,
     _state: [tempfile::TempDir; 2],
 }
