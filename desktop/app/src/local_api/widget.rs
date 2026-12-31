@@ -24,8 +24,8 @@ use tokio::{
 };
 
 use super::{
-    API_LEVEL, NoSuchDevice, Reply, no_device, routes::battery_json, routes::link_name, running_slot,
-    target_device, try_node, unavailable, with_state,
+    API_LEVEL, NoSuchDevice, Reply, no_device, routes::battery_json, routes::button, routes::link_name,
+    running_slot, target_device, try_node, unavailable, with_state,
 };
 use crate::{
     media::LOCAL_DEVICE,
@@ -306,8 +306,8 @@ pub(super) async fn press(body: &[u8]) -> Reply {
     let device = press.device.as_deref();
     match press.action.as_str() {
         "ring" | "stop_ring" => ring(device, press.action == "ring").await,
-        "send_clipboard" => send_clipboard(device),
-        "clear_notifications" => clear_notifications(device),
+        "send_clipboard" => send_clipboard(device).await,
+        "clear_notifications" => clear_notifications(device).await,
         "open" => {
             #[cfg(not(test))]
             crate::bridge::app::request_activation();
@@ -315,7 +315,7 @@ pub(super) async fn press(body: &[u8]) -> Reply {
         }
         // To a position isn't a button.
         action => match MediaAction::parse(action).filter(|a| *a != MediaAction::Seek) {
-            Some(action) => press_media(device, press.player.as_deref(), action),
+            Some(action) => press_media(device, press.player.as_deref(), action).await,
             None => (400, "Bad Request", json!({ "ok": false, "error": "invalid_action" })),
         },
     }
@@ -335,21 +335,21 @@ async fn ring(device: Option<&str>, on: bool) -> Reply {
         Err(refused) => return refused,
     };
     let Some(node) = try_node() else { return unavailable() };
-    if node.ring(device, on).await.is_err() {
-        return (502, "Bad Gateway", json!({ "ok": false, "error": "ring_failed" }));
-    }
-    accepted()
+    super::routes::ring(&node, device, on).await.map_or_else(|refused| refused, |()| accepted())
 }
 
 /// As the app's own Send clipboard: it says how it went, and what's marked
 /// private or comes from an excluded app stays here.
-fn send_clipboard(device: Option<&str>) -> Reply {
+async fn send_clipboard(device: Option<&str>) -> Reply {
     let device = match pressed_device(device) {
         Ok(device) => device,
         Err(refused) => return refused,
     };
     if try_node().is_none() {
         return unavailable();
+    }
+    if let Err(refused) = button("clipboard.send", json!({ "device": device.to_string() })).await {
+        return refused;
     }
     // Reading a copied picture takes a moment.
     tokio::task::spawn_blocking(move || crate::clipboard::send_now(device));
@@ -358,7 +358,7 @@ fn send_clipboard(device: Option<&str>) -> Reply {
 
 /// As the app's own Clear all, on the phone too. Only for a phone that was named: the
 /// first one there is may not be the one that was meant, and the phone can't undo it.
-fn clear_notifications(device: Option<&str>) -> Reply {
+async fn clear_notifications(device: Option<&str>) -> Reply {
     let Some(named) = device.filter(|d| !d.trim().is_empty()) else { return no_device() };
     let device = match pressed_device(Some(named)) {
         Ok(device) => device,
@@ -370,6 +370,9 @@ fn clear_notifications(device: Option<&str>) -> Reply {
     if online != Some(true) || try_node().is_none() {
         return unavailable();
     }
+    if let Err(refused) = button("notification.dismiss_all", json!({ "device": device.to_string() })).await {
+        return refused;
+    }
     // Taking many pop-ups down takes a moment.
     tokio::task::spawn_blocking(move || crate::notifications::dismiss_all(Some(device)));
     accepted()
@@ -377,7 +380,7 @@ fn clear_notifications(device: Option<&str>) -> Reply {
 
 /// A button for a player. It names the player it was drawn for: another one
 /// may have taken over since.
-fn press_media(device: Option<&str>, player: Option<&str>, action: MediaAction) -> Reply {
+async fn press_media(device: Option<&str>, player: Option<&str>, action: MediaAction) -> Reply {
     let Some(player) = player.filter(|p| !p.is_empty()) else {
         return (400, "Bad Request", json!({ "ok": false, "error": "invalid_action" }));
     };
@@ -389,6 +392,13 @@ fn press_media(device: Option<&str>, player: Option<&str>, action: MediaAction) 
         },
     };
     if let Err(refused) = can_press(&players(), device, player, action) {
+        return refused;
+    }
+    let mut args = json!({ "action": action.as_str() });
+    if device != LOCAL_DEVICE {
+        args["device"] = json!(device.to_string());
+    }
+    if let Err(refused) = button("media.button", args).await {
         return refused;
     }
     crate::media::command(device, player.to_owned(), action, None);

@@ -33,6 +33,7 @@ QtObject {
         case "mirror.open": return qsTranslate("AgentConfirmSheet", "Open a phone app on this PC")
         case "app.uninstall": return qsTranslate("AgentConfirmSheet", "Uninstall a phone app")
         case "deck.run": return qsTranslate("AgentConfirmSheet", "Press a Deck tile")
+        case "phone.type": return qsTranslate("AgentConfirmSheet", "Type on the phone")
         case "transfer.accept": return qsTranslate("AgentConfirmSheet", "Accept incoming files")
         default: return fallback
         }

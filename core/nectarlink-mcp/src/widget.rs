@@ -28,6 +28,9 @@ use crate::{
 
 /// Longer than the app holds an answer back for a change (20 seconds).
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// A file from a folder the user hasn't chosen waits for their answer in NectarLink, up to 45
+/// seconds. With the hello before it, it stays under the minute the KDE widget gives a command.
+const SEND_TIMEOUT: Duration = Duration::from_secs(48);
 const MAX_RESPONSE: u64 = 1024 * 1024;
 /// How long to wait after an error before the app is asked again.
 const RETRY: Duration = Duration::from_secs(5);
@@ -173,7 +176,8 @@ async fn call(port: u16, token: &str, method: &str, path: &str, body: Option<&Va
         let code = answer.get("error").and_then(Value::as_str).filter(|code| busy.contains(code));
         return error(code.unwrap_or("app_closed"));
     }
-    within(TIMEOUT, send(port, Some(token), method, path, body)).await
+    let limit = if path == "/v1/send" { SEND_TIMEOUT } else { TIMEOUT };
+    within(limit, send(port, Some(token), method, path, body)).await
 }
 
 async fn within(limit: Duration, reply: impl Future<Output = io::Result<Value>>) -> Value {

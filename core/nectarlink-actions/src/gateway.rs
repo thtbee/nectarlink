@@ -880,7 +880,9 @@ impl Gateway {
             ))
             .details(json!({ "scope": POWER_GRANT.to_text() })));
         }
-        if effects.runs_command {
+        // The switch is about what a device may run here; a tool on this PC isn't one, and the
+        // user is asked each time.
+        if effects.runs_command && !client.is_api() {
             let node = node.ok_or_else(not_ready)?;
             if !on_for_any_device(node, client, nectarlink_core::DECK_COMMANDS_TOGGLE)? {
                 return Err(ActionError::new(

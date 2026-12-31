@@ -22,7 +22,9 @@ use nectarlink_core::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Reply, device_id, feature_access, feature_state, privacy, private_epoch, try_node, with_state};
+use super::{
+    Reply, device_id, feature_access, feature_state, leave, privacy, private_epoch, try_node, with_state,
+};
 
 /// How long a phone gets to answer one page or action.
 const PAGE_TIMEOUT: Duration = Duration::from_secs(20);
@@ -348,7 +350,7 @@ async fn conversations(q: &Query, node: &Node) -> Reply {
             Err(_) => sms_incomplete = true,
         }
     }
-    if works(&chats) {
+    if works(&chats) && leave::chats_allowed(node, device) {
         let threads = node.chat_threads(device);
         // The rules as they are now that the phone has answered.
         with_state(|s| {
@@ -378,6 +380,9 @@ fn chat_history(q: &Query, node: &Node) -> Reply {
     let device = q.device;
     if let Err(denied) = gate(device, CHATS) {
         return denied;
+    }
+    if !leave::chats_allowed(node, device) {
+        return reply(403, "Forbidden", "denied");
     }
     let shown = node
         .chat_thread(device, &q.thread)
@@ -758,11 +763,75 @@ pub(super) async fn act(body: &[u8]) -> Reply {
         ids.insert(action.request_id.clone(), Instant::now());
         running
     };
-    match tokio::time::timeout(PAGE_TIMEOUT, run(action)).await {
+    // Nobody is asked about something that can't happen now.
+    if let Err(refused) = possible(&action) {
+        return refused;
+    }
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(refused) => return refused,
+    };
+    let (name, args) = asked_as(&action);
+    let permit = match gateway.api(name, args).await {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "invalid_action"),
+    };
+    let mut action = action;
+    // The text as the user was shown it.
+    if let Some(text) = permit.args.get("body").or_else(|| permit.args.get("text")).and_then(Value::as_str) {
+        action.text = text.to_owned();
+    }
+    let ran = tokio::time::timeout(PAGE_TIMEOUT, run(action)).await;
+    permit.done(matches!(ran, Ok(Ok(_))));
+    match ran {
         Ok(Ok(body)) => (200, "OK", body),
         Ok(Err(refused)) => refused,
         // It may have happened: the tool says so instead of trying again.
         Err(_) => conflict("uncertain_check_phone"),
+    }
+}
+
+/// What the gateway knows an action as, and its arguments there.
+fn asked_as(a: &Action) -> (&'static str, Value) {
+    let device = a.device.to_string();
+    match a.action.as_str() {
+        "sms" => ("sms.send", json!({ "device": device, "to": a.recipients, "body": a.text })),
+        "reply" => ("chat.reply", json!({ "device": device, "thread": a.id, "text": a.text })),
+        "dial" => ("call.dial", json!({ "device": device, "number": a.text })),
+        "photo" => ("photos.save", json!({ "device": device, "ids": [a.id] })),
+        "app" => ("mirror.open", json!({ "device": device, "app": a.id })),
+        "deck" => ("deck.run", json!({ "tile": a.id })),
+        command => ("call.control", json!({ "device": device, "call": a.id, "command": command })),
+    }
+}
+
+/// Whether an action can happen now: before the user is asked, and again after.
+fn possible(a: &Action) -> Result<(), Reply> {
+    if a.action == "deck" {
+        return can_run_tile(&a.id);
+    }
+    let Some(node) = try_node() else { return Err(conflict("unavailable")) };
+    let device = a.device;
+    match a.action.as_str() {
+        "sms" => gate(device, SMS),
+        "reply" => {
+            gate(device, REPLY)?;
+            let open = node
+                .chat_thread(device, &a.id)
+                .filter(|t| t.can_reply() && with_state(|s| privacy::visible(s, &t.app)).unwrap_or(false));
+            open.map(drop).ok_or_else(|| reply(404, "Not Found", "chat_unavailable"))
+        }
+        "dial" => gate(device, "calls.dial"),
+        "photo" => {
+            // The original comes to the PC: photos sit behind Notifications
+            // and messages, as their page does.
+            if private_epoch().is_none() {
+                return Err(super::not_allowed());
+            }
+            gate(device, PHOTOS)
+        }
+        "app" => gate(device, APPS),
+        _ => call_command(device, a).map(drop),
     }
 }
 
@@ -776,6 +845,7 @@ fn failed(_: Error) -> Reply {
 }
 
 async fn run(a: Action) -> Result<Value, Reply> {
+    possible(&a)?;
     if a.action == "deck" {
         return run_tile(&a.id);
     }
@@ -783,31 +853,18 @@ async fn run(a: Action) -> Result<Value, Reply> {
     let device = a.device;
     match a.action.as_str() {
         "sms" => {
-            gate(device, SMS)?;
             node.sms_send(device, a.recipients, a.text).await.map_err(failed)?;
             Ok(requested())
         }
         "reply" => {
-            gate(device, REPLY)?;
-            let open = node
-                .chat_thread(device, &a.id)
-                .filter(|t| t.can_reply() && with_state(|s| privacy::visible(s, &t.app)).unwrap_or(false));
-            let Some(thread) = open else { return Err(reply(404, "Not Found", "chat_unavailable")) };
-            node.reply_chat_thread(device, &thread.thread_id, a.text).await.map_err(failed)?;
+            node.reply_chat_thread(device, &a.id, a.text).await.map_err(failed)?;
             Ok(requested())
         }
         "dial" => {
-            gate(device, "calls.dial")?;
             node.call_dial(device, a.text, None).await.map_err(failed)?;
             Ok(requested())
         }
         "photo" => {
-            // The original comes to the PC: photos sit behind Notifications
-            // and messages, as their page does.
-            if private_epoch().is_none() {
-                return Err(super::not_allowed());
-            }
-            gate(device, PHOTOS)?;
             let transfer = node.fetch_photo(device, a.id).await.map_err(failed)?;
             Ok(json!({ "ok": true, "accepted": true, "transfer": transfer }))
         }
@@ -819,7 +876,6 @@ async fn run(a: Action) -> Result<Value, Reply> {
 
 /// Opens one of the phone's apps in a window, if the phone still has it.
 async fn open_app(device: DeviceId, node: &Node, key: String) -> Result<Value, Reply> {
-    gate(device, APPS)?;
     let find =
         |apps: Vec<PhoneApp>| apps.into_iter().find(|a| nectarlink_core::app_key(&a.pkg, a.user_id) == key);
     let app = match peek(&PHONE_APPS, device, APPS_FOR).and_then(find) {
@@ -837,19 +893,24 @@ async fn open_app(device: DeviceId, node: &Node, key: String) -> Result<Value, R
 /// Answers, declines or silences the call going on, as the PC's own buttons
 /// do, but only the call the tool saw: never the next one.
 fn control_call(device: DeviceId, a: &Action) -> Result<Value, Reply> {
+    let command = call_command(device, a)?;
+    crate::calls::command(device, a.id.clone(), command);
+    Ok(requested())
+}
+
+/// The command for the call the tool saw, if it's still that one.
+fn call_command(device: DeviceId, a: &Action) -> Result<CallCommand, Reply> {
     let Some((call, _)) = current_call(device).filter(|(c, _)| c.id == a.id) else {
         return Err(conflict("no_call"));
     };
     if !crate::calls::can_control_call(device, &call) {
         return Err(gate(device, "calls.control").err().unwrap_or_else(|| conflict("unavailable")));
     }
-    let command = match a.action.as_str() {
+    Ok(match a.action.as_str() {
         "answer" => CallCommand::Answer,
         "decline" => CallCommand::Decline,
         _ => CallCommand::Silence,
-    };
-    crate::calls::command(device, call.id, command);
-    Ok(requested())
+    })
 }
 
 /// Whether a press restarts the PC, from inside a macro or toggle too. That's for the user: a
@@ -860,12 +921,16 @@ fn restarts(action: &nectarlink_core::DeckAction) -> bool {
 
 /// Runs a Deck tile as a press on the phone would.
 fn run_tile(id: &str) -> Result<Value, Reply> {
+    crate::deck::execute_tile(id).map_err(|_| conflict("action_failed"))?;
+    Ok(requested())
+}
+
+fn can_run_tile(id: &str) -> Result<(), Reply> {
     let Some(tile) = crate::deck::current_tile(id) else { return Err(conflict("no_tile")) };
     if restarts(&tile.action) {
         return Err(reply(403, "Forbidden", "restart_not_allowed"));
     }
-    crate::deck::execute_tile(id).map_err(|_| conflict("action_failed"))?;
-    Ok(requested())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -885,6 +950,34 @@ mod tests {
         let steps = vec![MacroStep { action: DeckAction::RestartPc, delay_ms: 0 }];
         assert!(restarts(&DeckAction::Macro { steps }));
         assert!(!restarts(&DeckAction::LockPc));
+    }
+
+    /// Every action reaches the gateway under a name and with arguments it takes.
+    #[test]
+    fn the_gateway_takes_each_action_as_its_asked() {
+        for (action, id, text, name) in [
+            ("sms", "", "hi", "sms.send"),
+            ("reply", "chat:org.example:Sam", "hi", "chat.reply"),
+            ("dial", "", "+1 555 0100", "call.dial"),
+            ("photo", "media:1", "", "photos.save"),
+            ("app", "org.example", "", "mirror.open"),
+            ("deck", "tile_1", "", "deck.run"),
+            ("answer", "call-1", "", "call.control"),
+            ("decline", "call-1", "", "call.control"),
+            ("silence", "call-1", "", "call.control"),
+        ] {
+            let action: Action = serde_json::from_value(json!({
+                "device": DeviceId([7; 32]).to_string(), "action": action, "confirm": true,
+                "request_id": "0123456789abcdef", "id": id, "text": text, "recipients": ["+15550100"],
+            }))
+            .unwrap();
+            assert!(valid_action(&action), "{}", action.action);
+            let (asked, args) = asked_as(&action);
+            assert_eq!(asked, name);
+            let def = nectarlink_actions::registry::all().iter().find(|a| a.id == asked).unwrap();
+            (def.check)(&args).unwrap_or_else(|e| panic!("{asked}: {e}"));
+            assert_ne!(def.confirm, nectarlink_actions::ConfirmRule::Never, "{asked}");
+        }
     }
 
     #[test]

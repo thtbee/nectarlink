@@ -146,6 +146,22 @@ fn running() -> Option<&'static Agents> {
     AGENTS.get().and_then(Option::as_ref)
 }
 
+/// The gateway, for what tools do over the local automation API (`local_api/leave.rs`).
+#[cfg(not(test))]
+pub fn gateway() -> Option<Arc<Gateway>> {
+    let gateway = &agents()?.gateway;
+    gateway.set_node(core_host::node().map(Arc::new));
+    Some(gateway.clone())
+}
+
+/// The local automation API was turned off.
+#[cfg(not(test))]
+pub fn api_off() {
+    if let Some(a) = running() {
+        a.gateway.api_off();
+    }
+}
+
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
     if let Some(a) = running().filter(|a| a.gateway.switches().enabled) {
@@ -241,8 +257,7 @@ fn apply(settings: &Settings) {
     if !settings.agent_access_enabled {
         *server = None;
         write_server_file(&dir, &Gate::Off);
-        drop(server);
-        close_all(a);
+        // Their questions went with the switch above.
         return;
     }
     if server.is_some() {
@@ -528,6 +543,10 @@ impl std::fmt::Debug for Pending {
 }
 
 impl ActionHost for DesktopHost {
+    fn api_on(&self) -> bool {
+        crate::local_api::is_on()
+    }
+
     fn agent_called(&self) {
         // Settings > AI agents shows "last used", "Connected" and Activity.
         core_host::host().hub.changed(Changes::AGENTS);
@@ -537,7 +556,7 @@ impl ActionHost for DesktopHost {
         crate::bridge::app::show_message(crate::i18n::tr!(
             "Agents",
             "Allowed. It happens if %1 asks again soon.",
-            client
+            shown_name(client)
         ));
     }
 
@@ -546,7 +565,8 @@ impl ActionHost for DesktopHost {
         core_host::host().hub.changed(Changes::AGENTS);
     }
 
-    fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
+    fn confirm(&self, mut request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
+        request.client = shown_name(&request.client);
         let (tx, rx) = oneshot::channel();
         let id = request.id.clone();
         let title = request.title.clone();
@@ -730,6 +750,16 @@ impl ActionHost for DesktopHost {
     }
 }
 
+/// An agent's name as the user gave it; the local automation API goes by the name it has in
+/// Settings.
+pub fn shown_name(name: &str) -> String {
+    if name == nectarlink_actions::store::API_NAME {
+        crate::i18n::tr!("SettingsPage", "Local automation API")
+    } else {
+        name.to_owned()
+    }
+}
+
 /// The toast group of agent confirmations. A device ID is 52 characters, so
 /// it can't be one.
 pub const TOAST_GROUP: &str = "agents";
@@ -824,8 +854,8 @@ pub fn answer(id: &str, decision: Decision) {
     core_host::host().hub.changed(Changes::AGENTS);
 }
 
-/// Closes every waiting request when agent access goes off or the app quits.
-/// Nobody said no, so they end as unanswered: a denial would tell the agent
+/// Closes every waiting request when the app quits. Nobody said no, so they
+/// end as unanswered: a denial would tell the agent
 /// the user refused, and three of them pause it.
 fn close_all(a: &Agents) {
     end_unanswered(&a.pending, |_| true);

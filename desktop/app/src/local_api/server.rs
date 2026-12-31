@@ -111,6 +111,7 @@ pub fn sync_from_settings() {
 /// answering. Saving, the token file and starting the server follow off the
 /// GUI thread ([`sync_from_settings`] once saved).
 pub fn set_switches_now(settings: &Settings) {
+    leave::set_on(settings.local_api_enabled);
     set_private(settings.local_api_enabled && settings.local_api_private);
     if !settings.local_api_enabled {
         stop();
@@ -292,6 +293,7 @@ pub(super) async fn finish_start(dir: PathBuf, port: u16, generation: u64) {
 }
 
 fn apply_settings(data_dir: &Path, settings: &Settings) {
+    leave::set_on(settings.local_api_enabled);
     set_private(settings.local_api_enabled && settings.local_api_private);
     let port = if settings.local_api_port == 0 { DEFAULT_PORT } else { settings.local_api_port };
     if !settings.local_api_enabled {
@@ -371,7 +373,8 @@ pub(super) async fn answer(req: HttpRequest, expected_token: &str, port: u16) ->
         return (401, "Unauthorized", json!({ "ok": false, "error": "unauthorized" }));
     }
 
-    tokio::time::timeout(ROUTE_TIMEOUT, route_request(req))
+    let limit = leave::time_for(&req.method, &req.path);
+    tokio::time::timeout(limit, route_request(req))
         .await
         .unwrap_or_else(|_| (504, "Gateway Timeout", json!({ "ok": false, "error": "timeout" })))
 }

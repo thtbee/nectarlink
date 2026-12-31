@@ -924,11 +924,16 @@ async fn the_local_api_passes_the_gateway_with_agent_access_off() {
     assert!(s.host.asked.lock().unwrap()[0].api);
     assert_eq!(s.gw.api("deck.run", json!({ "tile": "restart" })).await.unwrap_err().code, Code::Unsupported);
     assert_eq!(s.gw.api("deck.run", json!({ "tile": "night" })).await.unwrap_err().code, Code::ConfirmDenied);
+    // Without a phone that may run commands here: the user's yes is what counts.
+    assert_eq!(
+        s.gw.api("deck.run", json!({ "tile": "backup" })).await.unwrap_err().code,
+        Code::ConfirmDenied
+    );
     assert!(s.host.pressed.lock().unwrap().is_empty(), "the app does it, not the gateway");
     let rows = s.gw.store().activity(None, 10).unwrap();
     let decisions: Vec<&str> = rows.iter().map(|row| row.decision.as_str()).collect();
-    assert_eq!(decisions, ["confirm_denied", "error", "ok", "ok", "ok"]);
-    assert!(!rows[4].summary.contains("hi"), "{}", rows[4].summary);
+    assert_eq!(decisions, ["confirm_denied", "confirm_denied", "error", "ok", "ok", "ok"]);
+    assert!(!rows[5].summary.contains("hi"), "{}", rows[5].summary);
 
     // Left without saying how it went, it's in the log as cut off.
     drop(s.gw.api("deck.run", json!({ "tile": "play" })).await.unwrap());
