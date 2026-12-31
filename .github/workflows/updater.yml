@@ -70,14 +70,15 @@ jobs:
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
-      # The last installer from before the updater.
+      # An installer from before the updater, 0.1.8-nightly.9's. By its commit on main: the tags of
+      # nightlies are deleted (nightly.yml).
       - name: Setup without the updater
         if: matrix.part == 'without'
         shell: bash
         run: |
-          git fetch --depth 1 origin refs/tags/v0.1.8-nightly.9:refs/tags/v0.1.8-nightly.9
+          git fetch --depth 1 origin e65f59a3f99cc6b1a412cb7cdd56874190ad2c5e
           mkdir old
-          git archive v0.1.8-nightly.9 desktop/installer | tar -x -C old
+          git archive FETCH_HEAD desktop/installer | tar -x -C old
       - name: Try it
         shell: pwsh
         env:
