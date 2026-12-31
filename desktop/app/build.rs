@@ -33,6 +33,8 @@ const QML: &[&str] = &[
     "qml/MirrorWindow.qml",
     "qml/PcScreenWindow.qml",
     "qml/ShelfWindow.qml",
+    "qml/components/AdbConnectPanel.qml",
+    "qml/components/AdbListSheet.qml",
     "qml/components/AgentConfirmSheet.qml",
     "qml/components/AgentLimits.qml",
     "qml/components/AgentRequestLine.qml",

@@ -346,6 +346,7 @@ fn round_trips_and_defaults() {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         bluetooth_link: true,
         notification_history_days: 7,
