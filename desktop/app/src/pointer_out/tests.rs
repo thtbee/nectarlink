@@ -454,14 +454,17 @@ fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
     tell(&mut right, false);
     assert!(!on_the_other(&left) && !on_the_other(&right));
 
-    // One after the other: a third one's edge and shortcut stay quiet there.
+    // One after the other: a third one's edge and shortcut stay quiet there. To the one whose
+    // mouse it is the shortcut goes over, as the edge does.
     left.handle(Event::Moved(900, 500, 3000, true));
     push(&mut left, 1925, 500);
     assert!(answer(&mut left, ONE, &right.os) && on_the_other(&left));
     let asked = right.os.asked.borrow().len();
     right.handle(Event::Moved(900, 500, 3000, true));
     push(&mut right, -1290, 500);
+    crate::settings::set_phone_beside_last(&TWO.to_string());
     right.handle(Event::Switch);
+    crate::settings::set_phone_beside_last("");
     assert!(matches!(right.state, State::Watching));
     assert_eq!(right.os.asked.borrow().len(), asked, "not even asked");
 
