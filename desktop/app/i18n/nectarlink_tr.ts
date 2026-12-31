@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb bir telefona ulaşıyor, ama üzerindeki NectarLink hangisi olduğunu söylemedi. %1 kilidini açın ve NectarLink&apos;i açın.</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>Satır %1: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>Bir listede en fazla %1 komut olabilir.</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb komut listeniz %1/%2 numaralı komutta durdu</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb komut listeniz bitti</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>Telefon bazı dosya adlarını kabul etmeyebilir.</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Bağlantı koptu. adb yeniden bağlanıyor: %1…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb %1 cihazına ulaşamıyor. Kilidini açın, sonra bağlayın.</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Bu bilgisayardaki adb %1 ile eşleştirilmemiş. Burada eşleştirin veya kablo kullanın.</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>Adresi şöyle yazın: %1.</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb hâlâ %1 cihazına ulaşamıyor.</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>Eşleştirme kodu 6 hanelidir.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>Eşleştirilemedi. Kodu kontrol edin ve telefonda açık tutun.</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink eşleştirme ekranını bulamıyor. Kodun altında görünen adresi de yazın.</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Eşleştirildi, ama adb henüz %1 cihazına ulaşamıyor. Kablosuz hata ayıklama sayfasının üstündeki adresi yazın, sonra Bağlan&apos;a tıklayın.</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>%1 öğesini kaldır</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>Komut %1/%2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>Henüz hiçbir şey kopyalanmadı.</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: bağlı</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: bağlı değil</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: bağlı değil</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>NectarLink&apos;i yeniden bağla</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>adb&apos;yi bağla</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>adb telefona nasıl ulaşıyor</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>Yeni liste…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android bunlarda %1 karakterlerine izin vermez.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>ve %1 tane daha</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>Yine de kopyala</translation>
     </message>
 </context>
 <context>
@@ -1014,6 +1139,11 @@
     <message>
         <source>Your user folders couldn&apos;t be found.</source>
         <translation type="vanished">Kullanıcı klasörlerin bulunamadı.</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>Telefondaki uygulamaları açar</translation>
     </message>
 </context>
 <context>
@@ -1851,11 +1981,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">Yeni sürüm deneniyor…</translation>
+        <translation>Yeni sürüm deneniyor…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">Geri dönülüyor. NectarLink kendiliğinden yeniden açılacak.</translation>
+        <translation>Geri dönülüyor. NectarLink kendiliğinden yeniden açılacak.</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>Telefon bildirimlerini temizle…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>Bazı dosyaların kopyası şimdilik burada kalıyor: telefon bağlı değil ya da bir program onları açık tutuyor.</translation>
     </message>
 </context>
 <context>
@@ -2509,6 +2648,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Klon</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>Gruplar</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>Yeni uygulama grubu…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>%1 grubunu aç</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>%1 grubunu düzenle</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>Telefonda açık olandan devam et</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>Uygulama telefondan pencereye geçer. Pencereyi kapatınca telefona geri döner.</translation>
     </message>
 </context>
 <context>
@@ -6304,6 +6473,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>Görüntü bulunamadı. Yeniden seçin.</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>Bu Mac&apos;te bir uygulama seçin.</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>Bu Mac&apos;te çalıştırılacak bir komut girin.</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>Bir uygulama grubu seçin.</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>Bu uygulama grubu silindi</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7117,6 +7305,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>Düzenle: %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>Mac&apos;te Deck yalnızca burada çalışır, telefonunuzdan çalışmaz. Tuşlara basan kutucuklar çalışmaz.</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>Mac&apos;i kilitle</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>Bu Mac</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>Bu Mac&apos;te çalıştırılacak kabuk komutu:</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>Uygulama grubu (telefon uygulamaları)</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>Uygulama grubu</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>Henüz uygulama grubu yok. Uygulamalar sayfasında oluşturun: Daha fazla › Yeni uygulama grubu.</translation>
     </message>
 </context>
 <context>
@@ -8054,6 +8275,16 @@
         <location filename="rust_strings.h" line="583"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>Kilidini açın ve USB hata ayıklamayı sorduğunda İzin ver&apos;e dokunun. Sormazsa çıkarıp yeniden takın.</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS, NectarLink&apos;in ağınızdaki cihazları bulmasına izin vermiyor</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ › NectarLink seçeneğini açın.</translation>
     </message>
 </context>
 <context>
@@ -9724,35 +9955,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">%1 sürümüne dönülsün mü?</translation>
+        <translation>%1 sürümüne dönülsün mü?</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">%1 sürümüne dönülemiyor</translation>
+        <translation>%1 sürümüne dönülemiyor</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">Verileriniz olduğu gibi kalır. NectarLink kendiliğinden yeniden açılır.</translation>
+        <translation>Verileriniz olduğu gibi kalır. NectarLink kendiliğinden yeniden açılır.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Eski sürüm şu anki verilerinizi okuyamaz ve güncelleme öncesindeki kopyasını kullanır. O zamandan beri eklenen cihazlar ve geçmiş ile telefonunuzdaki uygulamaların sohbetleri olmayacak. Gönderilmemiş öğeler duraklatılır.</translation>
+        <translation>Eski sürüm şu anki verilerinizi okuyamaz ve güncelleme öncesindeki kopyasını kullanır. O zamandan beri eklenen cihazlar ve geçmiş ile telefonunuzdaki uygulamaların sohbetleri olmayacak. Gönderilmemiş öğeler duraklatılır.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">Eski sürüm şu anki verilerinizi okuyamıyor ve güncelleme öncesinden kopyası yok.</translation>
+        <translation>Eski sürüm şu anki verilerinizi okuyamıyor ve güncelleme öncesinden kopyası yok.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">İptal</translation>
+        <translation>İptal</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">Tamam</translation>
+        <translation>Tamam</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Geri dön</translation>
+        <translation>Geri dön</translation>
     </message>
 </context>
 <context>
@@ -15958,6 +16189,22 @@ Neler gerekir
         <source>Now playing</source>
         <translation>Şimdi çalıyor</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>Medya simgesinde fare tekerleği</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>Üzerinde kaydırmanın ne yapacağı. Yukarı, ileri sarar.</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Hiçbir şey</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>Parçada sar</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17244,6 +17491,16 @@ Neler gerekir
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 bu bilgisayardan uzakta. Ekranını yansıtmak için yaklaştır.</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>Bu uygulama grubu artık yok.</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>Bu gruptaki uygulamaların hiçbiri şu anda telefonda açılamıyor.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17865,6 +18122,11 @@ Neler gerekir
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>Araç çubuğu görüntünün yanında</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>Telefon ekranında çalışır, uygulama penceresinde çalışmaz.</translation>
     </message>
 </context>
 <context>
@@ -18642,6 +18904,14 @@ Neler gerekir
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>Taşımak için sürükleyin veya Ctrl ile bir ok tuşuna basın.</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>%1 saniye geri sar</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>%1 saniye ileri sar</translation>
     </message>
 </context>
 <context>
@@ -30458,23 +30728,168 @@ Neler gerekir
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">Son güncelleme</translation>
+        <translation>Son güncelleme</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">İndirme sayfası</translation>
+        <translation>İndirme sayfası</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">%1 sürümüne dön</translation>
+        <translation>%1 sürümüne dön</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">Bu sürüm sorun çıkarırsa. Son gün: %1.</translation>
+        <translation>Bu sürüm sorun çıkarırsa. Son gün: %1.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Geri dön</translation>
+        <translation>Geri dön</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>Sistem başlık çubuğu</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>NectarLink penceresinde masaüstünüzün kendi başlık çubuğu ve düğmeleri.</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>Uygulamalarda gerçek fare</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>Telefondaki uygulamalar parmak yerine fare görür: üzerine gelme, sağ tık, orta tık ve tekerlek. Esc geri gider. Telefonda Elevated gerekir.</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>%1 üzerinde hâlâ parmak: Elevated ve NectarLink 0.1.9 gerekir.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>Telefon ekranında ve uygulama pencerelerinde</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>Bu pencerelerden biri klavyeyi kullanırken çalışır. Bir fare düğmesi için farenin kendi yazılımında aynı tuşları atayın.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>Yalnızca telefon ekranında.</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>Telefonda geri</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>Telefonda ana ekran</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>Telefonda son uygulamalar</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>Telefonda bildirimler</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>Sarma süresi</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>Şimdi çalıyor&apos;daki sarma düğmelerinin ve tepsi simgelerinin ne kadar saracağı.</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>Şimdi çalıyor&apos;daki sarma düğmelerinin ne kadar saracağı.</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>Bu bilgisayarda açılan telefon dosyaları</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>Telefonun klasöründe açtığınız dosyaların bir kopyası burada kalır.</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 dosya · %1 · telefonda da var</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>%n dosya · %1 · telefonda da var</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>Yer aç</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>Dosyalar telefonda kalır ve açtığınızda yeniden indirilir.</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>Telefonların klasörlerini şurada göster</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>Seçtiğiniz klasör kullanılamıyor, bu yüzden telefonların klasörleri şimdilik %1 klasöründe.</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1. Arama araçları telefonu sürekli okuyorsa ev klasörünüzün dışında bir klasör seçin.</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>Telefonların klasörlerinin nerede gösterileceğini seç</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>Kullanılmadığında ek monitörü kapat</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>Windows, başka bir bilgisayar bu bilgisayarın sanal monitörünü göstermeyi bıraktıktan 30 saniye sonra onu kapatır. O bilgisayar yeniden gösterdiğinde monitör yerine döner.</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>Bir uygulama mikrofonu açınca başlat</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>Son uygulama kapatınca durur. Bu bilgisayarın, telefonun mikrofonunu sormadan başlatmasına izin vermediyseniz telefon önce sorar.</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>Önce Çıktı altında bir sanal ses kablosu veya mikrofon seçin.</translation>
     </message>
     <message>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
@@ -31872,6 +32287,71 @@ Neler gerekir
         <source>Phone storage folder is not available</source>
         <translation type="vanished">Telefon depolama klasörü kullanılamıyor</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>“%1” hâlâ %2 cihazında</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Başka bir program klasörü içine bakmadan sildi. İçindeki her şeyle birlikte silmek için yeniden silin.</translation>
+    </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>%1 cihazından indirilen dosyalar kalıyor</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>“%1” artık %2 cihazında değil</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Oradan indirilenler bu bilgisayarda kalır. Gerekmiyorsa klasörü buradan silin.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>%1 dosyalarını bu bilgisayarda tutacak yer yok</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>“Her zaman bu cihazda tut”, Windows için %1 GB boş bırakır ve daha çok yer açılınca devam eder. Burada olanlar kalır.</translation>
+    </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>“%1” içindeki dosyalar artık %2 cihazında değil</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>İndirdikleriniz bu bilgisayarda kalır. Gerekmiyorsa buradan silin.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>“%1” artık %2 cihazında başka bir dosya</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Daha önce indirdiğiniz dosya %1 klasöründe.</translation>
+    </message>
+    <message>
+        <source>%1 files on %2 are different ones now</source>
+        <extracomment>A notification&apos;s title. %1: how many, always more than one, %2: the phone. Another SD card has different files with the same names</extracomment>
+        <translation>%2 cihazındaki %1 dosya artık farklı</translation>
+    </message>
+    <message>
+        <source>The ones you downloaded before are in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Daha önce indirdiğiniz dosyalar %1 klasöründe.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -31927,19 +32407,19 @@ Neler gerekir
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">Daha yeni bir sürüm verilerinizi değiştirdi, bu yüzden bu sürüm onları okuyamıyor. Bir sonraki güncelleme onları geri getirir.</translation>
+        <translation>Daha yeni bir sürüm verilerinizi değiştirdi, bu yüzden bu sürüm onları okuyamıyor. Bir sonraki güncelleme onları geri getirir.</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLink verilerinizi açamıyor</translation>
+        <translation>NectarLink verilerinizi açamıyor</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLink güncellemeden önceki kopyasını kullanıyor</translation>
+        <translation>NectarLink güncellemeden önceki kopyasını kullanıyor</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">O zamandan beri yapılan değişiklikler ve telefonunuzdaki uygulamaların sohbetleri yok. Gönderilmemiş öğeler duraklatıldı.</translation>
+        <translation>O zamandan beri yapılan değişiklikler ve telefonunuzdaki uygulamaların sohbetleri yok. Gönderilmemiş öğeler duraklatıldı.</translation>
     </message>
 </context>
 <context>
@@ -32916,7 +33396,7 @@ Neler gerekir
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">NectarLink eski bir sürüme döndüğünde duraklatıldı</translation>
+        <translation>NectarLink eski bir sürüme döndüğünde duraklatıldı</translation>
     </message>
 </context>
 <context>
@@ -33251,63 +33731,63 @@ Neler gerekir
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">İndirilemedi.</translation>
+        <translation>İndirilemedi.</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">Bu bilgisayarda çalışmadı.</translation>
+        <translation>Bu bilgisayarda çalışmadı.</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">Başlamadı, bu yüzden eski sürüm geri geldi.</translation>
+        <translation>Başlamadı, bu yüzden eski sürüm geri geldi.</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">%1 sürümünden sonraki sürümü bekliyor.</translation>
+        <translation>%1 sürümünden sonraki sürümü bekliyor.</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1 başlarken sorun yaşadı</translation>
+        <translation>NectarLink %1 başlarken sorun yaşadı</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">NectarLink %1 geri geldi</translation>
+        <translation>NectarLink %1 geri geldi</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">NectarLink geri dönemedi. Tekrar deneyin.</translation>
+        <translation>NectarLink geri dönemedi. Tekrar deneyin.</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">NectarLink&apos;in güncelleme programı yok. Yeni sürümü indirme sayfasından yükleyin.</translation>
+        <translation>NectarLink&apos;in güncelleme programı yok. Yeni sürümü indirme sayfasından yükleyin.</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">Kurulum tamamlanamadı.</translation>
+        <translation>Kurulum tamamlanamadı.</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">Yeni sürüm bu bilgisayarda çalışmıyor, bu yüzden bu sürüm kalıyor.</translation>
+        <translation>Yeni sürüm bu bilgisayarda çalışmıyor, bu yüzden bu sürüm kalıyor.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">Eski sürüm şu anki verilerinizi okuyamıyor, bu yüzden bu sürüm kalıyor.</translation>
+        <translation>Eski sürüm şu anki verilerinizi okuyamıyor, bu yüzden bu sürüm kalıyor.</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">Sürücünüzde yeterli boş alan yoktu.</translation>
+        <translation>Sürücünüzde yeterli boş alan yoktu.</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">Eski sürüme döndünüz.</translation>
+        <translation>Eski sürüme döndünüz.</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">%1 bu bilgisayarda başlamadı. NectarLink sonraki sürümü bekliyor.</translation>
+        <translation>%1 bu bilgisayarda başlamadı. NectarLink sonraki sürümü bekliyor.</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">Başka bir program NectarLink&apos;in dosyalarını kullanıyordu.</translation>
+        <translation>Başka bir program NectarLink&apos;in dosyalarını kullanıyordu.</translation>
     </message>
 </context>
 <context>
@@ -35443,6 +35923,73 @@ Neler gerekir
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>Kapat</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>Yeni uygulama grubu</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>Uygulama grubunu düzenle</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>Tek tık bu uygulamaları ayrı pencerelerde açar. Bir Deck kutucuğu da açabilir.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>%1/%2 uygulama, bu sırayla açılır</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>%1/%1 uygulama: telefon aynı anda daha fazlasını açmaz.</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>Bu grubu sil</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>%1 cihazının Geliştirici seçeneklerinde Kablosuz hata ayıklamayı açıp içine girin. İlk seferde orada Cihazı eşleme koduyla eşle&apos;ye dokunun ve kodu buraya yazın.</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Eşleştirme kodu</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>Adres, bulunamazsa</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>Komutları düzenle</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>Yeni komut listesi</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>Her satıra, adb&apos;den sonra yazıldığı gibi bir komut. Sırayla çalışırlar ve ilk başarısız olanda dururlar.</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>Komutlar, her satırda bir tane</translation>
     </message>
 </context>
 </TS>
