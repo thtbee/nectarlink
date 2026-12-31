@@ -144,9 +144,10 @@ class CableReturnTest {
 
     private val toPc = ToPc()
     private val launches = AtomicInteger()
+    private var cablePulls = 1
     private val windows by lazy {
         AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { toPc }, ended = { _, _, _ -> }, nameOf = { "Studio" }).apply {
-            launch = { _, _, _, _ -> FromHelper(stays = launches.incrementAndGet() > 1) }
+            launch = { _, _, _, _ -> FromHelper(stays = launches.incrementAndGet() > cablePulls) }
         }
     }
 
@@ -179,6 +180,22 @@ class CableReturnTest {
         windows.close(PC, 1u)
         until("closed on the PC") { toPc.ended.count == 0L }
         assertEquals(2, launches.get())
+    }
+
+    @Test
+    fun `a second pull of the cable waits its own time`() {
+        cablePulls = 2
+        windows.returnWaitMs = 300
+        var secondWait = 0L
+        CableReturn.look = { _, _ ->
+            if (launches.get() == 2 && secondWait == 0L) secondWait = System.nanoTime()
+            // The next helper comes after the first return's time is over.
+            if (launches.get() < 2 || System.nanoTime() - secondWait > 900_000_000L) back else starting
+        }
+        assertTrue(openMaps())
+        until("its app opens a third time") { toPc.pictures.get() == 3 }
+        assertEquals(1L, toPc.ended.count)
+        assertTrue(windows.hasOpen(PC))
     }
 
     /** Opens the app, does [meanwhile] while it waits for Elevated, and lets that start. */
