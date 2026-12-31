@@ -992,6 +992,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     host.runtime.spawn_blocking(move || {
         crate::notification_store::key_store_opens(&dir);
         crate::conversation_marks::key_store_opens();
+        crate::agents::key_store_opens();
     });
     crate::stored_data::tell_about_database(node.clone());
     if node.take_start_empty_failed() || crate::notification_store::history_left() {

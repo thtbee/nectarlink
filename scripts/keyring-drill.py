@@ -52,7 +52,7 @@ PASSWORD = "drill"
 NAME = "org.freedesktop.secrets"
 SEALED = b"NLSS\x01\0\0\0"
 KEY_FILES = ["clipboard_history.key", "send_queue.key", "localsend.enc", "notifications.key",
-             "conversations.key"]
+             "conversations.key", "agents/activity.key"]
 BACKUP = "texts-backup/drill.db"
 INTO = ["entry", "noted", "device-key", *KEY_FILES, "backups", "settings"]
 OUT = ["noted", *KEY_FILES, "backups", "settings", "device-key", "entry"]
@@ -415,7 +415,9 @@ def seed(session):
     """A data folder as a PC without the switch has it."""
     data = session.data
     (data / "texts-backup").mkdir(parents=True)
-    for name in ("clipboard_history.key", "send_queue.key", "notifications.key", "conversations.key"):
+    (data / "agents").mkdir()
+    for name in ("clipboard_history.key", "send_queue.key", "notifications.key", "conversations.key",
+                 "agents/activity.key"):
         (data / name).write_bytes(os.urandom(32))
     with contextlib.closing(sqlite3.connect(data / BACKUP)) as db, db:
         db.execute("CREATE TABLE meta (k TEXT PRIMARY KEY, v BLOB NOT NULL)")

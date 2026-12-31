@@ -109,7 +109,8 @@ NectarLink, no agent can read its texts either.
   has to ask again. A no counts all the same, and so do **Always allow** and **Always from
   this folder**.
 - **Activity** lists what each agent did or tried, and what you answered, for all of
-  them or one at a time. It records who and what, never the text of your messages. When
+  them or one at a time. It records who and what, never the text of your messages, encrypted on this PC, for 30
+  days. **Clear everything…** in **Settings › Storage and privacy** removes it too. When
   an agent keeps asking for things it may not do, those calls share one line.
 
 ## Good to know

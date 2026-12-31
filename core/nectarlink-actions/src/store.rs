@@ -2,14 +2,17 @@
 //! Agent clients and their activity, in `agents.db` next to NectarLink's own
 //! data. A token is stored only as its SHA-256; the token itself lives in a
 //! file only its user can read, which the app writes when the client is made.
+//! What an activity row says of a call's arguments (numbers, links, paths) is
+//! sealed ([`Store::sealed_with`]).
 
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use nectarlink_core::{KeyProtector, PlainKeyProtector};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -125,9 +128,14 @@ pub fn label_ok(label: &str) -> bool {
         && !label.starts_with('-')
 }
 
+/// What seals the activity's arguments, asked each time: `None` until the platform's key
+/// store is known.
+pub type Seal = fn() -> Option<Arc<dyn KeyProtector>>;
+
 #[derive(Debug)]
 pub struct Store {
     conn: Mutex<Connection>,
+    seal: Seal,
 }
 
 impl Store {
@@ -136,7 +144,14 @@ impl Store {
     }
 
     pub fn in_memory() -> Result<Store, StoreError> {
-        Store::with(Connection::open_in_memory()?)
+        // Nothing of it is on a disk.
+        Ok(Store::with(Connection::open_in_memory()?)?.sealed_with(|| Some(Arc::new(PlainKeyProtector))))
+    }
+
+    /// The store with what seals the activity's arguments. Without it they aren't kept.
+    pub fn sealed_with(mut self, seal: Seal) -> Store {
+        self.seal = seal;
+        self
     }
 
     fn with(conn: Connection) -> Result<Store, StoreError> {
@@ -145,6 +160,7 @@ impl Store {
         conn.execute_batch(
             "PRAGMA journal_mode = WAL;
              PRAGMA synchronous = NORMAL;
+             PRAGMA secure_delete = ON;
              CREATE TABLE IF NOT EXISTS agent_clients (
                id TEXT PRIMARY KEY,
                label TEXT NOT NULL UNIQUE,
@@ -172,7 +188,8 @@ impl Store {
                decision TEXT NOT NULL,
                confirm TEXT NOT NULL,
                error_code TEXT,
-               duration_ms INTEGER NOT NULL DEFAULT 0
+               duration_ms INTEGER NOT NULL DEFAULT 0,
+               sealed BLOB
              );
              CREATE TABLE IF NOT EXISTS agent_send_folders (
                path TEXT PRIMARY KEY,
@@ -181,7 +198,14 @@ impl Store {
              CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);
              CREATE INDEX IF NOT EXISTS agent_activity_client ON agent_activity(client_id, id);",
         )?;
-        let store = Store { conn: Mutex::new(conn) };
+        // The summary, sealed. An older version goes on writing the plain column.
+        let has_sealed = conn
+            .prepare("SELECT 1 FROM pragma_table_info('agent_activity') WHERE name = 'sealed'")?
+            .exists([])?;
+        if !has_sealed {
+            conn.execute("ALTER TABLE agent_activity ADD COLUMN sealed BLOB", [])?;
+        }
+        let store = Store { conn: Mutex::new(conn), seal: || None };
         store.upgrade()?;
         Ok(store)
     }
@@ -394,16 +418,55 @@ impl Store {
         Ok(self.lock().execute("DELETE FROM agent_send_folders WHERE path = ?1", [path])? > 0)
     }
 
+    /// Seals the arguments an earlier version kept in plain text, and has the file hold no
+    /// trace of them. Does nothing when there are none, or while nothing can seal them.
+    pub fn seal_old(&self) -> Result<(), StoreError> {
+        let Some(seal) = (self.seal)() else { return Ok(()) };
+        let conn = self.lock();
+        let tx = conn.unchecked_transaction()?;
+        let old: Vec<(i64, String)> = tx
+            .prepare("SELECT id, summary FROM agent_activity WHERE summary != ''")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        if old.is_empty() {
+            return Ok(());
+        }
+        for (id, summary) in &old {
+            let sealed = seal.protect(summary.as_bytes()).map_err(|e| StoreError(e.to_string()))?;
+            tx.execute(
+                "UPDATE agent_activity SET summary = '', sealed = ?2 WHERE id = ?1",
+                params![id, sealed],
+            )?;
+        }
+        tx.commit()?;
+        conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
+
+    fn sealed(&self, summary: &str) -> Option<Vec<u8>> {
+        if summary.is_empty() {
+            return None;
+        }
+        match (self.seal)()?.protect(summary.as_bytes()) {
+            Ok(sealed) => Some(sealed),
+            Err(e) => {
+                tracing::debug!(error = %e, "can't seal what an agent's call was about; left out");
+                None
+            }
+        }
+    }
+
     /// Appends an activity row, notes that its agent was here, and prunes that
     /// agent's old rows now and then.
     pub fn log_call(&self, a: &Activity) -> Result<(), StoreError> {
+        let sealed = self.sealed(&a.summary);
         let conn = self.lock();
         let conn = conn.unchecked_transaction()?;
         conn.execute("UPDATE agent_clients SET last_used = ?2 WHERE id = ?1", params![a.client_id, a.ts])?;
         conn.execute(
             "INSERT INTO agent_activity (ts, client_id, client_name, channel, action, device, summary,
-               decision, confirm, error_code, duration_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+               sealed, decision, confirm, error_code, duration_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, '', ?7, ?8, ?9, ?10, ?11)",
             params![
                 a.ts,
                 a.client_id,
@@ -411,7 +474,7 @@ impl Store {
                 a.channel,
                 a.action,
                 a.device,
-                a.summary,
+                sealed,
                 a.decision,
                 a.confirm,
                 a.error_code,
@@ -429,10 +492,15 @@ impl Store {
 
     /// Newest first; only `client_id`'s rows when given.
     pub fn activity(&self, client_id: Option<&str>, limit: usize) -> Result<Vec<Activity>, StoreError> {
+        let seal = (self.seal)();
+        let summary = |plain: String, sealed: Option<Vec<u8>>| {
+            let opened = sealed.zip(seal.as_ref()).and_then(|(sealed, seal)| seal.unprotect(&sealed).ok());
+            opened.and_then(|bytes| String::from_utf8(bytes).ok()).unwrap_or(plain)
+        };
         let conn = self.lock();
         let sql =
             "SELECT id, ts, client_id, client_name, channel, action, device, summary, decision, confirm,
-                     error_code, duration_ms FROM agent_activity
+                     error_code, duration_ms, sealed FROM agent_activity
                    WHERE (?1 IS NULL OR client_id = ?1) ORDER BY id DESC LIMIT ?2";
         let mut stmt = conn.prepare(sql)?;
         let rows = stmt
@@ -445,7 +513,7 @@ impl Store {
                     channel: r.get(4)?,
                     action: r.get(5)?,
                     device: r.get(6)?,
-                    summary: r.get(7)?,
+                    summary: summary(r.get(7)?, r.get(12)?),
                     decision: r.get(8)?,
                     confirm: r.get(9)?,
                     error_code: r.get(10)?,
@@ -457,7 +525,10 @@ impl Store {
     }
 
     pub fn clear_activity(&self) -> Result<(), StoreError> {
-        self.lock().execute("DELETE FROM agent_activity", [])?;
+        let conn = self.lock();
+        conn.execute("DELETE FROM agent_activity", [])?;
+        // What was written lately is in the log beside the file too.
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
         Ok(())
     }
 }
@@ -757,6 +828,69 @@ mod tests {
         // Fewer than are kept: nothing goes.
         store.lock().execute(PRUNE, params!["busy", 5]).unwrap();
         assert_eq!(store.activity(Some("busy"), 100).unwrap().len(), 5);
+    }
+
+    /// Stands in for the app's data key.
+    #[derive(Debug)]
+    struct Xor;
+
+    impl KeyProtector for Xor {
+        fn id(&self) -> u8 {
+            9
+        }
+        fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+            Ok(plaintext.iter().map(|b| b ^ 0x5a).collect())
+        }
+        fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
+            self.protect(sealed)
+        }
+    }
+
+    #[test]
+    fn what_a_call_was_about_is_never_on_the_disk_in_plain() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.db");
+        let on_disk = |text: &str| {
+            std::fs::read_dir(dir.path()).unwrap().flatten().any(|e| {
+                // Windows doesn't let the index beside an open database be read; it holds no rows.
+                std::fs::read(e.path())
+                    .is_ok_and(|bytes| bytes.windows(text.len()).any(|w| w == text.as_bytes()))
+            })
+        };
+        let about = |summary: &str| Activity { summary: summary.into(), ..row("a", "sms.send") };
+        {
+            // As a version without the column left it.
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE agent_activity (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL,
+                   client_id TEXT NOT NULL, client_name TEXT NOT NULL, channel TEXT NOT NULL,
+                   action TEXT NOT NULL, device TEXT, summary TEXT NOT NULL, decision TEXT NOT NULL,
+                   confirm TEXT NOT NULL, error_code TEXT, duration_ms INTEGER NOT NULL DEFAULT 0);
+                 INSERT INTO agent_activity (ts, client_id, client_name, channel, action, summary,
+                   decision, confirm) VALUES (1, 'a', 'a', 'cli', 'sms.send', 'to=+15550100', 'ok', 'pc');",
+            )
+            .unwrap();
+        }
+        // No key yet: nothing new is kept in plain, and nothing is lost.
+        let store = Store::open(&path).unwrap();
+        store.log_call(&about("to=+15550177")).unwrap();
+        store.seal_old().unwrap();
+        assert!(!on_disk("15550177") && on_disk("15550100"));
+        let summaries = |store: &Store| {
+            store.activity(None, 10).unwrap().into_iter().map(|a| a.summary).collect::<Vec<_>>()
+        };
+        assert_eq!(summaries(&store), ["", "to=+15550100"]);
+
+        let store = store.sealed_with(|| Some(Arc::new(Xor)));
+        store.seal_old().unwrap();
+        store.log_call(&about("url=https://example.com/x")).unwrap();
+        assert_eq!(summaries(&store), ["url=https://example.com/x", "", "to=+15550100"]);
+        assert!(!on_disk("15550100") && !on_disk("example.com"));
+
+        store.clear_activity().unwrap();
+        assert!(store.activity(None, 10).unwrap().is_empty());
+        let sealed = Xor.protect(b"example.com").unwrap();
+        assert!(!on_disk(std::str::from_utf8(&sealed).unwrap()), "nor sealed");
     }
 
     #[test]

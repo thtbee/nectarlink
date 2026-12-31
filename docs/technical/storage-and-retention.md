@@ -39,6 +39,8 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── conversations.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
 ├── messages-local.enc            Conversations archived, deleted or marked unread here, sealed (desktop)
 ├── badges.enc                    Notifications, texts and missed calls that were looked at, sealed (desktop)
+├── agents/agents.db              AI agents, and what they and the local API's tools did; what a call was about is sealed (desktop)
+├── agents/activity.key           AES-256-GCM key for that, sealed by the KeyProtector (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
 ├── desktop-settings.json         The app's settings, with those of a newer version, 200 and 64 KiB at most (desktop)
