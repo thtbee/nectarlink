@@ -305,7 +305,8 @@ pub use transfer::{
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{
-    AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner, ProvedAdb, USB_PORT_COUNT,
+    AdbLook, AdbPairing, AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner,
+    ProvedAdb, USB_PORT_COUNT,
 };
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
