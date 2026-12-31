@@ -178,7 +178,7 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 1. On the PC whose mouse and keyboard you'll use (Windows, or [a Mac](#from-a-mac)), open **Settings › Control**, click **Arrange…** on the other PC's card and drag it to the edge it sits at.
 2. Push the mouse past that edge. The first time, the other PC asks whether to allow it; you can also turn on **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on a Mac) for this PC in its **Settings › Control**.
 3. The mouse moves, clicks, drags and scrolls on the other PC. Shift+arrows, Ctrl+C and other shortcuts, Alt+F4 and the function keys work, and the Windows key on its own opens Start there. A mouse's back button is Alt+Left.
-4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc**.
+4. Move the mouse back past the other PC's edge facing this one to return, or press **Ctrl+Alt+Esc** (**Control+Option+Esc** on a Mac).
 
 **You type in the other PC's keyboard language.** Its own layout says what each key types, so accents, AltGr and input methods (Chinese, Japanese, Korean) work as they do there. To switch the language, press what that PC uses for it (Alt+Shift, Ctrl+Shift or Win+Space), or click it in its taskbar. Caps Lock follows the keyboard you type on, and goes back to how it was on that PC when the mouse leaves. The number pad types digits when Num Lock is on there. Shortcuts go by their letter. This needs NectarLink 0.1.8 or later on both PCs, and a PC on Windows or Linux at the other end. A Mac, or an older NectarLink, gets the text your keys type with this PC's layout instead.
 
