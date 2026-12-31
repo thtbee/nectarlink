@@ -582,7 +582,9 @@ fn edits(pc: &mut Pc) {
     }
 
     // A program that keeps it open may write more at any time, so it isn't in sync until then.
-    let mut held = std::fs::File::options().append(true).open(pc.at("held.txt")).unwrap();
+    // Opened to write, not only to append: Windows doesn't notice the latter.
+    let mut held = std::fs::File::options().read(true).write(true).open(pc.at("held.txt")).unwrap();
+    std::io::Seek::seek(&mut held, std::io::SeekFrom::End(0)).unwrap();
     std::io::Write::write_all(&mut held, b" one").unwrap();
     held.sync_all().unwrap();
     pc.phone_has("a.txt=another held.txt=old one");
