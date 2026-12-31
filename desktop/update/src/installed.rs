@@ -441,7 +441,10 @@ pub fn finish_here() -> ExitCode {
         let now = since.elapsed();
         if !setup_runs && now >= next_try {
             match finish_once(&dir, under) {
-                Some(Ok(Swapped::Done | Swapped::OldAgain)) => return ExitCode::SUCCESS,
+                Some(Ok(Swapped::Done | Swapped::OldAgain)) => {
+                    sweep(&dir);
+                    return ExitCode::SUCCESS;
+                }
                 // Only setup can help with that.
                 Some(Ok(Swapped::Missing)) => return ExitCode::from(STUCK),
                 // Somebody else is at it, a file is held, or the drive has a fault.
@@ -569,12 +572,14 @@ fn use_newest(dir: &Path) -> bool {
 
 /// Removes the updaters that made way for another ([`swap::replace`]) and still ran then. At each start
 /// and whenever the update task runs. Not while there's none in use: one of them may have to be.
+///
+/// After most setups there's one: the task that waits beside setup ([`begin`]) runs the updater that
+/// was in use, and that's the one that makes way. No program can delete its own file, so it stays
+/// until the next start, the next update or the next setup.
 pub fn sweep(dir: &Path) {
-    if in_use(dir).is_none() {
-        return;
-    }
+    let Some(used) = in_use(dir) else { return };
     for file in std::fs::read_dir(dir.join("updater")).into_iter().flatten().flatten() {
-        if file.file_name().to_string_lossy().starts_with("nectarlink-updater.old") {
+        if swap::is_set_aside(&file.path(), &used) {
             let _ = std::fs::remove_file(file.path());
         }
     }
@@ -713,6 +718,35 @@ mod tests {
         }
         assert_eq!(updaters_in(dir.path(), None), [used]);
         assert_eq!(count(), 1);
+    }
+
+    #[test]
+    fn only_updaters_that_made_way_are_swept() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("updater");
+        std::fs::create_dir(&folder).unwrap();
+        let used = folder.join(IN_USE);
+        // Twice, as the first one set aside may still run.
+        std::fs::write(folder.join("nectarlink-updater.old"), "still runs").unwrap();
+        std::fs::write(&used, "a").unwrap();
+        let new = folder.join("nectarlink-updater-b.exe");
+        std::fs::write(&new, "b").unwrap();
+        std::fs::rename(&used, folder.join("nectarlink-updater.old.1")).unwrap();
+        std::fs::rename(&new, &used).unwrap();
+        let others = ["nectarlink-updater.old.txt", "nectarlink-updater.older", "nectarlink-updater-c.exe"];
+        for name in others {
+            std::fs::write(folder.join(name), "").unwrap();
+        }
+        sweep(dir.path());
+        let mut left: Vec<String> = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|file| file.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        let mut expected = others.map(String::from).to_vec();
+        expected.push(IN_USE.into());
+        expected.sort();
+        assert_eq!(left, expected);
     }
 
     #[test]
