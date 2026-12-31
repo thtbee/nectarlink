@@ -24,7 +24,8 @@ Sheet {
     function fixLabel(fix) {
         switch (fix) {
         case "firewall": return qsTr("Allow")
-        case "network-settings": return qsTr("Open settings")
+        case "network-settings":
+        case "local-network-settings": return qsTr("Open settings")
         case "reconnect": return qsTr("Reconnect")
         case "start-adb": return qsTr("Start adb")
         case "get-adb": return qsTr("Set up USB")

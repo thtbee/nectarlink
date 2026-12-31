@@ -97,6 +97,8 @@ pub struct Facts {
     /// What the running adb sees on the cable; `None` when it didn't say.
     pub cable: Option<Cable>,
     pub usb_debugging_off: bool,
+    /// macOS doesn't let NectarLink reach the devices on its networks.
+    pub local_network_refused: bool,
     /// The graphics driver didn't work, and the processor draws the windows.
     pub graphics_failed: bool,
     /// Optional helper tools missing from `PATH` on Linux.
@@ -158,6 +160,10 @@ pub fn gather() -> Facts {
         adb,
         cable,
         usb_debugging_off: !crate::settings::usb_debugging(),
+        #[cfg(target_os = "macos")]
+        local_network_refused: windows_checks::local_network_refused(),
+        #[cfg(not(target_os = "macos"))]
+        local_network_refused: false,
         graphics_failed: crate::graphics::drawing() == crate::graphics::Drawing::DriverFailed,
         #[cfg(target_os = "linux")]
         missing_tools: windows_checks::missing_tools(),
@@ -354,6 +360,15 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             _ => tr!("Doctor", "Connected to a network"),
         };
         checks.push(check("network", Outcome::Ok, title, "", None));
+    }
+    if facts.local_network_refused {
+        checks.push(check(
+            "local-network",
+            Outcome::Fail,
+            tr!("Doctor", "macOS doesn't let NectarLink find devices on your network"),
+            tr!("Doctor", "Turn on System Settings › Privacy & Security › Local Network › NectarLink."),
+            Some("local-network-settings"),
+        ));
     }
     if let Some((name, _)) = facts.networks.iter().find(|(_, trusted)| !trusted) {
         #[cfg(target_os = "linux")]
@@ -868,6 +883,8 @@ pub fn fix(id: &str) -> bool {
             true
         }
         "firewall-settings" => windows_checks::open_firewall_settings(),
+        #[cfg(target_os = "macos")]
+        "local-network-settings" => windows_checks::open_local_network_settings(),
         #[cfg(target_os = "linux")]
         "network-settings" => windows_checks::open_network_settings(),
         #[cfg(not(target_os = "linux"))]
@@ -925,6 +942,7 @@ mod tests {
             adb: None,
             cable: None,
             usb_debugging_off: false,
+            local_network_refused: false,
             graphics_failed: false,
             #[cfg(target_os = "linux")]
             missing_tools: Vec::new(),
@@ -1038,6 +1056,18 @@ mod tests {
         assert_eq!(checks[2].title, "A VPN is on: Tailscale", "it says which one");
         assert!(checks[3].detail.starts_with("Last seen 3 hours ago."), "{}", checks[3].detail);
         assert_eq!(checks[3].fix, Some("reconnect"));
+    }
+
+    #[test]
+    fn a_mac_that_keeps_nectarlink_from_the_network_says_so_first() {
+        let mut f = facts();
+        f.devices = vec![device_fact("Phone", LinkState::Offline { last_seen: None })];
+        assert!(diagnose(&f, 0).iter().all(|c| c.id != "local-network"));
+        f.local_network_refused = true;
+        let checks = diagnose(&f, 0);
+        assert_eq!((checks[0].id.as_str(), checks[0].outcome), ("local-network", Outcome::Fail));
+        assert_eq!(checks[0].fix, Some("local-network-settings"));
+        assert!(checks[0].detail.contains("Local Network"), "{}", checks[0].detail);
     }
 
     #[test]

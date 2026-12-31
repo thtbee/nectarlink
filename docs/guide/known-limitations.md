@@ -37,7 +37,7 @@ The Linux app is new in 0.1.5 and does what the Windows app does, with these dif
 The Mac app is a preview. Besides what's marked in the table above:
 
 - **It doesn't update itself**, and the phone as webcam waits for a signed app. See [Getting Started](getting-started.md#on-macos-preview).
-- **Connection Doctor doesn't check the Mac's firewall or VPNs.** If a phone can't connect, look in **System Settings › Network** and, for the permission to find devices, in **Privacy & Security › Local Network**.
+- **Connection Doctor doesn't check the Mac's firewall or VPNs.** If a phone can't connect, look in **System Settings › Network**. It does say when macOS keeps NectarLink from finding devices on your network.
 - **NectarLink forgets which files your programs have open when it restarts**, as [on Linux](#on-linux).
 - **Saving a file that changed on the phone can keep one copy more than needed**, as macOS doesn't say which program read which version. See [Mounting Phone Storage on a Mac](files-and-transfers.md#mounting-phone-storage-on-a-mac).
 - **The phone's folder stays in Finder without answering after a crash**, until NectarLink starts again.
