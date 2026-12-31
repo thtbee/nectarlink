@@ -10,7 +10,7 @@ import org.junit.Test
 class AllAppsLineTest {
     @Test
     fun eachAppCrossesAsOneLineWithItsMarks() {
-        val bloat = InputServer.ListedApp(
+        val bloat = HelperApps.ListedApp(
             pkg = "com.example.bloat",
             label = "Bloat\tware\n",
             system = true,
@@ -18,18 +18,18 @@ class AllAppsLineTest {
             off = false,
             noLauncher = true,
         )
-        val line = InputServer.allAppLine(bloat)
+        val line = HelperApps.allAppLine(bloat)
         assertEquals("com.example.bloat\tsrn\tBloat ware", line)
         assertEquals(
             Elevated.AllApp("com.example.bloat", "Bloat ware", system = true, removed = true, off = false, noLauncher = true),
             Elevated.parseAllAppLine(line),
         )
 
-        val plain = InputServer.ListedApp("com.example.chat", "", system = false, removed = false, off = false, noLauncher = false)
-        assertEquals("com.example.chat\t-\t", InputServer.allAppLine(plain))
+        val plain = HelperApps.ListedApp("com.example.chat", "", system = false, removed = false, off = false, noLauncher = false)
+        assertEquals("com.example.chat\t-\t", HelperApps.allAppLine(plain))
         assertEquals(
             Elevated.AllApp("com.example.chat", "", system = false, removed = false, off = false, noLauncher = false),
-            Elevated.parseAllAppLine(InputServer.allAppLine(plain)),
+            Elevated.parseAllAppLine(HelperApps.allAppLine(plain)),
         )
         val off = Elevated.parseAllAppLine("com.example.radio\to\tRadio")!!
         assertEquals(true, off.off)
@@ -47,7 +47,7 @@ class AllAppsLineTest {
     fun pmListsPackagesOneALine() {
         assertEquals(
             setOf("com.example.chat", "com.android.chrome"),
-            InputServer.parsePmPackages("package:com.example.chat\r\npackage:com.android.chrome\nWarning: something\npackage:bad name\n"),
+            HelperApps.parsePmPackages("package:com.example.chat\r\npackage:com.android.chrome\nWarning: something\npackage:bad name\n"),
         )
     }
 }
