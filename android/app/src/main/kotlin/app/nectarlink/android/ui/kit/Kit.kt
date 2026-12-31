@@ -3,6 +3,11 @@
 package app.nectarlink.android.ui.kit
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -163,10 +168,19 @@ fun Modifier.ring(color: Color, radius: Dp, alpha: () -> Float): Modifier = draw
     )
 }
 
-/** The message bar, with the look's corners. */
+/**
+ * The message bar, with the look's corners. [clearOfBars]: on a page that goes under the system's
+ * bars, whose Scaffold leaves no room for them, it stays above the navigation buttons and the
+ * keyboard by itself.
+ */
 @Composable
-fun NectarSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+fun NectarSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier, clearOfBars: Boolean = false) {
     SnackbarHost(state, modifier) { data ->
-        androidx.compose.material3.Snackbar(snackbarData = data, shape = MaterialTheme.shapes.medium)
+        val room = if (clearOfBars) {
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+        } else {
+            Modifier
+        }
+        androidx.compose.material3.Snackbar(snackbarData = data, modifier = room, shape = MaterialTheme.shapes.medium)
     }
 }

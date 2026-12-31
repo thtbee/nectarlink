@@ -227,7 +227,7 @@ internal fun WebcamRoute(device: Device, core: Core, nav: AppNav, snackbar: Snac
     // in full screen can go under them.
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { NectarSnackbarHost(snackbar) },
+        snackbarHost = { NectarSnackbarHost(snackbar, clearOfBars = true) },
     ) { padding ->
         WebcamScreen(
             device = device,
@@ -353,7 +353,7 @@ internal fun RemoteRoute(
     val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { NectarSnackbarHost(snackbar) },
+        snackbarHost = { NectarSnackbarHost(snackbar, clearOfBars = true) },
     ) { padding ->
         app.nectarlink.android.ui.remote.RemoteScreen(
             device = device,
