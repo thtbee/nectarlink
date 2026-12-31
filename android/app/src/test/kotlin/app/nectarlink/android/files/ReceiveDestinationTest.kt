@@ -417,4 +417,40 @@ class ReceiveDestinationTest {
             intent.data,
         )
     }
+
+    @Test
+    fun `unpicked default prefers Google Files over AOSP Files and other folder apps`() {
+        val other = ComponentName("com.example.files", "com.example.files.FolderActivity")
+        val aospFiles = ComponentName("com.android.documentsui", "com.android.documentsui.files.FilesActivity")
+        val googleFiles = ComponentName("com.google.android.documentsui", "com.android.documentsui.files.FilesActivity")
+        installFolderApp(other)
+        installFolderApp(aospFiles)
+        installFolderApp(googleFiles)
+
+        val intent = ReceivedFolder.intent(context, "Trip")
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("vnd.android.document/directory", intent.type)
+        assertEquals(googleFiles, intent.component)
+        assertEquals(
+            DocumentsContract.buildDocumentUri(ReceivedFolder.STORAGE_AUTHORITY, "primary:${ReceivedFolder.DEFAULT_FOLDER}/Trip"),
+            intent.data,
+        )
+    }
+
+    @Test
+    fun `unpicked default prefers AOSP Files over other folder apps when Google Files is absent`() {
+        val other = ComponentName("com.example.files", "com.example.files.FolderActivity")
+        val aospFiles = ComponentName("com.android.documentsui", "com.android.documentsui.files.FilesActivity")
+        installFolderApp(other)
+        installFolderApp(aospFiles)
+
+        val intent = ReceivedFolder.intent(context, null)
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("vnd.android.document/directory", intent.type)
+        assertEquals(aospFiles, intent.component)
+        assertEquals(
+            DocumentsContract.buildDocumentUri(ReceivedFolder.STORAGE_AUTHORITY, "primary:${ReceivedFolder.DEFAULT_FOLDER}"),
+            intent.data,
+        )
+    }
 }

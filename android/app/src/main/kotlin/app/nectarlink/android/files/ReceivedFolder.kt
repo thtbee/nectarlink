@@ -180,11 +180,17 @@ internal object ReceivedFolder {
         }
     }
 
+    /** Android's own Files app packages, tried in order before any other folder app (#1870). */
+    private val SYSTEM_FILES_PACKAGES = listOf(
+        "com.google.android.documentsui",
+        "com.android.documentsui",
+    )
+
     /**
      * What shows [folder] of [place] (`null`: [place] itself): the picked app,
-     * if it's still there and still takes folders, or else any app Android has
-     * for folders, falling back to Android's Downloads list when none handles
-     * folders.
+     * if it's still there and still takes folders, or else Android's own Files
+     * app when it handles folders, or any other folder app, falling back to
+     * Android's Downloads list when none handles folders.
      */
     fun intent(context: Context, folder: String?, place: Place = defaultPlace(context)): Intent {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -198,8 +204,20 @@ internal object ReceivedFolder {
     }
 
     private fun anyApp(context: Context, uri: Uri): Intent {
-        val type = FOLDER_TYPES.firstOrNull { handlers(context, uri, it).isNotEmpty() } ?: return downloads()
-        return viewIntent(uri, type)
+        val byType = FOLDER_TYPES.mapNotNull { type ->
+            val found = handlers(context, uri, type).filter { it.activityInfo.packageName != context.packageName }
+            found.takeIf { it.isNotEmpty() }?.let { type to it }
+        }
+        for (pkg in SYSTEM_FILES_PACKAGES) {
+            for ((type, found) in byType) {
+                val match = found.firstOrNull { it.activityInfo.packageName == pkg }
+                if (match != null) {
+                    return viewIntent(uri, type).setComponent(ComponentName(match.activityInfo.packageName, match.activityInfo.name))
+                }
+            }
+        }
+        val fallback = byType.firstOrNull() ?: return downloads()
+        return viewIntent(uri, fallback.first)
     }
 
     /** Shows the folder the received file at [target] is in now. */

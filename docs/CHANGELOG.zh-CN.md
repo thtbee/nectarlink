@@ -11,6 +11,13 @@ line is in [CHANGELOG.md](../CHANGELOG.md).
 `python .github/scripts/whats_new_zh.py --update` adds the lines that are
 missing.
 
+## 0.1.9
+
+### Fixed
+
+- Show in folder on Android opens the received folder directly
+  Android 上的“在文件夹中显示”直接打开收到的文件夹
+
 ## 0.1.8
 
 ### New

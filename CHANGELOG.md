@@ -4,6 +4,15 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
+## 0.1.9 (unreleased)
+
+### Fixed
+
+- **Show in folder on Android opens the received folder directly.** Without a file manager picked in Settings, tapping
+  **Show in folder** opened Android's root Downloads list instead of `Download/Nectarlink` (or the folder that arrived).
+  It now opens that folder directly in Android's Files app when available, falling back to another folder app or
+  Downloads otherwise ([#1870](https://github.com/thtbee/nectarlink/issues/1870)).
+
 ## 0.1.8 (unreleased)
 
 **On a Mac,** macOS stops NectarLink once more after this update: click **Done**, then **Open Anyway** in **System
