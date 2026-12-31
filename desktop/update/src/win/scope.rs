@@ -78,6 +78,16 @@ pub fn mine() -> Option<PathBuf> {
     noted(registry::text_in(HKEY_CURRENT_USER, MINE_KEY, INSTALL_DIR))
 }
 
+/// Where this account's own copy is, when this program is of another one. The uninstaller of that
+/// leaves alone what the app has in Windows for this account: both have it under the same names.
+pub fn own_copy_beside() -> Option<PathBuf> {
+    beside(&install_dir()?, mine().filter(|mine| mine.join(crate::swap::APP_EXE).is_file()))
+}
+
+fn beside(here: &Path, mine: Option<PathBuf>) -> Option<PathBuf> {
+    mine.filter(|mine| !same(mine, here))
+}
+
 fn noted(dir: Option<String>) -> Option<PathBuf> {
     dir.filter(|dir| !dir.trim().is_empty()).map(PathBuf::from).filter(|dir| dir.is_absolute())
 }
@@ -175,6 +185,14 @@ mod tests {
         // A build run from its folder, and setup's window.
         assert_eq!(scope(r"C:\src\target\release", Some(PF), Some(MINE), false), Scope::Everyone);
         assert_eq!(scope(MINE, None, None, false), Scope::Everyone);
+    }
+
+    #[test]
+    fn only_another_copy_is_beside_this_one() {
+        let mine = || Some(PathBuf::from(MINE));
+        assert_eq!(beside(Path::new(PF), mine()), mine());
+        assert_eq!(beside(Path::new(&MINE.to_uppercase()), mine()), None, "it's this one");
+        assert_eq!(beside(Path::new(PF), None), None);
     }
 
     #[test]

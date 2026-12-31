@@ -315,6 +315,7 @@ pub fn install_for(
     }
     // Both there already: this one is updated, and the other isn't touched.
     let leaving = if installed_for_me().is_none() { installed() } else { None };
+    let starts_with_windows = crate::platform::autostart::is_on();
     let progress = progress_file("install");
     let params = own_install_params(desktop_shortcut, &progress);
     let limit = Duration::from_secs(600);
@@ -327,6 +328,13 @@ pub fn install_for(
             remove_own_copy(&mine.dir);
         }
         return removed;
+    }
+    // Uninstalling a version before 0.1.9 takes that away for the new copy too.
+    if starts_with_windows
+        && let Some(mine) = installed_for_me()
+        && let Err(e) = crate::platform::autostart::set(true, &mine.dir.join(APP_EXE))
+    {
+        tracing::warn!(error = %e, "the new copy won't start with Windows until it's opened");
     }
     Outcome::Done
 }
