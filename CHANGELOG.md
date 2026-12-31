@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Show in folder on Android opens the received folder directly.** Without a file manager picked in Settings, tapping
+  **Show in folder** opened Android's root Downloads list instead of `Download/Nectarlink` (or the folder that arrived).
+  It now opens that folder directly in Android's Files app when available, falling back to another folder app or
+  Downloads otherwise ([#1870](https://github.com/thtbee/nectarlink/issues/1870)).
 - **Instant is instant at the top and bottom edges too.** With **Edge delay** on **Instant**, the mouse goes straight
   over to the device above or below, also over a maximized window or the taskbar. A taskbar that hides still comes out
   first. The first time over after a pause is quicker, and a hand that slips back a little no longer calls it off.
