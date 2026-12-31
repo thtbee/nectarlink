@@ -63,35 +63,65 @@ fn secure_desktop_messages_round_trip_and_validate() {
     assert_eq!(SdHostPayload::from_cbor(&SdHostPayload::Tick.to_cbor()).unwrap(), SdHostPayload::Tick);
     assert!(!SdHostPayload::Frame { width: 1, height: 1, jpeg: vec![1, 2, 3] }.is_valid());
 
-    let input = SdPhonePayload::Input { input: SdInput::Key { key: "enter".into() }, ack: 7 };
-    assert!(input.is_valid());
-    assert_eq!(SdPhonePayload::from_cbor(&input.to_cbor()).unwrap(), input);
-    assert!(!SdPhonePayload::Input { input: SdInput::Key { key: "enter".into() }, ack: 0 }.is_valid());
-    assert!(SdPhonePayload::Grant { frame_seq: 3 }.is_valid());
-    assert!(!SdPhonePayload::Grant { frame_seq: 0 }.is_valid());
+    let yes = SdPhonePayload::Yes { ack: 7, sig: vec![0x30; 70] };
+    assert!(yes.is_valid());
+    assert_eq!(SdPhonePayload::from_cbor(&yes.to_cbor()).unwrap(), yes);
+    assert_eq!(format!("{yes:?}"), "Yes", "the signature stays out of logs");
+    // Yes without a signature, or with one that can't be one, is no answer.
+    assert!(!SdPhonePayload::Yes { ack: 7, sig: Vec::new() }.is_valid());
+    assert!(!SdPhonePayload::Yes { ack: 7, sig: vec![0; 73] }.is_valid());
+    assert!(!SdPhonePayload::Yes { ack: 0, sig: vec![0x30; 70] }.is_valid());
+    assert!(SdPhonePayload::No { ack: 7 }.is_valid() && !SdPhonePayload::No { ack: 0 }.is_valid());
     assert!(!SdPhonePayload::Ping { ack: 0 }.is_valid());
 }
 
 #[test]
-fn secure_desktop_input_is_only_what_a_consent_prompt_needs() {
-    for key in ["tab", "enter", "escape", "space", "left", "right", "up", "down"] {
-        assert!(SdInput::Key { key: key.into() }.is_valid(), "{key}");
+fn a_phone_can_only_say_yes_or_no_to_an_administrator_prompt() {
+    // The four things there are; a match without `_` breaks when one is added.
+    for payload in [
+        SdPhonePayload::Yes { ack: 1, sig: vec![1] },
+        SdPhonePayload::No { ack: 1 },
+        SdPhonePayload::Ping { ack: 1 },
+        SdPhonePayload::Close,
+    ] {
+        match payload {
+            SdPhonePayload::Yes { .. }
+            | SdPhonePayload::No { .. }
+            | SdPhonePayload::Ping { .. }
+            | SdPhonePayload::Close => {}
+        }
     }
-    // No Win, no letters (Alt+Y would need a chord anyway), no function keys,
-    // no shortcuts, nothing that could reach the lock or Ctrl+Alt+Del screens.
-    for key in ["win", "y", "n", "a", "1", "f4", "delete", "backspace", "lock", "task_view", "copy", ""] {
-        assert!(!SdInput::Key { key: key.into() }.is_valid(), "{key}");
+    // Pointer, keys and text, which an earlier draft had, are no message at all.
+    for kind in ["input", "grant", "tap", "key", "text"] {
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&std::collections::BTreeMap::from([("type", kind)]), &mut bytes).unwrap();
+        assert!(SdPhonePayload::from_cbor(&bytes).is_err(), "{kind}");
     }
-    assert!(SdInput::MoveAbs { x: 0.5, y: 0.5 }.is_valid());
-    assert!(!SdInput::MoveAbs { x: 1.5, y: 0.5 }.is_valid());
-    assert!(!SdInput::MoveAbs { x: f32::NAN, y: 0.5 }.is_valid());
-    assert!(!SdInput::MoveRel { dx: f32::INFINITY, dy: 0.0 }.is_valid());
-    assert!(!SdInput::Scroll { dx: 0.0, dy: 10_000.0 }.is_valid());
-    assert!(SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click }.is_valid());
-    assert!(SdInput::Tap { x: 0.5, y: 0.5, button: MouseButton::Left }.is_valid());
-    assert!(!SdInput::Tap { x: -0.1, y: 0.5, button: MouseButton::Left }.is_valid());
-    assert!(SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 3.0 }.is_valid());
-    assert!(!SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 10_000.0 }.is_valid());
+}
+
+#[test]
+fn what_a_yes_signs_names_the_prompt_both_devices_and_the_button() {
+    let hello = SdHostHello {
+        session_id: [1; 16],
+        width: 1920,
+        height: 1080,
+        host_key: [2; 32],
+        nonce_h: [3; 32],
+        eph_pk_h: [4; 32],
+        sig_h: [5; 64],
+    };
+    let bytes = secure_desktop::yes_signing_bytes(&hello, &[6; 32], &[7; 32]);
+    assert!(bytes.starts_with(secure_desktop::DOMAIN_ANSWER) && bytes.ends_with(b"yes"));
+    for other in [
+        secure_desktop::yes_signing_bytes(&SdHostHello { session_id: [9; 16], ..hello }, &[6; 32], &[7; 32]),
+        secure_desktop::yes_signing_bytes(&SdHostHello { nonce_h: [9; 32], ..hello }, &[6; 32], &[7; 32]),
+        secure_desktop::yes_signing_bytes(&SdHostHello { host_key: [9; 32], ..hello }, &[6; 32], &[7; 32]),
+        secure_desktop::yes_signing_bytes(&hello, &[9; 32], &[7; 32]),
+        secure_desktop::yes_signing_bytes(&hello, &[6; 32], &[9; 32]),
+    ] {
+        assert_ne!(bytes, other);
+        assert_eq!(bytes.len(), other.len());
+    }
 }
 
 #[test]
@@ -100,7 +130,7 @@ fn secure_desktop_enrollment_messages_round_trip() {
     let back: SdEnrollStart =
         Envelope::new(types::SD_ENROLL_START, &start).unwrap().expect_body(types::SD_ENROLL_START).unwrap();
     assert_eq!(back, start);
-    let phone = SdEnrollPhone { session: [1; 16], phone_key: [3; 32], share: [4; 32] };
+    let phone = SdEnrollPhone { session: [1; 16], phone_key: [3; 32], answer_key: [4; 65], share: [5; 32] };
     let back: SdEnrollPhone =
         Envelope::new(types::SD_ENROLL_PHONE, &phone).unwrap().expect_body(types::SD_ENROLL_PHONE).unwrap();
     assert_eq!(back, phone);

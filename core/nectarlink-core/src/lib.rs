@@ -283,7 +283,7 @@ pub use remote::{
 pub use resync::Resync;
 pub use secure_desktop::{
     INPUT_SECURE_DESKTOP, SdEnd, SdEnrollDone, SdEnrollEnd, SdEnrollHost, SdEnrollPhone, SdEnrollStart,
-    SdHostHello, SdHostPayload, SdInput, SdPacket, SdPhoneHello, SdPhonePayload, SecureDesktopError,
+    SdHostHello, SdHostPayload, SdPacket, SdPhoneHello, SdPhonePayload, SecureDesktopError,
 };
 pub use session::is_lan_ip;
 pub use storage::{

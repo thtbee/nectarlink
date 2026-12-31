@@ -463,13 +463,14 @@ pub enum NodeEvent {
         dropped_count: u32,
     },
     /// Phone side: a UAC consent prompt on a paired Windows PC started a live,
-    /// authenticated session (its first record decrypted). Unarmed until the
-    /// user taps Allow control.
+    /// authenticated session (its first record decrypted). `yes_to_sign` is what
+    /// this phone's answer key signs, after the owner's finger, to say Yes to it.
     SecureDesktopActive {
         device: DeviceId,
         session_id: [u8; 16],
         width: u32,
         height: u32,
+        yes_to_sign: Vec<u8>,
     },
     /// Phone side: one authenticated picture of that prompt.
     SecureDesktopFrame {
@@ -479,8 +480,8 @@ pub enum NodeEvent {
         height: u32,
         jpeg: Vec<u8>,
     },
-    /// Phone side: the helper went quiet (`live` false: the picture is stale and
-    /// control was withdrawn) or came back.
+    /// Phone side: the helper went quiet (`live` false: the picture is stale, and
+    /// no answer is sent) or came back.
     SecureDesktopLive {
         device: DeviceId,
         session_id: [u8; 16],
@@ -493,7 +494,8 @@ pub enum NodeEvent {
         reason: String,
     },
     /// Phone side: a PC's elevated setup step asks to enroll this phone and
-    /// shows a code on its screen: ask the user to type it here. `replaces_pin`
+    /// shows a code on its screen. Any paired PC can ask: the code box opens only
+    /// once the owner says so (`Node::open_secure_desktop_code`). `replaces_pin`
     /// when this phone already trusts another key for that PC; `retry` after
     /// a code that didn't match (the PC now shows a new one).
     SecureDesktopEnrollAsk {
