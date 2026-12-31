@@ -148,6 +148,7 @@ SettingsSection {
                     iconPath: StrokeIcons.listBullets
                     title: qsTranslate("SettingsPage", "Active player at bottom")
                     description: qsTranslate("SettingsPage", "In the list of all players.")
+                    property string searchKeywords: qsTranslate("SettingsPage", "taskbar")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Active player at bottom")
                         checked: Preferences.mediaActiveAtBottom

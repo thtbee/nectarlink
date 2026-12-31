@@ -76,6 +76,7 @@ Column {
             width: parent.width
             newKey: "media-tray-hover"
             title: qsTr("Media icon hover")
+            property string searchKeywords: qsTranslate("SettingsPage", "pointer")
             Segmented {
                 maxWidth: Math.max(180, mediaHoverRow.width - 32)
                 options: [
@@ -96,6 +97,7 @@ Column {
             newKey: "media-tray-wheel"
             title: qsTr("Media icon mouse wheel")
             description: qsTr("Up skips forward.")
+            property string searchKeywords: qsTranslate("SettingsPage", "scrolling")
             Segmented {
                 maxWidth: Math.max(180, mediaWheelRow.width - 32)
                 options: [

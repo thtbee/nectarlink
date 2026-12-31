@@ -269,6 +269,7 @@ SettingsSection {
                     iconPath: StrokeIcons.window
                     title: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
                     description: qsTranslate("SettingsPage", "30 seconds after another PC stops showing it. It's back in its place when that PC shows it again.")
+                    property string searchKeywords: qsTranslate("SettingsPage", "virtual monitor")
                     newKey: "extra-monitor"
                     Toggle {
                         objectName: "extraMonitorToggle"

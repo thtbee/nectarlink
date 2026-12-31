@@ -225,6 +225,7 @@ SettingsSection {
                                 width: parent.width
                                 iconPath: StrokeIcons.window
                                 title: qsTranslate("SettingsPage", "Tray hover")
+                                property string searchKeywords: qsTranslate("SettingsPage", "pointer")
                                 Segmented {
                                     maxWidth: Math.max(180, trayHoverRow.width - 32)
                                     options: [
@@ -244,6 +245,7 @@ SettingsSection {
                                 iconPath: StrokeIcons.volumeUp
                                 title: qsTranslate("SettingsPage", "Tray mouse wheel")
                                 description: qsTranslate("SettingsPage", "If both play, the phone comes first.")
+                                property string searchKeywords: qsTranslate("SettingsPage", "scrolling")
                                 Segmented {
                                     maxWidth: Math.max(180, trayWheelRow.width - 32)
                                     options: [
@@ -584,6 +586,7 @@ SettingsSection {
                         readonly property bool platformExcluded: page.onMac
                         visible: Preferences.nectarIslandMedia && !platformExcluded
                         title: qsTranslate("SettingsPage", "This PC's players too")
+                        property string searchKeywords: qsTranslate("SettingsPage", "music videos")
                         Toggle {
                             label: qsTranslate("SettingsPage", "This PC's players too")
                             checked: Preferences.nectarIslandPcMedia

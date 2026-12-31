@@ -134,7 +134,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Media during notification sounds")
                     description: page.onMac ? qsTranslate("SettingsPage", "On a Mac, NectarLink can lower the volume but can't pause playback.")
                         : qsTranslate("SettingsPage", "Needs Android 10 or later.")
-                    property string searchKeywords: qsTranslate("SettingsPage", "Pause media for notifications")
+                    property string searchKeywords: qsTranslate("SettingsPage", "Pause media for notifications") + " " + qsTranslate("SettingsPage", "music videos")
                     Segmented {
                         maxWidth: Math.max(180, notificationMediaRow.width - 32)
                         options: [
