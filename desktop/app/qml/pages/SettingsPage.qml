@@ -1845,6 +1845,34 @@ Item {
                     }
                 }
             }
+            // The other way round: a Mac's own keys on a PC (#1807).
+            Divider {
+                width: parent.width
+                visible: pcKeysRow.visible
+            }
+            ListRow {
+                id: pcKeysRow
+                objectName: "besidePcKeysRow"
+                width: parent.width
+                property bool fromAMac: page.onMac
+                readonly property bool asOnAPc: deviceCard.besideOpts.pcKeys === "pc"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !fromAMac || !deviceCard.isPc || deviceCard.isMac
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.keyboard
+                title: qsTr("Keys on that PC")
+                description: asOnAPc
+                    ? qsTr("In the same places as on a PC's keyboard: Control is Ctrl, Option is Win and Command is Alt.")
+                    : qsTr("Command is Ctrl, Control is Win and Option is Alt, so Command+C copies there too.")
+                Segmented {
+                    objectName: "besidePcKeys"
+                    options: [
+                        { value: "mac", label: qsTr("As on a Mac") },
+                        { value: "pc", label: qsTr("As on a PC") }
+                    ]
+                    value: pcKeysRow.asOnAPc ? "pc" : "mac"
+                    onPicked: (keys) => deviceCard.saveBeside({ pcKeys: keys })
+                }
+            }
             // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).
             Divider {
                 width: parent.width
@@ -1865,15 +1893,18 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
-            // macOS lets only the app in front hide it: there it stays at the edge.
+            // macOS lets only the app in front hide it: there it waits at the right edge.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside
+                description: page.onMac
+                    ? qsTr("On a Mac it waits at the right edge of the screen, almost out of sight.")
+                    : ""
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
@@ -1890,6 +1921,25 @@ Item {
                 deviceId: deviceCard.deviceId
                 isPc: deviceCard.isPc
                 width: parent.width
+            }
+            // For every device beside this PC (Discussion #432).
+            Divider {
+                width: parent.width
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.settingsPointer
+                title: qsTr("Keep the mouse on this PC")
+                description: qsTr("It goes over to no device until you turn this off. Another PC's mouse can still come over here.")
+                Toggle {
+                    objectName: "besideMouseStays"
+                    label: qsTr("Keep the mouse on this PC")
+                    checked: Preferences.mouseStaysHere
+                    onToggled: (on) => Preferences.mouseStaysHere = on
+                }
             }
         }
     }

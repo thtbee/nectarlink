@@ -12,13 +12,13 @@ const THIRD: DeviceId = DeviceId([3; 32]);
 #[test]
 fn one_mouse_at_a_time() {
     let owner = MouseOwner::new();
-    assert!(owner.let_in(LEFT) && owner.has_guest());
+    assert!(owner.let_in(LEFT) && owner.guest() == Some(LEFT));
     assert!(!owner.let_in(THIRD), "the first keeps it");
     assert!(!owner.go_away(), "nor does this one's leave under it");
     assert!(owner.let_in(LEFT), "the same one again");
     owner.let_out(THIRD);
     owner.come_back();
-    assert!(owner.has_guest(), "neither of them has a say");
+    assert_eq!(owner.guest(), Some(LEFT), "neither of them has a say");
     owner.let_out(LEFT);
     assert!(owner.go_away());
     assert!(!owner.let_in(LEFT));
@@ -59,4 +59,24 @@ fn the_user_hears_of_a_guest_once_a_visit() {
         owner.let_out(LEFT);
     }
     assert!(owner.go_away() && !owner.tell_of_guest());
+}
+
+/// This computer's mouse goes to the one whose mouse is here, and to no other.
+#[test]
+fn the_guests_own_computer_can_be_gone_to() {
+    let owner = MouseOwner::new();
+    assert!(owner.let_in(LEFT));
+    assert!(!owner.go_to(THIRD));
+    assert!(owner.go_to(LEFT));
+    assert!(!owner.let_in(LEFT) && !owner.let_in(THIRD) && !owner.go_away());
+    // It doesn't take it: the guest is still here, and can still go.
+    owner.come_back();
+    assert_eq!(owner.guest(), Some(LEFT));
+    // It does: its mouse goes home first, or after.
+    assert!(owner.go_to(LEFT));
+    owner.let_out(LEFT);
+    assert_eq!(owner.guest(), None);
+    assert!(!owner.let_in(THIRD), "this one's is away");
+    owner.come_back();
+    assert!(owner.let_in(THIRD));
 }

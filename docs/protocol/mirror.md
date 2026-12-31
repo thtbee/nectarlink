@@ -471,8 +471,11 @@ t = "pointer.leave"          b = {}
   while the last one still works moves the link: the mouse stays, and its moves go on as
   `pointer.move`. A PC that lost the last one meanwhile sends `pointer.leave` first; the same PC may enter again. A PC whose own mouse is on another
   device, or on its way there, answers the same, so two PCs that reach for each
-  other never swap theirs, and a PC doesn't send its own mouse anywhere while
-  another one's is on it. Moves that software makes never count as a push. An
+  other never swap theirs, and a PC doesn't send its own mouse to a third device while
+  another one's is on it. To the PC whose mouse is on it, it may: since 0.1.9 a PC whose
+  mouse is on the very PC that sends `pointer.enter` brings it home first (`pointer.leave`)
+  and then lets the other in, so either mouse moves the one pointer. An older one answers
+  `POINTER_BUSY`, and both stay as they are. Moves that software makes never count as a push. An
   older PC reads the code as any failure and keeps its mouse. A PC from before
   this (0.1.7) lets a second mouse take over, and then answers the first one's
   `pointer.where` with `NOT_FOUND`: from a PC that means its mouse is gone, not that

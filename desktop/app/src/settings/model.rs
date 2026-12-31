@@ -841,6 +841,9 @@ pub struct Settings {
     pub beside_right_hotkey: String,
     /// The same at the top (#1450).
     pub beside_top_hotkey: String,
+    /// Global hotkey that keeps the mouse on this PC, or lets it go over again (Windows).
+    #[serde(default)]
+    pub mouse_stays_hotkey: String,
     /// Global hotkey that locks the phone (#1633; Windows and Linux).
     pub lock_phone_hotkey: String,
     /// The keys for Back, Home, Recent apps and the notifications while a
@@ -968,6 +971,10 @@ pub struct Settings {
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
+    /// The mouse goes over to no device beside this PC (Discussion #432). Stays until it's
+    /// turned off.
+    #[serde(default)]
+    pub mouse_stays_here: bool,
     /// Per-device crossing zone and behaviour options for Beside this PC (#1462).
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "beside_options")]
     pub beside_options: std::collections::HashMap<String, BesideDeviceOptions>,
@@ -1318,6 +1325,7 @@ impl Default for Settings {
             beside_left_hotkey: String::new(),
             beside_right_hotkey: String::new(),
             beside_top_hotkey: String::new(),
+            mouse_stays_hotkey: String::new(),
             lock_phone_hotkey: String::new(),
             mirror_back_hotkey: String::new(),
             mirror_home_hotkey: String::new(),
@@ -1357,6 +1365,7 @@ impl Default for Settings {
             phone_beside_side: String::new(),
             phone_beside_last: String::new(),
             hide_cursor_on_phone: true,
+            mouse_stays_here: false,
             beside_options: std::collections::HashMap::new(),
             folder_sync_rules: Vec::new(),
             folder_sync_interval_secs: default_folder_sync_interval_secs(),
