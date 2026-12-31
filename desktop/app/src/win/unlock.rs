@@ -108,6 +108,8 @@ pub use pipe::*;
 pub use session::*;
 pub use setup::*;
 
+use crate::platform::unlock_users;
+
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
 /// `WTS_SESSIONSTATE_LOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.

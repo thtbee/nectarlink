@@ -170,7 +170,12 @@ What each side holds:
   to review.
 - **Installation:** registering a credential provider is a machine-wide
   change (HKLM, administrator). The installer would do it only when the user
-  turns the feature on, and remove it when it's off.
+  turns the feature on, and remove it when it's off. One account turning it off
+  mustn't end it for the others, whose passwords are sealed to the same machine
+  key: each account that uses it has a marker of its own under
+  `HKLM\Software\Nectarlink\UnlockUsers`, which only it and administrators can
+  delete, and the registration goes with the last one. The app adds it when it
+  starts to serve the lock screen. A marker unlocks nothing.
 
 ## Threat model
 

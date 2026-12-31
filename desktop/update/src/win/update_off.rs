@@ -183,8 +183,13 @@ pub fn is_set_up() -> bool {
 /// the markers in it, except those of accounts that are gone: nobody could
 /// turn their updates on again.
 pub fn set_up() -> Result<(), String> {
-    set_up_at(HKEY_LOCAL_MACHINE, KEY, "BA")?;
-    if let Some(key) = Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0) {
+    set_up_key(KEY)
+}
+
+/// [`set_up`] for the key at `path`, which holds markers of the same kind.
+pub(super) fn set_up_key(path: &str) -> Result<(), String> {
+    set_up_at(HKEY_LOCAL_MACHINE, path, "BA")?;
+    if let Some(key) = Key::open(HKEY_LOCAL_MACHINE, path, KEY_READ.0) {
         clear_gone(&key, account_is_gone);
     }
     Ok(())
@@ -195,6 +200,13 @@ pub fn set_up() -> Result<(), String> {
 pub fn another_account_off() -> bool {
     let Some(me) = super::current_user_sid() else { return false };
     Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some_and(|key| has_others(&read_markers(&key), &me))
+}
+
+/// Whether an account other than `me` has a marker in the key at `path`. Not one that anybody could
+/// have put there: a key that isn't set up says nothing.
+pub(super) fn others_at(root: HKEY, path: &str, me: &str) -> bool {
+    Key::open(root, path, KEY_READ.0)
+        .is_some_and(|key| is_trusted_key(&key) && has_others(&read_markers(&key), me))
 }
 
 /// Whether a marker isn't `me`'s: one whose owner can't be read is another's.
@@ -411,7 +423,7 @@ fn state_at(root: HKEY, path: &str) -> State {
     }
 }
 
-fn set_at(root: HKEY, path: &str, sid: &str, off: bool) -> std::io::Result<()> {
+pub(super) fn set_at(root: HKEY, path: &str, sid: &str, off: bool) -> std::io::Result<()> {
     let key = Key::open(root, path, KEY_READ.0 | KEY_CREATE_SUB_KEY.0)
         .ok_or_else(|| std::io::Error::other("no key for update choices"))?;
     if !is_trusted_key(&key) {
@@ -769,6 +781,19 @@ mod tests {
         assert!(!has_others(&[marker("off-1111111111111111", Some(ME))], ME));
         assert!(has_others(&[marker("off-1111111111111111", Some(OTHER))], ME));
         assert!(has_others(&[marker("off-1111111111111111", None)], ME));
+    }
+
+    #[test]
+    fn markers_in_a_key_that_isnt_set_up_keep_nothing_for_others() {
+        let test = TestKey::new("others");
+        let me = me();
+        assert!(!others_at(HKEY_CURRENT_USER, &test.0, OTHER));
+        set_up_at(HKEY_CURRENT_USER, &test.0, &me).unwrap();
+        let key = Key::open(HKEY_CURRENT_USER, &test.0, KEY_READ.0 | KEY_CREATE_SUB_KEY.0).unwrap();
+        create_marker(&key, &me).unwrap();
+        // It's another's for them, but this account owns the key here, not administrators.
+        assert!(has_others(&read_markers(&key), OTHER));
+        assert!(!others_at(HKEY_CURRENT_USER, &test.0, OTHER));
     }
 
     #[test]
