@@ -18,6 +18,7 @@ import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.core.FfiQueueStatus
@@ -120,6 +121,8 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
     override fun inUse(): Boolean {
         if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return true
         if (MirrorService.session.value.active || AppWindows.anyOpen() || MicService.streaming.value != null) return true
+        // Another phone or tablet sees this one's screen: after an update somebody would have to allow it again.
+        if (PhoneScreenShare.state.value.shown != null) return true
         if (WebcamService.session.value.let { it.active || it.connecting }) return true
         if (RecorderService.session.value.active || CallAudioService.isCarrying()) return true
         // Not `core.busy`: that also counts what waits for a PC that's off, which can be days.
