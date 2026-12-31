@@ -51,15 +51,13 @@ internal class PadColors(
     val well: Color,
     val key: Color,
     val letter: Color,
-    val a: Color,
-    val aLetter: Color,
     val pressed: Color,
     val onPressed: Color,
     /** Back, Home and Start. */
     val icon: Color,
     /** Graphite's lines, and a pressed control's while nothing plays. */
     val line: Color,
-    /** The pad's lines while nothing plays, and Graphite's shadow under A. */
+    /** The pad's lines while nothing plays, and the dish of Graphite's sticks. */
     val faint: Color,
     val faintLetter: Color,
 ) {
@@ -74,8 +72,6 @@ internal class PadColors(
                 },
                 key = if (dark && !graphite) c.secondaryContainer else c.surface,
                 letter = if (dark && !graphite) c.onSecondaryContainer else c.onSurface,
-                a = c.primaryContainer,
-                aLetter = c.onPrimaryContainer,
                 pressed = c.primary,
                 onPressed = c.onPrimary,
                 icon = c.onSurface,
@@ -433,19 +429,17 @@ internal class PadPainter(
         }
     }
 
-    /** A, B, X or Y: grows and squares off when pressed. In Graphite only A moves, into its shadow. */
+    /** A, B, X or Y: grows and squares off when pressed. In Graphite only A moves. */
     private fun DrawScope.face(face: Face, pad: PadSnapshot, on: Float, time: Long) {
         pressing(motion.keys[face.key], pad.buttons and face.bit != 0, time)
-        val isA = face.bit == PadSnapshot.A
         val r = layout.faceRadius * if (graphite) 1f else 1f + 0.07f * press.shape
-        val sink = if (graphite && isA) 3f * dp * press.shape else 0f
+        val sink = if (graphite && face.bit == PadSnapshot.A) 3f * dp * press.shape else 0f
         val center = face.center + Offset(sink, sink)
-        if (graphite && isA && on > 0f) drawCircle(colors.faint, r, face.center + Offset(3f * dp, 3f * dp), on)
         val corner = CornerRadius(if (graphite) r else r * (1f - 0.42f * press.shape))
-        surface(if (isA) colors.a else colors.key, on, press.color) { color, alpha, style ->
+        surface(colors.key, on, press.color) { color, alpha, style ->
             drawRoundRect(color, center - Offset(r, r), Size(r * 2f, r * 2f), corner, style, alpha)
         }
-        letter(face.label, center, if (isA) colors.aLetter else colors.letter, on, press.color)
+        letter(face.label, center, colors.letter, on, press.color)
     }
 
     /** A stick at [home], or where the thumb holds it, sliding back when let go. [press] is its click. */
