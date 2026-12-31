@@ -654,7 +654,9 @@ fn watchdog(stop: &AtomicBool) {
 
 /// How long ago one of the threads last said that it goes round.
 fn silent_for(round: &AtomicU32) -> Duration {
-    Duration::from_millis(now().wrapping_sub(round.load(Ordering::Acquire)).min(60_000).into())
+    // Read first: a round after `now` would look like one an age ago.
+    let last = round.load(Ordering::Acquire);
+    Duration::from_millis(now().wrapping_sub(last).min(60_000).into())
 }
 
 /// The tap that holds, unless someone else has it now.
