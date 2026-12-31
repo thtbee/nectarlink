@@ -134,6 +134,7 @@ fn screen_view(audio: bool) -> MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     }
 }
 
@@ -291,6 +292,7 @@ async fn a_full_queue_drops_frames_until_a_keyframe() {
         resyncing: Mutex::new(false),
         audio: false,
         link_rate: Arc::default(),
+        run: None,
     };
     let send = |kind| tokio::task::block_in_place(|| stream.send(kind, 0, vec![1]));
     assert_eq!(send(PacketKind::Keyframe), MirrorSend::Queued);
@@ -317,6 +319,7 @@ async fn sound_drops_only_what_doesnt_fit() {
         resyncing: Mutex::new(false),
         audio: true,
         link_rate: Arc::default(),
+        run: None,
     };
     let send = |kind| tokio::task::block_in_place(|| stream.send(kind, 0, vec![1]));
     assert_eq!(send(PacketKind::Frame), MirrorSend::Queued);
@@ -337,6 +340,7 @@ async fn config_packet_wait_does_not_block_resyncing_lock() {
         resyncing: Mutex::new(false),
         audio: false,
         link_rate: Arc::default(),
+        run: None,
     });
     // Fill the 1-slot queue.
     let s1 = stream.clone();
@@ -374,6 +378,7 @@ fn the_first_reason_given_for_closing_is_the_one_kept() {
         resyncing: Mutex::new(false),
         audio: false,
         link_rate: Arc::default(),
+        run: None,
     };
     stream.close_because(MirrorEndReason::CaptureEnded);
     // The stop that follows the helper's end mustn't hide it (#1113).

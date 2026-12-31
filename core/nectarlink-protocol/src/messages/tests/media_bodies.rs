@@ -47,6 +47,7 @@ mod tests {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         assert!(screen.is_valid());
         // The PC's webcam: its screen session, view only, nothing else asked.

@@ -284,6 +284,7 @@ fn screen_options() -> nectarlink_core::MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     }
 }
 

@@ -33,6 +33,7 @@ fn screen() -> MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     }
 }
 

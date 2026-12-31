@@ -36,6 +36,7 @@ windows of their own (§6).
 | `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
 | `mirror.desktop` | phone | With `mirror.virtual_display`: shows its whole desktop in a window (§6; Elevated through the shell helper, Android 16+, where the phone has one) |
 | `mirror.resume` | phone | Shows a PC again what it saw until the connection was lost, without asking anyone (`no_prompt`, §2), offered while Elevated can share the screen or run app windows |
+| `mirror.run` | PC or phone | Numbers each mirroring it asks for, and goes by the numbers (`run`, §2.2) |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -66,14 +67,15 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint, ? window: text,
                                      ? no_prompt: bool, ? notification_key: text, ? camera: bool,
-                                     ? monitor: { width: uint, height: uint }, ? continue_open: bool }
-t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
+                                     ? monitor: { width: uint, height: uint }, ? continue_open: bool,
+                                     ? run: uint }
+t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text, ? run: uint, ? shared: bool }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
 t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint, ? dpi: uint }
 t = "mirror.open_notification"  b = { session: uint, key: text }
-t = "mirror.notice"             b = { ? session: uint, code: text }
+t = "mirror.notice"             b = { ? session: uint, code: text, ? run: uint }
 t = "mirror.apps"      id = n   b = { ? off: bool, ? all: bool }
 t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? icon_rev: text, ? user_id: uint,
                                                 ? profile_kind: text, ? off: bool, ? system: bool, ? removed: bool,
@@ -287,6 +289,47 @@ and nothing of its own.
   device that sleeps ([v0 §5.1](v0.md#51-devices-that-sleep)), and the mirroring
   with it, on both sides. Waking doesn't bring it back: its user starts it again.
 
+### 2.2 Which one a stop is for
+
+`session` 0 is the phone's screen, its sound alone, its screen as webcam, a PC's
+screen, a PC's webcam and Play on phone, one after the other or both ways at
+once. A `mirror.stop` for it says none of that, so one that comes late would end
+the next one. Between two devices that both offer `mirror.run`, the side that
+asks numbers each `mirror.start` with `run`, for any session: always higher than
+every one it asked that device for before, also before its app was started again
+(the microseconds since 1970 do).
+
+- **The number comes back** in every config packet of the picture's and the
+  sound's stream (§3, §5), in `mirror.stop` in both directions, and in a
+  `mirror.notice` that is about one mirroring only. A stop from the device that
+  was asked, whose screen or sound it is, has `shared: true`: the number is then
+  the receiver's own.
+- **One rule for both sides.** A stop with a `run` ends the mirroring with that
+  number and those before it, in the direction it was asked in. What was asked
+  for since stays, and so does what goes the other way. The receiver remembers a
+  stop whose start it hasn't handled yet and doesn't begin that one any more; with
+  the connection it forgets the other side's numbers. A
+  notice about a number below the newest is dropped, and a stream whose number
+  isn't the one that's waited for is refused.
+- **Without a `run`**, a stop, a notice or a stream means whatever is on or
+  waited for as that session, in both directions, as with a device from before
+  this. A stop by a person at either device, for all that goes on between the
+  two, is sent like that.
+- **It never allows anything.** Who may see what is decided as if it weren't
+  there. "Allow once" for a PC's screen or webcam ends with the view it was given
+  for: when that one's number is stopped, or when the other of the two or Play on
+  phone takes its place.
+- **It holds nothing back.** What a device's own user ends, a lock or a lost
+  connection ends everything, whatever its number. A question on either device
+  goes away with the number it was asked for.
+- A phone answers a stop for an app window with a `run` once the window is
+  closed, so the PC can open it again right then.
+- An app window keeps its `session` when it starts over or comes back after a
+  lost connection (`no_prompt`), and gets a new `run`. The phone compares the
+  session and the app then, not the number.
+
+Between two phones (§10) there are no numbers.
+
 ## 3. The video stream
 
 The phone opens a bidirectional stream with the header
@@ -309,7 +352,7 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint, ? session: uint, ? display: uint }`. First, and
+  height: uint, ? session: uint, ? display: uint, ? run: uint }`. First, and
   again whenever it changes (the phone turned). A PC sharing its screen puts in
   `display`, the screen it shows (an `id` from `mirror.displays`): after the
   phone asks for another screen, it drops frames whose format names a
@@ -633,7 +676,7 @@ When the PC asked for it, the phone opens a second stream with the header
 `{ svc: "mirror", op: "audio", v: 1 }`, with packets as in §3:
 
 - **config**: the sound's format, CBOR `{ codec: "pcm_s16le", rate: uint,
-  channels: uint }`: 16-bit little-endian PCM, channels interleaved, 8 to
+  channels: uint, ? run: uint }`: 16-bit little-endian PCM, channels interleaved, 8 to
   96 kHz, mono or stereo. First, and again if it changes.
 - **frame**: a few milliseconds of sound (Android sends 10 ms of 48 kHz
   stereo, 1,920 bytes), whole sample frames only.

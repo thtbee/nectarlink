@@ -609,6 +609,20 @@ pub trait Platform: Send + Sync + 'static {
     /// The PC stopped watching: stop sharing the screen or app window.
     fn mirror_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32) {}
 
+    /// The same from a device that numbers its mirrorings (`MirrorStart::run`): it's for the one
+    /// with the number `run` and those before it, so one the app started since with a higher
+    /// number goes on. No stop for an earlier one comes here any more. With `asked_here` it's one
+    /// that this device asked the other for, and the number is this device's own.
+    fn mirror_run_stopped(
+        &self,
+        peer: &nectarlink_protocol::DeviceId,
+        session: u32,
+        _run: u64,
+        _asked_here: bool,
+    ) {
+        self.mirror_stop_requested(peer, session);
+    }
+
     /// A paired PC asked to uninstall `pkg` (`mirror.apps.uninstall`, D349).
     /// `Ok` once it's gone; `Err` (a reason for logs) when it can't.
     fn app_uninstall_requested(

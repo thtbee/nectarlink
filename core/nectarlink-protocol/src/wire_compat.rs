@@ -886,7 +886,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorWindow, MirrorWindows, MirrorResize, PhoneApp,
         AppUninstall, AppManage, AppsQuery, PhoneApps, AppIconKey, AppIconsGet, PhoneAppIcon, AppIconsList,
         MirrorInput => mirror_inputs,
-        MirrorMouse, MirrorMonitor,
+        MirrorMouse, MirrorMonitor, MirrorRun,
         TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerMotion, PointerAct,
         PointerAt, PenContact, PenTool,
         PenSample, PenReport, MirrorConfig,

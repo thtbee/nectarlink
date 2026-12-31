@@ -27,6 +27,8 @@ pub struct MirrorStream {
     /// What the link was last measured to carry, in bits per second; 0 for
     /// nothing new (`link_rate`).
     pub(super) link_rate: Arc<AtomicU64>,
+    /// Which mirroring it belongs to, by the other side's number: said in each config packet.
+    pub(super) run: Option<u64>,
 }
 
 impl MirrorStream {
@@ -36,6 +38,10 @@ impl MirrorStream {
         if self.closed.load(Ordering::Acquire) {
             return MirrorSend::Closed;
         }
+        let data = match self.run {
+            Some(run) if kind == PacketKind::Config => MirrorRun::put(data, run),
+            _ => data,
+        };
         {
             let resyncing = self.resyncing.lock().unwrap_or_else(|e| e.into_inner());
             if *resyncing && kind == PacketKind::Frame && !self.audio {
@@ -185,10 +191,20 @@ impl Pacer {
 }
 
 /// Opens a video stream to a PC that asked for the screen, or (`audio`) a
-/// sound stream to one that asked for the sound too.
-pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
+/// sound stream to one that asked for the sound too. `of` is the session and number of what
+/// it asked for: one that was stopped meanwhile doesn't open any more.
+pub(crate) async fn open(
+    shared: &Arc<Shared>,
+    session: &Session,
+    audio: bool,
+    of: Option<(u32, u64)>,
+) -> Result<MirrorStream> {
+    let of = of.filter(|_| shared.numbers_runs(&session.peer));
+    let run = of.map(|(_, run)| run);
     let allowed = || {
-        if shared.both_phones(&session.peer) {
+        if of.is_some_and(|(mirroring, run)| shared.mirror_runs().is_over(&session.peer, mirroring, run)) {
+            false
+        } else if shared.both_phones(&session.peer) {
             !audio && shared.phone_screen_may_send(&session.peer)
         } else if is_local_desktop(shared) {
             pc_mirror_allowed(shared, &session.peer)
@@ -236,13 +252,19 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     let outgoing = OpenStream::new(shared, session.peer, token, audio);
     let id = outgoing.id;
     let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
-    let stream =
+    let mut stream =
         MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), Some(outgoing));
+    stream.run = run;
     shared.mirror_send_opened(&session.peer, id, stream.stopper());
     // Turned off while it opened, too late for whoever ended the others.
     if !allowed() {
         stream.close();
         return Err(Error::Denied);
+    }
+    if let Some(run) = run
+        && is_local_desktop(shared)
+    {
+        shared.run_begins(&session.peer, run);
     }
     Ok(stream)
 }
@@ -467,8 +489,25 @@ impl MirrorStream {
             }
             drop(outgoing);
         });
-        MirrorStream { queue, closed, stop, ended_here, resyncing: Mutex::new(false), audio, link_rate }
+        MirrorStream {
+            queue,
+            closed,
+            stop,
+            ended_here,
+            resyncing: Mutex::new(false),
+            audio,
+            link_rate,
+            run: None,
+        }
     }
+}
+
+/// A stream shown or played here ([`Shared::mirror_stops`]).
+#[derive(Debug)]
+pub(crate) struct Reader {
+    stop: Arc<tokio::sync::Notify>,
+    /// Which mirroring it belongs to, by this device's number.
+    run: Option<u64>,
 }
 
 /// How long a write may take before the stream ends: one that can't finish
@@ -509,16 +548,17 @@ impl Shared {
         peer: &DeviceId,
         mirroring: u32,
         op: &'static str,
+        run: Option<u64>,
     ) -> Arc<tokio::sync::Notify> {
         let signal = Arc::new(tokio::sync::Notify::new());
         let replaced = self
             .mirror_stops
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .insert((*peer, mirroring, op), signal.clone());
+            .insert((*peer, mirroring, op), Reader { stop: signal.clone(), run });
         // A stream this one replaces stops: nothing else could reach it now.
         if let Some(replaced) = replaced {
-            replaced.notify_one();
+            replaced.stop.notify_one();
         }
         signal
     }
@@ -531,7 +571,7 @@ impl Shared {
         signal: &Arc<tokio::sync::Notify>,
     ) -> bool {
         let mut stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
-        if stops.get(&(*peer, mirroring, op)).is_some_and(|cur| Arc::ptr_eq(cur, signal)) {
+        if stops.get(&(*peer, mirroring, op)).is_some_and(|cur| Arc::ptr_eq(&cur.stop, signal)) {
             stops.remove(&(*peer, mirroring, op));
             true
         } else {
@@ -542,11 +582,18 @@ impl Shared {
     /// Stops showing (and playing) a mirroring of `peer` here (kept until
     /// the readers see it). Returns whether there was one.
     pub(crate) fn stop_showing(&self, peer: &DeviceId, mirroring: u32) -> bool {
+        self.stop_showing_up_to(peer, mirroring, None)
+    }
+
+    /// The same for what has a number up to `run`, or none: a newer one goes on.
+    pub(crate) fn stop_showing_up_to(&self, peer: &DeviceId, mirroring: u32, run: Option<u64>) -> bool {
         let stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
         let mut shown = false;
         for op in [mirror::OP_VIDEO, mirror::OP_AUDIO] {
-            if let Some(signal) = stops.get(&(*peer, mirroring, op)) {
-                signal.notify_one();
+            let reader = stops.get(&(*peer, mirroring, op));
+            let newer = |reader: &&Reader| matches!((reader.run, run), (Some(its), Some(run)) if its > run);
+            if let Some(reader) = reader.filter(|reader| !newer(reader)) {
+                reader.stop.notify_one();
                 shown = true;
             }
         }
@@ -558,9 +605,9 @@ impl Shared {
     pub(crate) fn stop_showing_all(&self, peer: &DeviceId) -> Vec<u32> {
         let stops = self.mirror_stops.lock().unwrap_or_else(|e| e.into_inner());
         let mut sessions = Vec::new();
-        for ((p, mirroring, _), signal) in stops.iter() {
+        for ((p, mirroring, _), reader) in stops.iter() {
             if p == peer {
-                signal.notify_one();
+                reader.stop.notify_one();
                 if !sessions.contains(mirroring) {
                     sessions.push(*mirroring);
                 }
@@ -720,6 +767,8 @@ impl Shared {
         for s in &sessions {
             map.remove(&(*peer, *s));
         }
+        drop(map);
+        self.mirror_runs().given_ended(peer);
         sessions
     }
 }

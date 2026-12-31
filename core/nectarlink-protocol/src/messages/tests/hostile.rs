@@ -45,6 +45,7 @@ mod tests {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         let printed = format!("{start:?}");
         assert!(!printed.contains("alice"));

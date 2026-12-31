@@ -160,6 +160,7 @@ fn mirror_start(tag: Tag) -> MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     };
     match tag {
         Tag::V0_1_0 => base,

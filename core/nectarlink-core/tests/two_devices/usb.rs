@@ -522,6 +522,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());

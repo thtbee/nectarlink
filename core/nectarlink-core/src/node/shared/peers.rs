@@ -476,6 +476,7 @@ impl Shared {
         // The session was taken out above, so `on_session_end` leaves this
         // here: a one-time "show my screen", say, must not outlive the pairing.
         self.forget_session_state(peer);
+        lock(&self.mirror_runs).forget(peer);
         self.proximity.forget(peer);
         lock(&self.storage).forget_saves(peer);
         self.deck.forget_peer(peer);

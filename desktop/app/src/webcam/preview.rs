@@ -173,6 +173,7 @@ pub(super) fn current_phone_screen_start() -> MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     }
 }
 

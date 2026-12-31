@@ -456,7 +456,9 @@ pub(crate) struct Shared {
     /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
     pub(crate) deck: crate::deck::Current,
     /// Stop signals for phone screens shown here, by phone.
-    pub(crate) mirror_stops: Mutex<HashMap<MirrorStop, Arc<tokio::sync::Notify>>>,
+    pub(crate) mirror_stops: Mutex<HashMap<MirrorStop, crate::mirror::Reader>>,
+    /// Which mirrorings are the newest with each device (`run`).
+    pub(crate) mirror_runs: Mutex<crate::mirror::MirrorRuns>,
     /// Active outgoing mirror session IDs requested by peers (`(peer, session)`),
     /// each with the generation token of its newest start so an older stream
     /// closing cannot clear a replacement share.
