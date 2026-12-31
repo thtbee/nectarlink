@@ -2,12 +2,13 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the mouse and keyboard do goes to the device they're on, in order.
 
+use std::collections::HashMap;
 use std::sync::{
-    Arc, Mutex,
+    Arc, LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
@@ -36,6 +37,27 @@ pub(crate) struct Enter {
     pub handoff: u32,
     /// A shortcut asked: then why it can't is said too.
     pub by_shortcut: bool,
+}
+
+/// Minimum gap between pre-warm pings to the same device.
+const WARM_COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Sends a throttled, non-blocking ping to wake an idle link before the cursor
+/// finishes pushing against the edge.
+pub(super) fn warm(device: DeviceId) {
+    static LAST_WARM: LazyLock<Mutex<HashMap<DeviceId, Instant>>> = LazyLock::new(Mutex::default);
+    let Some(node) = crate::core_host::node() else { return };
+    let now = Instant::now();
+    {
+        let mut map = lock(&LAST_WARM);
+        if map.get(&device).is_some_and(|last| now.saturating_duration_since(*last) < WARM_COOLDOWN) {
+            return;
+        }
+        map.insert(device, now);
+    }
+    crate::core_host::spawn(async move {
+        node.warm_link(device).await;
+    });
 }
 
 /// Asks the device to show its pointer: [`Event::Entered`] has the answer.

@@ -208,22 +208,30 @@ fn the_bottom_edge_is_the_top_one_turned_over() {
     assert_eq!(Side::Bottom.phone_edge(), nectarlink_core::PointerEdge::Top);
     assert_eq!(return_point(Side::Bottom, (700, 1439), Some(1.0), edge.screen), (2559, 1439));
 
-    // Over the taskbar it takes as long as over a window's title.
-    let facing = |at_edge| FacingEdge {
+    // Over the taskbar: non-zero dwell still takes at least 300 ms, while
+    // explicit Instant (0 ms) is respected.
+    let facing = |at_edge, dwell_ms| FacingEdge {
         screen: edge.screen,
         dpi: 96,
         here: true,
         free: edge.free,
         zone: EdgeZone::default(),
-        dwell_ms: 0,
+        dwell_ms,
         at_edge,
     };
-    let took = |at_edge| {
+    let took = |at_edge, dwell_ms| {
         let mut watch = EdgeWatch::new(Side::Bottom);
-        (0..200).find(|i| watch.moved(1200, 1400 + i * 12, 1000 + *i as u32 * 8, &facing(at_edge)))
+        (0..200).find(|i| watch.moved(1200, 1400 + i * 12, 1000 + *i as u32 * 8, &facing(at_edge, dwell_ms)))
     };
-    let (free, taskbar) = (took(AtEdge::Nothing).unwrap(), took(AtEdge::Window).unwrap());
-    assert!(free * 8 < 100 && (300..400).contains(&(taskbar * 8)), "{free}, {taskbar}");
+    let (free, taskbar_instant, taskbar_delayed) = (
+        took(AtEdge::Nothing, 0).unwrap(),
+        took(AtEdge::Window, 0).unwrap(),
+        took(AtEdge::Window, 200).unwrap(),
+    );
+    assert!(
+        free * 8 < 100 && taskbar_instant * 8 < 100 && (300..400).contains(&(taskbar_delayed * 8)),
+        "{free}, {taskbar_instant}, {taskbar_delayed}"
+    );
 }
 
 /// The desk of the one who asked for this (#1807): an ultrawide left of a big
