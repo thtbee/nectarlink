@@ -31,6 +31,8 @@ missing.
   把笔记本电脑用作 PC 的另一台显示器
 - Several devices around your monitors
   显示器周围可以放置多台设备
+- A Mac's mouse and keyboard can go over to a PC or phone beside it
+  Mac 的鼠标和键盘可移到旁边的电脑或手机上使用
 - Devices below a monitor
   设备也可以放在显示器下方
 - NectarLink in Persian

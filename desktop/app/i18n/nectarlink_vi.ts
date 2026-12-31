@@ -22993,6 +22993,11 @@ Nó cần gì
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Thiết bị khác không thể điều khiển cửa sổ này</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Cho phép NectarLink trong Trợ năng</translation>
     </message>
@@ -23020,6 +23025,11 @@ Nó cần gì
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Mở Cài đặt hệ thống</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Chương trình phía trước đang chạy với quyền quản trị viên, nên ở đó Windows chỉ nhận chuột và bàn phím của chính PC này.</translation>
     </message>
 </context>
 <context>
@@ -24904,6 +24914,16 @@ Nó cần gì
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Kéo thiết bị đến cạnh nơi nó đang đặt. Chuột của bạn sẽ chuyển sang ở đó.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Tính năng này còn mới trên máy Mac. Nếu chuột bị kẹt ở thiết bị kia, hãy nhấn Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Trước tiên macOS phải cho phép NectarLink dùng chuột và bàn phím.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31545,6 +31565,11 @@ Nó cần gì
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Một ô mật khẩu trên máy Mac này đang giữ bàn phím. Hãy rời khỏi ô đó trước, hoặc tắt tính năng nhập bàn phím bảo mật trong Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“Bên cạnh PC này” đang tắt. Hãy chọn phía đặt điện thoại trong Cài đặt › Điều khiển.</translation>

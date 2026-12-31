@@ -22695,6 +22695,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>다른 기기에서 이 창을 제어할 수 없습니다</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">손쉬운 사용에서 NectarLink를 허용하세요</translation>
     </message>
@@ -22722,6 +22727,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>시스템 설정 열기</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>맨 앞에 있는 프로그램이 관리자 권한으로 실행 중이라 Windows가 이 PC의 마우스와 키보드만 받습니다.</translation>
     </message>
 </context>
 <context>
@@ -24454,6 +24464,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>기기를 놓여 있는 쪽 가장자리로 드래그하세요. 마우스가 그곳으로 넘어갑니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Mac에 새로 추가된 기능입니다. 마우스가 다른 기기에서 돌아오지 않으면 Control+Option+Esc를 누르세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>먼저 macOS에서 NectarLink가 마우스와 키보드를 사용하도록 허용해야 합니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31027,6 +31047,11 @@ What it needs
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>이 Mac의 암호 입력란이 키보드를 사용하고 있습니다. 먼저 입력란에서 나가거나 터미널에서 보안 키보드 입력을 끄세요.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“이 PC 옆에”가 꺼져 있습니다. 설정 › 제어에서 휴대폰의 방향을 선택하세요.</translation>

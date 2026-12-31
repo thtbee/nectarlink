@@ -22913,6 +22913,11 @@ Kebutuhannya
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Perangkat lain tidak bisa mengontrol jendela ini</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Izinkan NectarLink di Aksesibilitas</translation>
     </message>
@@ -22940,6 +22945,11 @@ Kebutuhannya
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Buka System Settings</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Program di depan berjalan sebagai administrator, jadi di sana Windows hanya menerima mouse dan keyboard PC ini sendiri.</translation>
     </message>
 </context>
 <context>
@@ -24761,6 +24771,16 @@ Kebutuhannya
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Seret perangkat ke tepi tempatnya berada. Mouse Anda berpindah lewat sana.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Ini baru di Mac. Jika mouse tersangkut di perangkat lain, tekan Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>macOS harus mengizinkan NectarLink memakai mouse dan keyboard terlebih dahulu.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31441,6 +31461,11 @@ Kebutuhannya
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Kolom kata sandi di Mac ini sedang memakai keyboard. Tinggalkan dahulu, atau matikan entri keyboard aman di Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“Di samping PC ini” nonaktif. Pilih sisi ponsel Anda di Pengaturan › Kontrol.</translation>

@@ -23051,6 +23051,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>لا يمكن لجهاز آخر التحكم في هذه النافذة</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">اسمح لـ NectarLink في تسهيلات الاستخدام</translation>
     </message>
@@ -23078,6 +23083,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>فتح إعدادات النظام</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>البرنامج الموجود في المقدمة يعمل بصلاحيات المسؤول، لذلك لا يقبل Windows فيه إلا ماوس هذا الكمبيوتر ولوحة مفاتيحه.</translation>
     </message>
 </context>
 <context>
@@ -24830,6 +24840,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>اسحب الجهاز إلى الحافة التي يوجد عندها. ينتقل الماوس من هناك.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>هذه الميزة جديدة على الـ Mac. إذا علق الماوس على الجهاز الآخر، فاضغط على Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>يجب أن يسمح macOS أولًا لـ NectarLink باستخدام الماوس ولوحة المفاتيح.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31479,6 +31499,11 @@ What it needs
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>حقل كلمة مرور على هذا الـ Mac يستحوذ على لوحة المفاتيح. غادره أولًا، أو أوقف الإدخال الآمن للوحة المفاتيح في Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">«بجانب هذا الكمبيوتر» متوقف. اختر جهة هاتفك في الإعدادات › التحكم.</translation>

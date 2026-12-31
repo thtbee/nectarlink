@@ -22719,6 +22719,11 @@ Ce qu&apos;il vous faut
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Un autre appareil ne peut pas contrôler cette fenêtre</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Autorisez NectarLink dans Accessibilité</translation>
     </message>
@@ -22746,6 +22751,11 @@ Ce qu&apos;il vous faut
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Ouvrir Réglages Système</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Le programme au premier plan s&apos;exécute en tant qu&apos;administrateur : Windows n&apos;y accepte que la souris et le clavier de ce PC.</translation>
     </message>
 </context>
 <context>
@@ -24467,6 +24477,16 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Faites glisser un appareil vers le bord où il se trouve. Votre souris y passe.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>C&apos;est nouveau sur le Mac. Si la souris reste bloquée sur l&apos;autre appareil, appuyez sur Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>macOS doit d&apos;abord autoriser NectarLink à utiliser la souris et le clavier.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -30999,6 +31019,11 @@ Ce qu&apos;il vous faut
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Un champ de mot de passe de ce Mac a le clavier. Quittez-le d&apos;abord, ou désactivez la saisie clavier sécurisée dans Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">« À côté de ce PC » est désactivé. Choisissez le côté de votre téléphone dans Paramètres › Contrôle.</translation>

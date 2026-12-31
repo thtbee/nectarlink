@@ -1106,11 +1106,13 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Recordings", "Open"), // desktop/app/src/recordings/mod.rs
     QT_TRANSLATE_NOOP("Recordings", "Recording from %1 saved"), // desktop/app/src/recordings/mod.rs
     QT_TRANSLATE_NOOP("Recordings", "Show in folder"), // desktop/app/src/recordings/mod.rs
+    QT_TRANSLATE_NOOP("Remote", "Another device can't control this window"), // desktop/app/src/win/hidden_admin.rs
     QT_TRANSLATE_NOOP("Remote", "Another device tried to use this Mac's mouse or keyboard. In System Settings › Privacy & Security › System & App Protection Override, add NectarLink with + and choose Override System Protections."), // desktop/app/src/remote.rs
     QT_TRANSLATE_NOOP("Remote", "Another device tried to use this Mac's mouse or keyboard. Turn on NectarLink in System Settings › Privacy & Security › Accessibility."), // desktop/app/src/remote.rs
     QT_TRANSLATE_NOOP("Remote", "Another device tried to use this Mac's mouse or keyboard. Turn on NectarLink in System Settings › Privacy & Security › Device Control and Data Access."), // desktop/app/src/remote.rs
     QT_TRANSLATE_NOOP("Remote", "Let NectarLink use this Mac's mouse and keyboard"), // desktop/app/src/remote.rs
     QT_TRANSLATE_NOOP("Remote", "Open System Settings"), // desktop/app/src/remote.rs
+    QT_TRANSLATE_NOOP("Remote", "The program in front runs as administrator, so Windows only takes this PC's own mouse and keyboard there."), // desktop/app/src/win/hidden_admin.rs
     QT_TRANSLATE_NOOP("ReportRequests", "%1 asks for this PC's log"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Check the connection, then send it again from Your reports."), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Don't share"), // desktop/app/src/report_requests.rs
@@ -1234,6 +1236,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Updates here will ask for your permission each time."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Waiting for permission"), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Shortcuts", "%1 shows this PC's screen now, so the mouse can't go over to it."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Another PC's mouse is on this PC. Bring it back first."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Another mouse is there right now. Bring that one back first."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Lock phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs

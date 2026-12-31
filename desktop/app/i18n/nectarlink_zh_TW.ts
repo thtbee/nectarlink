@@ -23028,6 +23028,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>其他裝置無法控制此視窗</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">在輔助使用中允許 NectarLink</translation>
     </message>
@@ -23055,6 +23060,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>打開系統設定</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>前景程式正以系統管理員身分執行，因此 Windows 在該視窗中只接受這台電腦自己的滑鼠和鍵盤。</translation>
     </message>
 </context>
 <context>
@@ -24919,6 +24929,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>將裝置拖到它所在一側的邊緣，滑鼠就會從那裡移過去。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>這是 Mac 上的新功能。如果滑鼠卡在另一台裝置上，請按 Control+Option+Esc。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>需要先在 macOS 中允許 NectarLink 使用滑鼠和鍵盤。</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31608,6 +31628,11 @@ What it needs
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>這台 Mac 上的密碼欄位正在使用鍵盤。請先離開該欄位，或在「終端機」中關閉安全鍵盤輸入。</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">「位於此電腦旁」已關閉。請在 設定 › 控制 中選擇手機所在的一側。</translation>

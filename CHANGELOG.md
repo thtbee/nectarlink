@@ -47,8 +47,15 @@ with **+**.
 - **Several devices around your monitors.** Drag phones and PCs to the edge of the monitor they sit at, on a page
   that shows your monitors, and the mouse goes over to each. A device waits when its monitor is unplugged and comes
   back with it. Drag the ends of the part of the edge where the mouse crosses, and leave out a monitor you don't
-  want in it. In **Settings › Control**, **Arrange…**. From a PC on Windows; the device beside it can be a phone or
-  any PC. Thanks to [@herman925](https://github.com/herman925) for the idea
+  want in it. In **Settings › Control**, **Arrange…**. From a PC on Windows or a Mac; the device beside it can be a
+  phone or any PC. Thanks to [@herman925](https://github.com/herman925) for the idea
+  ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
+- **A Mac's mouse and keyboard can go over to a PC or phone beside it.** Put the device at the edge it sits at in
+  **Settings › Control**, **Arrange…**, and allow NectarLink under **Mouse and keyboard permission**. It can be a
+  Windows or Linux PC, another Mac or a phone with Elevated. Command is Ctrl on a PC, and Command+Tab goes through
+  its windows. **Control+Option+Esc** brings the mouse back. It also comes back by itself when the connection drops,
+  the Mac locks or sleeps, or a password field there needs the keyboard. Thanks to
+  [@herman925](https://github.com/herman925) for the idea and for trying it early
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Devices below a monitor** too, at its bottom edge. The taskbar still gets its clicks first
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).

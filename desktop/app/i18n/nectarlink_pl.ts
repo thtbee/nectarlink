@@ -23174,6 +23174,11 @@ Wymagania
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Inne urządzenie nie może sterować tym oknem</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Zezwól NectarLink w Dostępności</translation>
     </message>
@@ -23201,6 +23206,11 @@ Wymagania
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Otwórz Ustawienia systemowe</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Program na wierzchu działa jako administrator, więc Windows przyjmuje tam tylko mysz i klawiaturę tego komputera.</translation>
     </message>
 </context>
 <context>
@@ -25087,6 +25097,16 @@ Wymagania
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Przeciągnij urządzenie do krawędzi, przy której stoi. Tam mysz przechodzi na nie.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>To nowość na Macu. Jeśli mysz utknie na drugim urządzeniu, naciśnij Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Najpierw macOS musi pozwolić NectarLink używać myszy i klawiatury.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31794,6 +31814,11 @@ Wymagania
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Pole hasła na tym Macu przejęło klawiaturę. Najpierw je opuść albo wyłącz bezpieczne wprowadzanie z klawiatury w Terminalu.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">Opcja „Obok tego komputera” jest wyłączona. Wybierz stronę telefonu w Ustawienia › Sterowanie.</translation>

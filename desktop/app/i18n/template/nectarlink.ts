@@ -18761,6 +18761,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="../rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../rust_strings.h" line="1102"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation type="unfinished"></translation>
@@ -18783,6 +18788,11 @@ What it needs
     <message>
         <location filename="../rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -20314,6 +20324,16 @@ What it needs
     <message>
         <location filename="../../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -25887,6 +25907,11 @@ What it needs
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="../rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <location filename="../rust_strings.h" line="1229"/>
         <source>%1 shows this PC&apos;s screen now, so the mouse can&apos;t go over to it.</source>

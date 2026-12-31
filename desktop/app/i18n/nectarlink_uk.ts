@@ -23059,6 +23059,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Інший пристрій не може керувати цим вікном</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Дозвольте NectarLink у Доступності</translation>
     </message>
@@ -23086,6 +23091,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Відкрити Системні параметри</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Програма на передньому плані працює від імені адміністратора, тож Windows приймає там лише мишу й клавіатуру цього ПК.</translation>
     </message>
 </context>
 <context>
@@ -24915,6 +24925,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Перетягніть пристрій до краю, біля якого він стоїть. Там миша переходитиме на нього.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>На Mac це нова функція. Якщо миша застрягне на іншому пристрої, натисніть Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Спершу macOS має дозволити NectarLink використовувати мишу й клавіатуру.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31627,6 +31647,11 @@ What it needs
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Клавіатуру на цьому Mac займає поле пароля. Спершу вийдіть із нього або вимкніть безпечне введення з клавіатури в Терміналі.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">«Поруч із цим ПК» вимкнено. Виберіть бік телефона в розділі «Налаштування › Керування».</translation>

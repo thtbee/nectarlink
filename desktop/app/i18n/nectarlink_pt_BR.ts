@@ -23078,6 +23078,11 @@ O que precisa
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Outro dispositivo não pode controlar esta janela</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Permita o NectarLink em Acessibilidade</translation>
     </message>
@@ -23105,6 +23110,11 @@ O que precisa
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Abrir Ajustes do Sistema</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>O programa em primeiro plano está sendo executado como administrador, então o Windows só aceita ali o mouse e o teclado deste PC.</translation>
     </message>
 </context>
 <context>
@@ -25038,6 +25048,16 @@ O que precisa
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Arraste um dispositivo para a borda onde ele está. Seu mouse passa por ali.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Isso é novo no Mac. Se o mouse ficar preso no outro dispositivo, pressione Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Primeiro o macOS precisa permitir que o NectarLink use o mouse e o teclado.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31654,6 +31674,11 @@ O que precisa
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Um campo de senha neste Mac está com o teclado. Saia dele primeiro ou desative a entrada segura de teclado no Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“Ao lado deste PC” está desativado. Escolha o lado do seu celular em Configurações › Controle.</translation>

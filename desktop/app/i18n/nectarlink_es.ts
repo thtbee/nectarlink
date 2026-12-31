@@ -23066,6 +23066,11 @@ Qué necesitas
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Otro dispositivo no puede controlar esta ventana</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Permite NectarLink en Accesibilidad</translation>
     </message>
@@ -23093,6 +23098,11 @@ Qué necesitas
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Abrir Ajustes del Sistema</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>El programa que está delante se ejecuta como administrador, así que Windows solo acepta ahí el ratón y el teclado de este PC.</translation>
     </message>
 </context>
 <context>
@@ -24982,6 +24992,16 @@ Qué necesitas
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Arrastra un dispositivo al borde en el que está. Tu ratón pasa por ahí.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Esto es nuevo en el Mac. Si el ratón se queda atascado en el otro dispositivo, pulsa Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Primero macOS tiene que permitir que NectarLink use el ratón y el teclado.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31638,6 +31658,11 @@ Qué necesitas
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Un campo de contraseña de este Mac tiene el teclado. Sal de él primero o desactiva la entrada segura de teclado en Terminal.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“Junto a este PC” está desactivado. Elige el lado de tu teléfono en Ajustes › Control.</translation>

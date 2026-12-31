@@ -22985,6 +22985,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>ほかのデバイスからこのウィンドウは操作できません</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">アクセシビリティで NectarLink を許可してください</translation>
     </message>
@@ -23012,6 +23017,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>システム設定を開く</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>前面のプログラムは管理者として実行されているため、Windows はこの PC 自身のマウスとキーボードしか受け付けません。</translation>
     </message>
 </context>
 <context>
@@ -24888,6 +24898,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>デバイスを、置いてある側の端にドラッグします。マウスはそこから移動します。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Mac では新しい機能です。マウスがほかのデバイスから戻らなくなったら、Control+Option+Esc を押してください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>先に macOS で、NectarLink によるマウスとキーボードの使用を許可してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31529,6 +31549,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>この Mac のパスワード欄がキーボードを使っています。先にその欄を離れるか、ターミナルの「キーボード入力のセキュリティを保護」をオフにしてください。</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">「このPCの横に配置」はオフです。設定 › 操作 でスマートフォンの位置を選んでください。</translation>

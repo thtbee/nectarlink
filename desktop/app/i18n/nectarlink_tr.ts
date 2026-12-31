@@ -23024,6 +23024,11 @@ Neler gerekir
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Başka bir cihaz bu pencereyi denetleyemez</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Erişilebilirlik&apos;te NectarLink&apos;e izin verin</translation>
     </message>
@@ -23051,6 +23056,11 @@ Neler gerekir
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Sistem Ayarları&apos;nı aç</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Öndeki program yönetici olarak çalışıyor, bu yüzden Windows orada yalnızca bu bilgisayarın kendi faresini ve klavyesini kabul eder.</translation>
     </message>
 </context>
 <context>
@@ -24929,6 +24939,16 @@ Neler gerekir
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Bir cihazı bulunduğu kenara sürükleyin. Fareniz oradan geçer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>Bu, Mac&apos;te yeni bir özellik. Fare diğer cihazda takılı kalırsa Control+Option+Esc tuşlarına basın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Önce macOS&apos;in NectarLink&apos;in fareyi ve klavyeyi kullanmasına izin vermesi gerekir.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -31600,6 +31620,11 @@ Neler gerekir
 </context>
 <context>
     <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Bu Mac&apos;teki bir parola alanı klavyeyi kullanıyor. Önce o alandan çıkın veya Terminal&apos;de güvenli klavye girişini kapatın.</translation>
+    </message>
     <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">“Bu bilgisayarın yanında” kapalı. Telefonunuzun hangi tarafta olduğunu Ayarlar › Kontrol bölümünde seçin.</translation>
