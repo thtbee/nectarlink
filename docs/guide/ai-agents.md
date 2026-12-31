@@ -87,7 +87,9 @@ Launchers, panels and scripts that use the [local automation API](../api.md) (**
 Connection**) are asked about in the same window, as **Local automation API**. They send files
 without a question only from the folders you chose, which are one list for agents and tools, and
 what they do is under **Activity**. Once a tool has done something, the API is in the list of
-agents, where you can pause it or have it **Ask again**. **Let AI agents use NectarLink** can stay
+agents, where you can pause it or have it **Ask again**. After three no's in ten minutes only
+what would ask you is paused, until you click **Resume**: a widget's buttons go on. **Pause**
+stops everything tools do; they can still read what the API's switches allow. **Let AI agents use NectarLink** can stay
 off for this.
 
 ## What agents can never do

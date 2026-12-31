@@ -394,7 +394,8 @@ Column {
                     ListRow {
                         width: parent.width
                         iconPath: StrokeIcons.terminal
-                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused") : "")
+                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused")
+                                                 : modelData.asksPaused ? " · " + qsTr("requests that ask you are paused") : "")
                         description: (modelData.api ? qsTr("Scripts and tools on this PC") : section.presetName(modelData.preset))
                                      + (Array.isArray(modelData.devices) ? " · " + qsTr("chosen devices only") : "")
                                      + " · " + (modelData.lastUsed > 0
@@ -419,8 +420,8 @@ Column {
                             Button {
                                 variant: "text"
                                 size: "sm"
-                                text: modelData.paused ? qsTr("Resume") : qsTr("Pause")
-                                onClicked: Agents.setPaused(modelData.id, !modelData.paused)
+                                text: modelData.paused || modelData.asksPaused ? qsTr("Resume") : qsTr("Pause")
+                                onClicked: Agents.setPaused(modelData.id, !(modelData.paused || modelData.asksPaused))
                             }
                             Button {
                                 variant: "tonal"
