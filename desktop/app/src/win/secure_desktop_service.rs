@@ -1201,6 +1201,12 @@ pub fn is_device_allowed(device: &DeviceId) -> bool {
     allowed.get_binary(&name, EnrolledPhone::BYTES).is_some_and(|data| allowed_phone(&name, &data).is_some())
 }
 
+/// Whether `device` can be shown a prompt by this copy: it's enrolled, and SYSTEM may run this
+/// installation. One that's only this account's leaves that to the one for everyone.
+pub fn may_answer(device: &DeviceId) -> bool {
+    is_device_allowed(device) && installed_in_protected_folder()
+}
+
 /// Turns phone control of admin prompts on for `device`: Windows asks for
 /// administrator approval, the setup step shows a code on its private
 /// desktop, the phone asks for it, and this relays the code-based exchange
@@ -1291,6 +1297,10 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
 /// The phones enrolled for the signed-in account (read from the admin-only
 /// HKLM policy), including ones no longer paired.
 pub fn allowed_devices() -> Vec<DeviceId> {
+    // Not this copy's to show or change: another one, for everyone, has them.
+    if super::scope::only_me() {
+        return Vec::new();
+    }
     let Some(sid) = current_user_sid() else { return Vec::new() };
     verify_policy_tree(&sid)
         .map(|allowed| allowed.allowed_phones().into_iter().map(|phone| DeviceId(phone.key)).collect())
@@ -2728,7 +2738,7 @@ pub mod relay {
         let remote_on = node
             .device_toggles(peer)
             .is_ok_and(|toggles| toggles.iter().any(|(name, on)| *name == "remote_input" && *on));
-        if !remote_on || !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !is_device_allowed(&peer) {
+        if !remote_on || !node.peer_offers(peer, INPUT_SECURE_DESKTOP) || !may_answer(&peer) {
             let mut cache = lock(&NOT_ALLOWED);
             let map = cache.get_or_insert_with(HashMap::new);
             map.retain(|_, at| now.duration_since(*at) < NOT_ALLOWED_CACHE);

@@ -47,8 +47,9 @@ impl qobject::AppController {
     pub fn secure_desktop_enabled(&self, device: &QString) -> bool {
         #[cfg(windows)]
         {
-            super::parse_device(device)
-                .is_some_and(|id| crate::platform::secure_desktop_service::is_device_allowed(&id))
+            !crate::updater::only_me()
+                && super::parse_device(device)
+                    .is_some_and(|id| crate::platform::secure_desktop_service::is_device_allowed(&id))
         }
         #[cfg(not(windows))]
         {

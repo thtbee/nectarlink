@@ -66,33 +66,49 @@ Column {
         iconPath: StrokeIcons.shield
         newKey: "admin-prompts"
         title: qsTranslate("SettingsPage", "Answer administrator prompts from the phone")
-        description: row.needsProtectedFolder
+        description: row.needsProtectedFolder && Updater.onlyMe
+            ? qsTranslate("SettingsPage", "Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.")
+            : row.needsProtectedFolder
             ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
             : (!row.remoteOn
                 ? qsTranslate("SettingsPage", "Turn on Remote mouse, keyboard and Deck first.")
                 : qsTranslate("SettingsPage", "See Windows' administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC's screen behind the prompt, even with screen sharing off."))
-        Toggle {
-            id: secureDesktopToggle
-            objectName: "secureDesktopToggle"
-            label: qsTranslate("SettingsPage", "Answer administrator prompts from the phone")
-            // Windows' prompt and typing the code (up to three) can take a few minutes.
-            confirmTimeout: 500000
-            checked: row.allowed
-            // Turning it off always works, even after remote control went off.
-            enabled: (!row.needsProtectedFolder && row.remoteOn) || checked
-            onToggled: (on) => {
-                row.note = ""
-                AppController.setSecureDesktopEnabled(row.deviceId, on)
+        Row {
+            spacing: 8
+            Button {
+                objectName: "secureDesktopForEveryone"
+                visible: row.needsProtectedFolder && Updater.onlyMe
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                enabled: !Updater.updateBusy
+                text: qsTranslate("SettingsPage", "Install for everyone…")
+                onClicked: Updater.installForEveryone()
             }
-            Connections {
-                target: AppController
-                function onSecureDesktopResult(device, result) {
-                    if (device !== row.deviceId)
-                        return
-                    const text = row.outcomeText(result)
-                    row.note = text
-                    if (text.length > 0)
-                        secureDesktopToggle.reject(text)
+            Toggle {
+                id: secureDesktopToggle
+                objectName: "secureDesktopToggle"
+                anchors.verticalCenter: parent.verticalCenter
+                label: qsTranslate("SettingsPage", "Answer administrator prompts from the phone")
+                // Windows' prompt and typing the code (up to three) can take a few minutes.
+                confirmTimeout: 500000
+                checked: row.allowed
+                // Turning it off always works, even after remote control went off.
+                enabled: (!row.needsProtectedFolder && row.remoteOn) || checked
+                onToggled: (on) => {
+                    row.note = ""
+                    AppController.setSecureDesktopEnabled(row.deviceId, on)
+                }
+                Connections {
+                    target: AppController
+                    function onSecureDesktopResult(device, result) {
+                        if (device !== row.deviceId)
+                            return
+                        const text = row.outcomeText(result)
+                        row.note = text
+                        if (text.length > 0)
+                            secureDesktopToggle.reject(text)
+                    }
                 }
             }
         }

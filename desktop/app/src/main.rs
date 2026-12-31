@@ -425,7 +425,7 @@ fn main() -> ExitCode {
     }
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(nectarlink_update::older::APP_ARG)]) {
-        return if setup::ask_older_copy_to_quit() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+        return if setup::ask_older_for_setup() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     #[cfg(windows)]
     if let [arg, network] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()

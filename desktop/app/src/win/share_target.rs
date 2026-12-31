@@ -443,10 +443,6 @@ fn register(dir: &Path) -> Result<(), String> {
 /// Starts this exe as the elevated helper (the UAC prompt) and waits for it.
 /// `Ok(false)` when the prompt is declined or the helper fails.
 fn run_elevated(exe: &Path) -> Result<bool, String> {
-    // Other programs of this account can change a copy that's only its own.
-    if super::scope::only_me() {
-        return Ok(false);
-    }
     match super::elevated::start(exe, REGISTER_ARG) {
         Ok(helper) => Ok(helper.wait(std::time::Duration::from_secs(60)) == Some(0)),
         Err(super::elevated::Error::Declined) => Ok(false),

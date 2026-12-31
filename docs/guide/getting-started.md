@@ -33,7 +33,8 @@ Windows keeps a few things for programs that only an administrator can change, s
 |---|---|
 | **Unlock this PC with the phone** | Not available. Its switch says so and offers **Install for everyone…** |
 | **NectarLink Webcam** in Zoom, Teams, Meet and OBS | Not available, and **Settings › Camera** offers the same. The phone's camera still shows in NectarLink |
-| **Windows Firewall** | Setup can't let NectarLink in. Windows may ask when it first starts, and **Connection Doctor** has **Allow**; both need an administrator once. A USB cable works without |
+| **Answer administrator prompts from the phone** | Not available, says so and offers the same |
+| **Windows Firewall** | Setup can't let NectarLink in. Windows may ask when it first starts, and **Connection Doctor** has **Allow**; both need an administrator once. To set a network to Private, Windows' settings open. A USB cable works without |
 | Thumbnails in the phone's folder in File Explorer | File icons instead of previews |
 | [Sharing a saved Wi-Fi network](wifi.md) | You type its password: NectarLink doesn't ask Windows for it |
 
