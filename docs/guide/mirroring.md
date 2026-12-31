@@ -215,7 +215,7 @@ Without this, an app that allows only one copy of itself, such as some games and
 
 The other way round, tap the app's icon on the phone while its window is open: the app moves to the phone, where you left off if Android sees it as the same start, and the window on the PC closes.
 
-If you started `Elevated` with a cable and pull it out, app windows come back by themselves a few seconds later. An app you have in front on the phone by then stays there, and its window on the PC closes.
+If you started `Elevated` with a cable and pull it out, app windows come back by themselves a few seconds later. An app you have in front on the phone by then stays there, and its window on the PC closes. The phone's desktop closes with its apps, and its window says so.
 
 ### The Phone's Desktop in a Window (Trial)
 
@@ -239,6 +239,7 @@ If the connection to the phone is lost while its screen or app windows are open 
 - **It waits up to 45 seconds.** After that, or if the phone doesn't agree, you get the same button.
 - **It doesn't come back** once you close the window, lock the PC or turn off reconnecting to the phone, or when you stopped it on the phone. If the PC has to ask each time, it comes back only while your last **Allow** still counts.
 - An app you have in front on the phone by then stays there.
+- The phone's desktop keeps its apps open meanwhile, for a minute at most. If it can't come back, they're closed, and the window says so.
 - A recording ends when the connection drops, and is saved up to there.
 
 ### Pinning Apps and Putting Them in Order

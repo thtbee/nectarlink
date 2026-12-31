@@ -226,7 +226,7 @@ pub(super) fn give_up(window: Window) {
     if !is_returning(&window) {
         return;
     }
-    let reason = tr!("Mirror", "The connection to %1 was lost.", phone_name(device));
+    let reason = connection_gone(is_desktop(&window), &phone_name(device));
     set_phase(window, Phase::Ended(Some(reason)));
     state(|s| s.window_ended(&device));
     if window.session == MIRROR_SCREEN {

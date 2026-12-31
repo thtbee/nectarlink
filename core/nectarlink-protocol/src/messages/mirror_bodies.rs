@@ -86,6 +86,8 @@ pub mod mirror {
     pub const DESKTOP_NO_DISPLAY: &str = "desktop_no_display";
     /// The phone is locked and nothing came up.
     pub const DESKTOP_LOCKED: &str = "desktop_locked";
+    /// The desktop was there and is gone, and the apps on it with it.
+    pub const DESKTOP_CLOSED: &str = "desktop_closed";
     /// Offered by phones that can show a PC again what it saw until the
     /// connection was lost, without asking anyone: `no_prompt` on
     /// `mirror.start` for the screen or an app window. A PC sends that to no

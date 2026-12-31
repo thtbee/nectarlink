@@ -32,6 +32,8 @@ internal object DesktopMode {
     const val NO_DISPLAY = "desktop_no_display"
     /** Nothing came up on a locked phone. */
     const val LOCKED = "desktop_locked"
+    /** It was there and is gone, and the apps on it with it. */
+    const val CLOSED = "desktop_closed"
 
     /** What a phone says of itself: whether apps can be [freeform] windows, and whose desktop it has. */
     data class Phone(val sdk: Int, val freeform: Boolean, val android: Boolean, val samsung: Boolean)

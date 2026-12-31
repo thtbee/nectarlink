@@ -195,12 +195,17 @@ fn a_desktop_that_doesnt_come_up_says_why() {
         state(|s| s.end_reasons.remove(&window)).unwrap()
     };
     // The words the phone sends (`DesktopMode.kt`).
-    let codes = ["desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked"];
+    let codes =
+        ["desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked", "desktop_closed"];
     let texts: std::collections::HashSet<String> = codes.iter().map(|code| said(code)).collect();
     assert_eq!(texts.len(), codes.len(), "each its own: {texts:?}");
     assert!(texts.iter().all(|text| !text.contains("desktop_")), "{texts:?}");
     // One from a newer phone.
     assert!(said("desktop_other").contains("didn't open"));
+    // One that doesn't come back after a lost connection takes its apps with it.
+    let gone = |desktop| super::connection_gone(desktop, "Pixel");
+    assert!(gone(true).starts_with(&gone(false)) && gone(true).ends_with(&said("desktop_closed")));
+    assert!(!gone(false).contains("desktop"));
     state(|s| s.windows.remove(&window));
 }
 
