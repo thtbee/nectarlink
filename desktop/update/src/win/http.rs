@@ -44,17 +44,17 @@ const STATUS_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 15_000);
 /// Limits (ms) for an extra that's no use late ([`get_quick`]).
 const QUICK_TIMEOUTS: (i32, i32, i32, i32) = (4_000, 4_000, 4_000, 8_000);
 
-/// Limits (ms) for a download from the second place: it comes after GitHub's, so
-/// it hears soon that there's no internet.
-const SECOND_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 60_000);
-/// Limits (ms) for a download from GitHub that the second place has too, until
+/// Limits (ms) for a download from our own place: GitHub is behind it, so one that's
+/// out of reach is left soon.
+const OWN_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 60_000);
+/// Limits (ms) for a download from GitHub that our own place has too, until
 /// something has come: where GitHub is blocked, nothing ever does.
 const FIRST_TIMEOUTS: (i32, i32, i32, i32) = (10_000, 10_000, 15_000, 20_000);
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
-/// The same for one from the second place.
-const SECOND_ATTEMPTS: u32 = 3;
+/// Tries at our own place as long as nothing at all has come from it.
+const OWN_SILENT: u32 = 1;
 
 /// Waits between tries; the last one repeats.
 const BACKOFF: [Duration; 5] = [
@@ -151,8 +151,7 @@ struct Way {
 }
 
 const USUAL: Way = Way { follow: true, timeouts: TIMEOUTS, attempts: ATTEMPTS };
-const FIRST: Way = Way { timeouts: FIRST_TIMEOUTS, ..USUAL };
-const DIRECT: Way = Way { follow: false, timeouts: SECOND_TIMEOUTS, attempts: SECOND_ATTEMPTS };
+const DIRECT: Way = Way { follow: false, timeouts: OWN_TIMEOUTS, ..USUAL };
 
 /// Sends a GET for an `https://` URL, asking for the bytes from `from` on when
 /// that's past 0, and only if it changed from `etag` when there's one (a 304
@@ -262,7 +261,12 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     whole(&open(url, 0, None, USUAL)?, limit)
 }
 
-/// Fetches an `https://` URL from the second place: a redirect is an error like
+/// [`get`] for a check somebody waits for: it gives up soon.
+pub fn get_soon(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    whole(&start("GET", url, "Accept: */*\r\n", &[], STATUS_TIMEOUTS)?, limit)
+}
+
+/// Fetches an `https://` URL from our own place: a redirect is an error like
 /// any answer but 200, and it gives up soon.
 pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     whole(&start_as(&user_agent(), false, "GET", url, "Accept: */*\r\n", &[], STATUS_TIMEOUTS)?, limit)
@@ -313,6 +317,7 @@ pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>),
 #[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
 pub const HTTP: Http = Http {
     get_fresh,
+    get_soon,
     get_direct,
     download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
     download_first: |url, file, limit, silent, go_on, progress| {
@@ -392,7 +397,7 @@ pub fn download(
     download_by(USUAL, None, url, file, limit, go_on, progress)
 }
 
-/// [`download`] of a file that's at the second place too. As long as nothing has
+/// [`download`] of a file that's at our own place too. As long as nothing has
 /// come, each try hears sooner that the place can't be reached, and it's `silent`
 /// tries at most.
 pub fn download_first(
@@ -406,8 +411,8 @@ pub fn download_first(
     download_by(USUAL, Some(silent), url, file, limit, go_on, progress)
 }
 
-/// [`download`] from the second place: never through a redirect, and it gives
-/// up sooner, as it's tried after GitHub.
+/// [`download`] from our own place: never through a redirect, and with one try as
+/// long as nothing comes, as GitHub has the file too.
 pub fn download_direct(
     url: &str,
     file: &Path,
@@ -415,7 +420,7 @@ pub fn download_direct(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(DIRECT, None, url, file, limit, go_on, progress)
+    download_by(DIRECT, Some(OWN_SILENT), url, file, limit, go_on, progress)
 }
 
 fn download_by(
@@ -431,7 +436,7 @@ fn download_by(
     let mut tries = Tries::new(way.attempts, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
-        let way = if tries.soon() { FIRST } else { way };
+        let way = if tries.soon() && way.follow { Way { timeouts: FIRST_TIMEOUTS, ..way } } else { way };
         match download_once(way, url, file, limit, &mut progress) {
             Ok(()) => return Ok(()),
             Err(e) if retryable(&e) => {
@@ -530,7 +535,7 @@ mod tests {
 
     /// Nothing listens there, so each try fails at once.
     #[test]
-    fn a_place_that_cant_be_reached_is_left_soon_for_the_second() {
+    fn a_place_that_cant_be_reached_is_left_soon_for_the_other() {
         let dir = tempfile::tempdir().unwrap();
         for silent in [1, 2] {
             let again = std::cell::Cell::new(0);

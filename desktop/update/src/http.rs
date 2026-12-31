@@ -28,11 +28,13 @@ pub type DownloadFirst = fn(&str, &Path, u64, u32, &dyn Fn() -> bool, Progress<'
 pub struct Http {
     /// Fetches a URL unless it's unchanged since the ETag, up to a number of bytes.
     pub get_fresh: fn(&str, usize, Option<&str>) -> Result<Fresh, String>,
+    /// Fetches a URL and gives up soon.
+    pub get_soon: fn(&str, usize) -> Result<Vec<u8>, String>,
     /// Fetches a URL without following a redirect, and gives up soon.
     pub get_direct: fn(&str, usize) -> Result<Vec<u8>, String>,
     pub download: Download,
     /// Of a file that's somewhere else too: it's tried only so many times as long as nothing comes.
     pub download_first: DownloadFirst,
-    /// Without following a redirect, and giving up sooner.
+    /// Without following a redirect, and with one try as long as nothing comes.
     pub download_direct: Download,
 }

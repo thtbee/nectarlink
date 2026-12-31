@@ -179,7 +179,7 @@ fn stage_now(
     clear_installers(&dir, &[&path, &part]);
     let _ = std::fs::remove_file(&path);
     can_write(&path, &part)?;
-    second_place::download(&update.wanted(), &part, MAX_INSTALLER, http::HTTP, go_on, progress)?;
+    own_place::download(&update.wanted(), &part, MAX_INSTALLER, http::HTTP, go_on, progress)?;
     std::fs::rename(&part, &path).map_err(|e| StageError::Disk(e.to_string()))?;
     leave_feed_for(update, &dir);
     Ok(path)

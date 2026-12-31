@@ -186,7 +186,7 @@ pub fn holds_installer(dir: &Path, update: &crate::offer::Update) -> std::io::Re
 /// that matches, downloaded otherwise. Errors are for the log.
 #[cfg(windows)]
 pub fn download_verified(update: &crate::offer::Update, dir: &Path) -> Result<Verified, String> {
-    use crate::{second_place, shared, win::http};
+    use crate::{own_place, shared, win::http};
     let path = dir.join(&update.installer_name);
     // Copied first and checked after, so what's checked is what runs.
     let staged = shared::staging_dir().join(&update.installer_name);
@@ -202,7 +202,7 @@ pub fn download_verified(update: &crate::offer::Update, dir: &Path) -> Result<Ve
         }
     }
     let limit = installer_limit(update.size);
-    if let Err(e) = second_place::download(&update.wanted(), &path, limit, http::HTTP, &|| true, |_, _| {}) {
+    if let Err(e) = own_place::download(&update.wanted(), &path, limit, http::HTTP, &|| true, |_, _| {}) {
         let _ = std::fs::remove_file(&path);
         return Err(e.to_string());
     }
