@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 pub mod secure_desktop {
     use sha2::{Digest, Sha256};
 
-    use super::{SdHostHello, remote_keys};
+    use super::SdHostHello;
 
     /// Both sides speak `sd.*`. A phone always offers it; a Windows PC offers it
     /// only while a phone is enrolled for the signed-in account.
@@ -30,7 +30,7 @@ pub mod secure_desktop {
     pub const DEFAULT_FRAME_SIDE: u32 = 1280;
     /// Largest reason string in [`super::SdEnd`], [`super::SdEnrollEnd`] and `Closed`.
     pub const MAX_REASON_BYTES: usize = 64;
-    /// Digits in the enrollment code the phone shows and the user types on the PC.
+    /// Digits in the enrollment code the PC shows and the user types on the phone.
     pub const ENROLL_CODE_DIGITS: usize = 6;
     /// Codes one enrollment may show (each takes one guess): a fresh one after
     /// each mismatch, so a typo doesn't cost another Windows prompt.
@@ -40,25 +40,18 @@ pub mod secure_desktop {
     pub const TICK_INTERVAL_MS: u64 = 500;
     /// The host resends the picture at least this often, changed or not.
     pub const KEYFRAME_INTERVAL_MS: u64 = 2_000;
-    /// Input counts only if the host record it acknowledges was sent this recently.
-    pub const INPUT_MAX_AGE_MS: u64 = 1_500;
-    /// A `Grant` counts only if the frame it names was sent this recently.
-    pub const GRANT_MAX_AGE_MS: u64 = 5_000;
-    /// The phone treats the picture as stale, and disarms, after this long without a host record.
+    /// An answer counts only if the host record it acknowledges was sent this recently.
+    pub const ANSWER_MAX_AGE_MS: u64 = 1_500;
+    /// The phone treats the picture as stale, and sends no answer, after this long without a host record.
     pub const PHONE_STALE_MS: u64 = 1_500;
 
-    /// The only keys a phone may press on a consent prompt: no modifiers, no text.
-    pub const KEYS: &[&str] = &[
-        remote_keys::TAB,
-        remote_keys::ENTER,
-        remote_keys::ESCAPE,
-        remote_keys::SPACE,
-        remote_keys::LEFT,
-        remote_keys::RIGHT,
-        remote_keys::UP,
-        remote_keys::DOWN,
-    ];
+    /// Bytes of a phone's answer key: an uncompressed P-256 point.
+    pub const ANSWER_KEY_BYTES: usize = 65;
+    /// Largest signature in [`super::SdPhonePayload::Yes`] (ECDSA P-256 in DER is at most 72 bytes).
+    pub const MAX_ANSWER_SIG_BYTES: usize = 72;
 
+    /// Domain separator for what a phone's answer key signs.
+    pub const DOMAIN_ANSWER: &[u8] = b"nectarlink-sd-v1-answer\0";
     /// Domain separator for the host's signed hello transcript.
     pub const DOMAIN_HOST: &[u8] = b"nectarlink-sd-v1-host\0";
     /// Domain separator for the full handshake transcript (signed by the phone, HKDF salt).
@@ -74,6 +67,26 @@ pub mod secure_desktop {
     /// Direction byte for phone-to-host records.
     pub const DIR_P2H: u8 = 0x02;
 
+    /// What the phone's answer key signs to press **Yes**, and only that: this
+    /// session's ID and the PC's random number for it, both devices' keys, the
+    /// whole handshake, and the button. **No** isn't signed.
+    pub fn yes_signing_bytes(
+        host: &SdHostHello,
+        phone_key: &[u8; 32],
+        transcript_hash: &[u8; 32],
+    ) -> Vec<u8> {
+        let mut out = Vec::with_capacity(DOMAIN_ANSWER.len() + 1 + 16 + 32 * 4 + 3);
+        out.extend_from_slice(DOMAIN_ANSWER);
+        out.push(VERSION);
+        out.extend_from_slice(&host.session_id);
+        out.extend_from_slice(&host.nonce_h);
+        out.extend_from_slice(&host.host_key);
+        out.extend_from_slice(phone_key);
+        out.extend_from_slice(transcript_hash);
+        out.extend_from_slice(b"yes");
+        out
+    }
+
     /// Close and teardown reasons.
     pub const REASON_DESKTOP_CLOSED: &str = "desktop_closed";
     pub const REASON_USER_STOPPED: &str = "user_stopped";
@@ -87,7 +100,7 @@ pub mod secure_desktop {
     pub const REASON_OUT_OF_ORDER: &str = "out_of_order";
     /// Enrollment: the PC's private desktop lost the screen (something switched away).
     pub const REASON_INTERRUPTED: &str = "interrupted";
-    /// Enrollment: the code typed on the PC didn't match the phone's.
+    /// Enrollment: the code typed on the phone didn't match the PC's.
     pub const REASON_CODE_MISMATCH: &str = "code_mismatch";
     /// Enrollment: someone cancelled it on the phone or the PC.
     pub const REASON_CANCELLED: &str = "cancelled";
@@ -95,11 +108,6 @@ pub mod secure_desktop {
     /// Whether `jpeg` is a frame within the protocol limits.
     pub fn is_valid_frame_jpeg(jpeg: &[u8]) -> bool {
         super::valid_jpeg_within(jpeg, MAX_FRAME_JPEG_BYTES, MAX_FRAME_SIDE)
-    }
-
-    /// Whether `key` may be pressed on a consent prompt ([`KEYS`]).
-    pub fn is_valid_key(key: &str) -> bool {
-        KEYS.contains(&key)
     }
 
     /// Whether `reason` is short and has no control characters.
@@ -335,87 +343,46 @@ impl SdHostPayload {
     }
 }
 
-/// One pointer or key action on a consent prompt, sent only after a `Grant`.
-/// No typed text and no modifiers: a consent prompt needs neither.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum SdInput {
-    /// Relative pointer motion in pixels (`dx` right, `dy` down).
-    MoveRel { dx: f32, dy: f32 },
-    /// Absolute pointer position on the primary screen, `0.0..=1.0` on each axis.
-    MoveAbs { x: f32, y: f32 },
-    /// A mouse button where the pointer is (`Down`/`Up` for drags, `Click` from a touchpad).
-    Button { button: MouseButton, action: ButtonAction },
-    /// A tap at `x`, `y` (as `MoveAbs`): the move and the click in one record,
-    /// so no one can deliver the click without the move.
-    Tap { x: f32, y: f32, button: MouseButton },
-    /// Wheel scroll in notches (`dx` right, `dy` down) where the pointer is.
-    Scroll { dx: f32, dy: f32 },
-    /// Wheel scroll at `x`, `y` (as `MoveAbs`), in one record.
-    ScrollAt { x: f32, y: f32, dx: f32, dy: f32 },
-    /// One key from [`secure_desktop::KEYS`].
-    Key { key: String },
-}
-
-impl SdInput {
-    pub fn is_valid(&self) -> bool {
-        match self {
-            SdInput::MoveRel { dx, dy } => {
-                dx.is_finite()
-                    && dy.is_finite()
-                    && dx.abs() <= remote::MAX_MOVE_DELTA
-                    && dy.abs() <= remote::MAX_MOVE_DELTA
-            }
-            SdInput::MoveAbs { x, y } => {
-                x.is_finite() && y.is_finite() && (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y)
-            }
-            SdInput::Button { .. } => true,
-            SdInput::Tap { x, y, .. } => {
-                x.is_finite() && y.is_finite() && (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y)
-            }
-            SdInput::ScrollAt { x, y, dx, dy } => {
-                x.is_finite()
-                    && y.is_finite()
-                    && (0.0..=1.0).contains(x)
-                    && (0.0..=1.0).contains(y)
-                    && dx.is_finite()
-                    && dy.is_finite()
-                    && dx.abs() <= remote::MAX_SCROLL_DELTA
-                    && dy.abs() <= remote::MAX_SCROLL_DELTA
-            }
-            SdInput::Scroll { dx, dy } => {
-                dx.is_finite()
-                    && dy.is_finite()
-                    && dx.abs() <= remote::MAX_SCROLL_DELTA
-                    && dy.abs() <= remote::MAX_SCROLL_DELTA
-            }
-            SdInput::Key { key } => secure_desktop::is_valid_key(key),
-        }
-    }
-}
-
-/// Plaintext inside a phone-to-host [`SdPacket`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// Plaintext inside a phone-to-host [`SdPacket`]. A phone can press **Yes** or
+/// **No** and nothing else: no pointer, no keys, no text. `ack` is the sequence
+/// number of the newest host record the phone had, so the host can drop an
+/// answer that arrives late.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SdPhonePayload {
-    /// The user tapped Allow control while looking at frame `frame_seq` (the
-    /// record sequence number of a `Frame` the host sent in this session).
-    Grant { frame_seq: u64 },
-    /// One action, with `ack` the sequence number of the newest host record the
-    /// phone had when it was sent, so the host can drop input that arrives late.
-    Input { input: SdInput, ack: u64 },
-    /// The phone is still watching; `ack` as for `Input`.
+    /// The owner said Yes and showed a finger for it: the answer key's signature
+    /// over [`secure_desktop::yes_signing_bytes`]. Counts once for each prompt.
+    Yes {
+        ack: u64,
+        #[serde(with = "serde_bytes")]
+        sig: Vec<u8>,
+    },
+    /// No. It gives nothing away, so it needs no finger.
+    No { ack: u64 },
+    /// The phone is still watching.
     Ping { ack: u64 },
     /// The user tapped Stop.
     Close,
 }
 
+impl std::fmt::Debug for SdPhonePayload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            SdPhonePayload::Yes { .. } => "Yes",
+            SdPhonePayload::No { .. } => "No",
+            SdPhonePayload::Ping { .. } => "Ping",
+            SdPhonePayload::Close => "Close",
+        })
+    }
+}
+
 impl SdPhonePayload {
     pub fn is_valid(&self) -> bool {
         match self {
-            SdPhonePayload::Grant { frame_seq } => *frame_seq >= 1,
-            SdPhonePayload::Input { input, ack } => *ack >= 1 && input.is_valid(),
-            SdPhonePayload::Ping { ack } => *ack >= 1,
+            SdPhonePayload::Yes { ack, sig } => {
+                *ack >= 1 && !sig.is_empty() && sig.len() <= secure_desktop::MAX_ANSWER_SIG_BYTES
+            }
+            SdPhonePayload::No { ack } | SdPhonePayload::Ping { ack } => *ack >= 1,
             SdPhonePayload::Close => true,
         }
     }
@@ -449,8 +416,8 @@ impl std::fmt::Debug for SdEnrollStart {
     }
 }
 
-/// Body of `sd.enroll.phone` (phone to the setup step): the phone's identity key
-/// and its half of the code-based key exchange, made with the code the user
+/// Body of `sd.enroll.phone` (phone to the setup step): the phone's identity key,
+/// the key that signs its Yes ([`SdPhonePayload::Yes`]), and its half of the code-based key exchange, made with the code the user
 /// typed on the phone. The setup step takes one per code.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SdEnrollPhone {
@@ -458,6 +425,8 @@ pub struct SdEnrollPhone {
     pub session: [u8; 16],
     #[serde(with = "serde_bytes")]
     pub phone_key: [u8; 32],
+    #[serde(with = "serde_bytes")]
+    pub answer_key: [u8; secure_desktop::ANSWER_KEY_BYTES],
     #[serde(with = "serde_bytes")]
     pub share: [u8; 32],
 }

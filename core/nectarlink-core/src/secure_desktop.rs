@@ -17,14 +17,18 @@
 //! - **Sessions** ([`HostPending`], [`HostSession`], [`PhoneSession`]): a
 //!   signed X25519 handshake per consent prompt, then AES-256-GCM records
 //!   numbered without gaps: a missing record ends the session. The phone shows
-//!   nothing until the first record decrypts (so a replayed hello raises no banner), a `Grant` must name a
-//!   frame the host sent recently, and every input carries the newest host
-//!   record the phone had, so the host drops input the relay held back.
-//! - **The phone itself** ([`State::refuses`]): a PC that can answer through
-//!   the phone could otherwise answer itself, by driving the phone's screen.
-//!   While a prompt or its code box is up here, this phone takes no taps, keys
-//!   or pointer from any device. The app also asks for a fingerprint or face
-//!   before it arms a session, which nothing sent to the phone can give.
+//!   nothing until the first record decrypts (so a replayed hello raises no
+//!   banner), and every answer carries the newest host record the phone had, so
+//!   the host drops one the relay held back.
+//! - **Answers** ([`SdPhonePayload`]): Yes and No, nothing else. Yes is signed by
+//!   a key in the phone's keystore that works only for one touch of the owner's
+//!   finger at a time, over this prompt's own random numbers, both devices and
+//!   the button. The PC took that key's public half together with the code. So
+//!   neither a tap on the phone from elsewhere nor the phone's normal key is
+//!   enough for a Yes, and one Yes counts for one prompt.
+//! - **The phone itself** ([`State::refuses`]): while a prompt or its code box
+//!   is up here, this phone takes no taps, keys or pointer from any device. The
+//!   code box only comes up once its owner opened it here: a PC can ask, no more.
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -40,7 +44,7 @@ use curve25519_dalek::{
 };
 pub use nectarlink_protocol::messages::{
     SdEnd, SdEnrollDone, SdEnrollEnd, SdEnrollHost, SdEnrollPhone, SdEnrollStart, SdHostHello, SdHostPayload,
-    SdInput, SdPacket, SdPhoneHello, SdPhonePayload, secure_desktop as proto,
+    SdPacket, SdPhoneHello, SdPhonePayload, secure_desktop as proto,
 };
 use nectarlink_protocol::{
     DeviceId, Envelope,
@@ -69,7 +73,7 @@ const DOMAIN_ENROLL_PHONE_CONFIRM: &[u8] = b"nectarlink-sd-v1-enroll-phone-confi
 const DOMAIN_ENROLL_HOST_SIG: &[u8] = b"nectarlink-sd-v1-enroll-host-sig\0";
 const DOMAIN_ENROLL_PHONE_SIG: &[u8] = b"nectarlink-sd-v1-enroll-phone-sig\0";
 
-/// Records the host remembers for `Grant` and input freshness checks.
+/// Records the host remembers to tell a fresh answer from a late one.
 const SENT_LOG_LEN: usize = 256;
 /// A phone-side session that hasn't decrypted a host record by then is dropped.
 const PENDING_TIMEOUT: Duration = Duration::from_secs(10);
@@ -102,13 +106,13 @@ pub enum SecureDesktopError {
     Replay,
     #[error("record authentication failed")]
     DecryptFailed,
-    #[error("control has not been granted for this session")]
-    NotGranted,
+    #[error("this prompt already has its answer")]
+    AlreadyAnswered,
     #[error("sequence counter exhausted")]
     SequenceExhausted,
-    #[error("input or grant arrived too late")]
+    #[error("the answer came too late")]
     Stale,
-    #[error("no recent authenticated picture to grant control on")]
+    #[error("no authenticated picture to answer yet")]
     NoFrame,
     #[error("the code didn't match")]
     CodeMismatch,
@@ -162,6 +166,46 @@ impl HostKeyPair {
 fn verify_sig(public: &[u8; 32], message: &[u8], sig: &[u8; 64]) -> SdResult<()> {
     let pk = iroh::PublicKey::from_bytes(public).map_err(|_| SecureDesktopError::InvalidSignature)?;
     pk.verify(message, &iroh::Signature::from_bytes(sig)).map_err(|_| SecureDesktopError::InvalidSignature)
+}
+
+/// Whether `sig` is `key`'s own for `message` (ECDSA P-256 with SHA-256, in DER, as Android's
+/// keystore makes it).
+fn verify_answer(key: &[u8; proto::ANSWER_KEY_BYTES], message: &[u8], sig: &[u8]) -> SdResult<()> {
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ECDSA_P256_SHA256_ASN1, key)
+        .verify(message, sig)
+        .map_err(|_| SecureDesktopError::InvalidSignature)
+}
+
+/// A phone the user let in with the code, as the PC keeps it where only administrators can write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EnrolledPhone {
+    /// Its identity key, which is its device ID.
+    pub key: [u8; 32],
+    /// The key that signs its Yes, in its keystore behind the owner's finger.
+    pub answer_key: [u8; proto::ANSWER_KEY_BYTES],
+}
+
+impl EnrolledPhone {
+    pub const BYTES: usize = 32 + proto::ANSWER_KEY_BYTES;
+
+    pub fn to_bytes(self) -> [u8; Self::BYTES] {
+        let mut out = [0u8; Self::BYTES];
+        out[..32].copy_from_slice(&self.key);
+        out[32..].copy_from_slice(&self.answer_key);
+        out
+    }
+
+    /// `None` for anything else than both keys.
+    pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
+        let (key, answer_key) = bytes.split_at_checked(32)?;
+        let phone = Self { key: key.try_into().ok()?, answer_key: answer_key.try_into().ok()? };
+        is_answer_key(&phone.answer_key).then_some(phone)
+    }
+}
+
+/// Whether `key` has the form of an uncompressed P-256 point. Whether it is one shows when it's used.
+fn is_answer_key(key: &[u8; proto::ANSWER_KEY_BYTES]) -> bool {
+    key[0] == 0x04 && key[1..].iter().any(|b| *b != 0)
 }
 
 fn with_domain(domain: &[u8], hash: &[u8; 32]) -> Vec<u8> {
@@ -308,16 +352,20 @@ impl HostPending {
 
     /// Checks the phone's `sd.join` against the allowlist and its signature,
     /// and derives the session keys.
-    pub fn accept_phone(self, join: &SdPhoneHello, allowed_phones: &[[u8; 32]]) -> SdResult<HostSession> {
+    pub fn accept_phone(
+        self,
+        join: &SdPhoneHello,
+        allowed_phones: &[EnrolledPhone],
+    ) -> SdResult<HostSession> {
         if !join.is_valid() {
             return Err(SecureDesktopError::InvalidMessage);
         }
         if join.session_id != self.hello.session_id {
             return Err(SecureDesktopError::SessionMismatch);
         }
-        if !allowed_phones.contains(&join.phone_key) {
+        let Some(phone) = allowed_phones.iter().find(|phone| phone.key == join.phone_key) else {
             return Err(SecureDesktopError::UntrustedPhone);
-        }
+        };
         let t_full = proto::full_transcript_hash(
             &self.hello,
             &join.phone_key,
@@ -337,19 +385,21 @@ impl HostPending {
             max_size: normalize_max_size(join.max_size),
             sealer: Sealer { key: send_key, dir: proto::DIR_H2P, next_seq: 1 },
             opener: Opener { key: recv_key, dir: proto::DIR_P2H, last_seq: 0 },
-            granted: false,
+            answer_key: phone.answer_key,
+            yes_bytes: proto::yes_signing_bytes(&self.hello, &join.phone_key, &t_full),
+            answered: false,
             sent: VecDeque::new(),
         })
     }
 }
 
 /// What an authenticated phone record asks the helper to do.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PhoneAction {
-    /// Control is now allowed (the `Grant` named a recent frame).
-    Granted,
-    /// Inject this; it passed the Grant and freshness checks.
-    Input(SdInput),
+    /// Press Yes: the owner's finger is behind it, for this prompt.
+    Yes,
+    /// Press No.
+    No,
     /// The phone is still watching.
     Ping,
     /// The user tapped Stop.
@@ -360,7 +410,6 @@ pub enum PhoneAction {
 struct SentRecord {
     seq: u64,
     at: Instant,
-    frame: bool,
 }
 
 /// The helper's established session.
@@ -370,14 +419,17 @@ pub struct HostSession {
     max_size: u32,
     sealer: Sealer,
     opener: Opener,
-    granted: bool,
+    answer_key: [u8; proto::ANSWER_KEY_BYTES],
+    /// What this phone's answer key has to have signed for a Yes here.
+    yes_bytes: Vec<u8>,
+    answered: bool,
     sent: VecDeque<SentRecord>,
 }
 
 impl fmt::Debug for HostSession {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("HostSession")
-            .field("granted", &self.granted)
+            .field("answered", &self.answered)
             .field("max_size", &self.max_size)
             .field("next_send_seq", &self.sealer.next_seq)
             .field("last_recv_seq", &self.opener.last_seq)
@@ -394,8 +446,8 @@ impl HostSession {
         self.phone_key
     }
 
-    pub fn granted(&self) -> bool {
-        self.granted
+    pub fn answered(&self) -> bool {
+        self.answered
     }
 
     /// Longest frame side the phone asked for.
@@ -404,7 +456,7 @@ impl HostSession {
     }
 
     /// Encrypts a host payload. Call [`HostSession::note_sent`] once it's on
-    /// its way to the pipe, so the phone can grant on it or acknowledge it.
+    /// its way to the pipe, so the phone can acknowledge it.
     pub fn seal(&mut self, payload: &SdHostPayload) -> SdResult<SdPacket> {
         if !payload.is_valid() {
             return Err(SecureDesktopError::InvalidMessage);
@@ -412,26 +464,34 @@ impl HostSession {
         self.sealer.seal(&self.session_id, payload.to_cbor())
     }
 
-    /// Records that `packet` (a `Frame` when `frame`) left at `now`.
-    pub fn note_sent(&mut self, packet: &SdPacket, frame: bool, now: Instant) {
+    /// Records that `packet` left at `now`.
+    pub fn note_sent(&mut self, packet: &SdPacket, now: Instant) {
         if self.sent.len() >= SENT_LOG_LEN {
             self.sent.pop_front();
         }
-        self.sent.push_back(SentRecord { seq: packet.seq, at: now, frame });
+        self.sent.push_back(SentRecord { seq: packet.seq, at: now });
     }
 
-    fn sent_record(&self, seq: u64) -> Option<SentRecord> {
-        self.sent.iter().rev().find(|r| r.seq == seq).copied()
+    /// Whether an answer that acknowledges record `ack` may count: the first one, and in time.
+    fn takes_answer(&self, ack: u64, now: Instant) -> SdResult<()> {
+        if self.answered {
+            return Err(SecureDesktopError::AlreadyAnswered);
+        }
+        let fresh = self.sent.iter().rev().find(|r| r.seq == ack).is_some_and(|r| {
+            now.saturating_duration_since(r.at) <= Duration::from_millis(proto::ANSWER_MAX_AGE_MS)
+        });
+        if fresh { Ok(()) } else { Err(SecureDesktopError::Stale) }
     }
 
     /// Decrypts and checks one phone record at time `now`.
     ///
-    /// - `Grant` must name a `Frame` this session sent within
-    ///   [`proto::GRANT_MAX_AGE_MS`], or it grants nothing ([`SecureDesktopError::NoFrame`]).
-    /// - `Input` is refused before a Grant ([`SecureDesktopError::NotGranted`]) and
-    ///   when the host record it acknowledges is older than
-    ///   [`proto::INPUT_MAX_AGE_MS`] ([`SecureDesktopError::Stale`]): the relay held it back.
-    /// - `Close` withdraws the Grant.
+    /// - `Yes` needs the signature of the answer key this phone was let in with,
+    ///   over this very session ([`proto::yes_signing_bytes`]). A wrong one
+    ///   presses nothing ([`SecureDesktopError::InvalidSignature`]).
+    /// - `Yes` and `No` are refused when the host record they acknowledge is older
+    ///   than [`proto::ANSWER_MAX_AGE_MS`] ([`SecureDesktopError::Stale`]: the relay
+    ///   held it back), and after the first answer
+    ///   ([`SecureDesktopError::AlreadyAnswered`]).
     pub fn open(&mut self, packet: &SdPacket, now: Instant) -> SdResult<PhoneAction> {
         let plain = self.opener.open(&self.session_id, packet)?;
         let payload = SdPhonePayload::from_cbor(&plain).map_err(|_| SecureDesktopError::InvalidMessage)?;
@@ -439,35 +499,19 @@ impl HostSession {
             return Err(SecureDesktopError::InvalidMessage);
         }
         match payload {
-            SdPhonePayload::Grant { frame_seq } => {
-                let recent = self.sent_record(frame_seq).is_some_and(|r| {
-                    r.frame
-                        && now.saturating_duration_since(r.at)
-                            <= Duration::from_millis(proto::GRANT_MAX_AGE_MS)
-                });
-                if !recent {
-                    return Err(SecureDesktopError::NoFrame);
-                }
-                self.granted = true;
-                Ok(PhoneAction::Granted)
+            SdPhonePayload::Yes { ack, sig } => {
+                self.takes_answer(ack, now)?;
+                verify_answer(&self.answer_key, &self.yes_bytes, &sig)?;
+                self.answered = true;
+                Ok(PhoneAction::Yes)
             }
-            SdPhonePayload::Input { input, ack } => {
-                if !self.granted {
-                    return Err(SecureDesktopError::NotGranted);
-                }
-                let fresh = self.sent_record(ack).is_some_and(|r| {
-                    now.saturating_duration_since(r.at) <= Duration::from_millis(proto::INPUT_MAX_AGE_MS)
-                });
-                if !fresh {
-                    return Err(SecureDesktopError::Stale);
-                }
-                Ok(PhoneAction::Input(input))
+            SdPhonePayload::No { ack } => {
+                self.takes_answer(ack, now)?;
+                self.answered = true;
+                Ok(PhoneAction::No)
             }
             SdPhonePayload::Ping { .. } => Ok(PhoneAction::Ping),
-            SdPhonePayload::Close => {
-                self.granted = false;
-                Ok(PhoneAction::Close)
-            }
+            SdPhonePayload::Close => Ok(PhoneAction::Close),
         }
     }
 }
@@ -479,9 +523,9 @@ pub struct PhoneSession {
     height: u32,
     sealer: Sealer,
     opener: Opener,
-    last_frame_seq: Option<u64>,
+    yes_bytes: Vec<u8>,
+    has_picture: bool,
     last_host_at: Option<Instant>,
-    armed: bool,
 }
 
 impl fmt::Debug for PhoneSession {
@@ -489,7 +533,6 @@ impl fmt::Debug for PhoneSession {
         f.debug_struct("PhoneSession")
             .field("width", &self.width)
             .field("height", &self.height)
-            .field("armed", &self.armed)
             .field("confirmed", &self.confirmed())
             .finish_non_exhaustive()
     }
@@ -535,9 +578,9 @@ impl PhoneSession {
             height: hello.height,
             sealer: Sealer { key: send_key, dir: proto::DIR_P2H, next_seq: 1 },
             opener: Opener { key: recv_key, dir: proto::DIR_H2P, last_seq: 0 },
-            last_frame_seq: None,
+            yes_bytes: proto::yes_signing_bytes(hello, &phone_key, &t_full),
+            has_picture: false,
             last_host_at: None,
-            armed: false,
         };
         Ok((session, join))
     }
@@ -550,8 +593,9 @@ impl PhoneSession {
         (self.width, self.height)
     }
 
-    pub fn armed(&self) -> bool {
-        self.armed
+    /// What the phone's answer key signs for a Yes to this prompt, and to no other.
+    pub fn yes_to_sign(&self) -> &[u8] {
+        &self.yes_bytes
     }
 
     /// Whether a record from the helper has decrypted: only then is the
@@ -566,11 +610,6 @@ impl PhoneSession {
             .is_none_or(|at| now.saturating_duration_since(at) > Duration::from_millis(proto::PHONE_STALE_MS))
     }
 
-    /// Withdraws control on the phone side, e.g. when the picture went stale.
-    pub fn disarm(&mut self) {
-        self.armed = false;
-    }
-
     fn seal_payload(&mut self, payload: &SdPhonePayload) -> SdResult<SdPacket> {
         if !payload.is_valid() {
             return Err(SecureDesktopError::InvalidMessage);
@@ -578,30 +617,26 @@ impl PhoneSession {
         self.sealer.seal(&self.session_id, payload.to_cbor())
     }
 
-    /// The user tapped Allow control: a `Grant` naming the newest frame, only
-    /// while that picture is live.
-    pub fn arm(&mut self, now: Instant) -> SdResult<SdPacket> {
-        let Some(frame_seq) = self.last_frame_seq else {
+    /// Only with a picture to answer, and while it's live.
+    fn may_answer(&self, now: Instant) -> SdResult<u64> {
+        if !self.has_picture {
             return Err(SecureDesktopError::NoFrame);
-        };
+        }
         if self.is_stale(now) {
             return Err(SecureDesktopError::Stale);
         }
-        let packet = self.seal_payload(&SdPhonePayload::Grant { frame_seq })?;
-        self.armed = true;
-        Ok(packet)
+        Ok(self.opener.last_seq)
     }
 
-    /// One input action, refused unless armed and live.
-    pub fn seal_input(&mut self, input: SdInput, now: Instant) -> SdResult<SdPacket> {
-        if !self.armed {
-            return Err(SecureDesktopError::NotGranted);
-        }
-        if self.is_stale(now) {
-            return Err(SecureDesktopError::Stale);
-        }
-        let ack = self.opener.last_seq;
-        self.seal_payload(&SdPhonePayload::Input { input, ack })
+    /// Yes, with the answer key's signature over [`PhoneSession::yes_to_sign`].
+    pub fn seal_yes(&mut self, sig: Vec<u8>, now: Instant) -> SdResult<SdPacket> {
+        let ack = self.may_answer(now)?;
+        self.seal_payload(&SdPhonePayload::Yes { ack, sig })
+    }
+
+    pub fn seal_no(&mut self, now: Instant) -> SdResult<SdPacket> {
+        let ack = self.may_answer(now)?;
+        self.seal_payload(&SdPhonePayload::No { ack })
     }
 
     /// A keep-alive acknowledging the newest host record.
@@ -612,7 +647,6 @@ impl PhoneSession {
 
     /// The user tapped Stop.
     pub fn seal_close(&mut self) -> SdResult<SdPacket> {
-        self.armed = false;
         self.seal_payload(&SdPhonePayload::Close)
     }
 
@@ -624,9 +658,7 @@ impl PhoneSession {
             return Err(SecureDesktopError::InvalidMessage);
         }
         self.last_host_at = Some(now);
-        if matches!(payload, SdHostPayload::Frame { .. }) {
-            self.last_frame_seq = Some(packet.seq);
-        }
+        self.has_picture |= matches!(payload, SdHostPayload::Frame { .. });
         Ok(payload)
     }
 }
@@ -700,8 +732,7 @@ struct EnrollKeys {
 fn enroll_keys(
     session: &[u8; 16],
     host_key: &[u8; 32],
-    phone_key: &[u8; 32],
-    phone_share: &[u8; 32],
+    phone: &SdEnrollPhone,
     host_share: &[u8; 32],
     k: &RistrettoPoint,
 ) -> EnrollKeys {
@@ -710,8 +741,9 @@ fn enroll_keys(
     t.update([proto::VERSION]);
     t.update(session);
     t.update(host_key);
-    t.update(phone_key);
-    t.update(phone_share);
+    t.update(phone.phone_key);
+    t.update(phone.answer_key);
+    t.update(phone.share);
     t.update(host_share);
     let transcript: [u8; 32] = t.finalize().into();
     let mut i = Sha256::new();
@@ -803,7 +835,10 @@ impl EnrollHost {
         if phone.phone_key != *device {
             return Err((self, SecureDesktopError::UntrustedPhone));
         }
-        if iroh::PublicKey::from_bytes(&phone.phone_key).is_err() || decompress_share(&phone.share).is_err() {
+        if iroh::PublicKey::from_bytes(&phone.phone_key).is_err()
+            || decompress_share(&phone.share).is_err()
+            || !is_answer_key(&phone.answer_key)
+        {
             return Err((self, SecureDesktopError::InvalidMessage));
         }
         let mut this = std::mem::ManuallyDrop::new(self);
@@ -845,28 +880,21 @@ impl EnrollWithShare {
         let y = random_scalar(&rng)?;
         let host_share = (y * g).compress().to_bytes();
         let k = shared_point(&y, &self.phone.share)?;
-        let keys = enroll_keys(
-            &self.session,
-            &self.host_key,
-            &self.phone.phone_key,
-            &self.phone.share,
-            &host_share,
-            &k,
-        );
+        let keys = enroll_keys(&self.session, &self.host_key, &self.phone, &host_share, &k);
         let reply = SdEnrollHost {
             session: self.session,
             share: host_share,
             confirm: confirm_tag(&keys.isk, DOMAIN_ENROLL_HOST_CONFIRM, &keys.transcript),
             sig: host_keypair.sign(&with_domain(DOMAIN_ENROLL_HOST_SIG, &keys.transcript)),
         };
-        Ok((EnrollAwaitDone { session: self.session, phone_key: self.phone.phone_key, keys }, reply))
+        Ok((EnrollAwaitDone { session: self.session, phone: self.phone, keys }, reply))
     }
 }
 
 /// The PC's setup step, waiting for the phone's `sd.enroll.done`.
 pub struct EnrollAwaitDone {
     session: [u8; 16],
-    phone_key: [u8; 32],
+    phone: SdEnrollPhone,
     keys: EnrollKeys,
 }
 
@@ -878,14 +906,15 @@ impl fmt::Debug for EnrollAwaitDone {
 
 impl EnrollAwaitDone {
     /// Checks the phone's confirmation and signature. On success, returns the
-    /// phone's identity key: the one key the setup step may add to the allowlist.
-    pub fn verify(self, done: &SdEnrollDone) -> SdResult<[u8; 32]> {
+    /// phone's two keys, which both sides confirmed: what the setup step may add to the allowlist.
+    pub fn verify(self, done: &SdEnrollDone) -> SdResult<EnrolledPhone> {
         if done.session != self.session {
             return Err(SecureDesktopError::SessionMismatch);
         }
         check_tag(&self.keys.isk, DOMAIN_ENROLL_PHONE_CONFIRM, &self.keys.transcript, &done.confirm)?;
-        verify_sig(&self.phone_key, &with_domain(DOMAIN_ENROLL_PHONE_SIG, &self.keys.transcript), &done.sig)?;
-        Ok(self.phone_key)
+        let signed = with_domain(DOMAIN_ENROLL_PHONE_SIG, &self.keys.transcript);
+        verify_sig(&self.phone.phone_key, &signed, &done.sig)?;
+        Ok(EnrolledPhone { key: self.phone.phone_key, answer_key: self.phone.answer_key })
     }
 }
 
@@ -893,8 +922,7 @@ impl EnrollAwaitDone {
 pub struct EnrollPhone {
     session: [u8; 16],
     host_key: [u8; 32],
-    phone_key: [u8; 32],
-    share: [u8; 32],
+    sent: SdEnrollPhone,
     secret: Scalar,
 }
 
@@ -912,12 +940,17 @@ impl Drop for EnrollPhone {
 
 impl EnrollPhone {
     /// The phone's share for `start`, made with the code the user typed
-    /// (`sd.enroll.phone`). The typed code isn't kept.
+    /// (`sd.enroll.phone`), and the public half of the key that signs its Yes.
+    /// The typed code isn't kept.
     pub fn start(
         phone_secret: &iroh::SecretKey,
         start: &SdEnrollStart,
         typed_code: &str,
+        answer_key: &[u8; proto::ANSWER_KEY_BYTES],
     ) -> SdResult<(Self, SdEnrollPhone)> {
+        if !is_answer_key(answer_key) {
+            return Err(SecureDesktopError::InvalidMessage);
+        }
         iroh::PublicKey::from_bytes(&start.host_key).map_err(|_| SecureDesktopError::InvalidMessage)?;
         let mut code = normalize_code(typed_code).ok_or(SecureDesktopError::InvalidMessage)?;
         let rng = SystemRandom::new();
@@ -926,8 +959,8 @@ impl EnrollPhone {
         wipe(&mut code);
         let secret = random_scalar(&rng)?;
         let share = (secret * g).compress().to_bytes();
-        let msg = SdEnrollPhone { session: start.session, phone_key, share };
-        Ok((Self { session: start.session, host_key: start.host_key, phone_key, share, secret }, msg))
+        let msg = SdEnrollPhone { session: start.session, phone_key, answer_key: *answer_key, share };
+        Ok((Self { session: start.session, host_key: start.host_key, sent: msg, secret }, msg))
     }
 
     pub fn session(&self) -> [u8; 16] {
@@ -946,7 +979,7 @@ impl EnrollPhone {
             return Err(SecureDesktopError::SessionMismatch);
         }
         let k = shared_point(&self.secret, &host.share)?;
-        let keys = enroll_keys(&self.session, &self.host_key, &self.phone_key, &self.share, &host.share, &k);
+        let keys = enroll_keys(&self.session, &self.host_key, &self.sent, &host.share, &k);
         check_tag(&keys.isk, DOMAIN_ENROLL_HOST_CONFIRM, &keys.transcript, &host.confirm)?;
         verify_sig(&self.host_key, &with_domain(DOMAIN_ENROLL_HOST_SIG, &keys.transcript), &host.sig)?;
         let done = SdEnrollDone {
@@ -1004,6 +1037,9 @@ struct Enrolling {
     phase: EnrollPhase,
     /// Starts this ask has had (the first and fresh codes after mismatches).
     starts: u32,
+    /// The owner opened the code box here. Before that a PC only asked, and
+    /// nothing about this phone changes.
+    opened: bool,
 }
 
 /// What a `sd.enroll.start` does to the phone's current ask.
@@ -1077,10 +1113,11 @@ fn drives_this_phone(t: &str) -> bool {
 }
 
 impl State {
-    /// Whether an administrator prompt or its code box is up on this phone.
+    /// Whether an administrator prompt or its code box is up on this phone. A
+    /// PC that only asks for the code doesn't count: any paired one can.
     pub(crate) fn holds_input(&self) -> bool {
         let inner = lock(self);
-        !inner.sessions.is_empty() || !inner.enrolls.is_empty()
+        !inner.sessions.is_empty() || inner.enrolls.values().any(|e| e.opened)
     }
 
     /// Whether this phone turns `env` away for now: input from another device
@@ -1089,7 +1126,7 @@ impl State {
     /// go through, so what was down when the prompt came doesn't stay down.
     pub(crate) fn refuses(&self, env: &Envelope) -> bool {
         if env.t == types::MIRROR_START {
-            return !lock(self).enrolls.is_empty();
+            return lock(self).enrolls.values().any(|e| e.opened);
         }
         let lets_go = || match env.body() {
             Ok(MirrorInput::Touch { action, .. }) => action == TouchAction::Up,
@@ -1212,6 +1249,13 @@ async fn handle_on_phone(
             // ask who is holding the phone: the PC keeps its plain notice.
             if !shared.we_offer(INPUT_SECURE_DESKTOP) {
                 send_end(session, hello.session_id, proto::REASON_NOT_ALLOWED).await;
+                return Ok(true);
+            }
+            // One prompt at a time: the one that's shown isn't swapped for another
+            // under the owner's finger. The second PC keeps its plain notice.
+            let busy = lock(&shared.secure_desktop).sessions.keys().any(|pc| *pc != peer);
+            if busy {
+                send_end(session, hello.session_id, proto::REASON_BUSY).await;
                 return Ok(true);
             }
             // Only a PC this phone enrolled with, through the code, has a pinned key.
@@ -1340,10 +1384,15 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
         // A pending handshake becomes live with its first good record.
         if inner.pending.get(&peer).is_some_and(|p| p.session.session_id() == pkt.session_id) {
             let Some(mut pending) = inner.pending.remove(&peer) else { return };
+            // Another PC's prompt came up during the handshake: that one stays.
+            if inner.sessions.keys().any(|pc| *pc != peer) {
+                return;
+            }
             match pending.session.open(pkt, now) {
                 Ok(payload) => {
                     let (w, h) = pending.session.dimensions();
-                    confirmed_now = Some((pending.session.session_id(), w, h));
+                    let yes_to_sign = pending.session.yes_to_sign().to_vec();
+                    confirmed_now = Some((pending.session.session_id(), w, h, yes_to_sign));
                     let sid = pending.session.session_id();
                     let live = Live { session: pending.session, out: spawn_sender(shared, peer, sid) };
                     let previous = inner.sessions.insert(peer, live);
@@ -1386,8 +1435,8 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
             reason: proto::REASON_DESKTOP_CLOSED.into(),
         });
     }
-    if let Some((session_id, width, height)) = confirmed_now {
-        shared.emit(NodeEvent::SecureDesktopActive { device: peer, session_id, width, height });
+    if let Some((session_id, width, height, yes_to_sign)) = confirmed_now {
+        shared.emit(NodeEvent::SecureDesktopActive { device: peer, session_id, width, height, yes_to_sign });
         spawn_watch(Arc::clone(shared), peer, session_id);
     }
     match payload {
@@ -1421,8 +1470,9 @@ fn on_phone_packet(shared: &Arc<Shared>, peer: DeviceId, pkt: &SdPacket) {
     }
 }
 
-/// Watches a live session: when the helper goes quiet the phone disarms and
-/// says so, and while it's live the phone pings so the helper keeps going.
+/// Watches a live session: when the helper goes quiet the phone says so (and
+/// sends no answer, see `PhoneSession::may_answer`), and while it's live the
+/// phone pings so the helper keeps going.
 fn spawn_watch(shared: Arc<Shared>, peer: DeviceId, session_id: [u8; 16]) {
     tokio::spawn(async move {
         let mut live = true;
@@ -1438,9 +1488,8 @@ fn spawn_watch(shared: Arc<Shared>, peer: DeviceId, session_id: [u8; 16]) {
                     return;
                 };
                 let stale = active.session.is_stale(now);
-                if stale {
-                    active.session.disarm();
-                } else if now.duration_since(last_ping) >= PING_INTERVAL
+                if !stale
+                    && now.duration_since(last_ping) >= PING_INTERVAL
                     && active.send_sealed(PhoneSession::seal_ping).is_ok()
                 {
                     last_ping = now;
@@ -1462,7 +1511,10 @@ async fn on_enroll_start(
     start: SdEnrollStart,
 ) -> Result<()> {
     let now = Instant::now();
-    if iroh::PublicKey::from_bytes(&start.host_key).is_err() || !shared.we_offer(INPUT_SECURE_DESKTOP) {
+    if iroh::PublicKey::from_bytes(&start.host_key).is_err()
+        || !shared.we_offer(INPUT_SECURE_DESKTOP)
+        || !runs_windows(shared, &peer)
+    {
         send_enroll_end(session, start.session, proto::REASON_NOT_ALLOWED).await;
         return Ok(());
     }
@@ -1474,12 +1526,18 @@ async fn on_enroll_start(
         } else {
             match start_decision(inner.enrolls.get(&peer)) {
                 StartDecision::Fresh => {
-                    inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked, starts: 1 });
+                    inner.enrolls.insert(
+                        peer,
+                        Enrolling { start, phase: EnrollPhase::Asked, starts: 1, opened: false },
+                    );
                     (Some(false), None)
                 }
                 // Same dialog, new code.
                 StartDecision::Retry { starts } => {
-                    inner.enrolls.insert(peer, Enrolling { start, phase: EnrollPhase::Asked, starts });
+                    let opened = inner.enrolls.get(&peer).is_some_and(|e| e.opened);
+                    inner
+                        .enrolls
+                        .insert(peer, Enrolling { start, phase: EnrollPhase::Asked, starts, opened });
                     (Some(true), None)
                 }
                 StartDecision::Refuse => {
@@ -1501,10 +1559,6 @@ async fn on_enroll_start(
         }
         return Ok(());
     };
-    // The code is typed next: this phone's screen stops showing on that PC
-    // (`State::refuses` keeps it from starting again meanwhile).
-    shared.end_mirror_sends(&peer);
-    shared.stop_outgoing_mirrors(peer);
     let replaces_pin =
         shared.store.peer_secure_desktop_host_key(&peer)?.is_some_and(|pin| pin != start.host_key);
     shared.emit(NodeEvent::SecureDesktopEnrollAsk { device: peer, replaces_pin, retry });
@@ -1536,6 +1590,11 @@ async fn on_enroll_start(
     Ok(())
 }
 
+/// Whether `peer` says it's a Windows PC: only there is such a prompt.
+fn runs_windows(shared: &Shared, peer: &DeviceId) -> bool {
+    shared.store.peer(peer).ok().flatten().is_some_and(|record| record.info.os == "windows")
+}
+
 fn note_enroll_failure(inner: &mut Inner, peer: DeviceId, now: Instant) {
     let cooldown = inner.cooldowns.entry(peer).or_default();
     cooldown.failures = cooldown.failures.saturating_add(1);
@@ -1543,17 +1602,33 @@ fn note_enroll_failure(inner: &mut Inner, peer: DeviceId, now: Instant) {
     cooldown.until = Some(now + wait.min(ENROLL_MAX_COOLDOWN));
 }
 
-/// Phone side: the user typed the PC's code in the dialog.
-pub(crate) async fn submit_code(shared: &Arc<Shared>, pc: DeviceId, typed: &str) -> Result<()> {
+/// Phone side: the owner opened the code box for `pc`. From here on nothing
+/// drives this phone from elsewhere until it's closed ([`State::refuses`]), and
+/// its screen stops showing on that PC.
+pub(crate) async fn open_code(shared: &Arc<Shared>, pc: DeviceId) -> Result<()> {
+    lock(&shared.secure_desktop).enrolls.get_mut(&pc).ok_or(Error::NotFound)?.opened = true;
+    shared.end_mirror_sends(&pc);
+    shared.stop_outgoing_mirrors(pc);
+    Ok(())
+}
+
+/// Phone side: the user typed the PC's code in the dialog. `answer_key` is the
+/// public half of a new key in this phone's keystore that signs its Yes.
+pub(crate) async fn submit_code(
+    shared: &Arc<Shared>,
+    pc: DeviceId,
+    typed: &str,
+    answer_key: &[u8; proto::ANSWER_KEY_BYTES],
+) -> Result<()> {
     let session = shared.session(&pc).ok_or(Error::Offline)?;
     let reply = {
         let mut inner = lock(&shared.secure_desktop);
         let enrolling = inner.enrolls.get_mut(&pc).ok_or(Error::NotFound)?;
-        if !enrolling.phase.accepts_code() {
+        if !enrolling.opened || !enrolling.phase.accepts_code() {
             return Err(Error::NotFound);
         }
-        let (enroll, reply) =
-            EnrollPhone::start(shared.secret_key(), &enrolling.start, typed).map_err(|_| Error::Denied)?;
+        let (enroll, reply) = EnrollPhone::start(shared.secret_key(), &enrolling.start, typed, answer_key)
+            .map_err(|_| Error::Denied)?;
         enrolling.phase = EnrollPhase::Sent(enroll);
         reply
     };
@@ -1660,36 +1735,26 @@ fn matching_live<'a>(inner: &'a mut Inner, pc: &DeviceId, session_id: &[u8; 16])
     inner.sessions.get_mut(pc).filter(|s| s.session.session_id() == *session_id).ok_or(Error::NotFound)
 }
 
-/// Phone side: the user tapped Allow control.
-pub(crate) async fn arm(shared: &Arc<Shared>, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
-    shared.session(&pc).ok_or(Error::Offline)?;
-    let mut inner = lock(&shared.secure_desktop);
-    let now = Instant::now();
-    matching_live(&mut inner, &pc, &session_id)?.send_sealed(|s| s.arm(now)).map_err(|e| match e {
-        SecureDesktopError::NoFrame | SecureDesktopError::Stale => Error::Denied,
-        other => Error::Protocol(other.to_string()),
-    })
-}
-
-/// Phone side: one input action on an armed session.
-pub(crate) async fn send_input(
+/// Phone side: the owner's answer. `yes` holds the answer key's signature over
+/// the bytes [`NodeEvent::SecureDesktopActive`] gave; without it it's a No.
+pub(crate) async fn answer(
     shared: &Arc<Shared>,
     pc: DeviceId,
     session_id: [u8; 16],
-    input: SdInput,
+    yes: Option<Vec<u8>>,
 ) -> Result<()> {
-    if !input.is_valid() {
-        return Err(Error::Protocol("input not allowed on a consent prompt".into()));
-    }
     shared.session(&pc).ok_or(Error::Offline)?;
     let mut inner = lock(&shared.secure_desktop);
     let now = Instant::now();
-    matching_live(&mut inner, &pc, &session_id)?.send_sealed(|s| s.seal_input(input, now)).map_err(
-        |e| match e {
-            SecureDesktopError::NotGranted | SecureDesktopError::Stale => Error::Denied,
+    matching_live(&mut inner, &pc, &session_id)?
+        .send_sealed(|s| match yes {
+            Some(sig) => s.seal_yes(sig, now),
+            None => s.seal_no(now),
+        })
+        .map_err(|e| match e {
+            SecureDesktopError::NoFrame | SecureDesktopError::Stale => Error::Denied,
             other => Error::Protocol(other.to_string()),
-        },
-    )
+        })
 }
 
 /// Phone side: the user tapped Stop.
@@ -1734,7 +1799,7 @@ pub(crate) async fn cancel_enroll(shared: &Arc<Shared>, pc: DeviceId) -> Result<
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_protocol::messages::{ButtonAction, MouseButton};
+    use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair};
 
     use super::*;
 
@@ -1753,10 +1818,38 @@ mod tests {
         (host, phone, phone_pub)
     }
 
+    /// A phone's answer key, which on a real one needs the owner's finger for each use.
+    struct Finger(EcdsaKeyPair);
+
+    impl Finger {
+        fn new() -> Self {
+            let rng = SystemRandom::new();
+            let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+            let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref(), &rng);
+            Self(key.unwrap())
+        }
+
+        fn public(&self) -> [u8; proto::ANSWER_KEY_BYTES] {
+            self.0.public_key().as_ref().try_into().unwrap()
+        }
+
+        fn signs(&self, message: &[u8]) -> Vec<u8> {
+            self.0.sign(&SystemRandom::new(), message).unwrap().as_ref().to_vec()
+        }
+    }
+
+    /// An answer key where nothing is answered: the form of one is enough.
+    const ANSWER_KEY: [u8; proto::ANSWER_KEY_BYTES] = [4; proto::ANSWER_KEY_BYTES];
+
+    /// The phone with identity `key`, let in with `finger`'s key.
+    fn let_in(key: [u8; 32], finger: &Finger) -> EnrolledPhone {
+        EnrolledPhone { key, answer_key: finger.public() }
+    }
+
     fn establish(
         host: &HostKeyPair,
         phone: &iroh::SecretKey,
-        allowed: &[[u8; 32]],
+        allowed: &[EnrolledPhone],
     ) -> (HostSession, PhoneSession) {
         let (pending, hello) = HostPending::begin(host, 1920, 1080).expect("begin");
         let (phone_sess, join) =
@@ -1773,126 +1866,160 @@ mod tests {
         now: Instant,
     ) -> SdPacket {
         let pkt = host.seal(payload).expect("seal");
-        host.note_sent(&pkt, matches!(payload, SdHostPayload::Frame { .. }), now);
+        host.note_sent(&pkt, now);
         assert_eq!(phone.open(&pkt, now).as_ref(), Ok(payload));
         pkt
     }
 
-    fn click() -> SdInput {
-        SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click }
+    /// A session with a picture on the phone, at `t0`.
+    fn with_picture(byte: u8, finger: &Finger, t0: Instant) -> (HostSession, PhoneSession) {
+        let (host, phone_sk, phone_pk) = keys(byte);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[let_in(phone_pk, finger)]);
+        deliver(&mut h, &mut p, &frame(), t0);
+        (h, p)
     }
 
     #[test]
-    fn handshake_frame_grant_and_input_round_trip() {
+    fn a_yes_with_the_owners_finger_counts_once() {
+        let (finger, t0) = (Finger::new(), Instant::now());
         let (host, phone_sk, phone_pk) = keys(0x20);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        assert!(!h.granted() && !p.armed() && !p.confirmed());
+        let (mut h, mut p) = establish(&host, &phone_sk, &[let_in(phone_pk, &finger)]);
+        assert!(!h.answered() && !p.confirmed());
         assert_eq!(h.max_size(), 1280);
-
-        // No picture yet: Allow can't be sent.
-        assert_eq!(p.arm(t0), Err(SecureDesktopError::NoFrame));
+        // Nothing to answer before there's a picture.
+        let sig = finger.signs(p.yes_to_sign());
+        assert_eq!(p.seal_yes(sig.clone(), t0), Err(SecureDesktopError::NoFrame));
+        deliver(&mut h, &mut p, &SdHostPayload::Tick, t0);
+        assert_eq!(p.seal_no(t0), Err(SecureDesktopError::NoFrame));
         deliver(&mut h, &mut p, &frame(), t0);
         assert!(p.confirmed());
-        assert_eq!(p.seal_input(click(), t0), Err(SecureDesktopError::NotGranted));
 
-        let grant = p.arm(t0).expect("arm");
-        assert_eq!(h.open(&grant, t0), Ok(PhoneAction::Granted));
-        assert!(h.granted());
+        let yes = p.seal_yes(sig.clone(), t0).unwrap();
+        assert_eq!(h.open(&yes, t0), Ok(PhoneAction::Yes));
+        assert!(h.answered());
+        // The same record again, and the same signature in a new one.
+        assert_eq!(h.open(&yes, t0), Err(SecureDesktopError::Replay));
+        let again = p.seal_yes(sig, t0).unwrap();
+        assert_eq!(h.open(&again, t0), Err(SecureDesktopError::AlreadyAnswered));
+        let no = p.seal_no(t0).unwrap();
+        assert_eq!(h.open(&no, t0), Err(SecureDesktopError::AlreadyAnswered));
+    }
 
-        let input = p.seal_input(SdInput::MoveAbs { x: 0.4, y: 0.6 }, t0).expect("input");
-        assert_eq!(h.open(&input, t0), Ok(PhoneAction::Input(SdInput::MoveAbs { x: 0.4, y: 0.6 })));
-
-        let close = p.seal_close().expect("close");
+    #[test]
+    fn no_needs_no_finger_and_ends_it_too() {
+        let (finger, t0) = (Finger::new(), Instant::now());
+        let (mut h, mut p) = with_picture(0x21, &finger, t0);
+        let no = p.seal_no(t0).unwrap();
+        assert_eq!(h.open(&no, t0), Ok(PhoneAction::No));
+        let late = p.seal_yes(finger.signs(p.yes_to_sign()), t0).unwrap();
+        assert_eq!(h.open(&late, t0), Err(SecureDesktopError::AlreadyAnswered));
+        let close = p.seal_close().unwrap();
         assert_eq!(h.open(&close, t0), Ok(PhoneAction::Close));
-        assert!(!h.granted() && !p.armed());
     }
 
     #[test]
-    fn grant_must_name_a_recent_frame_the_host_sent() {
-        let (host, phone_sk, phone_pk) = keys(0x21);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-
-        // Only ticks: the phone has no picture to grant on.
-        deliver(&mut h, &mut p, &SdHostPayload::Tick, t0);
-        assert_eq!(p.arm(t0), Err(SecureDesktopError::NoFrame));
-
-        // A frame sealed but never sent (dropped before the pipe) can't be granted on.
-        let unsent = h.seal(&frame()).unwrap();
-        p.open(&unsent, t0).unwrap();
-        let grant = p.arm(t0).unwrap();
-        assert_eq!(h.open(&grant, t0), Err(SecureDesktopError::NoFrame));
-        assert!(!h.granted());
-
-        // A frame sent long ago: a Grant the relay held back grants nothing.
-        deliver(&mut h, &mut p, &frame(), t0);
-        let late = t0 + Duration::from_millis(proto::GRANT_MAX_AGE_MS + 1);
-        let grant = p.arm(t0).unwrap();
-        assert_eq!(h.open(&grant, late), Err(SecureDesktopError::NoFrame));
-        assert!(!h.granted());
-
-        // Granting on a tick's sequence number doesn't count as a frame.
-        let tick = deliver(&mut h, &mut p, &SdHostPayload::Tick, t0);
-        let forged = p.seal_payload(&SdPhonePayload::Grant { frame_seq: tick.seq }).unwrap();
-        assert_eq!(h.open(&forged, t0), Err(SecureDesktopError::NoFrame));
-        assert!(!h.granted());
+    fn a_yes_without_the_owners_finger_presses_nothing() {
+        let (finger, t0) = (Finger::new(), Instant::now());
+        let (mut h, mut p) = with_picture(0x22, &finger, t0);
+        let phone_sk = keys(0x22).1;
+        let right = finger.signs(p.yes_to_sign());
+        // None at all doesn't even leave the phone.
+        assert_eq!(p.seal_yes(Vec::new(), t0), Err(SecureDesktopError::InvalidMessage));
+        let mut broken = right.clone();
+        *broken.last_mut().unwrap() ^= 1;
+        let bytes = p.yes_to_sign().to_vec();
+        let wrong = [
+            // A phone that was changed or rooted still has its normal key.
+            phone_sk.sign(&bytes).to_bytes().to_vec(),
+            // Another phone's finger, or another key on this one.
+            Finger::new().signs(&bytes),
+            // The right key, for something else.
+            finger.signs(&bytes[..bytes.len() - 3]),
+            finger.signs(b"yes"),
+            broken,
+        ];
+        for sig in wrong {
+            let yes = p.seal_yes(sig, t0).unwrap();
+            assert_eq!(h.open(&yes, t0), Err(SecureDesktopError::InvalidSignature));
+            assert!(!h.answered());
+        }
+        let yes = p.seal_yes(right, t0).unwrap();
+        assert_eq!(h.open(&yes, t0), Ok(PhoneAction::Yes));
     }
 
     #[test]
-    fn input_held_back_by_the_relay_is_dropped() {
-        let (host, phone_sk, phone_pk) = keys(0x22);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        deliver(&mut h, &mut p, &frame(), t0);
-        assert_eq!(h.open(&p.arm(t0).unwrap(), t0), Ok(PhoneAction::Granted));
+    fn a_yes_to_one_prompt_is_none_to_the_next() {
+        let (finger, t0) = (Finger::new(), Instant::now());
+        let (_, first) = with_picture(0x23, &finger, t0);
+        let old = finger.signs(first.yes_to_sign());
+        // The same PC and phone, one prompt later: new random numbers.
+        let (mut h, mut p) = with_picture(0x23, &finger, t0);
+        let yes = p.seal_yes(old, t0).unwrap();
+        assert_eq!(h.open(&yes, t0), Err(SecureDesktopError::InvalidSignature));
+        // Both ends agree on what's signed.
+        assert_eq!(h.yes_bytes, p.yes_to_sign());
+    }
 
-        let tap = p.seal_input(click(), t0).unwrap();
+    #[test]
+    fn each_phone_answers_with_its_own_key() {
+        let (finger_a, finger_b, t0) = (Finger::new(), Finger::new(), Instant::now());
+        let (host, phone_a, key_a) = keys(0x24);
+        let phone_b = iroh::SecretKey::from_bytes(&[0x78; 32]);
+        let allowed = [let_in(key_a, &finger_a), let_in(*phone_b.public().as_bytes(), &finger_b)];
+        let (mut h, mut p) = establish(&host, &phone_a, &allowed);
+        deliver(&mut h, &mut p, &frame(), t0);
+        let yes = p.seal_yes(finger_b.signs(p.yes_to_sign()), t0).unwrap();
+        assert_eq!(h.open(&yes, t0), Err(SecureDesktopError::InvalidSignature));
+        let yes = p.seal_yes(finger_a.signs(p.yes_to_sign()), t0).unwrap();
+        assert_eq!(h.open(&yes, t0), Ok(PhoneAction::Yes));
+    }
+
+    #[test]
+    fn an_answer_held_back_by_the_relay_is_dropped() {
+        let (finger, t0) = (Finger::new(), Instant::now());
+        let (mut h, mut p) = with_picture(0x25, &finger, t0);
+        let sig = finger.signs(p.yes_to_sign());
+        let yes = p.seal_yes(sig.clone(), t0).unwrap();
         // The relay sits on it while the host keeps ticking, then delivers it.
         let mut now = t0;
         for _ in 0..4 {
             now += Duration::from_millis(proto::TICK_INTERVAL_MS);
             deliver(&mut h, &mut p, &SdHostPayload::Tick, now);
         }
-        assert_eq!(h.open(&tap, now), Err(SecureDesktopError::Stale));
-
-        // Fresh input after that still works.
-        let pkt = deliver(&mut h, &mut p, &SdHostPayload::Tick, now);
-        assert!(pkt.seq > 1);
-        let tap = p.seal_input(click(), now).unwrap();
-        assert_eq!(h.open(&tap, now), Ok(PhoneAction::Input(click())));
+        assert_eq!(h.open(&yes, now), Err(SecureDesktopError::Stale));
+        assert!(!h.answered());
+        // One in time still works.
+        let yes = p.seal_yes(sig, now).unwrap();
+        assert_eq!(h.open(&yes, now), Ok(PhoneAction::Yes));
     }
 
     #[test]
-    fn the_phone_disarms_when_the_helper_goes_quiet() {
-        let (host, phone_sk, phone_pk) = keys(0x23);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        deliver(&mut h, &mut p, &frame(), t0);
-        p.arm(t0).unwrap();
+    fn the_phone_answers_nothing_once_the_helper_went_quiet() {
+        let (finger, t0) = (Finger::new(), Instant::now());
+        let (_, mut p) = with_picture(0x26, &finger, t0);
         let quiet = t0 + Duration::from_millis(proto::PHONE_STALE_MS + 1);
         assert!(p.is_stale(quiet));
-        assert_eq!(p.seal_input(click(), quiet), Err(SecureDesktopError::Stale));
-        assert_eq!(p.arm(quiet), Err(SecureDesktopError::Stale));
-        p.disarm();
-        assert!(!p.armed());
+        let sig = finger.signs(p.yes_to_sign());
+        assert_eq!(p.seal_yes(sig, quiet), Err(SecureDesktopError::Stale));
+        assert_eq!(p.seal_no(quiet), Err(SecureDesktopError::Stale));
     }
 
     #[test]
-    fn input_before_grant_is_refused_and_cant_be_replayed_after() {
-        let (host, phone_sk, phone_pk) = keys(0x30);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        let tick = deliver(&mut h, &mut p, &frame(), t0);
-        let early = p.seal_payload(&SdPhonePayload::Input { input: click(), ack: tick.seq }).unwrap();
-        assert_eq!(h.open(&early, t0), Err(SecureDesktopError::NotGranted));
-        assert_eq!(h.open(&p.arm(t0).unwrap(), t0), Ok(PhoneAction::Granted));
-        assert_eq!(h.open(&early, t0), Err(SecureDesktopError::Replay));
+    fn a_let_in_phone_is_kept_with_both_its_keys() {
+        let phone = let_in([7; 32], &Finger::new());
+        assert_eq!(EnrolledPhone::from_bytes(&phone.to_bytes()), Some(phone));
+        // An entry with only the phone's own key, or a broken one, lets nobody in.
+        assert_eq!(EnrolledPhone::from_bytes(&phone.to_bytes()[..32]), None);
+        assert_eq!(EnrolledPhone::from_bytes(&phone.to_bytes()[..96]), None);
+        assert_eq!(EnrolledPhone::from_bytes(&[]), None);
+        let empty = EnrolledPhone { answer_key: [0; 65], ..phone };
+        assert_eq!(EnrolledPhone::from_bytes(&empty.to_bytes()), None);
     }
 
     #[test]
     fn only_an_enrolled_phone_with_a_good_signature_joins() {
         let (host, phone_a_sk, phone_a_pk) = keys(0x40);
+        let phone_a = let_in(phone_a_pk, &Finger::new());
         let phone_b_sk = iroh::SecretKey::from_bytes(&[0x77; 32]);
 
         let (pending, hello) = HostPending::begin(&host, 1280, 720).unwrap();
@@ -1902,7 +2029,7 @@ mod tests {
         let (pending, hello) = HostPending::begin(&host, 1280, 720).unwrap();
         let (_, join_b) = PhoneSession::accept_host(&phone_b_sk, &host.public_bytes(), &hello, 0).unwrap();
         assert_eq!(
-            pending.accept_phone(&join_b, &[phone_a_pk]).unwrap_err(),
+            pending.accept_phone(&join_b, &[phone_a]).unwrap_err(),
             SecureDesktopError::UntrustedPhone
         );
 
@@ -1912,7 +2039,7 @@ mod tests {
             PhoneSession::accept_host(&phone_a_sk, &host.public_bytes(), &hello, 640).unwrap();
         join.max_size = 1600;
         assert_eq!(
-            pending.accept_phone(&join, &[phone_a_pk]).unwrap_err(),
+            pending.accept_phone(&join, &[phone_a]).unwrap_err(),
             SecureDesktopError::InvalidSignature
         );
     }
@@ -1943,7 +2070,7 @@ mod tests {
     #[test]
     fn a_replayed_hello_never_confirms() {
         let (host, phone_sk, phone_pk) = keys(0x51);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[let_in(phone_pk, &Finger::new())]);
         let t0 = Instant::now();
         // The relay recorded an old hello and a record from that session.
         let (_, old_hello) = HostPending::begin(&host, 1920, 1080).unwrap();
@@ -1964,18 +2091,18 @@ mod tests {
     #[test]
     fn replays_reflections_and_cross_session_records_are_refused() {
         let (host, phone_sk, phone_pk) = keys(0x60);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[let_in(phone_pk, &Finger::new())]);
         let t0 = Instant::now();
         deliver(&mut h, &mut p, &frame(), t0);
-        let grant = p.arm(t0).unwrap();
-        assert_eq!(h.open(&grant, t0), Ok(PhoneAction::Granted));
-        assert_eq!(h.open(&grant, t0), Err(SecureDesktopError::Replay));
-        let zero = SdPacket { seq: 0, ..grant.clone() };
+        let ping = p.seal_ping().unwrap();
+        assert_eq!(h.open(&ping, t0), Ok(PhoneAction::Ping));
+        assert_eq!(h.open(&ping, t0), Err(SecureDesktopError::Replay));
+        let zero = SdPacket { seq: 0, ..ping.clone() };
         assert_eq!(h.open(&zero, t0), Err(SecureDesktopError::InvalidMessage));
 
         // A forged record (right number, wrong bytes) neither moves the counter
         // nor ends anything.
-        let c = p.seal_input(SdInput::Key { key: "tab".into() }, t0).unwrap();
+        let c = p.seal_no(t0).unwrap();
         let mut forged = c.clone();
         forged.ciphertext[0] ^= 0xFF;
         assert_eq!(h.open(&forged, t0), Err(SecureDesktopError::DecryptFailed));
@@ -1989,84 +2116,51 @@ mod tests {
         reflected.seq = 500;
         assert_eq!(h.open(&reflected, t0), Err(SecureDesktopError::DecryptFailed));
 
-        let (mut h2, _) = establish(&host, &phone_sk, &[phone_pk]);
-        assert_eq!(h2.open(&grant, t0), Err(SecureDesktopError::SessionMismatch));
-        let retagged = SdPacket { session_id: h2.session_id(), ..grant };
+        let (mut h2, _) = establish(&host, &phone_sk, &[let_in(phone_pk, &Finger::new())]);
+        assert_eq!(h2.open(&ping, t0), Err(SecureDesktopError::SessionMismatch));
+        let retagged = SdPacket { session_id: h2.session_id(), ..ping };
         assert_eq!(h2.open(&retagged, t0), Err(SecureDesktopError::DecryptFailed));
     }
 
     #[test]
     fn a_dropped_record_is_a_gap_in_both_directions() {
         let (host, phone_sk, phone_pk) = keys(0x61);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
+        let (mut h, mut p) = establish(&host, &phone_sk, &[let_in(phone_pk, &Finger::new())]);
         let t0 = Instant::now();
         deliver(&mut h, &mut p, &frame(), t0);
-        assert_eq!(h.open(&p.arm(t0).unwrap(), t0), Ok(PhoneAction::Granted));
-        // Phone to host: the relay drops a move and passes the click after it.
-        let _dropped = p.seal_input(SdInput::MoveAbs { x: 0.7, y: 0.8 }, t0).unwrap();
-        let click = p.seal_input(click(), t0).unwrap();
-        assert_eq!(h.open(&click, t0), Err(SecureDesktopError::Gap));
+        // Phone to host: the relay drops a ping and passes the answer after it.
+        let _dropped = p.seal_ping().unwrap();
+        let no = p.seal_no(t0).unwrap();
+        assert_eq!(h.open(&no, t0), Err(SecureDesktopError::Gap));
         // Host to phone: the relay drops a frame and passes the tick after it.
         let f = h.seal(&frame()).unwrap();
-        h.note_sent(&f, true, t0);
+        h.note_sent(&f, t0);
         let tick = h.seal(&SdHostPayload::Tick).unwrap();
-        h.note_sent(&tick, false, t0);
+        h.note_sent(&tick, t0);
         assert_eq!(p.open(&tick, t0), Err(SecureDesktopError::Gap));
-    }
-
-    #[test]
-    fn a_tap_and_a_positioned_scroll_are_one_record_each() {
-        let (host, phone_sk, phone_pk) = keys(0x62);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        deliver(&mut h, &mut p, &frame(), t0);
-        h.open(&p.arm(t0).unwrap(), t0).unwrap();
-        let tap = SdInput::Tap { x: 0.3, y: 0.6, button: MouseButton::Left };
-        assert_eq!(h.open(&p.seal_input(tap.clone(), t0).unwrap(), t0), Ok(PhoneAction::Input(tap)));
-        let scroll = SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 2.0 };
-        assert_eq!(h.open(&p.seal_input(scroll.clone(), t0).unwrap(), t0), Ok(PhoneAction::Input(scroll)));
-        assert_eq!(
-            p.seal_input(SdInput::Tap { x: 1.5, y: 0.6, button: MouseButton::Left }, t0),
-            Err(SecureDesktopError::InvalidMessage)
-        );
-    }
-
-    #[test]
-    fn keys_outside_the_consent_set_cant_be_sent() {
-        let (host, phone_sk, phone_pk) = keys(0x70);
-        let (mut h, mut p) = establish(&host, &phone_sk, &[phone_pk]);
-        let t0 = Instant::now();
-        deliver(&mut h, &mut p, &frame(), t0);
-        p.arm(t0).unwrap();
-        for key in ["win", "y", "delete", "f4", "lock"] {
-            assert_eq!(
-                p.seal_input(SdInput::Key { key: key.into() }, t0),
-                Err(SecureDesktopError::InvalidMessage)
-            );
-        }
-        assert!(p.seal_input(SdInput::Key { key: "enter".into() }, t0).is_ok());
     }
 
     /// The PC's step and the phone, with the user typing `typed` on the phone
     /// (the PC's own code when `None`).
     /// What the phone made of the PC's answer, and what the PC waits with.
-    type Enrolled = (SdResult<([u8; 32], SdEnrollDone)>, EnrollAwaitDone, [u8; 32], [u8; 32]);
+    type Enrolled = (SdResult<([u8; 32], SdEnrollDone)>, EnrollAwaitDone, [u8; 32], EnrolledPhone);
 
     fn enroll(byte: u8, typed: Option<&str>) -> Enrolled {
         let (host, phone_sk, phone_pk) = keys(byte);
         let (pc, start) = EnrollHost::begin(&host).unwrap();
         let code = typed.map_or_else(|| pc.code().to_owned(), str::to_owned);
-        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let let_in = let_in(phone_pk, &Finger::new());
+        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code, &let_in.answer_key).unwrap();
         let (await_done, reply) = pc.accept_share(&share, &phone_pk).unwrap().respond(&host).unwrap();
-        (phone.finish(&phone_sk, &reply), await_done, host.public_bytes(), phone_pk)
+        (phone.finish(&phone_sk, &reply), await_done, host.public_bytes(), let_in)
     }
 
     #[test]
     fn enrollment_with_the_pcs_code_typed_on_the_phone_pins_both_keys() {
-        let (phone_result, await_done, host_pk, phone_pk) = enroll(0x80, None);
+        let (phone_result, await_done, host_pk, let_in) = enroll(0x80, None);
         let (pinned, done) = phone_result.expect("phone accepts");
         assert_eq!(pinned, host_pk);
-        assert_eq!(await_done.verify(&done), Ok(phone_pk));
+        assert_eq!(await_done.verify(&done), Ok(let_in), "with the key that signs its Yes");
     }
 
     #[test]
@@ -2084,24 +2178,32 @@ mod tests {
         let (pc, start) = EnrollHost::begin(&host).unwrap();
         let code = pc.code().to_owned();
         // A share from another key is refused and the step keeps waiting...
-        let (_, wrong_key) = EnrollPhone::start(&malware, &start, "123456").unwrap();
+        let (_, wrong_key) = EnrollPhone::start(&malware, &start, "123456", &ANSWER_KEY).unwrap();
         let (pc, reason) = pc.accept_share(&wrong_key, &phone_pk).unwrap_err();
         assert_eq!(reason, SecureDesktopError::UntrustedPhone);
         // ...so is one for another session or a broken share...
-        let (_, other) =
-            EnrollPhone::start(&phone_sk, &SdEnrollStart { session: [7; 16], ..start }, "123456").unwrap();
+        let (_, other) = EnrollPhone::start(
+            &phone_sk,
+            &SdEnrollStart { session: [7; 16], ..start },
+            "123456",
+            &ANSWER_KEY,
+        )
+        .unwrap();
         let (pc, reason) = pc.accept_share(&other, &phone_pk).unwrap_err();
         assert_eq!(reason, SecureDesktopError::SessionMismatch);
-        let (_, good) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let (_, good) = EnrollPhone::start(&phone_sk, &start, &code, &ANSWER_KEY).unwrap();
         let (pc, reason) = pc.accept_share(&SdEnrollPhone { share: [0; 32], ..good }, &phone_pk).unwrap_err();
+        assert_eq!(reason, SecureDesktopError::InvalidMessage);
+        let no_key = SdEnrollPhone { answer_key: [0; 65], ..good };
+        let (pc, reason) = pc.accept_share(&no_key, &phone_pk).unwrap_err();
         assert_eq!(reason, SecureDesktopError::InvalidMessage);
         // ...and the first good one is the only one: what comes next has no
         // way in (the step is now an EnrollWithShare, which can only answer).
-        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code).unwrap();
+        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code, &ANSWER_KEY).unwrap();
         let with_share = pc.accept_share(&share, &phone_pk).unwrap();
         let (await_done, reply) = with_share.respond(&host).unwrap();
         let (_, done) = phone.finish(&phone_sk, &reply).unwrap();
-        assert_eq!(await_done.verify(&done), Ok(phone_pk));
+        assert_eq!(await_done.verify(&done), Ok(EnrolledPhone { key: phone_pk, answer_key: ANSWER_KEY }));
     }
 
     #[test]
@@ -2113,7 +2215,7 @@ mod tests {
         let malware_key = *malware.public().as_bytes();
         let (pc, start) = EnrollHost::begin(&host).unwrap();
         let guess = if pc.code() == "000000" { "000001" } else { "000000" };
-        let (fake, share) = EnrollPhone::start(&malware, &start, guess).unwrap();
+        let (fake, share) = EnrollPhone::start(&malware, &start, guess, &ANSWER_KEY).unwrap();
         let (await_done, reply) = pc.accept_share(&share, &malware_key).unwrap().respond(&host).unwrap();
         // Its own check fails, so it can't produce a confirmation the PC takes.
         assert_eq!(fake.finish(&malware, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
@@ -2128,9 +2230,23 @@ mod tests {
         let (pc, start) = EnrollHost::begin(&host).unwrap();
         let code = pc.code().to_owned();
         let swapped = SdEnrollStart { host_key: attacker_host.public_bytes(), ..start };
-        let (phone, share) = EnrollPhone::start(&phone_sk, &swapped, &code).unwrap();
+        let (phone, share) = EnrollPhone::start(&phone_sk, &swapped, &code, &ANSWER_KEY).unwrap();
         let (_, reply) = pc.accept_share(&share, &phone_pk).unwrap().respond(&host).unwrap();
         assert_eq!(phone.finish(&phone_sk, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
+    }
+
+    #[test]
+    fn a_relay_swapping_the_answer_key_is_caught() {
+        // It would let the relay's own key say Yes for this phone.
+        let (host, phone_sk, phone_pk) = keys(0x86);
+        let (pc, start) = EnrollHost::begin(&host).unwrap();
+        let code = pc.code().to_owned();
+        let (phone, share) = EnrollPhone::start(&phone_sk, &start, &code, &ANSWER_KEY).unwrap();
+        let swapped = SdEnrollPhone { answer_key: Finger::new().public(), ..share };
+        let (await_done, reply) = pc.accept_share(&swapped, &phone_pk).unwrap().respond(&host).unwrap();
+        assert_eq!(phone.finish(&phone_sk, &reply).unwrap_err(), SecureDesktopError::CodeMismatch);
+        let forged = SdEnrollDone { session: start.session, confirm: reply.confirm, sig: [1; 64] };
+        assert_eq!(await_done.verify(&forged), Err(SecureDesktopError::CodeMismatch));
     }
 
     #[test]
@@ -2138,10 +2254,10 @@ mod tests {
         let (host, phone_sk, _) = keys(0x85);
         let (_, start) = EnrollHost::begin(&host).unwrap();
         assert_eq!(
-            EnrollPhone::start(&phone_sk, &start, "12345").unwrap_err(),
+            EnrollPhone::start(&phone_sk, &start, "12345", &ANSWER_KEY).unwrap_err(),
             SecureDesktopError::InvalidMessage
         );
-        assert!(EnrollPhone::start(&phone_sk, &start, "123 456").is_ok());
+        assert!(EnrollPhone::start(&phone_sk, &start, "123 456", &ANSWER_KEY).is_ok());
     }
 
     #[test]
@@ -2160,7 +2276,12 @@ mod tests {
     }
 
     fn enrolling(phase: EnrollPhase, starts: u32) -> Enrolling {
-        Enrolling { start: SdEnrollStart { session: [1; 16], host_key: [2; 32] }, phase, starts }
+        Enrolling {
+            start: SdEnrollStart { session: [1; 16], host_key: [2; 32] },
+            phase,
+            starts,
+            opened: false,
+        }
     }
 
     fn touch(action: TouchAction) -> Envelope {
@@ -2194,6 +2315,10 @@ mod tests {
 
         let pc = DeviceId([9; 32]);
         lock(&state).enrolls.insert(pc, enrolling(EnrollPhase::Asked, 1));
+        // A PC asked, and any paired one can: nothing changes until the owner opens the box.
+        assert!(!state.holds_input());
+        assert!(inputs.iter().all(|env| !state.refuses(env)) && !state.refuses(&start));
+        lock(&state).enrolls.get_mut(&pc).unwrap().opened = true;
         assert!(state.holds_input());
         for env in &inputs {
             assert!(state.refuses(env), "{}", env.t);
@@ -2215,9 +2340,8 @@ mod tests {
     fn nothing_drives_the_phone_while_a_prompt_is_up() {
         let state = State::default();
         let (host_key, phone_key, public) = keys(3);
-        let (_host, phone) = establish(&host_key, &phone_key, &[public]);
+        let (_host, phone) = establish(&host_key, &phone_key, &[let_in(public, &Finger::new())]);
         let (out, _kept) = tokio::sync::mpsc::unbounded_channel();
-        // Armed or not: the finger is only asked for once.
         lock(&state).sessions.insert(DeviceId([9; 32]), Live { session: phone, out });
         assert!(state.refuses(&touch(TouchAction::Down)));
         assert!(state.refuses(&Envelope::empty(types::POINTER_ACT)));

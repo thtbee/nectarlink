@@ -679,11 +679,12 @@ impl Event {
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
             }
-            NodeEvent::SecureDesktopActive { device, session_id, width, height } => Event::SecureDesktopActive {
+            NodeEvent::SecureDesktopActive { device, session_id, width, height, yes_to_sign } => Event::SecureDesktopActive {
                 id: device.to_string(),
                 session_id: session_id.to_vec(),
                 width,
                 height,
+                yes_to_sign,
             },
             NodeEvent::SecureDesktopFrame { device, session_id, width, height, jpeg } => {
                 Event::SecureDesktopFrame {
