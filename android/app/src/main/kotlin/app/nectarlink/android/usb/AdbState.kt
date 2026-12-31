@@ -95,6 +95,24 @@ internal object AdbState {
         awaitClose { runCatching { resolver.unregisterContentObserver(observer) } }
     }.distinctUntilChanged()
 
+    /** Whether USB or wireless debugging is on, with or without a computer there; true when it can't be read. */
+    fun debugging(context: Context): Boolean = listOf(Settings.Global.ADB_ENABLED, ADB_WIFI).any { name ->
+        runCatching { Settings.Global.getInt(context.contentResolver, name, 0) == 1 }.getOrDefault(true)
+    }
+
+    /** [debugging], now and each time it changes. */
+    fun debuggingChanges(context: Context): Flow<Boolean> = callbackFlow {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(debugging(context))
+            }
+        }
+        val resolver = context.contentResolver
+        settings().forEach { runCatching { resolver.registerContentObserver(it, false, observer) } }
+        trySend(debugging(context))
+        awaitClose { runCatching { resolver.unregisterContentObserver(observer) } }
+    }.distinctUntilChanged()
+
     fun mayBeConnected(context: Context): Boolean {
         val resolver = context.contentResolver
         val usbDebugging = runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }

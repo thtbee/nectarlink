@@ -643,6 +643,12 @@ data class CoreState(
         is Event.PcMirrorSecureScreen,
         is Event.PhoneScreenOver,
         is Event.PhoneScreenTouchBlocked,
+        is Event.SecureDesktopActive,
+        is Event.SecureDesktopFrame,
+        is Event.SecureDesktopLive,
+        is Event.SecureDesktopEnded,
+        is Event.SecureDesktopEnrollAsk,
+        is Event.SecureDesktopEnrollEnded,
         -> this
     }
 
@@ -743,6 +749,12 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorSecureScreen,
     is Event.PhoneScreenOver,
     is Event.PhoneScreenTouchBlocked,
+    is Event.SecureDesktopActive,
+    is Event.SecureDesktopFrame,
+    is Event.SecureDesktopLive,
+    is Event.SecureDesktopEnded,
+    is Event.SecureDesktopEnrollAsk,
+    is Event.SecureDesktopEnrollEnded,
     is Event.ProximityAsked,
     -> false
     else -> true
