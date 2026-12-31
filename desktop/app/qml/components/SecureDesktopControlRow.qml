@@ -70,7 +70,7 @@ Column {
             ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
             : (!row.remoteOn
                 ? qsTranslate("SettingsPage", "Turn on Remote mouse, keyboard and Deck first.")
-                : qsTranslate("SettingsPage", "See Windows' administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time."))
+                : qsTranslate("SettingsPage", "See Windows' administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC's screen behind the prompt, even with screen sharing off."))
         Toggle {
             id: secureDesktopToggle
             objectName: "secureDesktopToggle"

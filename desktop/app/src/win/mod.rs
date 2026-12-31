@@ -53,6 +53,7 @@ mod recycle;
 pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
+mod secure_desktop_buttons;
 pub mod secure_desktop_code;
 pub mod secure_desktop_service;
 pub mod send_menu;
