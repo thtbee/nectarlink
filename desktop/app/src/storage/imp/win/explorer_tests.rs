@@ -46,6 +46,8 @@ enum Does {
     Renames,
     /// `IFileOperation`, which is what Explorer uses.
     ShellDeletes,
+    /// The same in a program that isn't Explorer, such as an app's Open window.
+    OtherShellDeletes,
     ShellRecycles,
     ShellMoves,
     /// The same for all files in a folder, as when they're all selected.
@@ -57,7 +59,7 @@ enum Does {
     DeletesThenRenames,
 }
 
-const ALL: [Does; 12] = [
+const ALL: [Does; 13] = [
     Does::Opens,
     Does::Reads,
     Does::DeletesFile,
@@ -65,6 +67,7 @@ const ALL: [Does; 12] = [
     Does::RemovesFolder,
     Does::Renames,
     Does::ShellDeletes,
+    Does::OtherShellDeletes,
     Does::ShellRecycles,
     Does::ShellMoves,
     Does::ShellRecyclesAll,
@@ -89,7 +92,7 @@ fn a_program() {
         Does::Renames => {
             std::fs::rename(&path, to.join(path.file_name().unwrap())).map_err(|e| e.to_string())
         }
-        Does::ShellDeletes => shell(&[path], None, FOF_NO_UI),
+        Does::ShellDeletes | Does::OtherShellDeletes => shell(&[path], None, FOF_NO_UI),
         Does::ShellRecycles => shell(&[path], None, TO_BIN),
         Does::ShellMoves => shell(&[path], Some(&to), FOF_NO_UI),
         Does::ShellRecyclesAll => {
@@ -299,7 +302,7 @@ impl Pc {
     fn does(&self, does: Does, path: &Path, to: &Path) -> Result<(), String> {
         let test = format!("{}::a_program", module_path!().split_once("::").unwrap().1);
         let start = Instant::now();
-        // What the shell does, Explorer does.
+        // What the shell does, Explorer does, but for `OtherShellDeletes`.
         let shell = format!("{does:?}").starts_with("Shell");
         let program = if shell { self.explorer.clone() } else { std::env::current_exe().unwrap() };
         let (status, said) = run(Command::new(program)
@@ -614,7 +617,19 @@ fn deletes(pc: &mut Pc) {
     let _ = pc.does(Does::RemovesFolder, &path, &out);
     pc.settle(QUIET);
     pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
-    pc.is_here("?");
+    // Read when it came back, or never gone.
+    let folder = pc.at("");
+    let unread = words(&folder, true) == "?";
+    pc.is_here(if unread { "?" } else { "Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt~5" });
+
+    // The first time it's back with what's in it to see, and then it goes.
+    pc.case("folder nobody opened, another program's window", MIXED);
+    pc.done(Does::OtherShellDeletes, "");
+    pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt~5");
+    pc.done(Does::OtherShellDeletes, "");
+    pc.phone_has("gone");
+    pc.is_here("gone");
 }
 
 fn recycles(pc: &mut Pc) {
@@ -655,6 +670,8 @@ fn recycles(pc: &mut Pc) {
     pc.done(does, "");
     pc.phone_has("gone");
     pc.is_here("gone");
+    // As after a restart.
+    *lock(&pc.root().hidden_left) = HiddenLeft::load(HiddenLeft::file_for(pc.root().device));
     pc.restores("");
     pc.phone_has(".keep/ .keep/app.json=k .nomedia=n a.txt=a");
     pc.is_here(".keep/ .keep/app.json=k .made-here.txt=m .nomedia=n a.txt=a");
@@ -751,6 +768,14 @@ fn moves(pc: &mut Pc) {
         pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt~6 a.txt=a cloud.txt~5");
         pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
     }
+
+    // A file by itself has nothing to leave behind: to the Bin without its data, it would be
+    // gone here and then on the phone.
+    pc.case("file no longer downloaded on its way to the Bin", &[("cloud.txt", "cloud")]);
+    pc.opens(&[], &[]);
+    let made = make_files_plain(&pc.at("cloud.txt"), false, true);
+    pc.check("to the Bin", if made.is_err() { "refused" } else { "let go" }, "refused");
+    pc.is_here("cloud.txt~5");
 
     another_drive(pc);
 }
