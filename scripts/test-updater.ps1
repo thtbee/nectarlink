@@ -987,9 +987,24 @@ switch ($Part) {
         # Somewhere that account may read.
         $forThem = 'C:\nectarlink-test-setup'
         New-Item -ItemType Directory -Force $forThem | Out-Null
-        Copy-Item $setupOld $forThem
-        Start-Process (Join-Path $forThem (Split-Path $setupOld -Leaf)) -ArgumentList '/S', '/ONLYME' -Credential $other -LoadUserProfile -WorkingDirectory 'C:\' -Wait
-        Check 'it installs too' (Test-Path 'C:\Users\nlonly\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe')
+        Copy-Item $setupOld (Join-Path $forThem 'setup.exe')
+        # A program started this way gets this account's variables, its temporary folder among them,
+        # which the other one can't write to. Signed in for real, it has its own.
+        Set-Content (Join-Path $forThem 'setup.cmd') @'
+@echo off
+set "USERNAME=nlonly"
+set "USERPROFILE=C:\Users\nlonly"
+set "APPDATA=%USERPROFILE%\AppData\Roaming"
+set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+set "TEMP=%LOCALAPPDATA%\Temp"
+set "TMP=%TEMP%"
+if not exist "%TEMP%" mkdir "%TEMP%"
+start "" /wait "%~dp0setup.exe" /S /ONLYME
+>"%TEMP%\setup-said.txt" echo %ERRORLEVEL%
+'@
+        Start-Process "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d', '/c', (Join-Path $forThem 'setup.cmd') -Credential $other -LoadUserProfile -WorkingDirectory 'C:\' -Wait
+        $said = Get-Content 'C:\Users\nlonly\AppData\Local\Temp\setup-said.txt' -ErrorAction SilentlyContinue
+        Check "it installs too (setup said: $said)" ((Test-Path 'C:\Users\nlonly\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe') -and $said -eq '0')
         CheckTheirs 'installed by another account'
     }
     'runtime' {
