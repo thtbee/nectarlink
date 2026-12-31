@@ -6,7 +6,9 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresApi
 import app.nectarlink.android.ui.Preferences
+import kotlinx.coroutines.delay
 
 /**
  * The Stop button in Android's list of active apps (Android 13 and later). It ends the app
@@ -18,16 +20,43 @@ import app.nectarlink.android.ui.Preferences
  * few seconds, also when the cable was in all along.
  */
 internal object AndroidStop {
-    /** Looks once, as the process starts and before anything reads whether NectarLink is quit. */
-    fun noteAtStart(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val last = runCatching {
-            context.getSystemService(ActivityManager::class.java)
-                ?.getHistoricalProcessExitReasons(context.packageName, 0, EXITS)
-                ?.firstOrNull { it.processName == context.packageName }
-        }.getOrNull() ?: return
+    /**
+     * Looks as the process starts and before anything reads whether NectarLink is quit. When the
+     * newest exit was, for [notedLater]; 0 for none.
+     */
+    fun noteAtStart(context: Context): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return 0
+        val last = newest(context) ?: return 0
         if (isStop(last.reason, last.description)) Preferences.noteAndroidStop(context, last.timestamp)
+        return last.timestamp
     }
+
+    /**
+     * The new process can be there before Android has noted how the old one ended. Looks again
+     * [after] a moment for an exit newer than [before], and whether NectarLink is quit from now on.
+     * Not once the user is back ([opened]).
+     */
+    suspend fun notedLater(context: Context, before: Long, after: List<Long> = LOOK_AGAIN_MS, opened: () -> Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        for (wait in after) {
+            delay(wait)
+            if (opened() || Preferences.isAppQuit(context)) return false
+            val last = newest(context) ?: continue
+            if (last.timestamp <= before) continue
+            if (!isStop(last.reason, last.description)) return false
+            Preferences.noteAndroidStop(context, last.timestamp)
+            return Preferences.isAppQuit(context)
+        }
+        return false
+    }
+
+    /** How the app's last process ended, as far as Android has noted it. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun newest(context: Context): ApplicationExitInfo? = runCatching {
+        context.getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessExitReasons(context.packageName, 0, EXITS)
+            ?.firstOrNull { it.processName == context.packageName }
+    }.getOrNull()
 
     /**
      * Whether an exit is that button's. `REASON_USER_REQUESTED` alone isn't enough: a swipe from
@@ -41,4 +70,7 @@ internal object AndroidStop {
 
     /** Enough to get past the exits of other processes under the app's name (a WebView's). */
     private const val EXITS = 5
+
+    /** When [notedLater] looks: after 2 seconds, and 8 more. */
+    private val LOOK_AGAIN_MS = listOf(2_000L, 8_000L)
 }

@@ -46,6 +46,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     private var pendingStopJob: Job? = null
 
+    /** Since this process started, the user opened NectarLink or tapped one of its tiles or widgets. */
+    @Volatile private var openedHere = false
+
     private val prefListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == Preferences.BACKGROUND_SERVICE_ENABLED) {
@@ -70,7 +73,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // Before anything reads a setting: Android restored them from another phone, or before a reset.
         Preferences.forgetOldPhone(this)
         // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
-        app.nectarlink.android.service.AndroidStop.noteAtStart(this)
+        val lastExit = app.nectarlink.android.service.AndroidStop.noteAtStart(this)
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before anything reads a setting: an import of another phone's, if the app stopped during it.
@@ -128,6 +131,13 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
             TaskReminders.check(this@NectarlinkApplication, TaskReminderRules.Trigger.Check)
         }
 
+        // Android may note its Stop button only once this process is there already.
+        scope.launch {
+            if (app.nectarlink.android.service.AndroidStop.notedLater(this@NectarlinkApplication, lastExit) { openedHere }) {
+                quit()
+            }
+        }
+
         // USB-only starts through UsbWakeReceiver or a visible activity, not a widget redraw.
         fun startInBackground() {
             if (Preferences.canReconnectInBackground(this)) core.start()
@@ -166,6 +176,12 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        return quit()
+    }
+
+    /** Ends everything that runs, once NectarLink is noted as quit. */
+    private fun quit(): Job {
+        app.nectarlink.android.service.ComeBack.cancel(this)
         Elevated.disarmWatchdog()
         app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
@@ -190,6 +206,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     }
 
     fun resumeAfterQuit() {
+        openedHere = true
         if (!Preferences.isAppQuit(this)) return
         Preferences.setAppQuit(this, false)
         if (NotificationListener.hasAccess(this)) {
@@ -203,6 +220,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
      * After Quit in the app it doesn't. Whether it did. Android allows a foreground service here.
      */
     fun resumeAfterAndroidStop(): Boolean {
+        openedHere = true
         if (!Preferences.isStoppedByAndroid(this)) return false
         resumeAfterQuit()
         ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)
