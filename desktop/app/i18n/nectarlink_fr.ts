@@ -29916,6 +29916,14 @@ Ce qu&apos;il vous faut
         <source>Go back</source>
         <translation type="vanished">Revenir</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Passez la souris au-delà de ce bord pour utiliser cet autre PC. Ramenez-la, ou appuyez sur Control+Option+Esc, pour revenir. Il demande la première fois.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Passez la souris au-delà de ce bord pour utiliser le téléphone. Ramenez-la, ou appuyez sur Control+Option+Esc, pour revenir. Nécessite Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

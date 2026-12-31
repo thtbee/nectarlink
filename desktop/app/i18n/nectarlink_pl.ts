@@ -30660,6 +30660,14 @@ Wymagania
         <source>Go back</source>
         <translation type="vanished">Wróć</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Przesuń mysz za tę krawędź, aby używać tamtego komputera. Wróć, przesuwając ją z powrotem lub naciskając Control+Option+Esc. Tamten komputer pyta za pierwszym razem.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Przesuń mysz za tę krawędź, aby używać telefonu. Wróć, przesuwając ją z powrotem lub naciskając Control+Option+Esc. Wymaga Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

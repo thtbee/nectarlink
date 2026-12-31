@@ -30539,6 +30539,14 @@ O que precisa
         <source>Go back</source>
         <translation type="vanished">Voltar</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Leve o mouse além dessa borda para usar aquele PC. Traga-o de volta ou pressione Control+Option+Esc para voltar. Aquele PC pergunta na primeira vez.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Leve o mouse além dessa borda para usar o celular. Traga-o de volta ou pressione Control+Option+Esc para voltar. Precisa do Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

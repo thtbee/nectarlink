@@ -27968,6 +27968,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">برگشت</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>برای کار با آن کامپیوتر، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. آن کامپیوتر بار اول می‌پرسد.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. به Elevated نیاز دارد.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

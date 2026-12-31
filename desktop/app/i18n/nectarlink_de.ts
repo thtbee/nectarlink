@@ -30570,6 +30570,14 @@ Voraussetzungen
         <source>Go back</source>
         <translation type="vanished">Zurückgehen</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Beweg die Maus über diesen Rand, um jenen PC zu nutzen. Beweg sie zurück oder drücke Control+Option+Esc, um zurückzukehren. Jener PC fragt beim ersten Mal.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Beweg die Maus über diesen Rand, um das Telefon zu nutzen. Beweg sie zurück oder drücke Control+Option+Esc, um zurückzukehren. Braucht Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

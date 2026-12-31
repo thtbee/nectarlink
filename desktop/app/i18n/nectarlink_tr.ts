@@ -30476,6 +30476,14 @@ Neler gerekir
         <source>Go back</source>
         <translation type="vanished">Geri dön</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>O bilgisayarı kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Control+Option+Esc&apos;ye basın. O bilgisayar ilk seferde sorar.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Telefonu kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Control+Option+Esc&apos;ye basın. Elevated gerekir.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

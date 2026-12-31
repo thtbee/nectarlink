@@ -30480,6 +30480,14 @@ What it needs
         <source>Go back</source>
         <translation type="vanished">退回</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>将鼠标移过那侧边缘，即可使用那台电脑。移回鼠标或按 Control+Option+Esc 即可返回。那台电脑首次会询问。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>将鼠标移过那侧边缘，即可使用手机。移回鼠标或按 Control+Option+Esc 即可返回。需要 Elevated。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

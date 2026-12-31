@@ -30523,6 +30523,14 @@ Qué necesitas
         <source>Go back</source>
         <translation type="vanished">Volver</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Lleva el ratón más allá de ese borde para usar ese PC. Muévelo de vuelta o pulsa Control+Option+Esc para volver. Ese PC pregunta la primera vez.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Lleva el ratón más allá de ese borde para usar el teléfono. Muévelo de vuelta o pulsa Control+Option+Esc para volver. Necesita Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

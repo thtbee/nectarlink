@@ -30417,6 +30417,14 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Go back</source>
         <translation type="vanished">戻す</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>その端の先へマウスを動かすと、その PC を使えます。マウスを戻すか Control+Option+Esc で戻ります。初回はその PC で確認されます。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>その端の先へマウスを動かすと、スマートフォンを使えます。マウスを戻すか Control+Option+Esc で戻ります。Elevated が必要です。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

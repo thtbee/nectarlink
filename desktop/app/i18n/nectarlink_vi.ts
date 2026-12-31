@@ -30433,6 +30433,14 @@ Nó cần gì
         <source>Go back</source>
         <translation type="vanished">Quay về</translation>
     </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Đưa chuột vượt qua cạnh đó để dùng PC kia. Đưa chuột trở lại, hoặc nhấn Control+Option+Esc, để quay về. PC kia sẽ hỏi lần đầu.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Đưa chuột vượt qua cạnh đó để dùng điện thoại. Đưa chuột trở lại, hoặc nhấn Control+Option+Esc, để quay về. Cần Elevated.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
