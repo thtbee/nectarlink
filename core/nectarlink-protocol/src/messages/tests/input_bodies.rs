@@ -466,6 +466,16 @@ mod tests {
     }
 
     #[test]
+    fn a_rumble_is_both_motors_and_one_left_out_is_still() {
+        let rumble = PadRumble { strong: 255, weak: 40 };
+        let env = Envelope::new(types::REMOTE_RUMBLE, &rumble).unwrap();
+        assert_eq!(env.body::<PadRumble>().unwrap(), rumble);
+        let none =
+            Envelope::new(types::REMOTE_RUMBLE, &std::collections::BTreeMap::<String, u8>::new()).unwrap();
+        assert_eq!(none.body::<PadRumble>().unwrap(), PadRumble::default());
+    }
+
+    #[test]
     fn touch_gestures_round_trip_by_name() {
         let input = RemoteInput::Gesture { gesture: TouchGesture::SwitcherNext };
         assert!(input.is_valid());

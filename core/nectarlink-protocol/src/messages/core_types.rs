@@ -168,6 +168,8 @@ pub mod types {
     pub const POINTER_LEAVE: &str = "pointer.leave";
     pub const REMOTE_CHECK: &str = "remote.check";
     pub const REMOTE_INPUT: &str = "remote.input";
+    /// PC → phone: how its controller vibrates now (`PadRumble`), not answered.
+    pub const REMOTE_RUMBLE: &str = "remote.rumble";
     pub const PHONE_TOGGLES: &str = "phone.toggles";
     pub const PHONE_TOGGLE_SET: &str = "phone.toggle.set";
     pub const DECK_LAYOUT: &str = "deck.layout";
