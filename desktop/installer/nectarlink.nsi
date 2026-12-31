@@ -1090,7 +1090,7 @@ FunctionEnd
   ${If} $1 == "$PROGRAMFILES64\"
   ${OrIf} $2 == "$PROGRAMFILES\"
     StrCpy $AdminOnly 1
-    !insertmacro RunFolderCheck "-Parents"
+    !insertmacro RunUpdater '--above-is-safe --dir "$INSTDIR"'
     ${If} $0 != 0
       StrCpy $AdminOnly 0
     ${EndIf}

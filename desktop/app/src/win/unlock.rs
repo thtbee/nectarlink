@@ -4,7 +4,7 @@
 //! half on Windows:
 //!
 //! - registers the credential provider (`nectarlink_credprov.dll`, next to the
-//!   app in Program Files) when the user turns it on, with one administrator
+//!   app) when the user turns it on, with one administrator
 //!   prompt, and removes it when it's off;
 //! - serves the unlock pipe the provider asks on: only SYSTEM can open it, only
 //!   LogonUI in this session is answered, and only while the session is locked;
