@@ -175,7 +175,7 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card: Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
+ * System & power card: Wi-Fi/Bluetooth radios, brightness, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
  * Shutdown, Restart, Screen off. Supports S (icon row), M (full layout), and Choose item
  * filtering/order: it shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
@@ -192,6 +192,7 @@ internal fun SystemPowerCardBody(
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
+    // At Small only when there's nothing else: a row of icons has no place for switches and sliders.
     val controls = size == CardSize.M || systemPowerShown(device, active - SYSTEM_POWER_CONTROLS).isEmpty()
     val displays = if (controls && HomeCardItemIds.BRIGHTNESS in active && brightnessOffered(device)) {
         rememberPcBacklights(device.id)

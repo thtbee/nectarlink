@@ -139,6 +139,8 @@ data class HomeLayout(
          * 3: from test builds, with the main actions on the PC's own card.
          * 4: every action is on Control, Send or System & power again, as in version 2
          * (see [HomeLayoutRules.normalizeLoaded]).
+         * 5: See screen is on another phone's card.
+         * 6: the PC's brightness is on System & power, unless its items were picked.
          */
         const val CURRENT_VERSION = 6
         const val MIN_COLUMNS = 1
@@ -664,6 +666,7 @@ object HomeLayoutRules {
         }
     }
 
+    /** Brightness is new: it shows on a card that still has the default items, in their order. */
     private fun addBrightnessIfUnpicked(cards: MutableList<HomeCardEntry>) {
         val at = cards.indexOfFirst { it.id == HomeCardIds.SYSTEM_POWER }
         val spec = specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)
