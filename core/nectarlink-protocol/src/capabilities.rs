@@ -311,6 +311,10 @@ pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
 /// Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux.
 pub const MIRROR_DECODE_HEVC: &str = "mirror.decode.hevc";
 
+/// With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows in
+/// it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+pub const MIRROR_DESKTOP: &str = "mirror.desktop";
+
 /// Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`).
 /// Sent by pc/windows, pc/linux.
 pub const MIRROR_DISPLAYS: &str = "mirror.displays";
@@ -730,6 +734,7 @@ pub const ALL: &[&str] = &[
     MIRROR_CAPTURE_PHONE,
     MIRROR_CAPTURE_SOUND,
     MIRROR_DECODE_HEVC,
+    MIRROR_DESKTOP,
     MIRROR_DISPLAYS,
     MIRROR_INPUT,
     MIRROR_INPUT_MOUSE,

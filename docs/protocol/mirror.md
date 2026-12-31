@@ -33,6 +33,7 @@ windows of their own (§6).
 | `mirror.input.mouse` | phone | Takes the PC's mouse as a mouse (`mouse`, §4): Elevated through the shell helper, while the phone doesn't refuse its input |
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
+| `mirror.desktop` | phone | With `mirror.virtual_display`: shows its whole desktop in a window (§6; Elevated through the shell helper, Android 16+, where the phone has one) |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -695,6 +696,23 @@ window of its own, beside whatever the phone's screen shows:
   starting the app beside it. When the window closes, the app goes back to the
   phone, behind what the phone shows then. When there's nothing to take over,
   the app starts as without it. `BAD_MESSAGE` without `app`.
+- `app` `app.nectarlink.desktop` (only to a phone offering `mirror.desktop`;
+  the core refuses it to any other with `Unsupported`) stands for the phone's
+  own desktop: Samsung DeX, or Android's desktop mode. The phone makes a display
+  with its bars and home screen on it, has apps open there as windows, and
+  streams it like an app window. Everything about app windows holds for it:
+  sessions, `mirror.resize` (always with `dpi`), input and the end. The PC sends
+  a `mouse`, which such a phone always takes. `BAD_MESSAGE` with `app_user`,
+  `continue_open` or `notification_key`. When the desktop doesn't come up,
+  the phone's `mirror.stop` has one of these as its `reason`, for the PC to say in
+  its own language; any other means only that it didn't open:
+
+  | `reason` | What happened |
+  |---|---|
+  | `desktop_no_display` | Android refused the display |
+  | `desktop_no_windows` | Android keeps apps full screen on it |
+  | `desktop_no_home` | Nothing showed on it within 8 seconds |
+  | `desktop_locked` | The same, on a locked phone |
 - `mirror.open_notification` (PC → phone, only to a phone offering
   `mirror.notification_link`): the same for a window `session` that's
   already open. Not answered; ignored for a window that isn't open.

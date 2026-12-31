@@ -448,6 +448,11 @@
       "sent_by": ["phone/android", "pc/windows", "pc/linux"]
     },
     {
+      "id": "mirror.desktop",
+      "doc": "With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows in it (`app` `app.nectarlink.desktop` in `mirror.start`)",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.displays",
       "doc": "Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`)",
       "sent_by": ["pc/windows", "pc/linux"]

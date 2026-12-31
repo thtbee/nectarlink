@@ -452,6 +452,12 @@ object CapabilityIds {
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
+     * With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+     * in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+     */
+    const val MIRROR_DESKTOP = "mirror.desktop"
+
+    /**
      * Lists its screens (`mirror.displays`) and shares the one a phone picks
      * (`MirrorStart.display`). Sent by pc/windows, pc/linux.
      */
@@ -1023,6 +1029,7 @@ object CapabilityIds {
         MIRROR_CAPTURE_PHONE,
         MIRROR_CAPTURE_SOUND,
         MIRROR_DECODE_HEVC,
+        MIRROR_DESKTOP,
         MIRROR_DISPLAYS,
         MIRROR_INPUT,
         MIRROR_INPUT_MOUSE,
