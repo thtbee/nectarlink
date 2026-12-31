@@ -28,6 +28,14 @@
 //! language (#1450), or to one that doesn't take them so (a Mac, an older
 //! NectarLink), as the text they type with this PC's.
 //!
+//! Nobody is left without a mouse or keyboard (`tests` try each):
+//!
+//! - If the app crashes or is killed, Windows takes the hooks and the window that hides
+//!   the cursor away with it.
+//! - If the flow panics, it lets go as it ends. If it hangs, the hooks, which are on a
+//!   thread of their own, let go at the next move or key ([`let_go_if_it_hangs`]).
+//! - If the hooks' own thread hangs, Windows goes on without them after a moment.
+//!
 //! A precision touchpad's scrolling never reaches the low-level mouse hook:
 //! Windows turns the two-finger gesture into scrolling for the window under
 //! the cursor itself (#1329). While the mouse is on the phone, a small
@@ -108,6 +116,14 @@ static HELD_BUTTONS: AtomicU8 = AtomicU8::new(0);
 /// left, so Windows doesn't clip a move towards the edge to nothing.
 static PARK_X: AtomicI32 = AtomicI32::new(0);
 static PARK_Y: AtomicI32 = AtomicI32::new(0);
+/// Where it was before.
+static LEFT_X: AtomicI32 = AtomicI32::new(0);
+static LEFT_Y: AtomicI32 = AtomicI32::new(0);
+/// The hooks let go by themselves, and the flow hasn't heard of it yet.
+static LET_GO: AtomicBool = AtomicBool::new(false);
+/// How long the flow may be at one event before they do. Pasting waits for the
+/// clipboard's owner, and there are slow ones.
+const HANGS: std::time::Duration = std::time::Duration::from_secs(2);
 /// When the mouse last came back from the phone (`GetTickCount`), while moves
 /// Windows worked out from the held cursor may still reach the hook; 0 once
 /// a move from where it came back went through.
@@ -249,8 +265,12 @@ impl Os for Windows {
 
     fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
         let (x, y) = ((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2);
+        let (left_x, left_y) = cursor().unwrap_or((x, y));
+        LEFT_X.store(left_x, Ordering::Relaxed);
+        LEFT_Y.store(left_y, Ordering::Relaxed);
         PARK_X.store(x, Ordering::Relaxed);
         PARK_Y.store(y, Ordering::Relaxed);
+        LET_GO.store(false, Ordering::Release);
         // SAFETY: SetCursorPos has no preconditions.
         let _ = unsafe { SetCursorPos(x, y) };
         ON_PHONE.store(true, Ordering::Release);
@@ -264,6 +284,10 @@ impl Os for Windows {
     }
 
     fn give_back(&self, (x, y): (i32, i32)) {
+        // Let go of already: the user may have moved it since.
+        if LET_GO.swap(false, Ordering::AcqRel) {
+            return;
+        }
         // The cursor goes to the edge while the hooks still swallow the
         // mouse, and only then do they let it through: a move they then
         // see either started from the edge, or was worked out from the
@@ -286,6 +310,21 @@ impl Os for Windows {
         }
         held
     }
+}
+
+/// While the mouse is on the phone, gives it and the keyboard back at once when the flow
+/// hangs: whether it did. What they do would go nowhere, Ctrl+Alt+Esc included.
+fn let_go_if_it_hangs() -> bool {
+    if crate::pointer_out::stuck_for() <= HANGS || !ON_PHONE.swap(false, Ordering::AcqRel) {
+        return false;
+    }
+    LET_GO.store(true, Ordering::Release);
+    // SAFETY: SetCursorPos has no preconditions.
+    let _ = unsafe { SetCursorPos(LEFT_X.load(Ordering::Relaxed), LEFT_Y.load(Ordering::Relaxed)) };
+    catch_scroll(None);
+    tracing::warn!("the PC's mouse and keyboard were let go of: the flow hangs");
+    queue(Event::LetGo("the flow hangs"));
+    true
 }
 
 /// Watches the keyboard too, for as long as the mouse is on the phone.
@@ -576,6 +615,10 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             track_buttons(msg, info.mouseData);
             let own = is_own(info.dwExtraInfo);
             if ON_PHONE.load(Ordering::Acquire) {
+                if let_go_if_it_hangs() {
+                    // This one was still worked out from where the cursor was held.
+                    return LRESULT(1);
+                }
                 match msg {
                     // Made here for this PC, with its mouse still over there: never the phone's.
                     // A button that comes up still does so on the PC.
@@ -772,6 +815,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 /// Sends a key where it belongs; whether Windows gets it.
 fn key_for_the_pc(info: &KBDLLHOOKSTRUCT, down: bool) -> bool {
     let code = info.vkCode as u16;
+    let_go_if_it_hangs();
     let on_phone = ON_PHONE.load(Ordering::Acquire) && !LAST_KEYS.get();
     let event = KeyEvent {
         code,
@@ -1035,7 +1079,9 @@ mod tests {
         System::Threading::GetCurrentProcessId,
         UI::{
             Input::KeyboardAndMouse::{
-                GetKeyboardLayoutList, KLF_NOTELLSHELL, LoadKeyboardLayoutW, UnloadKeyboardLayout,
+                GetKeyboardLayoutList, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS,
+                KEYBDINPUT, KEYEVENTF_KEYUP, KLF_NOTELLSHELL, LoadKeyboardLayoutW, MOUSEEVENTF_MOVE,
+                MOUSEINPUT, SendInput, UnloadKeyboardLayout, VIRTUAL_KEY,
             },
             WindowsAndMessaging::{
                 GetWindowRect, GetWindowThreadProcessId, HTCLIENT, IsWindowVisible, SendMessageW,
@@ -1093,6 +1139,115 @@ mod tests {
         crate::pointer_out::listen(None);
     }
     use crate::pointer_out::Mods;
+
+    /// The flow waits for something that never comes: the next move gives the mouse and
+    /// keyboard back, and the flow hears of it once it goes on.
+    #[test]
+    fn a_flow_that_hangs_leaves_nobody_without_a_mouse() {
+        let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+        let (tx, rx) = mpsc::channel();
+        crate::pointer_out::listen(Some(tx));
+        let Some((x, y)) = cursor() else { return };
+        // Put back where it is: this may be somebody's PC.
+        LEFT_X.store(x, Ordering::Relaxed);
+        LEFT_Y.store(y, Ordering::Relaxed);
+        LET_GO.store(false, Ordering::Release);
+        CAME_BACK_AT.store(0, Ordering::Release);
+        ON_PHONE.store(true, Ordering::Release);
+        crate::pointer_out::stuck_since(Some(HANGS / 2));
+        assert!(hooked(WM_LBUTTONDOWN, (x, y), 0) && hooked(WM_LBUTTONUP, (x, y), 0));
+        assert_eq!(rx.try_iter().count(), 2, "only busy: it's still over there");
+
+        crate::pointer_out::stuck_since(Some(HANGS + Duration::from_millis(100)));
+        assert!(hooked(WM_MOUSEMOVE, (x + 300, y), 0), "worked out from the held cursor");
+        assert!(!has_the_mouse());
+        assert!(!hooked(WM_LBUTTONDOWN, (x, y), 0) && !hooked(WM_LBUTTONUP, (x, y), 0), "the PC's again");
+        assert!(rx.try_iter().any(|event| matches!(event, Event::LetGo(_))));
+        // Once the flow comes round: the cursor stays where the user has it by then.
+        crate::pointer_out::stuck_since(None);
+        os().give_back((x + 300, y));
+        assert_eq!(CAME_BACK_AT.load(Ordering::Acquire), 0);
+        assert!(!LET_GO.load(Ordering::Acquire), "for this time only");
+        crate::pointer_out::listen(None);
+    }
+
+    /// Moves the mouse, or presses a key no program uses (F24), as from the hand.
+    fn by_hand(input: INPUT) {
+        // SAFETY: one event of the size given.
+        unsafe { SendInput(&[input], std::mem::size_of::<INPUT>() as i32) };
+        std::thread::sleep(Duration::from_millis(100));
+    }
+
+    const F24: u16 = 0x87;
+
+    fn moved(dx: i32) -> INPUT {
+        let mi = MOUSEINPUT { dx, dwFlags: MOUSEEVENTF_MOVE, ..Default::default() };
+        INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }
+    }
+
+    fn pressed(down: bool) -> INPUT {
+        let flags = if down { KEYBD_EVENT_FLAGS::default() } else { KEYEVENTF_KEYUP };
+        let ki = KEYBDINPUT { wVk: VIRTUAL_KEY(F24), dwFlags: flags, ..Default::default() };
+        INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
+    }
+
+    /// The app is killed with the mouse on another device: this test's own program, started
+    /// again, takes the mouse and keyboard as the app does, and is killed. On CI only: it's
+    /// the mouse and keyboard of whoever runs it.
+    #[test]
+    fn a_crash_leaves_nobody_without_a_mouse_or_keyboard() {
+        use std::io::{BufRead, BufReader};
+        const HOLDS: &str = "NECTARLINK_TEST_HOLDS_THE_MOUSE";
+        const READY: &str = "NL-HELD";
+        os().start_thread();
+        if std::env::var_os(HOLDS).is_some() {
+            start_hooks().expect("the hooks are in");
+            os().watch_keys(true);
+            os().hold(screens()[0]).expect("it's held");
+            std::thread::sleep(Duration::from_millis(500));
+            println!("{READY}");
+            // Killed long before.
+            std::thread::sleep(Duration::from_secs(30));
+            return;
+        }
+        if std::env::var_os("CI").is_none() {
+            println!("not on CI: not checked");
+            return;
+        }
+        let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+        let shown_before = !cursor_is_hidden();
+        let (_, module) = module_path!().split_once("::").expect("the crate's name first");
+        let mut app = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg(format!("{module}::a_crash_leaves_nobody_without_a_mouse_or_keyboard"))
+            .args(["--exact", "--nocapture"])
+            .env(HOLDS, "1")
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let said = BufReader::new(app.stdout.take().unwrap());
+        let held = said.lines().map_while(Result::ok).any(|line| line.contains(READY));
+        let there = cursor();
+        by_hand(moved(40));
+        by_hand(moved(-10));
+        let stayed = cursor() == there;
+        by_hand(pressed(true));
+        let key_kept = !held_on_the_pc(F24);
+        by_hand(pressed(false));
+        app.kill().unwrap();
+        app.wait().unwrap();
+        assert!(held && stayed && key_kept, "it had them: {held} {stayed} {key_kept}");
+
+        let until = Instant::now() + Duration::from_secs(3);
+        while cursor() == there {
+            assert!(Instant::now() < until, "the mouse is the PC's again");
+            by_hand(moved(7));
+        }
+        by_hand(pressed(true));
+        let types = held_on_the_pc(F24);
+        by_hand(pressed(false));
+        assert!(types, "and so is the keyboard");
+        assert!(!shown_before || !cursor_is_hidden(), "and the cursor shows");
+    }
 
     /// A layout with the Greek tone, and whether to unload it: one this PC has
     /// already, or, on CI only, a loaded one. A user's list stays as it is.
