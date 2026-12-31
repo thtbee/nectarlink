@@ -223,7 +223,35 @@ impl Node {
         proved: Option<&crate::ProvedAdb>,
         may_connect: bool,
     ) -> crate::AdbPhone {
-        crate::usb::find_phone(&self.shared, phone, proved, may_connect).await
+        let look = crate::AdbLook { proved: proved.cloned(), may_connect, ..Default::default() };
+        self.adb_phone_by(phone, look).await
+    }
+
+    /// [`Self::adb_phone`], by `look`: also at an address the user typed, or over the kind of
+    /// connection they picked. Wherever it's found, the phone proves itself the same way.
+    pub async fn adb_phone_by(&self, phone: DeviceId, look: crate::AdbLook) -> crate::AdbPhone {
+        crate::usb::find_phone(&self.shared, phone, &look).await
+    }
+
+    /// The other way adb reaches the phone that `proved` is: by Wi-Fi beside a cable, or by a
+    /// cable beside Wi-Fi.
+    pub async fn adb_other_way(
+        &self,
+        phone: DeviceId,
+        proved: &crate::ProvedAdb,
+    ) -> Option<crate::ProvedAdb> {
+        crate::usb::other_way(&self.shared, phone, proved).await
+    }
+
+    /// Pairs this PC's adb with `phone`'s Wireless debugging, by the code it shows: at `addr`,
+    /// or where adb finds it. Only when the user asks: this PC may use its debugging then.
+    pub async fn adb_pair(
+        &self,
+        phone: DeviceId,
+        code: &str,
+        addr: Option<std::net::SocketAddr>,
+    ) -> crate::AdbPairing {
+        crate::usb::pair_phone(&self.shared, phone, code, addr).await
     }
 
     /// Whose forward `adb forward` on `local` (`tcp:5000`) would replace or remove, when it
