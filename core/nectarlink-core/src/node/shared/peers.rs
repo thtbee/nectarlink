@@ -482,6 +482,7 @@ impl Shared {
         lock(&self.storage).forget_saves(peer);
         self.deck.forget_peer(peer);
         self.shown_calls.forget(peer);
+        self.wallpaper.forget(peer);
         self.sound_not_carried(peer);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;
