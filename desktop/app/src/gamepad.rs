@@ -17,7 +17,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        OnceLock,
+        Mutex, OnceLock,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
     time::{Duration, Instant},
@@ -98,6 +98,13 @@ pub fn set(peer: DeviceId, pad: PadState, wait: bool) -> Result<(), String> {
         .send(Cmd::Set { peer, pad, reply: Some(tx) })
         .map_err(|_| "controller worker stopped".to_owned())?;
     rx.recv_timeout(PLUG_TIMEOUT).unwrap_or_else(|_| Err("the controller took too long to plug in".into()))
+}
+
+/// The phones whose controller is plugged in, for what would cut a game off.
+static PLUGGED_IN: Mutex<Vec<DeviceId>> = Mutex::new(Vec::new());
+
+pub fn plugged_in() -> Vec<DeviceId> {
+    PLUGGED_IN.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Unplugs `peer`'s controller.
@@ -193,6 +200,7 @@ fn run(rx: &Receiver<Cmd>) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
         pads.let_go_of_quiet(Instant::now());
+        *PLUGGED_IN.lock().unwrap_or_else(|e| e.into_inner()) = pads.phones();
         for (peer, rumble) in pads.rumbles(Instant::now()) {
             if let Some(node) = crate::core_host::node() {
                 // A phone from before rumble isn't told, and one that's gone has stopped.
@@ -262,6 +270,13 @@ impl<D: Controller> Pads<D> {
         };
         self.slots.insert(peer, slot);
         Ok(())
+    }
+
+    /// Whose controllers are plugged in, always in the same order.
+    fn phones(&self) -> Vec<DeviceId> {
+        let mut phones: Vec<DeviceId> = self.slots.keys().copied().collect();
+        phones.sort_unstable();
+        phones
     }
 
     /// Unplugs `peer`'s controller.
@@ -1326,6 +1341,20 @@ mod tests {
         pc.wait(1);
         pc.set(ONE, holding_a(), 0);
         assert!(pc.has(ONE), "half a second later it's one of a phone that plays");
+    }
+
+    #[test]
+    fn a_controller_counts_as_plugged_in_until_its_phone_leaves_or_falls_silent() {
+        let mut pc = Pc::new();
+        assert!(pc.pads.phones().is_empty());
+        pc.set(TWO, PadState::default(), 0);
+        pc.set(ONE, holding_a(), 0);
+        assert_eq!(pc.pads.phones(), [ONE, TWO]);
+        pc.pads.off(ONE, pc.now.get());
+        assert_eq!(pc.pads.phones(), [TWO]);
+        pc.wait(60_000);
+        pc.quiet();
+        assert!(pc.pads.phones().is_empty());
     }
 
     #[test]

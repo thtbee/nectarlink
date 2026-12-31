@@ -54,6 +54,10 @@ pub enum Live {
     PcSound {
         device: String,
     },
+    /// A phone that's a game controller here.
+    Gamepad {
+        device: String,
+    },
     /// An adb command on a phone, such as an install.
     AdbCommand {
         device: String,
@@ -197,6 +201,7 @@ pub fn gather(update_busy: bool) -> Vec<Live> {
         )
     });
     live.extend(live_sound(mic, phone_sound, pc_sound, name_of));
+    live.extend(crate::gamepad::plugged_in().iter().map(|phone| Live::Gamepad { device: name_of(phone) }));
     live.extend(
         crate::adb_commands::running_on().iter().map(|phone| Live::AdbCommand { device: name_of(phone) }),
     );
@@ -319,13 +324,14 @@ mod tests {
             Live::Sending { device: "Pixel 9".into(), files: 2 },
             Live::CallAudio,
             Live::SharingScreen { device: "Pixel 9".into() },
+            Live::Gamepad { device: "Pixel 9".into() },
             Live::AdbCommand { device: "Pixel 9".into() },
             Live::Update,
         ])
         .unwrap();
         assert_eq!(
             json,
-            r#"[{"kind":"sending","device":"Pixel 9","files":2},{"kind":"callAudio"},{"kind":"sharingScreen","device":"Pixel 9"},{"kind":"adbCommand","device":"Pixel 9"},{"kind":"update"}]"#
+            r#"[{"kind":"sending","device":"Pixel 9","files":2},{"kind":"callAudio"},{"kind":"sharingScreen","device":"Pixel 9"},{"kind":"gamepad","device":"Pixel 9"},{"kind":"adbCommand","device":"Pixel 9"},{"kind":"update"}]"#
         );
     }
 }

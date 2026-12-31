@@ -72,6 +72,10 @@ Item {
             ])
         }
 
+        function test_a_phone_that_is_the_gamepad_is_named() {
+            compare(flow.liveLines([{ kind: "gamepad", device: "Pixel 9" }]), ["Pixel 9 is the gamepad for this PC."])
+        }
+
         function test_asks_when_something_live_would_stop() {
             AppController.liveWorkJson = JSON.stringify([
                 { kind: "sending", device: "Pixel 9", files: 1 },
