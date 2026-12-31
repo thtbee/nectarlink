@@ -1414,7 +1414,7 @@ pub enum OwnPopupEvent {
 
 /// `id` is the pop-up's. One that's gone was for another chat by now, or was
 /// cleared on the phone: an answer to it isn't sent anywhere.
-pub fn on_own_popup(id: u64, event: OwnPopupEvent) {
+pub fn on_own_popup(id: u64, event: OwnPopupEvent) -> bool {
     let Some((device, key, reply)) = own_popups::take(id) else {
         if matches!(event, OwnPopupEvent::Reply(_)) {
             crate::bridge::app::show_message(tr!(
@@ -1422,18 +1422,19 @@ pub fn on_own_popup(id: u64, event: OwnPopupEvent) {
                 "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
             ));
         }
-        return;
+        return false;
     };
     let device = device.to_string();
     on_toast(match event {
         OwnPopupEvent::Opened => ToastEvent::Opened { device, key },
         OwnPopupEvent::Action(action) => ToastEvent::Action { device, key, action },
         OwnPopupEvent::Reply(text) => {
-            let Some(action) = reply else { return };
+            let Some(action) = reply else { return false };
             ToastEvent::Reply { device, key, action, text }
         }
         OwnPopupEvent::Dismissed => ToastEvent::Dismissed { device, key },
     });
+    true
 }
 
 /// Clear all on our own pop-ups: here and on the phones, with Undo in the feed.

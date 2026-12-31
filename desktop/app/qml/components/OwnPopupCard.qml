@@ -22,6 +22,9 @@ Rectangle {
     }
 
     property bool writing: false
+    // Its notification went while a reply was being written: only that is left, to copy.
+    readonly property bool gone: popup.gone === true
+    onGoneChanged: if (gone && typeof card.Accessible.announce === "function") card.Accessible.announce(goneNote.text)
     readonly property alias replyField: input
     readonly property string who: popup.title && popup.title.length > 0 ? popup.title : (popup.source || "")
     // The window has to take the keyboard for the reply; the reply is done with it.
@@ -42,11 +45,13 @@ Rectangle {
     }
     function send() {
         const text = input.text
-        if (text.trim().length === 0)
+        if (text.trim().length === 0 || gone)
             return
         writing = false
         keysDone()
-        OwnPopups.reply(popup.id, text)
+        // Gone a moment ago: the reply stays.
+        if (OwnPopups.reply(popup.id, text) === false)
+            startReply()
     }
     // To a screen reader, without taking the keyboard.
     function say() {
@@ -291,12 +296,30 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.send
-                    label: qsTranslate("NotificationItem", "Send")
+                    iconPath: card.gone ? Icons.copy : Icons.send
+                    label: card.gone ? qsTranslate("NotificationItem", "Copy text") : qsTranslate("NotificationItem", "Send")
                     enabled: input.text.trim().length > 0
-                    onClicked: card.send()
+                    onClicked: {
+                        if (!card.gone) {
+                            card.send()
+                            return
+                        }
+                        input.selectAll()
+                        input.copy()
+                    }
                 }
             }
+        }
+        Txt {
+            id: goneNote
+            objectName: "popupGone"
+            width: parent.width
+            visible: card.writing && card.gone
+            role: "bodySmall"
+            muted: true
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            text: qsTr("The notification is gone, so this can't be sent. You can copy it.")
         }
     }
 }

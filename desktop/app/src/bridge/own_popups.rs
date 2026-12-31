@@ -53,9 +53,9 @@ pub mod qobject {
         /// Runs one of its actions ("copy_otp" copies the code).
         #[qinvokable]
         fn act(self: &OwnPopups, id: &QString, action: &QString);
-        /// Answers it.
+        /// Answers it. False: its notification is gone, and nothing was sent.
         #[qinvokable]
-        fn reply(self: &OwnPopups, id: &QString, text: &QString);
+        fn reply(self: &OwnPopups, id: &QString, text: &QString) -> bool;
         /// Dismisses the notification, on the phone too.
         #[qinvokable]
         fn dismiss(self: &OwnPopups, id: &QString);
@@ -112,8 +112,8 @@ impl qobject::OwnPopups {
         tell(id, OwnPopupEvent::Action(String::from(action)));
     }
 
-    pub fn reply(&self, id: &QString, text: &QString) {
-        tell(id, OwnPopupEvent::Reply(String::from(text)));
+    pub fn reply(&self, id: &QString, text: &QString) -> bool {
+        String::from(id).parse().is_ok_and(|id| on_own_popup(id, OwnPopupEvent::Reply(String::from(text))))
     }
 
     pub fn dismiss(&self, id: &QString) {
