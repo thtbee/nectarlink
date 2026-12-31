@@ -3,10 +3,15 @@
 
 #[cfg(all(test, windows))]
 mod explorer_tests;
+#[cfg(windows)]
+mod hidden;
 #[cfg(test)]
 mod tests;
 
 use super::*;
+
+#[cfg(windows)]
+use hidden::HiddenLeft;
 
 #[cfg(windows)]
 use std::{
@@ -170,11 +175,10 @@ pub(super) struct ActiveRoot {
     deletes: Arc<Deletes>,
     /// Deletes that were taken back, until Windows reports them done all the same.
     taken_back: Mutex<HashSet<String>>,
-    /// Folders nobody opened that File Explorer is deleting.
-    unopened: Mutex<HashSet<String>>,
-    /// Hidden files and folders that left the phone from here since the app started. Put
-    /// back with the folder they're in, they go to the phone again ([`hidden_from_phone`]).
-    hidden_left: Mutex<HashSet<String>>,
+    /// Folders nobody opened that are being deleted, and whether File Explorer does it.
+    unopened: Mutex<HashMap<String, bool>>,
+    /// Hidden files and folders that left the phone from here ([`hidden_from_phone`]).
+    hidden_left: Mutex<HiddenLeft>,
     /// The phone was connected at the last sync: its folder is re-read
     /// only when it comes back, not on every sync.
     online: AtomicBool,
@@ -422,6 +426,9 @@ pub fn on_event(event: &NodeEvent) {
             let _ = std::thread::Builder::new().name("storage-unpair".into()).spawn(move || {
                 let _guard = lock(&RECONCILING);
                 platform::with_com(|| remove_device_root(device, None));
+                if let Some(file) = HiddenLeft::file_for(device) {
+                    let _ = std::fs::remove_file(file);
+                }
             });
         }
         NodeEvent::LinkChanged { device, link } => {
@@ -806,7 +813,7 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         deletes: Arc::default(),
         taken_back: Mutex::default(),
         unopened: Mutex::default(),
-        hidden_left: Mutex::default(),
+        hidden_left: Mutex::new(HiddenLeft::load(HiddenLeft::file_for(device))),
         online: AtomicBool::new(online),
         silent: Arc::default(),
     });
@@ -1796,7 +1803,7 @@ impl Left {
         let Left { leaving, deleting, items, .. } = self;
         let (root, rel) = (leaving.root.clone(), leaving.rel.clone());
         lock(&root.known).forget(&rel);
-        lock(&root.hidden_left).extend(hidden_from_phone(&items));
+        lock(&root.hidden_left).add(hidden_from_phone(&items));
         root.deletes.none_in(&rel).await;
         delete_left(node, root.device, &root.deletes, items).await;
         drop(leaving);
@@ -2040,19 +2047,19 @@ fn never_opened(path: &Path) -> bool {
 /// where a file's data is, those already turned become placeholders
 /// again and this fails. A folder never opened holds only what's on the
 /// phone and isn't looked into: listing it would fetch it from the phone.
-/// On the way to the Recycle Bin what's only on the phone is passed over.
-/// Anywhere else it makes this fail: it was all here when the move was
+/// In a folder on its way to the Recycle Bin what's only on the phone is passed over.
+/// Anywhere else, and for a file by itself, it makes this fail: it was all here when the move was
 /// allowed, and the phone would delete what the move leaves out.
 #[cfg(windows)]
 fn make_files_plain(path: &Path, is_dir: bool, to_recycle_bin: bool) -> std::io::Result<Vec<MadePlain>> {
     fn walk(
         path: &Path,
         is_dir: bool,
-        to_recycle_bin: bool,
+        leaves_some: bool,
         made_plain: &mut Vec<MadePlain>,
     ) -> std::io::Result<()> {
         let only_on_phone = || {
-            if to_recycle_bin {
+            if leaves_some {
                 Ok(())
             } else {
                 Err(std::io::Error::other("something in it is only on the phone now"))
@@ -2068,7 +2075,7 @@ fn make_files_plain(path: &Path, is_dir: bool, to_recycle_bin: bool) -> std::io:
             }
             for child in std::fs::read_dir(path)? {
                 let child = child?;
-                walk(&child.path(), child.file_type()?.is_dir(), to_recycle_bin, made_plain)?;
+                walk(&child.path(), child.file_type()?.is_dir(), leaves_some, made_plain)?;
             }
             return Ok(());
         }
@@ -2088,8 +2095,9 @@ fn make_files_plain(path: &Path, is_dir: bool, to_recycle_bin: bool) -> std::io:
             FileData::Unknown => Err(std::io::Error::other("Windows can't say where a file's data is")),
         }
     }
+    let leaves_some = to_recycle_bin && is_dir;
     let mut made_plain = Vec::new();
-    match walk(path, is_dir, to_recycle_bin, &mut made_plain) {
+    match walk(path, is_dir, leaves_some, &mut made_plain) {
         Ok(()) => Ok(made_plain),
         Err(e) => {
             restore_placeholders(&made_plain);
@@ -2334,12 +2342,9 @@ unsafe extern "system" fn on_notify_delete(
             (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_DIRECTORY.0) != 0
         });
         // SAFETY: as above.
-        let unopened = going
-            && is_dir
-            && unsafe { by_explorer(callback_info) }
-            && never_opened(&local_path(&root.root_path, &rel_path));
-        if unopened {
-            lock(&root.unopened).insert(rel_path.clone());
+        let explorer = unsafe { by_explorer(callback_info) };
+        if going && is_dir && never_opened(&local_path(&root.root_path, &rel_path)) {
+            lock(&root.unopened).insert(rel_path.clone(), explorer);
         } else {
             lock(&root.unopened).remove(&rel_path);
         }
@@ -2396,7 +2401,7 @@ unsafe extern "system" fn on_notify_delete_completion(
                 return;
             }
             let Some(node) = core_host::node() else { return };
-            if unopened {
+            if unopened == Some(true) {
                 // Explorer doesn't look into it either: what opening it would have shown goes.
                 let folder = Item { rel: rel_path.clone(), kind: Kind::Folder { listed: false } };
                 delete_left(&node, root.device, &root.deletes, vec![folder]).await;
@@ -2416,7 +2421,10 @@ unsafe extern "system" fn on_notify_delete_completion(
             if kept {
                 tracing::info!("something deleted here stays on the phone; showing it again");
                 drop(deleting);
-                reread_changed(root, parent_of(&rel_path).to_owned()).await;
+                reread_changed(root.clone(), parent_of(&rel_path).to_owned()).await;
+                if unopened == Some(false) {
+                    open_kept(&root, rel_path).await;
+                }
                 return;
             }
             {
@@ -2428,6 +2436,50 @@ unsafe extern "system" fn on_notify_delete_completion(
             }
             drop(deleting);
         });
+    });
+}
+
+/// Reads the folder `rel`, which a program other than File Explorer deleted without looking into
+/// it, and says that it's still there. It may have wanted only an empty folder gone, so the phone
+/// kept it. Read, it goes like any other the next time: whoever deletes it sees what's in it.
+#[cfg(windows)]
+async fn open_kept(root: &Arc<ActiveRoot>, rel: String) {
+    const MOST_FOLDERS: usize = 1_000;
+    let (walk_root, walk_rel) = (root.clone(), rel.clone());
+    let read = tokio::task::spawn_blocking(move || {
+        let mut folders = vec![local_path(&walk_root.root_path, &walk_rel)];
+        for done in 0..MOST_FOLDERS {
+            let Some(folder) = folders.pop() else { break };
+            if walk_root.stop_watcher.load(Ordering::Relaxed) || is_removing(&walk_root, &walk_rel) {
+                return done > 0;
+            }
+            // Listing it has Windows ask the phone for what's in it.
+            let Ok(children) = std::fs::read_dir(folder) else { return done > 0 };
+            let inside = children.flatten().filter(|c| c.file_type().is_ok_and(|kind| kind.is_dir()));
+            folders.extend(inside.map(|child| child.path()));
+        }
+        true
+    });
+    if !read.await.unwrap_or(false) {
+        return;
+    }
+    platform::toast::show(platform::toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: format!("storage-still-{}-{rel}", root.device),
+        title: tr!("Storage", "“%1” is still on %2", rel.rsplit('/').next().unwrap_or(&rel), root.name),
+        body: tr!(
+            "Storage",
+            "Another program deleted the folder without looking inside. To delete it with everything in it, delete it again."
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
     });
 }
 
