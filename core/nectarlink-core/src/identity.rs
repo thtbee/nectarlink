@@ -814,10 +814,20 @@ impl InstallKey {
     /// accounts with the same install ID apart. Made with this install's key, so the
     /// account can't be found by trying them all, and made for that peer alone.
     pub(crate) fn account_for(&self, peer: &nectarlink_protocol::DeviceId, account: &Account) -> String {
-        let key = blake3::derive_key("nectarlink 2026 per-peer account id v1", &self.0);
+        self.named_for(peer, "nectarlink 2026 per-peer account id v1", &account.0)
+    }
+
+    /// Which computer this is, as `peer` sees it: what tells two computers with a copy
+    /// of one system apart. Made as [`Self::account_for`] is.
+    pub(crate) fn computer_for(&self, peer: &nectarlink_protocol::DeviceId, computer: &Computer) -> String {
+        self.named_for(peer, "nectarlink 2026 per-peer computer id v1", &computer.0)
+    }
+
+    fn named_for(&self, peer: &nectarlink_protocol::DeviceId, context: &str, name: &str) -> String {
+        let key = blake3::derive_key(context, &self.0);
         let mut hasher = blake3::Hasher::new_keyed(&key);
         hasher.update(peer.as_bytes());
-        hasher.update(account.0.as_bytes());
+        hasher.update(name.as_bytes());
         let hex = hasher.finalize().to_hex();
         hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned()
     }
@@ -839,6 +849,24 @@ impl Account {
 impl std::fmt::Debug for Account {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Account(..)")
+    }
+}
+
+/// The computer the app runs on, as its hardware names it
+/// ([`crate::NodeConfig::computer`]). Kept as [`Account`] is.
+#[derive(Clone)]
+pub(crate) struct Computer(String);
+
+impl Computer {
+    pub(crate) fn new(name: &str) -> Option<Self> {
+        let name = name.trim();
+        (!name.is_empty()).then(|| Self(name.to_owned()))
+    }
+}
+
+impl std::fmt::Debug for Computer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Computer(..)")
     }
 }
 
@@ -1096,6 +1124,21 @@ mod tests {
         assert_ne!(first, elsewhere.account_for(&peer(1), &account("1001")));
         assert!(Account::new("  ").is_none());
         assert!(!format!("{:?}", account("1001")).contains("1001"));
+    }
+
+    #[test]
+    fn two_computers_with_a_copy_of_one_system_differ_for_each_peer() {
+        let key = InstallKey::from_secret(&install_id_from("machine").unwrap()).unwrap();
+        let computer = |name: &str| Computer::new(name).unwrap();
+        let first = key.computer_for(&peer(1), &computer("aa"));
+        assert!(nectarlink_protocol::messages::is_valid_install_id(&first));
+        assert_eq!(first, key.computer_for(&peer(1), &computer("aa")), "the same after a reinstall");
+        assert_ne!(first, key.computer_for(&peer(1), &computer("bb")), "the other computer");
+        assert_ne!(first, key.computer_for(&peer(2), &computer("aa")), "another peer");
+        // Never the same as an account of that name.
+        assert_ne!(first, key.account_for(&peer(1), &Account::new("aa").unwrap()));
+        assert!(Computer::new(" ").is_none());
+        assert!(!format!("{:?}", computer("aa")).contains("aa"));
     }
 
     #[test]

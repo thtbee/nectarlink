@@ -195,6 +195,12 @@ pub fn account_id() -> Option<String> {
     Some(unsafe { libc::getuid() }.to_string())
 }
 
+/// This PC by its hardware: only root may read that here, so a copy of this system on
+/// another PC can't be told from it.
+pub fn computer_id() -> Option<String> {
+    None
+}
+
 /// Human-readable Linux distribution and kernel version (e.g. `"Ubuntu 24.04 LTS (6.8.0)"`).
 pub fn os_version() -> String {
     let distro = fs::read_to_string("/etc/os-release")
