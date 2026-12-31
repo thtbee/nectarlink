@@ -952,6 +952,136 @@ Item {
             verify(page.findSettings("quit").some((r) => r.section === "general" && r.item === quit))
         }
 
+        function test_windows_mic_setup_data() {
+            return [
+                {tag: "new", state: "missing", action: "install"},
+                {tag: "disabled", state: "blocked", action: "refresh"},
+                {tag: "custom", state: "custom", action: "use"},
+                {tag: "selected", state: "custom", action: "start phone-1"},
+                {tag: "existing", state: "stock", action: "rename"},
+                {tag: "restore", state: "named", action: "restore"}
+            ]
+        }
+
+        function test_windows_mic_setup(data) {
+            if (Qt.platform.os !== "windows") skip("Windows add-on")
+            failOnWarning(/ReferenceError|TypeError/)
+            addPhone()
+            const page = make()
+            page.showSection("sound")
+            waitForSections(page)
+            PhoneMic.micSetup = data.state
+            PhoneMic.micRemovable = data.state === "named"
+            if (data.tag === "selected") {
+                PhoneMic.device = "phone-1"
+                PhoneMic.micRender = "out-1"
+                PhoneMic.output = "out-1"
+            }
+            PhoneMic.asked = []
+            const open = findChild(page, "micSetupOpen")
+            verify(open && open.enabled)
+            open.clicked()
+            const confirm = findChild(page, "micSetupConfirm")
+            const rename = findChild(page, "micRename")
+            tryVerify(() => confirm && confirm.visible)
+            compare(findChild(page, "micRemove").visible, data.state === "named", "only one from NectarLink")
+            compare(findChild(page, "micInstalledApps").visible, data.state !== "missing" && data.state !== "named")
+            verify(findChild(page, "micLicence").visible)
+            compare(PhoneMic.asked.length, 0)
+            if (data.action === "rename" || data.action === "restore") {
+                verify(rename.visible)
+                rename.clicked()
+            } else {
+                verify(!rename.visible)
+                confirm.clicked()
+            }
+            compare(PhoneMic.asked, [data.action])
+            PhoneMic.micSetup = "missing"
+            PhoneMic.micRemovable = false
+            PhoneMic.micRender = ""
+            PhoneMic.output = ""
+            PhoneMic.device = ""
+            PhoneMic.asked = []
+        }
+
+        function test_windows_mic_removal_cancel() {
+            if (Qt.platform.os !== "windows") skip("Windows add-on")
+            failOnWarning(/ReferenceError|TypeError/)
+            addPhone()
+            const page = make()
+            page.showSection("sound")
+            waitForSections(page)
+            PhoneMic.micSetup = "named"
+            PhoneMic.micRemovable = true
+            PhoneMic.asked = []
+            const open = findChild(page, "micSetupOpen")
+            open.clicked()
+            const remove = findChild(page, "micRemove")
+            const confirm = findChild(page, "micSetupConfirm")
+            tryVerify(() => remove && remove.visible && remove.enabled)
+            const original = confirm.text
+            PhoneMic.phase = "live"
+            verify(!remove.enabled)
+            PhoneMic.phase = "off"
+            PhoneMic.setupBusy = true
+            verify(!remove.enabled)
+            PhoneMic.setupBusy = false
+            verify(remove.enabled)
+            remove.clicked()
+            verify(!remove.visible && !findChild(page, "micRename").visible)
+            verify(confirm.enabled && confirm.text !== original)
+            compare(confirm.variant, "danger")
+            compare(PhoneMic.asked.length, 0)
+            findChild(page, "micSetupCancel").clicked()
+            tryVerify(() => !findChild(page, "micSetupConfirm") || !findChild(page, "micSetupConfirm").visible)
+            open.clicked()
+            tryVerify(() => findChild(page, "micRemove") && findChild(page, "micRemove").visible)
+            compare(findChild(page, "micSetupConfirm").text, original)
+            compare(PhoneMic.asked.length, 0)
+            findChild(page, "micRemove").clicked()
+            const removal = findChild(page, "micSetupConfirm")
+            PhoneMic.phase = "live"
+            verify(!removal.enabled)
+            PhoneMic.phase = "off"
+            verify(removal.enabled)
+            removal.clicked()
+            compare(PhoneMic.asked, ["remove"])
+            PhoneMic.asked = []
+            PhoneMic.micSetup = "missing"
+            PhoneMic.micRemovable = false
+        }
+
+        function test_windows_mic_setup_sends_to_vb_audio_data() {
+            return [
+                {tag: "nothing wrong", result: "", byHand: false, website: false, setUp: true},
+                {tag: "no download", result: "download", byHand: false, website: true, setUp: true},
+                {tag: "another package", result: "changed", byHand: false, website: true, setUp: true},
+                {tag: "setup failed", result: "failed", byHand: false, website: true, setUp: true},
+                {tag: "still open", result: "still", byHand: false, website: false, setUp: true},
+                {tag: "Windows on ARM", result: "", byHand: true, website: true, setUp: false}
+            ]
+        }
+
+        function test_windows_mic_setup_sends_to_vb_audio(data) {
+            if (Qt.platform.os !== "windows") skip("Windows add-on")
+            failOnWarning(/ReferenceError|TypeError/)
+            addPhone()
+            const page = make()
+            page.showSection("sound")
+            waitForSections(page)
+            PhoneMic.setupResult = data.result
+            PhoneMic.micByHand = data.byHand
+            compare(findChild(page, "micWebsite").visible, data.website)
+            compare(findChild(page, "micSetupOpen").visible, data.setUp)
+            // Installed by hand, it's used like any other.
+            PhoneMic.setupResult = ""
+            PhoneMic.micSetup = "stock"
+            verify(!findChild(page, "micWebsite").visible)
+            verify(findChild(page, "micSetupOpen").visible)
+            PhoneMic.micSetup = "missing"
+            PhoneMic.micByHand = false
+        }
+
         function test_sheets_and_file_dialogs_build_when_first_used() {
             failOnWarning(/ReferenceError/)
             failOnWarning(/TypeError/)

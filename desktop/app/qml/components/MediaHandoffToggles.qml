@@ -31,6 +31,8 @@ QtObject {
     readonly property bool phoneSoundShown: sound !== "off" || (online && soundFeatureState === "available")
     // This phone's microphone: another phone's can be the one in use.
     readonly property string mic: PhoneMic.device === deviceId ? PhoneMic.phase : "off"
+    // Apps can't hear any phone: the virtual cable it plays into is away.
+    readonly property string micUnheard: PhoneMic.cableMissing ? qsTranslate("SettingsPage", "VB-CABLE isn't available, so apps can't hear the phone.") : ""
     // Why this phone's microphone can't be started, or empty.
     readonly property string micReason: {
         if (mic !== "off")
@@ -39,7 +41,7 @@ QtObject {
             return qsTr("Connect %1 to use its microphone.").arg(deviceName)
         const f = micFeature || {}
         if (f.state === undefined || f.state === "unknown" || f.state === "available")
-            return ""
+            return micUnheard
         return f.action === "updateApp" ? qsTranslate("PhoneMic", "Update NectarLink on %1 to use its microphone.").arg(deviceName)
             : f.action === "allowOnPhone" ? qsTranslate("PhoneMic", "The microphone is turned off for this PC on %1.").arg(deviceName)
             : f.action === "enableToggle" ? qsTr("Phone as microphone is off for %1 in Settings › Sound and media.").arg(deviceName)
@@ -50,6 +52,7 @@ QtObject {
     readonly property string prompt: watch === "asking" ? qsTr("Tap the notification on %1").arg(MediaList.playOnPhoneName)
         : sound === "asking" ? qsTr("Allow it on %1").arg(deviceName)
         : mic === "asking" ? qsTranslate("SettingsPage", "Tap Start on %1.").arg(deviceName)
+        : mic === "live" ? micUnheard
         : ""
 
     function owns(t) {
@@ -94,7 +97,8 @@ QtObject {
                 : watch === "asking" ? qsTr("Tap the notification on %1").arg(MediaList.playOnPhoneName)
                 : ""
         if (t === "phoneMic")
-            return mic === "live" ? qsTr("Using %1's microphone").arg(deviceName)
+            return mic === "live" && micUnheard.length > 0 ? micUnheard
+                : mic === "live" ? qsTr("Using %1's microphone").arg(deviceName)
                 : mic === "asking" ? qsTranslate("SettingsPage", "Tap Start on %1.").arg(deviceName)
                 : ""
         return sound === "playing" ? qsTr("Playing %1's sound").arg(deviceName)

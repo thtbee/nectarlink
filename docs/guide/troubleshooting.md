@@ -229,7 +229,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 ### The Phone's Microphone Doesn't Start When an App Opens It
 
 1. In PC **Settings › Sound and media**, check that **Start when an app opens the microphone** is on, and that **Output** is a virtual audio cable or virtual microphone.
-2. In the app, pick the microphone at the other end: **CABLE Output** with VB-CABLE, `NectarLink Phone Microphone` on Linux.
+2. In the app, pick the microphone at the other end: **NectarLink Microphone** or **CABLE Output** with VB-CABLE, `NectarLink Phone Microphone` on Linux.
 3. Check that the phone is connected over a network or a cable, and look at it: unless you let this PC start its microphone without asking, it waits for a tap on the request.
 4. After you stop the microphone or decline the request, close it in the app and open it again.
 

@@ -33,6 +33,8 @@ const NOT_LISTED: &[&str] = &[
     "Direction",
     // Only while a PC may see this one's webcam.
     "See this PC's webcam",
+    // Only while the phone's microphone is on.
+    "Input level",
     // Beside an agent's name.
     "paused",
     // A file dialog's title.
