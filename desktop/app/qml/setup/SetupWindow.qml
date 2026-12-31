@@ -701,7 +701,7 @@ NativeWindow {
                             + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
                             + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
                             + "<br><br>" + qsTr("Updates install without asking. Windows may ask whether your phone may connect: that needs an administrator once.")
-                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
+                            + "<br><br>" + qsTr("It checks for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
                             : qsTr("NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:")
                             + "<br>&#8226; " + qsTr("allows it through Windows Firewall on private networks, so your phone can connect")
                             + "<br>&#8226; " + qsTr("adds a task that installs updates without an administrator prompt, where only administrators can change the folder")

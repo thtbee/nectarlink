@@ -393,7 +393,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
                     if on && name == "remote_input" {
                         remote_input_enabled = true;
                         #[cfg(windows)]
-                        if crate::platform::secure_desktop_service::is_device_allowed(&d.id) {
+                        if crate::platform::secure_desktop_service::may_answer(&d.id) {
                             answers_prompts = true;
                         }
                     }
