@@ -18,13 +18,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pins Core's lifecycle before Core.kt changes (W0-AND-PIN).
+ * What a start, a stop and a restart do to the state (W0-AND-PIN).
  *
  * Core itself can't be built in a unit test: its constructor reaches a dozen
  * Android services and start() loads the native node. So these tests drive the
- * seams Core is made of, the way Core uses them: [StartGuard] in startCore() and
- * stop(), the serialized fold in onEvent() ([affectsCoreState] then
- * [CoreState.reduce]), and [runEventAction] for the async work an event starts.
+ * fold in onEvent() the way Core does ([affectsCoreState] then [CoreState.reduce]).
+ * The starts and stops themselves are in [CoreRunTest].
  */
 class CoreLifecyclePinTest {
 
@@ -127,135 +126,6 @@ class CoreLifecyclePinTest {
 
         assertSame(after, listener.state)
         assertNull(listener.state.device(LAPTOP))
-    }
-
-    // ---- Duplicate start and stop: StartGuard as startCore() and stop() use it ----
-
-    /**
-     * The start and stop decisions of Core.startCore() and Core.stop(), on the real
-     * [StartGuard]: the token is taken on the caller's thread, the rest runs under
-     * the lifecycle lock. [nodeStarting] runs while the node is coming up (where
-     * NectarlinkNode.start runs), so a test can stop the core in the middle.
-     */
-    private class Lifecycle {
-        val guard = StartGuard()
-        var activeStartSeq = 0
-        var node: Int? = null
-        val nodesStarted = mutableListOf<Int>()
-        val nodesShutDown = mutableListOf<Int>()
-
-        fun beginStart(): StartGuard.Token = guard.beginStart()
-
-        fun runStart(token: StartGuard.Token, nodeStarting: () -> Unit = {}) {
-            if (guard.isCancelled(token) || node != null) return
-            activeStartSeq = token.startSeq
-            val started = nodesStarted.size + 1
-            nodesStarted += started
-            nodeStarting()
-            if (guard.isCancelled(token)) {
-                nodesShutDown += started
-                return
-            }
-            node = started
-        }
-
-        fun beginStop(): Int = guard.recordStop()
-
-        fun runStop(stopSeq: Int) {
-            if (activeStartSeq > stopSeq) return
-            node?.let { nodesShutDown += it }
-            node = null
-        }
-    }
-
-    @Test
-    fun twoStartsAtOnceStartOneNode() {
-        val core = Lifecycle()
-        val first = core.beginStart()
-        val second = core.beginStart()
-
-        core.runStart(first)
-        core.runStart(second)
-
-        assertEquals(listOf(1), core.nodesStarted)
-        assertEquals(1, core.node)
-        assertFalse(core.guard.isCancelled(first))
-        assertFalse(core.guard.isCancelled(second))
-    }
-
-    @Test
-    fun aStopWhileTheNodeStartsShutsThatNodeDown() {
-        val core = Lifecycle()
-        val token = core.beginStart()
-        var stopSeq = 0
-
-        core.runStart(token) { stopSeq = core.beginStop() }
-        core.runStop(stopSeq)
-
-        assertEquals(listOf(1), core.nodesStarted)
-        assertEquals(listOf(1), core.nodesShutDown)
-        assertNull(core.node)
-    }
-
-    @Test
-    fun aStopBeforeTheStartRunsCancelsIt() {
-        val core = Lifecycle()
-        val token = core.beginStart()
-        val stopSeq = core.beginStop()
-
-        core.runStop(stopSeq)
-        core.runStart(token)
-
-        assertTrue(core.guard.isCancelled(token))
-        assertEquals(emptyList<Int>(), core.nodesStarted)
-        assertNull(core.node)
-    }
-
-    @Test
-    fun aStopThatReachesTheLockAfterANewerStartLeavesItRunning() {
-        val core = Lifecycle()
-        val early = core.beginStart()
-        // stop(), then start() again; the second start's work gets the lock first.
-        val stopSeq = core.beginStop()
-        val restart = core.beginStart()
-        core.runStart(restart)
-        core.runStop(stopSeq)
-        core.runStart(early)
-
-        assertTrue(restart.startSeq > stopSeq)
-        assertTrue(core.guard.isCancelled(early))
-        assertEquals(listOf(1), core.nodesStarted)
-        assertEquals(emptyList<Int>(), core.nodesShutDown)
-        assertEquals(1, core.node)
-    }
-
-    @Test
-    fun aStartThatFindsTheOldNodeStillUpDoesNothingAndTheStopThenEndsIt() {
-        // Today's order dependence, recorded as it is: stop() then start() while a node
-        // runs, with the start's work first under the lock, ends with no node.
-        val core = Lifecycle()
-        core.runStart(core.beginStart())
-        val stopSeq = core.beginStop()
-        val restart = core.beginStart()
-        core.runStart(restart)
-        core.runStop(stopSeq)
-
-        assertFalse(core.guard.isCancelled(restart))
-        assertEquals(listOf(1), core.nodesStarted)
-        assertEquals(listOf(1), core.nodesShutDown)
-        assertNull(core.node)
-    }
-
-    @Test
-    fun startAfterStopStartsAgain() {
-        val core = Lifecycle()
-        core.runStart(core.beginStart())
-        core.runStop(core.beginStop())
-        core.runStart(core.beginStart())
-
-        assertEquals(listOf(1, 2), core.nodesStarted)
-        assertEquals(listOf(1), core.nodesShutDown)
-        assertEquals(2, core.node)
     }
 
     private companion object {
