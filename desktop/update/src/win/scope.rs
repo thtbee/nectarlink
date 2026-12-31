@@ -67,6 +67,12 @@ pub fn install_dir() -> Option<PathBuf> {
     if updater { dir.parent().map(Path::to_path_buf) } else { Some(dir.to_path_buf()) }
 }
 
+/// Whether `program` belongs to a copy that's only this account's: it's never started as an
+/// administrator, as other programs of the account can change it ([`super::elevated::start`]).
+pub fn never_elevated(program: &Path) -> bool {
+    only_me() && install_dir().is_some_and(|dir| is_in(program, &dir))
+}
+
 /// Where this account's own installation is, if it has one.
 pub fn mine() -> Option<PathBuf> {
     noted(registry::text_in(HKEY_CURRENT_USER, MINE_KEY, INSTALL_DIR))
@@ -178,6 +184,22 @@ mod tests {
         assert_eq!(scope(PF, None, Some(PF), true), Scope::Everyone);
         // Somebody chose that very folder for everyone (#102).
         assert_eq!(scope(MINE, Some(MINE), Some(MINE), false), Scope::Everyone);
+    }
+
+    /// So the one check for all of it refuses the webcam add-on, phone unlock, and administrator
+    /// prompts on a phone there.
+    #[test]
+    fn what_lies_in_an_accounts_own_folder_is_never_safe() {
+        use crate::win::permissions::{exe_is_admin_only, file_is_safe, folder_is_safe};
+        let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
+        let dir = tempfile::tempdir_in(local).unwrap();
+        for name in ["nectarlink-desktop.exe", "nectarlink_vcam.dll", "nectarlink_credprov.dll"] {
+            let file = dir.path().join(name);
+            std::fs::write(&file, "x").unwrap();
+            assert!(!file_is_safe(&file) && !exe_is_admin_only(&file), "{name}");
+        }
+        assert!(!folder_is_safe(dir.path()));
+        assert!(!path_is_admin_only(dir.path()), "nor the folders above");
     }
 
     #[test]

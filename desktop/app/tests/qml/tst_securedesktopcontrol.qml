@@ -31,6 +31,7 @@ Item {
             AppController.deviceTogglesFor = ({})
             AppController.secureDesktopEnabledFor = ({})
             AppController.secureDesktopNeedsProtectedFolderForTest = false
+            Updater.onlyMe = false
             AppController.secureDesktopCalls = []
             AppController.togglesRevision++
         }
@@ -103,6 +104,25 @@ Item {
             verify(note().text.indexOf("administrator account") >= 0)
             AppController.secureDesktopResult("p1", "ok")
             verify(!note().visible)
+        }
+
+        // Installed only for this account (#901).
+        function test_a_copy_for_one_account_offers_one_for_everyone() {
+            if (Qt.platform.os !== "windows")
+                skip("Secure-desktop control row is Windows-only")
+            const button = findChild(row, "secureDesktopForEveryone")
+            verify(!button.visible)
+            AppController.deviceTogglesFor = { p1: [{ name: "remote_input", on: true }] }
+            AppController.secureDesktopNeedsProtectedFolderForTest = true
+            AppController.togglesRevision++
+            Updater.onlyMe = true
+            verify(button.visible && !toggle().enabled)
+            verify(findChild(row, "secureDesktopRow").description.indexOf("for everyone") >= 0)
+            const before = Updater.installForEveryoneCalls
+            // The row lays itself out on the next frame.
+            waitForRendering(row, 500)
+            mouseClick(button)
+            compare(Updater.installForEveryoneCalls, before + 1)
         }
 
         function test_blocked_outside_protected_folder() {

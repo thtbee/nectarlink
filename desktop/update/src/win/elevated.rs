@@ -207,7 +207,12 @@ pub fn run_as_the_user(program: &Path, params: &str, limit: Duration) -> Result<
 /// Already elevated, it's started directly: some Windows installs have lost
 /// the "Run as administrator" verb for programs, so asking again fails there,
 /// and starting setup from an administrator prompt is the way round it (#364).
+///
+/// Never a program of a copy that's only this account's ([`super::scope`]).
 pub fn start(program: &Path, params: &str) -> Result<Process, Error> {
+    if super::scope::never_elevated(program) {
+        return Err(Error::Other("other programs of this account can change it".into()));
+    }
     if is_elevated() {
         return start_directly(program, params);
     }

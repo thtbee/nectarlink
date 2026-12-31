@@ -39,7 +39,7 @@ pub fn install_for_everyone(progress: impl FnMut(u64, u64)) -> Result<(), String
     /// Setup runs itself once more as an administrator. Until this copy quits for that, nobody
     /// changes the file that was checked.
     static HELD: Mutex<Option<std::fs::File>> = Mutex::new(None);
-    let mut again = feed::Again::default();
+    let mut again = feed::Again::both();
     // Any version is newer than that: this very one has to be found too.
     let found =
         nectarlink_update::offer::latest_for(channel(), "0.0.0-nightly.0", install_suffixes(), |channel| {

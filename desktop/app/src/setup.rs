@@ -534,9 +534,9 @@ fn start_progress(path: &Path) -> std::io::Result<()> {
 
 /// Asks this account's running copy to quit when it's from before 0.1.8, which
 /// setup can't (`win::setup_asks`). This program has the user's own rights then: as the setup
-/// window, or started by setup for this (`nectarlink_update::older`). Whether it was asked.
+/// window, or started by setup for this ([`ask_older_for_setup`]). Whether it was asked.
 #[cfg(windows)]
-pub fn ask_older_copy_to_quit() -> bool {
+fn ask_older_copy_to_quit() -> bool {
     use crate::platform::single_instance;
     let data_dir = crate::bootstrap::default_data_dir();
     if single_instance::ask_to_quit(&data_dir) || single_instance::is_held(&data_dir) != Some(true) {
@@ -552,6 +552,15 @@ pub fn ask_older_copy_to_quit() -> bool {
             false
         }
     }
+}
+
+/// [`ask_older_copy_to_quit`] for setup for everyone. A copy that's only this account's isn't in
+/// its way, and would quit for good.
+#[cfg(windows)]
+pub fn ask_older_for_setup() -> bool {
+    use nectarlink_update::win::process::Process;
+    let own = installed_for_me().map(|mine| mine.dir.join(APP_EXE));
+    own.is_none_or(|own| Process::running_here(&own).is_none()) && ask_older_copy_to_quit()
 }
 
 /// Which rights [`run_tracked`] gives a program.
@@ -607,8 +616,9 @@ fn run_tracked(
                 }
                 step @ Event::Step(_) => {
                     #[cfg(windows)]
-                    if step == Event::Step(Step::Closing) {
-                        ask_older_copy_to_quit();
+                    // One without those rights only closes this account's own copy, by itself.
+                    if step == Event::Step(Step::Closing) && rights == Rights::Administrator {
+                        ask_older_for_setup();
                     }
                     on_event(step);
                 }

@@ -200,7 +200,7 @@ mod windows_side {
         win::{
             elevated,
             process::{Process, start_quietly},
-            registry, scope,
+            registry,
         },
     };
 
@@ -413,10 +413,6 @@ mod windows_side {
         // Windows says it started the task even when its program is gone.
         if tasks::exists(tasks::UPDATE) && installed::in_use(dir).is_some() {
             return shared::ask_the_task(&ask);
-        }
-        // One in a folder this account can change never gets more rights.
-        if scope::only_me() {
-            return false;
         }
         let Some(updater) = installed::updater(dir) else { return false };
         elevated::start(&updater, &format!("{} {ask}", crate::service::ELEVATED_ARG)).is_ok()
