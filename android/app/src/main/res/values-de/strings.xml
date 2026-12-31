@@ -242,7 +242,7 @@
     <string name="see_screen_left">Du hast den Bildschirm von %1$s verlassen</string>
     <string name="see_screen_lost">Verbindung zu %1$s verloren</string>
     <string name="see_screen_again_text">Es muss dort erneut erlaubt werden.</string>
-    <string name="see_screen_far">Nutzt dasselbe WLAN</string>
+    <string name="see_screen_far">Nutze dasselbe WLAN</string>
     <string name="see_screen_far_text">Das geht nur, solange beide im selben Netzwerk sind.</string>
     <string name="see_screen_failed">%1$s konnte seinen Bildschirm nicht zeigen</string>
     <string name="see_screen_paused">Warte, bevor du noch einmal fragst</string>
