@@ -404,7 +404,7 @@ class CapabilityListPinTest {
                 "sms.read", "sms.send", "sms.sims", "sms.group", "sms.mark_read",
                 "sms.mark_unread", "sms.delete", "backup.contacts", "unlock.key", "unlock.linux.key", "input.secure_desktop", "camera.stream",
                 "camera.capture", "mirror.input", "mirror.lock", "input.inject", "clip.read.auto", "mirror.virtual_display",
-                "mirror.resize.dpi", "mirror.app_profiles", "mirror.app_continue", "mirror.notification_link", "mirror.apps.uninstall", "mirror.apps.uninstall.ask",
+                "mirror.resize.dpi", "mirror.app_profiles", "mirror.app_continue", "mirror.desktop", "mirror.notification_link", "mirror.apps.uninstall", "mirror.apps.uninstall.ask",
                 "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.apps.icons", "mirror.touch.multi", "mirror.input.mouse", "mirror.pointer", "mirror.pointer.motion", "mirror.pointer.edges",
                 "mirror.screen.pickup", "mirror.audio.playback", "mirror.sound", "mirror.volume", "mirror.decode.hevc",
             ),

@@ -262,6 +262,7 @@
     </plurals>
     <string name="app_windows_text">显示在 %1$s 上，在这部手机上运行。</string>
     <string name="app_window_ask_title">%1$s 想要打开 %2$s</string>
+    <string name="app_window_ask_desktop">此手机的桌面</string>
     <string name="app_window_no_answer">手机会先询问。请在手机的通知中点按“允许”，然后再次打开应用。</string>
     <string name="app_window_cant_ask">手机无法询问。请在手机上打开 NectarLink 的通知，或打开 NectarLink，然后再次打开应用。</string>
     <string name="app_window_allowed_late">已允许。请在 %1$s 上再次打开应用。</string>

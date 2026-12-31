@@ -2789,6 +2789,10 @@ object Elevated {
     /** Whether an app window can go on with what its app has open on the phone, and give it back. */
     val supportsAppContinue: Boolean get() = HelperOffers.appContinue(helperConnected, Build.VERSION.SDK_INT)
 
+    /** Whether a PC can have this phone's desktop in a window. */
+    fun supportsDesktop(context: Context): Boolean =
+        HelperOffers.desktop(helperConnected, supportsMouse, DesktopMode.of(context))
+
     /**
      * True when a PC may look after this phone's apps through the shell
      * helper (#762): it runs, and NectarLink runs for the phone's main user,
@@ -2951,7 +2955,7 @@ object Elevated {
         unlessInFront: Boolean = false,
     ): ElevatedDisplayStream? {
         if (!PACKAGE.matches(pkg) || userId !in 0..MAX_APP_USER) return null
-        if (userId == 0 && !(continues && supportsAppContinue)) {
+        if (userId == 0 && !(continues && supportsAppContinue) && pkg != DesktopMode.APP) {
             val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
             if (client != null) {
                 val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
