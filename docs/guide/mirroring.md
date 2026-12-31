@@ -110,7 +110,7 @@ When the phone sends a file while its window is open, a chip with its name shows
 
 ### Mirror Toolbar and Keyboard Shortcuts
 
-The toolbar has **Copy screenshot**, **Record**, **Drag files to your PC**, **Fullscreen** and **More**. **More** has the other buttons by name, and the shortcuts work whether or not the button shows:
+The toolbar has **Copy screenshot**, **Record video**, **Drag files to your PC**, **Fullscreen** and **More**. **More** has the other buttons by name, and the shortcuts work whether or not the button shows:
 
 | Action | Shortcut | What It Does |
 | :--- | :--- | :--- |
