@@ -94,6 +94,12 @@ Item {
     onHostingChanged: waitedLong = false
     readonly property string inTheWay: Pairing.blocker.length > 0 ? Pairing.blocker
         : waitedLong && Pairing.vpn.length > 0 ? "vpn" : ""
+    // Asks before Windows' setting for that network is changed.
+    property bool asksPrivate: false
+    readonly property bool canMakePrivate: inTheWay === "public" && Pairing.publicNetwork.length > 0
+    // About one network: another one is another question.
+    readonly property string privateOne: canMakePrivate ? Pairing.publicNetwork : ""
+    onPrivateOneChanged: asksPrivate = false
     Timer {
         interval: 20000
         repeat: true
@@ -265,8 +271,11 @@ Item {
             iconPath: panel.inTheWay === "network" ? Icons.wifi : Icons.warning
             text: {
                 switch (panel.inTheWay) {
-                case "firewall": return qsTr("This PC's firewall may block your phone.")
-                case "public": return qsTranslate("Doctor", "On public networks, other devices can't find this PC. If it's your home or work network, set it to Private.")
+                case "firewall":
+                case "elsewhere": return qsTr("This PC's firewall may block your phone.")
+                case "public": return panel.asksPrivate
+                    ? qsTr("Set %1 to Private? That's for every app on this PC, and only right at home or at work. Windows asks for an administrator.").arg(Pairing.publicNetwork)
+                    : qsTranslate("Doctor", "On public networks, other devices can't find this PC. If it's your home or work network, set it to Private.")
                 case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
                 case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
                 default: return ""
@@ -282,12 +291,42 @@ Item {
                 onClicked: Pairing.allowInFirewall()
             }
             Button {
+                objectName: "pairingPrivateCancel"
+                visible: panel.asksPrivate
+                variant: "tonal"
+                size: "sm"
+                text: qsTr("Cancel")
+                onClicked: panel.asksPrivate = false
+            }
+            Button {
+                objectName: "pairingPrivate"
+                visible: panel.canMakePrivate
+                enabled: !Pairing.reachBusy
+                variant: "fill"
+                size: "sm"
+                text: qsTr("Set to Private")
+                onClicked: {
+                    if (panel.asksPrivate)
+                        Pairing.makePrivate()
+                    panel.asksPrivate = !panel.asksPrivate
+                }
+            }
+            Button {
                 objectName: "pairingNetworkSettings"
-                visible: panel.inTheWay === "public"
+                visible: panel.inTheWay === "public" && !panel.canMakePrivate
                 variant: "fill"
                 size: "sm"
                 text: qsTranslate("DoctorSheet", "Open settings")
                 onClicked: Diagnostics.doctorFix("network-settings")
+            }
+            // Linux, on a network NectarLink's own rules aren't for: allowing it again does nothing.
+            Button {
+                objectName: "pairingFirewallSettings"
+                visible: panel.inTheWay === "elsewhere"
+                variant: "fill"
+                size: "sm"
+                text: qsTranslate("DoctorSheet", "Open settings")
+                onClicked: Diagnostics.doctorFix("firewall-settings")
             }
         }
 

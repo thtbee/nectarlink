@@ -82,6 +82,8 @@ struct MountedDevice {
     /// When the mount stopped working on its own: it failed to start, or
     /// something else unmounted it.
     died_at: Mutex<Option<Instant>>,
+    /// It never started: the system didn't mount it.
+    refused: AtomicBool,
 }
 
 impl MountedDevice {
@@ -187,6 +189,11 @@ pub fn mount_again(device: DeviceId) -> bool {
         }
     }
     false
+}
+
+/// Whether the folder of a phone that has one couldn't be mounted at the last try.
+pub fn refused_to_mount() -> bool {
+    mounts().values().any(|m| m.refused.load(Ordering::Acquire))
 }
 
 pub fn start() {
@@ -334,6 +341,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             cache_stale: AtomicBool::new(false),
             worker: Mutex::new(None),
             died_at: Mutex::new(None),
+            refused: AtomicBool::new(false),
         });
         let worker_mount = Arc::clone(&mounted);
         if let Ok(handle) = std::thread::Builder::new()
