@@ -293,6 +293,20 @@ fn any_service_active(services: &[&str]) -> bool {
         .is_ok_and(|s| s.success())
 }
 
+/// What this distribution calls GStreamer's PipeWire plugin, and the package with
+/// `gst-launch-1.0`: Debian's names where there's another package manager.
+fn screen_packages(has: impl Fn(&str) -> bool) -> (&'static str, &'static str) {
+    if has("pacman") {
+        ("gst-plugin-pipewire", "gstreamer")
+    } else if has("dnf") {
+        ("pipewire-gstreamer", "gstreamer1")
+    } else if has("zypper") {
+        ("gstreamer-plugin-pipewire", "gstreamer-utils")
+    } else {
+        ("gstreamer1.0-pipewire", "gstreamer1.0-tools")
+    }
+}
+
 fn has_command(cmd: &str) -> bool {
     if cmd.is_empty() || cmd.contains('/') || cmd.contains('\0') {
         return false;
@@ -710,6 +724,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
     // Sharing this PC's screen on Wayland goes through the ScreenCast portal
     // and GStreamer's PipeWire source; on X11 it reads the screen directly.
     if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
+        let (pipewire_plugin, gstreamer_tools) = screen_packages(has_command);
         check(
             "linux-screencast",
             super::input::portal_offers("org.freedesktop.portal.ScreenCast", "AvailableSourceTypes")
@@ -719,7 +734,9 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
             tr!(
                 "Doctor",
                 "Install gstreamer1.0-pipewire and gstreamer1.0-tools, and the desktop portal (xdg-desktop-portal) if it's missing."
-            ),
+            )
+            .replace("gstreamer1.0-pipewire", pipewire_plugin)
+            .replace("gstreamer1.0-tools", gstreamer_tools),
             None,
         );
     }
@@ -841,6 +858,16 @@ pub fn open_network_settings() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_missing_package_has_the_name_it_has_here() {
+        assert_eq!(screen_packages(|cmd| cmd == "pacman").0, "gst-plugin-pipewire");
+        assert_eq!(screen_packages(|cmd| cmd == "dnf").0, "pipewire-gstreamer");
+        assert_eq!(screen_packages(|cmd| cmd == "apt-get").0, "gstreamer1.0-pipewire");
+        // The text these names are put into still has Debian's in English.
+        let source = include_str!("doctor.rs");
+        assert!(source.contains("Install gstreamer1.0-pipewire and gstreamer1.0-tools, and"));
+    }
 
     #[test]
     fn vpn_interfaces_by_name() {

@@ -4,6 +4,13 @@
 use super::*;
 
 #[test]
+fn a_name_in_the_menu_keeps_its_underscore() {
+    assert_eq!(menu_text("Pixel_9_Pro · 85%", true), "Pixel__9__Pro · 85%");
+    // The old tray's menu is Qt's own, which shows it as it is.
+    assert_eq!(menu_text("Pixel_9_Pro · 85%", false), "Pixel_9_Pro · 85%");
+}
+
+#[test]
 fn parse_hotkey_recognizes_modifiers_and_keys() {
     let (mods, vk) = parse_hotkey("Ctrl+Alt+C").expect("Ctrl+Alt+C");
     assert_eq!(mods, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT);

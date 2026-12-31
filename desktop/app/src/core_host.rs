@@ -723,6 +723,10 @@ pub fn keep_key_in_keyring(on: bool) {
                     (true, Problem::Locked) => {
                         tr!("Keyring", "Your keyring is still locked, so nothing changed.")
                     }
+                    (true, Problem::NoStore) => tr!(
+                        "Keyring",
+                        "You have no wallet or keyring yet. Make one in KWalletManager or Passwords and Keys, then turn this on again."
+                    ),
                     (true, _) => tr!("Keyring", "Your keyring didn't keep the key, so nothing changed."),
                     (false, _) => tr!("Keyring", "This couldn't be turned off. Try again."),
                 });
@@ -792,7 +796,7 @@ async fn choose_key_store(data_dir: &Path) {
             Problem::Locked => {
                 tr!("Keyring", "Unlock your keyring to go on. This PC's NectarLink key is in it.")
             }
-            Problem::Missing => tr!(
+            Problem::Missing | Problem::NoStore => tr!(
                 "Keyring",
                 "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."
             ),

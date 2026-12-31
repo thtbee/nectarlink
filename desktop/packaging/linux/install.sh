@@ -16,7 +16,7 @@
 #
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
-#   --no-extras        Install the app only (no webcam or firewall setup)
+#   --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
 #   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -135,7 +135,7 @@ Installs NectarLink on Linux, with everything it needs.
 
 Options:
   --uninstall        Remove NectarLink and the system settings this added
-  --no-extras        Install the app only (no webcam or firewall setup)
+  --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
   --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -475,6 +475,32 @@ install_app() {
 # Whether the kernel can load modules here (not in most containers).
 can_load_modules() {
     [ -d "/lib/modules/$(uname -r)" ] && has modprobe
+}
+
+# The .deb and .rpm recommend these themselves; the tarball can't.
+setup_screen() {
+    [ "$PACKAGE" = tarball ] || return 0
+    step "This PC's screen on your other devices"
+    if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+        return 0
+    fi
+    if has pacman; then
+        admin pacman -S --needed --noconfirm gstreamer gst-plugins-base gst-plugin-pipewire || true
+    elif has apt-get; then
+        admin env DEBIAN_FRONTEND=noninteractive apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base \
+            gstreamer1.0-pipewire || true
+    elif has dnf; then
+        admin dnf install -y gstreamer1 gstreamer1-plugins-base pipewire-gstreamer || true
+    elif has zypper; then
+        admin zypper --non-interactive install gstreamer-utils gstreamer-plugins-base gstreamer-plugin-pipewire || true
+    fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+    else
+        note "On Wayland, showing this PC's screen needs GStreamer's PipeWire plugin, which isn't installed."
+    fi
 }
 
 setup_webcam() {
@@ -941,6 +967,7 @@ main() {
     find_release
     download
     install_app
+    setup_screen
     setup_webcam
     setup_input
     setup_firewall

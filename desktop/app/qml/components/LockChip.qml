@@ -19,7 +19,7 @@ Rectangle {
                  : s.target === "dnd_access" ? qsTr("Do Not Disturb access")
                  : s.target === "write_settings" ? qsTr("System settings")
                                                        : qsTr("Permission needed")
-        case "enableAddon": return qsTr("Add-on")
+        case "enableAddon": return s.target === "pc_screen" ? qsTr("Not set up there") : qsTr("Add-on")
         case "enablePath": return qsTr("Connect over mobile data")
         case "enableToggle": return qsTr("Off")
         case "allowOnPhone": return qsTr("Allow on phone")
@@ -47,6 +47,9 @@ Rectangle {
             return s.target === "elevated" ? "elevated" : "assist"
         if (s.action === "grantPermission")
             return "permission"
+        // Something missing on the other PC: nothing in this one's Settings adds it.
+        if (s.action === "enableAddon" && s.target === "pc_screen")
+            return "otherPc"
         return s.action || ""
     }
 
@@ -65,6 +68,8 @@ Rectangle {
             if (s.target === "write_settings")
                 return qsTr("On your phone, open NectarLink and allow Modify system settings.")
             return qsTr("Open NectarLink on your phone and allow this in Settings.")
+        case "otherPc":
+            return qsTr("That PC lacks something it needs to show its screen. Open Settings › Connection Doctor there to see what, then restart NectarLink on it.")
         case "enableAddon":
             return qsTr("Set up the virtual camera in Settings › Camera.")
         case "enablePath":
