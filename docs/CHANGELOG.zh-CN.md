@@ -189,6 +189,10 @@ missing.
   暂停一个文件的传输后，之后发送的文件会立即传输
 - Files that wait to be sent and change meanwhile
   等待发送的文件发生更改时，不再显示为已取消
+- Saving files from the phone goes on after the connection drops
+  连接断开后，从手机保存的文件会从断开处继续；空间不够时会提前提示
+- `nectarlink storage get`
+  新文件完整下载前，保留原有文件
 - When you pull the cable away from home in the middle of a file
   在外拔掉数据线后，文件剩余部分不再通过移动数据发送
 - Renaming a file in the phone's folder in File Explorer

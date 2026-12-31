@@ -283,6 +283,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Files you send while another one is paused** go right away and no longer wait for it.
 - **Files that wait to be sent and change meanwhile** no longer show as cancelled, and don't arrive twice when only
   the answer got lost.
+- **Saving files from the phone goes on after the connection drops.** Save to PC, a file dragged out of the phone's
+  window and one attached to a message wait for the phone and go on where they were. When they don't fit on the PC, they
+  say so before they start.
+- **`nectarlink storage get`** keeps the file that's there until the new one is whole.
 - **When you pull the cable away from home in the middle of a file,** the rest no longer goes over mobile data while
   **Remote PC file access** is off.
 - **Renaming a file in the phone's folder in File Explorer** no longer downloads it and sends it back.
