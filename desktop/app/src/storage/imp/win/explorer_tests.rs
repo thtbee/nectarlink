@@ -381,7 +381,9 @@ impl Pc {
             let busy = !root.deletes.is_empty()
                 || !lock(&root.removing).is_empty()
                 || !lock(&root.uploads).active.is_empty()
-                || lock(&root.tending).is_running();
+                || lock(&root.tending).is_running()
+                // Catching up with a phone that's back reads every folder once.
+                || lock(&root.refreshing).0;
             if busy {
                 quiet = Instant::now();
             }
@@ -1327,7 +1329,8 @@ fn deleted_on_the_phone(pc: &mut Pc) {
     std::fs::write(pc.at("a.txt"), "changed").unwrap();
     pc.phone_has("a.txt=changed");
     read_again(pc);
-    pc.settle(QUIET);
+    pc.stays_quiet();
+    pc.is_in_sync("a.txt");
     pc.is_here("a.txt=changed b.txt=b");
 
     // An edit goes to the phone before the PC saw that its folder is gone there.
@@ -1350,6 +1353,7 @@ fn deleted_on_the_phone(pc: &mut Pc) {
     pc.phone_has("Trip/ Trip/notes.txt=changed b.txt=b");
     pc.settle(QUIET);
     reads_trip(pc);
+    pc.stays_quiet();
     pc.is_here("Trip/ Trip/a.txt=a Trip/kept.txt=k Trip/notes.txt=changed b.txt~1");
 
     // Something new in a folder of its own, which the phone makes with the one it lost.
@@ -1369,6 +1373,7 @@ fn deleted_on_the_phone(pc: &mut Pc) {
     for _ in 0..2 {
         core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), &trip));
     }
+    pc.stays_quiet();
     pc.is_here("Trip/ Trip/New/ Trip/New/n.txt=n Trip/kept.txt=k b.txt~1");
 
     // The same at the top, seen while the edit still waits.
@@ -1456,15 +1461,20 @@ fn renamed_and_turned_off(pc: &mut Pc) {
         pc.check(rel, &state, "Mirror");
     }
     is_kept(pc, "kept.txt");
+    pc.is_in_sync("here.txt");
+    pc.stays_quiet();
 
     // Deleted here now, it's a new file if it's put back: nothing takes it for the phone's.
     pc.done(Does::ShellRecycles, "a.txt");
     pc.phone_has("Sub/ Sub/b.txt=bb cloud.txt=cloud edited.txt=edited here.txt=changed kept.txt=k");
     pc.on_phone("a.txt", "another");
     pc.restores("a.txt");
-    let both = words(&there, false);
-    let kept = both.contains("=a ") && both.contains("a.txt=another");
-    pc.check("both", if kept { "are there" } else { &both }, "are there");
+    let both = once("are there", || {
+        let both = words(&there, false);
+        if both.contains("=a ") && both.contains("a.txt=another") { "are there".into() } else { both }
+    });
+    pc.check("both", &both, "are there");
+    pc.stays_quiet();
 
     // It can't be noted which files are the phone's, as on a full drive: they stay what they are,
     // or they'd be sent as new ones later.
