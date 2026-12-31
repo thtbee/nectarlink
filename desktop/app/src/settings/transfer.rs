@@ -143,6 +143,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "mediaTime",
     "mediaView",
     "muteWhileWatched",
+    "phoneMicAutoStart",
     "phoneMicGain",
     "phoneSoundBufferMs",
     "phoneSoundVolume",

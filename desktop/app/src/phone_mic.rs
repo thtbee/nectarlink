@@ -11,7 +11,7 @@ use crate::i18n::tr;
 use std::{
     sync::{
         Arc, Mutex, Weak,
-        atomic::{AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     },
     time::Duration,
 };
@@ -25,6 +25,9 @@ use crate::{
     second_phone,
     state::Changes,
 };
+
+#[cfg(any(windows, target_os = "linux"))]
+mod auto_start;
 
 /// Where the phone's microphone is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -51,6 +54,8 @@ static OUTPUT: Mutex<Option<String>> = Mutex::new(None);
 static ACTIVE: Mutex<Weak<Sink>> = Mutex::new(Weak::new());
 /// Counts asks, so a timeout only ends the ask it was set for.
 static ASKS: AtomicU64 = AtomicU64::new(0);
+/// Start the phone's microphone when an app opens the one it plays into (#1665).
+static AUTO_START: AtomicBool = AtomicBool::new(false);
 /// How long the phone's request stays up (its notification times out then too).
 const ASK_TIMEOUT: Duration = Duration::from_secs(2 * 60);
 
@@ -70,12 +75,55 @@ pub fn phase() -> Phase {
 
 /// Reads the chosen output from the settings.
 pub fn init(settings: &crate::settings::Settings) {
-    #[cfg(target_os = "linux")]
-    let _ = std::thread::Builder::new()
-        .name("vmic-cleanup".into())
-        .spawn(crate::platform::vmic::cleanup_stale_sources);
     *OUTPUT.lock().unwrap_or_else(|e| e.into_inner()) = settings.phone_mic_output.clone();
     GAIN.store(settings.phone_mic_gain.clamp(MIN_GAIN, MAX_GAIN), Ordering::Relaxed);
+    AUTO_START.store(settings.phone_mic_auto_start, Ordering::Relaxed);
+    #[cfg(windows)]
+    auto_start::sync();
+    #[cfg(target_os = "linux")]
+    let _ = std::thread::Builder::new().name("vmic-cleanup".into()).spawn(|| {
+        crate::platform::vmic::cleanup_stale_sources();
+        // After it: it would take the new one away.
+        auto_start::sync();
+    });
+}
+
+/// Stops looking for apps that use the microphone, as the app quits.
+pub fn shutdown() {
+    #[cfg(any(windows, target_os = "linux"))]
+    auto_start::stop_watching();
+}
+
+/// Whether this PC can tell that an app opened the microphone the phone's
+/// plays into. A Mac plays it on its default output only.
+pub fn auto_start_supported() -> bool {
+    cfg!(any(windows, target_os = "linux"))
+}
+
+/// Whether the phone's microphone starts when an app opens that one.
+pub fn auto_start() -> bool {
+    AUTO_START.load(Ordering::Relaxed)
+}
+
+pub fn set_auto_start(on: bool) {
+    if AUTO_START.swap(on, Ordering::Relaxed) == on {
+        return;
+    }
+    save(|s| s.phone_mic_auto_start = on);
+    sync_auto_start();
+    core_host::host().hub.changed(Changes::MIC);
+}
+
+/// Looks again at what apps can open, after a change to it.
+fn sync_auto_start() {
+    #[cfg(any(windows, target_os = "linux"))]
+    auto_start::sync();
+}
+
+/// The user, not an app that opened the microphone, started or stopped it.
+fn by_hand() {
+    #[cfg(any(windows, target_os = "linux"))]
+    auto_start::by_hand();
 }
 
 /// How loud the microphone plays, in percent.
@@ -209,6 +257,7 @@ pub fn set_output(id: String) {
             sink.restart();
         });
     }
+    sync_auto_start();
     core_host::host().hub.changed(Changes::MIC);
 }
 
@@ -236,6 +285,12 @@ pub fn phone() -> Option<(DeviceId, String)> {
 
 /// Asks `phone` for its microphone; its user taps Start there.
 pub fn start(phone: DeviceId) {
+    by_hand();
+    ask(phone);
+}
+
+/// [`start`], for the user or for an app that opened the microphone.
+fn ask(phone: DeviceId) {
     let Some(node) = core_host::node() else { return };
     let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
     let asking = Phase::Asking(phone);
@@ -250,7 +305,7 @@ pub fn start(phone: DeviceId) {
     core_host::spawn(async move {
         tokio::time::sleep(ASK_TIMEOUT).await;
         if ASKS.load(Ordering::Relaxed) == ask && phase() == Phase::Asking(phone) {
-            stop();
+            end();
         }
     });
     core_host::spawn(async move {
@@ -275,6 +330,12 @@ pub fn start(phone: DeviceId) {
 
 /// Stops listening (and asking).
 pub fn stop() {
+    by_hand();
+    end();
+}
+
+/// [`stop`], for the user or because no app uses the microphone any more.
+fn end() {
     let (Phase::Asking(phone) | Phase::Live(phone)) = phase() else { return };
     set_phase(Phase::Off);
     if let Some(node) = core_host::node() {
@@ -357,7 +418,7 @@ struct Sink {
     /// The stream's format, to start again on another output.
     config: Mutex<Option<MirrorAudioConfig>>,
     #[cfg(target_os = "linux")]
-    vmic: Mutex<Option<crate::platform::vmic::VirtualMic>>,
+    vmic: Mutex<Option<Arc<Mutex<crate::platform::vmic::VirtualMic>>>>,
 }
 
 impl Sink {
@@ -370,7 +431,7 @@ impl Sink {
             self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
             let out_channels = if output.as_deref() == Some(VIRTUAL_MIC_MONO_ID) { 1 } else { 2 };
             let phone_name = core_host::host().hub.read(|s| s.name_of(&self.peer));
-            match crate::platform::vmic::VirtualMic::open_with_label(
+            match crate::platform::vmic::for_stream(
                 config.rate,
                 config.channels,
                 out_channels,
@@ -402,9 +463,9 @@ impl MicSink for Sink {
 
     fn audio(&self, _time_us: u64, mut data: Vec<u8>) {
         #[cfg(target_os = "linux")]
-        if let Some(vmic) = self.vmic.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        if let Some(vmic) = self.vmic.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             amplify(&mut data, gain());
-            vmic.push_pcm(&data);
+            vmic.lock().unwrap_or_else(|e| e.into_inner()).push_pcm(&data);
             return;
         }
         if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
@@ -418,6 +479,13 @@ impl MicSink for Sink {
         #[cfg(target_os = "linux")]
         self.vmic.lock().unwrap_or_else(|e| e.into_inner()).take();
         self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
+        // The virtual microphone that was only there for this stream makes way
+        // for the one that stays.
+        #[cfg(target_os = "linux")]
+        if auto_start() {
+            crate::platform::vmic::clear_kept();
+            sync_auto_start();
+        }
     }
 }
 

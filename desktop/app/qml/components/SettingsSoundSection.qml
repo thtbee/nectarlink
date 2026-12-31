@@ -258,6 +258,29 @@ SettingsSection {
                 }
 
                 ListRow {
+                    id: micAutoStartRow
+                    objectName: "micAutoStartRow"
+                    width: parent.width
+                    visible: PhoneMic.autoStartSupported
+                    newKey: "mic-auto-start"
+                    iconPath: StrokeIcons.mic
+                    title: qsTranslate("SettingsPage", "Start when an app opens the microphone")
+                    description: qsTranslate("SettingsPage", "Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.")
+                    // Into speakers there's no microphone for an app to open.
+                    readonly property bool intoSpeakers: PhoneMic.output.length > 0 && !PhoneMic.cable
+                    reason: intoSpeakers
+                        ? qsTranslate("SettingsPage", "Choose a virtual audio cable or microphone under Output first.")
+                        : ""
+                    Toggle {
+                        objectName: "micAutoStartToggle"
+                        label: qsTranslate("SettingsPage", "Start when an app opens the microphone")
+                        enabled: checked || !micAutoStartRow.intoSpeakers
+                        checked: PhoneMic.autoStart
+                        onToggled: (on) => PhoneMic.setStartWithApps(on)
+                    }
+                }
+
+                ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.speaker
                     title: qsTranslate("SettingsPage", "Microphone volume")
