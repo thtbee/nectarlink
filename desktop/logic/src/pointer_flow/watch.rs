@@ -77,7 +77,7 @@ const OVER_PAST_DIP: i32 = 24;
 const OVER_SLOPE: i64 = 50;
 /// How far back from the edge calls off a crossing the phone hasn't answered
 /// yet, at 100 %.
-const LET_GO_DIP: i32 = 8;
+const LET_GO_DIP: i32 = 48;
 
 /// What's along the top or bottom edge where the mouse is (#1450).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -173,7 +173,7 @@ impl FacingEdge {
 
     fn effort(&self, side: Side) -> Effort {
         let dwell_ms = self.dwell_ms.min(MAX_DWELL_MS);
-        if self.in_use(side) {
+        if self.in_use(side) && dwell_ms > 0 {
             let least = if self.at_edge == AtEdge::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
             return Effort {
                 dwell_ms: dwell_ms.max(least),

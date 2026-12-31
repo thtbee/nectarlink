@@ -278,6 +278,16 @@ impl Node {
         crate::mirror::pointer_enter(&self.shared, &session, edge, y).await
     }
 
+    /// Wakes an idle transport path (e.g. Wi-Fi power save or a resting link)
+    /// ahead of a pointer handoff by sending a lightweight protocol ping.
+    pub async fn warm_link(&self, peer: DeviceId) {
+        let Ok(session) = self.connected(&peer) else { return };
+        let Ok(env) = Envelope::new(types::PING, &nectarlink_protocol::messages::Ping { ts: 0 }) else {
+            return;
+        };
+        let _ = session.request(env, std::time::Duration::from_secs(2)).await;
+    }
+
     /// Moves the PC's mouse on `peer` by counts, with buttons held and the wheel turned.
     pub async fn pointer_move(&self, peer: DeviceId, moved: crate::PointerMove) -> Result<()> {
         let session = self.connected(&peer)?;

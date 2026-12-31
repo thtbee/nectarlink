@@ -150,11 +150,19 @@ fn disconnect_waits(rules: &[AutomationRule], alerts: bool, clears_photos: bool)
 /// checking on them while they sleep (#1729): on start, and when one of those settings changes.
 pub fn sync_disconnect_waits() {
     let Some(node) = crate::core_host::node() else { return };
-    let (any, phones) = disconnect_waits(
+    let (any, mut phones) = disconnect_waits(
         &settings::automation_rules(),
         crate::disconnect_alerts::enabled(),
         settings::clear_photo_thumbnails_on_disconnect(),
     );
+    // Keep devices configured beside this PC out of deep link-rest sleep so
+    // pointer handoff stays responsive after idle periods.
+    #[cfg(any(windows, target_os = "macos"))]
+    for device in crate::pointer_out::beside() {
+        if !phones.contains(&device) {
+            phones.push(device);
+        }
+    }
     node.set_waits_for_disconnect(any, phones);
 }
 

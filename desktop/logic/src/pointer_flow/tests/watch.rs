@@ -453,10 +453,10 @@ fn the_corners_stay_on_the_pc() {
 fn a_crossing_is_called_off_once_the_mouse_leaves_the_edge() {
     let edge = at(EdgeZone::default(), 0);
     assert!(!edge.left_by(Side::Right, EDGE + 9, 700), "still pushing");
-    assert!(!edge.left_by(Side::Right, EDGE - 3, 700), "a hand isn't that steady");
-    assert!(edge.left_by(Side::Right, EDGE - 8, 700));
-    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 8, 700));
-    assert!(edge.left_by(Side::Left, SCREEN.left + 8, 700));
+    assert!(!edge.left_by(Side::Right, EDGE - 20, 700), "a hand isn't that steady");
+    assert!(edge.left_by(Side::Right, EDGE - 48, 700));
+    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 48, 700));
+    assert!(edge.left_by(Side::Left, SCREEN.left + 48, 700));
     assert!(!edge.left_by(Side::Left, SCREEN.left - 2, 700));
 
     // For the X, but the edge came first: it slides up into the corner long
@@ -553,9 +553,7 @@ fn reaching_for_a_tab_or_a_title_stays_on_the_pc() {
     ];
     for (name, hand) in throws {
         for at_edge in [AtEdge::Window, AtEdge::HiddenBar] {
-            for dwell in [0, 200] {
-                assert_eq!(hand.goes_up(at_edge, dwell), None, "{name}, {at_edge:?}, {dwell} ms");
-            }
+            assert_eq!(hand.goes_up(at_edge, 200), None, "{name}, {at_edge:?}, 200 ms");
         }
     }
 }
@@ -565,21 +563,22 @@ fn a_push_that_goes_on_leaves_a_maximized_window() {
     let push = Path::from(2000, 700).go(12, 0, 8, 400);
     let slanted = Path::from(2000, 500).go(12, 3, 8, 400);
     let fast_mouse = Path::from(2300, 700).go(2, 0, 1, 2000);
-    for dwell in [0, 200] {
-        for hand in [&push, &slanted, &fast_mouse] {
-            let took = hand.goes_up(AtEdge::Window, dwell).expect("it goes over");
-            assert!((300..=310).contains(&took), "{took} ms");
-            // A taskbar that hides there has had its time to come out.
-            let took = hand.goes_up(AtEdge::HiddenBar, dwell).expect("it goes over");
-            assert!((700..=710).contains(&took), "{took} ms");
-        }
+    for hand in [&push, &slanted, &fast_mouse] {
+        let took = hand.goes_up(AtEdge::Window, 200).expect("it goes over");
+        assert!((300..=310).contains(&took), "{took} ms");
+        // A taskbar that hides there has had its time to come out.
+        let took = hand.goes_up(AtEdge::HiddenBar, 200).expect("it goes over");
+        assert!((700..=710).contains(&took), "{took} ms");
+        // Explicit "Instant" (0 ms) is respected even over a window or taskbar.
+        let instant = hand.goes_up(AtEdge::Window, 0).expect("instant goes over");
+        assert!(instant < 100, "instant took {instant} ms");
     }
     // The user's own delay, when it's longer.
     assert_eq!(push.goes_up(AtEdge::Window, 1000), Some(1000));
     // Where Windows only says where the cursor ends up (remote desktop, virtual
     // machines), a push looks like a hand resting on a tab: it stays, however long.
-    assert_eq!(push.clamped().goes_up(AtEdge::Window, 0), None);
-    assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtEdge::Window, 0), None);
+    assert_eq!(push.clamped().goes_up(AtEdge::Window, 200), None);
+    assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtEdge::Window, 200), None);
     assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtEdge::Nothing, 0).is_some());
 }
 
@@ -628,8 +627,8 @@ fn a_click_at_the_top_is_for_what_is_there() {
 fn a_crossing_at_the_top_is_called_off_like_any_other() {
     let edge = over(AtEdge::Nothing, 0);
     assert!(!edge.left_by(Side::Top, 700, -9));
-    assert!(!edge.left_by(Side::Top, 700, 3));
-    assert!(edge.left_by(Side::Top, 700, 8));
+    assert!(!edge.left_by(Side::Top, 700, 20));
+    assert!(edge.left_by(Side::Top, 700, 48));
     assert!(edge.left_by(Side::Top, 5, 0), "into the corner");
     assert!(over(AtEdge::Window, 0).left_by(Side::Top, 1400, 0), "on to the X");
     assert!(FacingEdge { here: false, ..edge }.left_by(Side::Top, 700, 0), "on another screen");

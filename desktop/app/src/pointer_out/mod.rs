@@ -283,6 +283,10 @@ pub(crate) trait Os {
     fn ask(&self, ask: send::Enter, events: mpsc::Sender<Event>) {
         send::enter(ask, events);
     }
+    /// Pre-warms an idle link when the cursor approaches an edge facing `device`.
+    fn warm_link(&self, device: DeviceId) {
+        send::warm(device);
+    }
     /// What goes to `device` during this handoff.
     fn way_to(&self, device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<send::Out> {
         send::sender(device, handoff)
