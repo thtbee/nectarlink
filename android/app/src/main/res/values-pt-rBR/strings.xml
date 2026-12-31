@@ -44,7 +44,7 @@
     <string name="pair_unreached_no_answer">O PC não respondeu. Verifique o firewall dele com o Diagnóstico de conexão no NectarLink. O Wi-Fi para convidados e alguns roteadores também bloqueiam. Nesse caso, um cabo USB funciona.</string>
     <string name="pair_unreached_vpn">Uma VPN está ativa. Se ainda não funcionar, desative-a durante o pareamento.</string>
     <string name="pair_open_wifi">Configurações de Wi-Fi</string>
-    <string name="pair_blocked_vpn">O Android está bloqueando a rede do NectarLink. Isso acontece quando a VPN está desativada e “Bloquear conexões sem VPN” está ativado. Ative a VPN ou desative essa opção nas configurações de VPN.</string>
+    <string name="pair_blocked_vpn">O Android está bloqueando a rede do NectarLink, geralmente porque a VPN está desativada e “Bloquear conexões sem VPN” está ativado. Ative a VPN ou desative essa opção.</string>
     <string name="pair_open_vpn">Configurações de VPN</string>
     <string name="network_permission_off">Este celular não deixa o NectarLink usar a rede. Em Informações do app, abra Permissões e permita “Network”.</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
@@ -137,7 +137,7 @@
     <string name="elevated_turn_on_wireless">Religar a depuração por Wi-Fi</string>
     <string name="elevated_turn_on_wireless_hint">Só em redes onde já funcionou antes.</string>
     <string name="elevated_without_wifi">Manter o Elevated ligado sem Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">Ativa a depuração USB para que o Android não pare o Elevated quando o Wi-Fi cair. Depois de reiniciar o celular, o Elevated precisa de Wi-Fi para iniciar.</string>
+    <string name="elevated_without_wifi_hint">Ativa a depuração USB. Depois de reiniciar o celular, o Elevated ainda precisa de Wi-Fi para iniciar.</string>
     <string name="elevated_watchdog_title">Trazer o NectarLink de volta se o celular o fechar</string>
     <string name="elevated_watchdog_hint">Funciona enquanto o Elevated está em execução. Se você sair do NectarLink ou forçar a parada, ele continua fechado.</string>
     <string name="elevated_waiting">Aguardando a depuração por Wi-Fi. Ative nas Opções do desenvolvedor.</string>
@@ -151,7 +151,7 @@
     <string name="elevated_root_hint">Sem pareamento, e volta depois de reiniciar, mesmo fora do Wi-Fi. As mesmas permissões da depuração por Wi-Fi.</string>
     <string name="elevated_running_root">Iniciado pelo root.</string>
     <string name="elevated_root_failed">O root não foi permitido, ou o seu gerenciador de root não consegue iniciar o Elevated. No KernelSU ou APatch, adicione o NectarLink à lista de Superusuário e tente de novo. Ou use a depuração por Wi-Fi.</string>
-    <string name="elevated_root_no_groups">O seu gerenciador de root não deu ao auxiliar do NectarLink o acesso necessário. Atualize o Magisk para a versão 26 ou mais recente e tente de novo, ou configure pela depuração por Wi-Fi.</string>
+    <string name="elevated_root_no_groups">O seu gerenciador de root não deu ao NectarLink o acesso necessário. Atualize o Magisk para a versão 26 ou mais recente e tente de novo, ou use a depuração por Wi-Fi.</string>
     <string name="elevated_shizuku_hint">Sem pareamento próprio, e continua funcionando fora do Wi-Fi enquanto o %1$s estiver rodando. As mesmas permissões da depuração por Wi-Fi.</string>
     <string name="elevated_running_shizuku">Iniciado pelo %1$s.</string>
     <string name="elevated_shizuku_waiting">Aguardando o %1$s. Inicie-o no app %1$s e abra o NectarLink.</string>
@@ -216,7 +216,7 @@
     <string name="phone_screen_never">Não deixar perguntar de novo</string>
     <string name="phone_screen_tap_here">Isto precisa ser tocado no próprio celular, por quem está com ele na mão.</string>
     <string name="phone_screen_toggle">Pode pedir para ver esta tela</string>
-    <string name="phone_screen_toggle_hint">Você responde a cada vez, neste celular. Desativado, ele não pode pedir.</string>
+    <string name="phone_screen_toggle_hint">Você responde a cada vez, neste celular.</string>
     <string name="timeline_your_screen">Sua tela em outro dispositivo</string>
     <string name="timeline_their_screen">A tela de outro dispositivo</string>
     <string name="see_screen">Ver tela</string>
@@ -238,7 +238,7 @@
     <string name="see_screen_locked_text">Desbloqueie lá e pergunte de novo.</string>
     <string name="see_screen_stopped">%1$s parou de compartilhar</string>
     <string name="see_screen_time_up">%1$s parou sozinho</string>
-    <string name="see_screen_time_up_text">Isso acontece depois de 30 minutos, ou quando ninguém toca nele por um tempo. Pergunte de novo para continuar.</string>
+    <string name="see_screen_time_up_text">Isso acontece depois de 30 minutos, ou quando ninguém toca nele por um tempo.</string>
     <string name="see_screen_left">Você saiu da tela de %1$s</string>
     <string name="see_screen_lost">Conexão com %1$s perdida</string>
     <string name="see_screen_again_text">É preciso permitir de novo lá.</string>
@@ -362,7 +362,7 @@
     <string name="settings_clipboard_passwords">Sincronizar senhas copiadas</string>
     <string name="settings_clipboard_passwords_hint">Envia também o que os gerenciadores de senhas marcam como privado. Sai da área de transferência do PC após um minuto e nunca é guardado no histórico.</string>
     <string name="settings_clipboard_screenshots">Copiar capturas de tela para o PC</string>
-    <string name="settings_clipboard_screenshots_hint">As novas vão para a área de transferência dos PCs conectados com que você compartilha a sua. Precisa de acesso a todas as fotos.</string>
+    <string name="settings_clipboard_screenshots_hint">Para os PCs conectados com que você compartilha a área de transferência. Precisa de acesso a todas as fotos.</string>
     <string name="settings_clipboard_suggestions">Sugerir ações para o texto copiado</string>
     <string name="settings_clipboard_suggestions_hint">Abra links, mapas, chamadas, encomendas e e-mails em textos vindos do PC.</string>
     <string name="clip_received_from">Copiado de %1$s</string>
@@ -378,11 +378,11 @@
     <string name="clip_image_received_from">Imagem copiada de %1$s</string>
     <string name="clip_image_save_prompt">Toque em Salvar para guardar uma cópia em Fotos</string>
     <string name="settings_clipboard_save_images">Salvar imagens copiadas automaticamente</string>
-    <string name="settings_clipboard_save_images_hint">As imagens copiadas do PC também ficam em Pictures/Nectarlink.</string>
+    <string name="settings_clipboard_save_images_hint">As imagens do seu PC vão para Pictures/Nectarlink.</string>
     <string name="background_title">Continue conectado em segundo plano</string>
     <string name="background_text">O Android pausa o NectarLink para economizar bateria, e aí o PC não consegue se conectar.</string>
     <string name="closed_often_title">O celular fecha o NectarLink toda hora</string>
-    <string name="closed_often_text">O celular fechou o NectarLink várias vezes nesta semana, o que corta a conexão com o PC. As configurações de bateria dele podem evitar isso.</string>
+    <string name="closed_often_text">Isso corta a conexão com o PC. As configurações de bateria do celular podem evitar isso.</string>
     <string name="background_on">Pode ficar conectado em segundo plano</string>
     <string name="settings_run_in_background">Manter em segundo plano</string>
     <string name="settings_run_in_background_hint">Com esta opção desativada, o NectarLink só se conecta enquanto está aberto, sem a notificação permanente.</string>
@@ -566,9 +566,9 @@
     <string name="settings_volume_keys_control_pc">Botões de volume controlam o PC</string>
     <string name="settings_volume_keys_control_pc_hint">Enquanto ele toca música ou vídeo.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Pausar quando o som parar de tocar no PC</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">Também quando a conexão cai. Senão, continua tocando no alto-falante do celular.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Também quando a conexão cai.</string>
     <string name="settings_pc_sound_buffer">Buffer do som do PC</string>
-    <string name="settings_pc_sound_buffer_hint">Se o som do PC falha, um buffer maior o suaviza, com um pouco mais de atraso.</string>
+    <string name="settings_pc_sound_buffer_hint">Aumente se o som do PC falhar. Acrescenta um pequeno atraso.</string>
     <string name="settings_buffer_low">Baixo</string>
     <string name="settings_buffer_medium">Médio</string>
     <string name="settings_buffer_high">Alto</string>
@@ -584,11 +584,11 @@
     <string name="settings_assist_on_demand">Assist só enquanto um PC usa o celular</string>
     <string name="settings_assist_on_demand_hint">Para apps que não abrem com um serviço de acessibilidade ativo.</string>
     <string name="settings_assist_always_listed">Sempre mostrar o Assist em Acessibilidade do Android</string>
-    <string name="settings_assist_always_listed_hint">Enquanto o Assist está desativado, os apps bancários não o veem. Ative isto se o Assist sumir das configurações de Acessibilidade do Android. Aí os apps bancários podem vê-lo.</string>
+    <string name="settings_assist_always_listed_hint">Ative se o Assist não aparecer lá. Aí os apps bancários podem vê-lo, mesmo desativado.</string>
     <string name="settings_hide_phone_keyboard">Ocultar o teclado do celular ao digitar pelo PC</string>
     <string name="settings_hide_phone_keyboard_hint">Ele volta assim que você parar.</string>
     <string name="settings_wheel_finger">Rolar os apps como com o dedo</string>
-    <string name="settings_wheel_finger_hint">Ative se a lista atrás dos comentários abertos também rolar quando você usar a roda do mouse ou o touchpad do PC. Desativado, a rolagem é mais suave.</string>
+    <string name="settings_wheel_finger_hint">Ative se, ao rolar pelo PC, a lista atrás dos comentários abertos também se mover. Desativado, a rolagem é mais suave.</string>
     <string name="settings_touchpad_sensitivity">Velocidade do touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Caneta</string>
@@ -789,11 +789,11 @@
     <string name="unlock_pc_toggle">Desbloquear este PC com sua digital</string>
     <string name="unlock_pc_toggle_hint">Ative aqui e no PC. Cada desbloqueio pede sua digital.</string>
     <string name="unlock_pc_toggle_hint_linux">Um PC com Linux precisa antes de uma configuração única: veja no guia o desbloqueio do Linux pelo celular. Depois ative aqui e no PC. Cada desbloqueio pede sua digital.</string>
-    <string name="unlock_prompt_directly_hint">Permita que o NectarLink sobreponha outros apps, e o pedido da digital abre sem uma notificação para tocar.</string>
+    <string name="unlock_prompt_directly_hint">Com “Sobrepor a outros apps”, o pedido da digital abre sozinho.</string>
     <string name="unlock_prompt_directly_action">Permitir</string>
     <string name="unlock_key_refused_title">Não foi possível configurar o desbloqueio de %1$s</string>
     <string name="unlock_key_refused_text">O armazenamento seguro de chaves deste celular recusou a chave. Envie um relatório pelo NectarLink para que possamos verificar.</string>
-    <string name="mic_pc_toggle_hint_auto">Este PC pode ligar o microfone na hora, sem você tocar no celular.</string>
+    <string name="mic_pc_toggle_hint_auto">Este PC pode ligá-lo sem pedir confirmação.</string>
     <string name="start_without_asking_toggle">Iniciar a câmera e o microfone sem pedir confirmação</string>
     <string name="mirror_ask_toggle">Perguntar antes de compartilhar a tela</string>
     <string name="mirror_ask_hint">Este PC espera seu toque antes de ver sua tela ou abrir um app aqui. Até lá, também não pode digitar nem usar o mouse dele. Com esta opção desativada, o Elevated compartilha na hora.</string>
@@ -1421,7 +1421,7 @@
     <string name="guide_notif_summary">Veja as notificações deste celular no PC, responda ou dispense.</string>
     <string name="guide_notif_where">Configurações › Notificações</string>
     <string name="guide_notif_need_2">Se você instalou o app por um arquivo: Permitir configurações restritas em Informações do app (Android 13 ou posterior).</string>
-    <string name="guide_notif_phone_1">Abra Configurações › Notificações e toque em Permitir.</string>
+    <string name="guide_notif_phone_1">Toque em Permitir e ative o NectarLink no acesso a notificações do Android.</string>
     <string name="guide_notif_pc_1">Elas aparecem na central de notificações do PC e no NectarLink.</string>
     <string name="guide_notif_pc_2">Responda no cartão, ou dispense para limpar nos dois dispositivos.</string>
     <string name="guide_notif_privacy">Elas vão criptografadas para seus PCs e não são guardadas neste celular.</string>
@@ -1550,7 +1550,7 @@
     <string name="guide_localsend_where">Configurações › Arquivos e fotos › LocalSend (e Início › LocalSend por perto)</string>
     <string name="guide_localsend_phone_1">Ative o LocalSend em Configurações › Arquivos e fotos. Os dispositivos próximos aparecem na tela Início.</string>
     <string name="guide_localsend_pc_1">Use qualquer dispositivo LocalSend na mesma rede.</string>
-    <string name="guide_localsend_privacy">Desativado até você ativar. Os arquivos que chegam sempre pedem sua confirmação.</string>
+    <string name="guide_localsend_privacy">Os arquivos que chegam sempre pedem sua confirmação.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Espelhamento de tela</string>
@@ -1560,7 +1560,7 @@
     <string name="guide_mirror_phone_1">Quando o PC iniciar o espelhamento, toque em “Permitir sempre” e depois em Iniciar agora no aviso do Android.</string>
     <string name="guide_mirror_phone_2">Toque em Parar na tela Início ou na notificação para encerrar.</string>
     <string name="guide_mirror_pc_1">Inicie o Espelhamento de tela no PC.</string>
-    <string name="guide_mirror_phone_3">Ver tela: mostra este celular no seu outro celular ou tablet, ou o contrário. Fica no cartão desse dispositivo na tela Início, e alguém permite a cada vez.</string>
+    <string name="guide_mirror_phone_3">Ver tela, no cartão de um celular ou tablet na tela Início, mostra a tela dele aqui. Alguém permite lá a cada vez.</string>
     <string name="guide_mirror_privacy">Com um PC novo, o celular pergunta até você tocar em “Permitir sempre”. Sem o Elevated, o Android também pergunta. Você pode mudar isso em “Perguntar antes de compartilhar a tela”.</string>
     <string name="guide_mirror_limits">Apps que bloqueiam capturas de tela, como os de banco, aparecem em preto.</string>
 
@@ -1585,7 +1585,7 @@
     <string name="guide_continuity_title">Tirar foto e Digitalizar documento</string>
     <string name="guide_continuity_summary">Tire uma foto ou digitalize um documento com este celular, direto para o PC.</string>
     <string name="guide_continuity_where">Em uma notificação, quando o PC pedir</string>
-    <string name="guide_continuity_phone_1">Toque no pedido, tire uma foto ou alinhe os cantos do documento e toque em Enviar.</string>
+    <string name="guide_continuity_phone_1">Toque no pedido e tire a foto.</string>
     <string name="guide_continuity_pc_1">Escolha Tirar foto ou Digitalizar documento no NectarLink do PC.</string>
     <string name="guide_continuity_privacy">As capturas só são enviadas quando você toca em Usar foto ou Enviar documento.</string>
     <string name="guide_continuity_limits">Um pedido termina depois de 2 minutos.</string>
@@ -1718,7 +1718,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">Área de transferência em segundo plano e toque real pelo PC, por Depuração por Wi-Fi.</string>
     <string name="settings_usb_only_title">Somente USB</string>
-    <string name="settings_usb_only_body">Os PCs se conectam só por cabo USB, não por Wi-Fi nem dados móveis.</string>
+    <string name="settings_usb_only_body">Os PCs se conectam só por cabo.</string>
     <string name="usb_only_tile_label">Somente USB</string>
     <string name="power_tile_on">Ativado</string>
     <string name="power_tile_off">Desativado</string>
@@ -1852,7 +1852,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Pausar para apps bancários</string>
-    <string name="banking_text">Alguns apps bancários não abrem com as Opções do desenvolvedor, a depuração ou um serviço de acessibilidade ativados. O NectarLink desativa isso enquanto eles estão abertos e ativa de novo quando você sai.</string>
+    <string name="banking_text">Desativa as Opções do desenvolvedor, a depuração e o Assist enquanto um app bancário está aberto e ativa de novo quando você sai. Sem isso, alguns não abrem.</string>
     <plurals name="banking_chosen">
         <item quantity="one">%1$d app selecionado</item>
         <item quantity="other">%1$d apps selecionados</item>
@@ -1870,7 +1870,7 @@
     <string name="banking_not_paused">O NectarLink não conseguiu desativar essas opções. Desative você mesmo as Opções do desenvolvedor e o Assist antes de abrir um app bancário.</string>
     <string name="banking_cant_change">Alguns também verificam coisas que o NectarLink não consegue desativar, como root, Shizuku ou apps de fora da Play Store.</string>
     <string name="banking_other_accessibility_title">Pausar outros serviços de acessibilidade</string>
-    <string name="banking_other_accessibility_text">Enquanto um app bancário estiver aberto, pausa também os serviços de acessibilidade de outros apps. Precisa do Elevated. Leitores de tela e outros serviços assistivos continuam ativos. Escolha só os que você pode dispensar.</string>
+    <string name="banking_other_accessibility_text">Ficam desativados enquanto um app bancário está aberto. Precisa do Elevated. Leitores de tela e outros serviços assistivos continuam ativos. Escolha só os que você pode dispensar.</string>
     <string name="banking_other_accessibility_choose">Escolher serviços</string>
     <string name="banking_other_accessibility_empty">Nenhum serviço de acessibilidade neste celular pode ser pausado.</string>
     <string name="banking_other_accessibility_none">Nenhum escolhido.</string>
@@ -2057,7 +2057,7 @@
     <string name="report_reply_later">Não foi possível enviar. Verifique a conexão e tente de novo.</string>
     <string name="your_reports_title">Seus relatórios</string>
     <string name="your_reports_check">Verificar respostas</string>
-    <string name="your_reports_intro">Seus relatórios ficam aqui por 30 dias, com as respostas. Você pode responder sem uma conta no GitHub. As respostas são públicas no GitHub, como o relatório.</string>
+    <string name="your_reports_intro">Seus relatórios e as respostas ficam aqui por 30 dias. As respostas são públicas no GitHub.</string>
     <string name="your_reports_none">Nenhum relatório enviado deste celular ainda.</string>
     <string name="your_reports_waiting">Aguardando registro</string>
     <string name="your_reports_closed">Relatório #%1$d · fechado</string>
@@ -2159,7 +2159,7 @@
     <string name="share_to_all">Todos</string>
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
-    <string name="settings_open_shared_files_hint">Fotos e documentos que o PC passa para cá abrem assim que chegam. Com esta opção desativada, toque na notificação.</string>
+    <string name="settings_open_shared_files_hint">Só fotos e documentos. Com esta opção desativada, toque na notificação.</string>
     <string name="settings_save_folder">Salvar arquivos recebidos em</string>
     <string name="settings_save_folder_unreachable">Esta pasta não pode ser usada agora. Os arquivos recebidos vão para %1$s.</string>
     <string name="settings_save_folder_own">A pasta própria do NectarLink. O Android a apaga, com os arquivos dentro dela, quando você desinstala o NectarLink. Escolha outra pasta para mantê-los.</string>
@@ -2301,7 +2301,7 @@
     <string name="home_pc_detail_battery">Bateria</string>
     <string name="home_pc_detail_system">Sistema</string>
     <string name="settings_reset_home_all">Redefinir Início em todos os dispositivos</string>
-    <string name="settings_reset_home_all_hint">Restaura os cartões e a ordem padrão para todos os dispositivos pareados.</string>
+    <string name="settings_reset_home_all_hint">Volta aos cartões e à ordem padrão.</string>
     <string name="settings_reset_home_all_snackbar">Início redefinido em todos os dispositivos</string>
     <string name="pc_mirror_choose_source">Escolher o que compartilhar</string>
     <string name="pc_mirror_entire_screen">Tela inteira</string>
@@ -2492,11 +2492,11 @@
     </plurals>
     <string name="settings_device_backup">Backup</string>
     <string name="backup_pc_toggle">Fazer backup de SMS e chamadas neste PC</string>
-    <string name="backup_pc_toggle_hint">Este PC guarda uma cópia criptografada dos seus SMS, MMS e histórico de chamadas. Nada muda neste celular.</string>
+    <string name="backup_pc_toggle_hint">Este PC guarda uma cópia criptografada dos seus SMS, MMS e histórico de chamadas.</string>
     <string name="backup_contacts_pc_toggle">Fazer backup dos contatos neste PC</string>
-    <string name="backup_contacts_pc_toggle_hint">Este PC guarda seus contatos como um arquivo vCard, que não é criptografado. Nada muda neste celular.</string>
+    <string name="backup_contacts_pc_toggle_hint">Este PC guarda seus contatos como um arquivo vCard na pasta Documentos dele, sem criptografia.</string>
     <string name="clipboard_startup_title">Compartilhar a última cópia ao iniciar</string>
-    <string name="clipboard_startup_text">Quando o NectarLink inicia ou o Elevated se reconecta, o último texto copiado vai para os PCs pareados com o compartilhamento da área de transferência ativado. Texto marcado como confidencial fica neste celular.</string>
+    <string name="clipboard_startup_text">Também quando o Elevated se reconecta. O texto vai para os PCs conectados com que você compartilha a área de transferência. Texto marcado como confidencial fica neste celular.</string>
     <string name="mirror_request_title_both">Compartilhar sua tela e o som com %1$s?</string>
     <string name="mirror_request_text_both">O PC recebe sua tela e o som que toca neste celular, não o microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
     <plurals name="transfer_too_many_picked">
@@ -2532,8 +2532,8 @@
     <string name="settings_file_from_pc">Estas são as configurações de um PC. Exporte um arquivo de um celular.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">Para mudar uma página, toque no lápis. Adicione um botão, ou toque em um para mover, mudar ou remover.</string>
-    <string name="guide_remote_opt_2">Páginas: toque no lápis e depois em ⋮. Adicione uma página para vídeo, TV, desenho ou um jogo, ordene-as e oculte as que não usa.</string>
+    <string name="guide_remote_phone_3">Toque no lápis para adicionar, mover, mudar ou remover botões.</string>
+    <string name="guide_remote_opt_2">Toque no lápis e depois em ⋮ para adicionar uma página para vídeo, TV, desenho ou um jogo, ou para ordenar e ocultar páginas.</string>
     <string name="guide_remote_opt_3">Gestos e botões de volume: toque no lápis e depois no touchpad.</string>
     <string name="pages_edit">Editar controles</string>
     <string name="pages_edit_hint">Toque em um botão para mudá-lo ou arraste-o</string>

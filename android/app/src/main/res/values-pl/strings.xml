@@ -44,7 +44,7 @@
     <string name="pair_unreached_no_answer">Komputer nie odpowiedział. Sprawdź jego zaporę w Diagnostyce połączenia w NectarLink. Blokują to też sieci Wi-Fi dla gości i niektóre routery. Wtedy pomoże kabel USB.</string>
     <string name="pair_unreached_vpn">VPN jest włączony. Jeśli nadal nie działa, wyłącz go na czas parowania.</string>
     <string name="pair_open_wifi">Ustawienia Wi-Fi</string>
-    <string name="pair_blocked_vpn">Android blokuje sieć dla NectarLink. Dzieje się tak, gdy VPN jest wyłączony, a opcja „Blokuj połączenia bez sieci VPN” włączona. Włącz VPN albo wyłącz tę opcję w ustawieniach VPN.</string>
+    <string name="pair_blocked_vpn">Android blokuje sieć dla NectarLink, zwykle dlatego, że VPN jest wyłączony, a opcja „Blokuj połączenia bez sieci VPN” włączona. Włącz VPN albo wyłącz tę opcję.</string>
     <string name="pair_open_vpn">Ustawienia VPN</string>
     <string name="network_permission_off">Ten telefon nie pozwala NectarLink korzystać z sieci. W informacjach o aplikacji otwórz Uprawnienia i zezwól na „Network”.</string>
     <string name="pair_failed_not_pairing">Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</string>
@@ -137,7 +137,7 @@
     <string name="elevated_turn_on_wireless">Ponownie włączaj debugowanie bezprzewodowe</string>
     <string name="elevated_turn_on_wireless_hint">Tylko w sieciach, w których już działało.</string>
     <string name="elevated_without_wifi">Pozostawiaj Elevated włączone bez Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">Włącza debugowanie USB, aby Android nie zatrzymywał Elevated, gdy Wi-Fi się rozłączy. Po ponownym uruchomieniu telefonu Elevated potrzebuje Wi-Fi, aby się uruchomić.</string>
+    <string name="elevated_without_wifi_hint">Włącza debugowanie USB. Po ponownym uruchomieniu telefonu Elevated nadal potrzebuje Wi-Fi, aby się uruchomić.</string>
     <string name="elevated_watchdog_title">Uruchamiaj ponownie NectarLink, gdy telefon go zamknie</string>
     <string name="elevated_watchdog_hint">Działa, gdy uruchomiony jest Elevated. Jeśli zamkniesz NectarLink lub wymusisz jego zatrzymanie, pozostanie wyłączony.</string>
     <string name="elevated_waiting">Oczekiwanie na debugowanie bezprzewodowe. Włącz je w opcjach programisty.</string>
@@ -151,7 +151,7 @@
     <string name="elevated_root_hint">Bez parowania, a po ponownym uruchomieniu telefonu włącza się znowu, także poza Wi-Fi. Te same uprawnienia co debugowanie bezprzewodowe.</string>
     <string name="elevated_running_root">Uruchomiono przez root.</string>
     <string name="elevated_root_failed">Nie przyznano dostępu root albo menedżer root nie może uruchomić Elevated. W KernelSU lub APatch dodaj NectarLink do listy Superuser i spróbuj ponownie. Możesz też użyć debugowania bezprzewodowego.</string>
-    <string name="elevated_root_no_groups">Menedżer root nie dał usłudze pomocniczej NectarLink potrzebnego dostępu. Zaktualizuj Magisk do wersji 26 lub nowszej i spróbuj ponownie albo skonfiguruj debugowanie bezprzewodowe.</string>
+    <string name="elevated_root_no_groups">Menedżer root nie dał NectarLink potrzebnego dostępu. Zaktualizuj Magisk do wersji 26 lub nowszej i spróbuj ponownie albo użyj debugowania bezprzewodowego.</string>
     <string name="elevated_shizuku_hint">Bez osobnego parowania, działa też poza Wi-Fi, dopóki działa %1$s. Te same uprawnienia co debugowanie bezprzewodowe.</string>
     <string name="elevated_running_shizuku">Uruchomiono przez %1$s.</string>
     <string name="elevated_shizuku_waiting">Oczekiwanie na %1$s. Uruchom je w aplikacji %1$s, a następnie otwórz NectarLink.</string>
@@ -216,7 +216,7 @@
     <string name="phone_screen_never">Nie pozwalaj więcej pytać</string>
     <string name="phone_screen_tap_here">Tego trzeba dotknąć na samym telefonie: może to zrobić osoba, która go trzyma.</string>
     <string name="phone_screen_toggle">Może prosić o pokazanie tego ekranu</string>
-    <string name="phone_screen_toggle_hint">Pytamy Cię za każdym razem, na tym telefonie. Po wyłączeniu nie może prosić.</string>
+    <string name="phone_screen_toggle_hint">Pytamy Cię za każdym razem, na tym telefonie.</string>
     <string name="timeline_your_screen">Twój ekran na innym urządzeniu</string>
     <string name="timeline_their_screen">Ekran innego urządzenia</string>
     <string name="see_screen">Zobacz ekran</string>
@@ -238,7 +238,7 @@
     <string name="see_screen_locked_text">Odblokuj je tam, a potem zapytaj ponownie.</string>
     <string name="see_screen_stopped">%1$s: udostępnianie zatrzymane</string>
     <string name="see_screen_time_up">%1$s: pokaz zakończył się sam</string>
-    <string name="see_screen_time_up_text">Dzieje się tak po 30 minutach albo gdy przez jakiś czas nikt nie dotyka ekranu. Zapytaj ponownie, aby kontynuować.</string>
+    <string name="see_screen_time_up_text">Dzieje się tak po 30 minutach albo gdy przez jakiś czas nikt nie dotyka ekranu.</string>
     <string name="see_screen_left">Opuszczono ekran urządzenia %1$s</string>
     <string name="see_screen_lost">Utracono połączenie z urządzeniem %1$s</string>
     <string name="see_screen_again_text">Trzeba tam zezwolić ponownie.</string>
@@ -364,7 +364,7 @@
     <string name="settings_clipboard_passwords">Synchronizuj skopiowane hasła</string>
     <string name="settings_clipboard_passwords_hint">Wysyła również treści oznaczone przez menedżery haseł jako prywatne. Są usuwane ze schowka komputera po minucie i nigdy nie trafiają do historii.</string>
     <string name="settings_clipboard_screenshots">Kopiuj zrzuty ekranu na komputer</string>
-    <string name="settings_clipboard_screenshots_hint">Nowe trafiają do schowka połączonych komputerów, którym udostępniasz swój. Wymaga dostępu do wszystkich zdjęć.</string>
+    <string name="settings_clipboard_screenshots_hint">Na połączone komputery, którym udostępniasz schowek. Wymaga dostępu do wszystkich zdjęć.</string>
     <string name="settings_clipboard_suggestions">Proponuj działania dla skopiowanego tekstu</string>
     <string name="settings_clipboard_suggestions_hint">Otwieraj linki, mapy, rozmowy, przesyłki i e-maile z tekstu z komputera.</string>
     <string name="clip_received_from">Skopiowano z %1$s</string>
@@ -380,11 +380,11 @@
     <string name="clip_image_received_from">Obraz skopiowany z %1$s</string>
     <string name="clip_image_save_prompt">Dotknij Zapisz, aby zachować kopię w Zdjęciach</string>
     <string name="settings_clipboard_save_images">Automatycznie zapisuj skopiowane obrazy</string>
-    <string name="settings_clipboard_save_images_hint">Obrazy skopiowane z komputera trafiają też do Pictures/Nectarlink.</string>
+    <string name="settings_clipboard_save_images_hint">Obrazy z komputera trafiają do Pictures/Nectarlink.</string>
     <string name="background_title">Zachowaj połączenie w tle</string>
     <string name="background_text">Android wstrzymuje NectarLink, aby oszczędzać baterię, i wtedy komputer nie może się z nim połączyć.</string>
     <string name="closed_often_title">Telefon ciągle zamyka NectarLink</string>
-    <string name="closed_often_text">W tym tygodniu telefon kilka razy zamknął NectarLink, co przerywa połączenie z komputerem. Można temu zapobiec w jego ustawieniach baterii.</string>
+    <string name="closed_often_text">To przerywa połączenie z komputerem. Można temu zapobiec w ustawieniach baterii telefonu.</string>
     <string name="background_on">Zezwolono na utrzymywanie połączenia w tle</string>
     <string name="settings_run_in_background">Działaj w tle</string>
     <string name="settings_run_in_background_hint">Gdy wyłączone, NectarLink łączy się tylko wtedy, gdy jest otwarty, bez stałego powiadomienia.</string>
@@ -575,9 +575,9 @@
     <string name="settings_volume_keys_control_pc">Przyciski głośności sterują komputerem</string>
     <string name="settings_volume_keys_control_pc_hint">Gdy odtwarza muzykę lub film.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Wstrzymaj, gdy dźwięk przestanie grać na komputerze</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">Także gdy połączenie się zerwie. Inaczej gra dalej z głośnika telefonu.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Także gdy połączenie się zerwie.</string>
     <string name="settings_pc_sound_buffer">Bufor dźwięku z komputera</string>
-    <string name="settings_pc_sound_buffer_hint">Jeśli dźwięk z komputera przerywa, większy bufor go wygładzi, kosztem nieco większego opóźnienia.</string>
+    <string name="settings_pc_sound_buffer_hint">Zwiększ, jeśli dźwięk z komputera przerywa. Dodaje małe opóźnienie.</string>
     <string name="settings_buffer_low">Niski</string>
     <string name="settings_buffer_medium">Średni</string>
     <string name="settings_buffer_high">Wysoki</string>
@@ -593,11 +593,11 @@
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>
     <string name="settings_assist_on_demand_hint">Dla aplikacji, które nie otwierają się przy włączonej usłudze ułatwień dostępu.</string>
     <string name="settings_assist_always_listed">Zawsze pokazuj Assist w ułatwieniach dostępu Androida</string>
-    <string name="settings_assist_always_listed_hint">Gdy Assist jest wyłączony, aplikacje bankowe go nie widzą. Włącz to, jeśli Assist nie pojawia się w ustawieniach ułatwień dostępu Androida. Aplikacje bankowe będą mogły go wtedy widzieć.</string>
+    <string name="settings_assist_always_listed_hint">Włącz, jeśli Assist się tam nie pojawia. Aplikacje bankowe będą go wtedy widzieć, nawet gdy jest wyłączony.</string>
     <string name="settings_hide_phone_keyboard">Ukrywaj klawiaturę telefonu podczas pisania z komputera</string>
     <string name="settings_hide_phone_keyboard_hint">Wraca, gdy przestaniesz pisać.</string>
     <string name="settings_wheel_finger">Przewijaj aplikacje jak palcem</string>
-    <string name="settings_wheel_finger_hint">Włącz, jeśli przy użyciu kółka myszy lub touchpada komputera przewija się też lista za otwartymi komentarzami. Gdy wyłączone, przewijanie jest płynniejsze.</string>
+    <string name="settings_wheel_finger_hint">Włącz, jeśli przy przewijaniu z komputera przesuwa się też lista za otwartymi komentarzami. Gdy wyłączone, przewijanie jest płynniejsze.</string>
     <string name="settings_touchpad_sensitivity">Szybkość touchpada</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Rysik</string>
@@ -798,11 +798,11 @@
     <string name="unlock_pc_toggle">Odblokowuj ten komputer odciskiem palca</string>
     <string name="unlock_pc_toggle_hint">Włącz to tutaj i na komputerze. Każde odblokowanie wymaga odcisku palca.</string>
     <string name="unlock_pc_toggle_hint_linux">Komputer z Linuksem trzeba najpierw raz skonfigurować: zobacz w przewodniku odblokowywanie Linuksa telefonem. Potem włącz to tutaj i na komputerze. Każde odblokowanie wymaga odcisku palca.</string>
-    <string name="unlock_prompt_directly_hint">Pozwól NectarLink wyświetlać się nad innymi aplikacjami, a prośba o odcisk palca otworzy się bez dotykania powiadomienia.</string>
+    <string name="unlock_prompt_directly_hint">Zgoda „Wyświetlanie nad innymi aplikacjami” sprawia, że prośba o odcisk palca otwiera się sama.</string>
     <string name="unlock_prompt_directly_action">Zezwól</string>
     <string name="unlock_key_refused_title">Nie można skonfigurować odblokowywania %1$s</string>
     <string name="unlock_key_refused_text">Bezpieczny magazyn kluczy tego telefonu odrzucił klucz. Wyślij zgłoszenie z NectarLink, abyśmy mogli to sprawdzić.</string>
-    <string name="mic_pc_toggle_hint_auto">Ten komputer może od razu włączyć mikrofon, bez dotykania telefonu.</string>
+    <string name="mic_pc_toggle_hint_auto">Ten komputer może go włączyć bez pytania.</string>
     <string name="start_without_asking_toggle">Włączaj kamerę i mikrofon telefonu bez pytania</string>
     <string name="mirror_ask_toggle">Pytaj przed udostępnieniem ekranu</string>
     <string name="mirror_ask_hint">Ten komputer czeka na Twoje dotknięcie, zanim zobaczy ekran lub otworzy tu aplikację. Do tego czasu nie może też pisać ani używać swojej myszy. Gdy wyłączone, Elevated udostępnia od razu.</string>
@@ -1435,7 +1435,7 @@
     <string name="guide_notif_summary">Zobacz powiadomienia z tego telefonu na komputerze, odpowiadaj na nie lub je odrzucaj.</string>
     <string name="guide_notif_where">Ustawienia › Powiadomienia</string>
     <string name="guide_notif_need_2">Jeśli aplikację zainstalowano z pliku: „Zezwól na ustawienia z ograniczonym dostępem” w Informacjach o aplikacji (Android 13+).</string>
-    <string name="guide_notif_phone_1">Otwórz Ustawienia › Powiadomienia i dotknij Zezwól.</string>
+    <string name="guide_notif_phone_1">Dotknij Zezwól, a potem włącz NectarLink w dostępie do powiadomień Androida.</string>
     <string name="guide_notif_pc_1">Pojawiają się w centrum powiadomień komputera i w NectarLink.</string>
     <string name="guide_notif_pc_2">Odpowiedz na karcie albo odrzuć ją, a zniknie z obu urządzeń.</string>
     <string name="guide_notif_privacy">Trafiają na komputery zaszyfrowane i nie są zapisywane na tym telefonie.</string>
@@ -1564,7 +1564,7 @@
     <string name="guide_localsend_where">Ustawienia › Pliki i zdjęcia › LocalSend (oraz Ekran główny › LocalSend w pobliżu)</string>
     <string name="guide_localsend_phone_1">Włącz LocalSend w Ustawienia › Pliki i zdjęcia. Pobliskie urządzenia pojawią się wtedy na ekranie głównym.</string>
     <string name="guide_localsend_pc_1">Użyj dowolnego urządzenia LocalSend w tej samej sieci.</string>
-    <string name="guide_localsend_privacy">Wyłączone, dopóki tego nie włączysz. Odbiór plików zawsze wymaga potwierdzenia.</string>
+    <string name="guide_localsend_privacy">Odbiór plików zawsze wymaga potwierdzenia.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Dublowanie ekranu</string>
@@ -1574,7 +1574,7 @@
     <string name="guide_mirror_phone_1">Gdy komputer je uruchomi, dotknij „Zawsze zezwalaj”, a potem Rozpocznij teraz w oknie Androida.</string>
     <string name="guide_mirror_phone_2">Aby zakończyć, dotknij Zatrzymaj na ekranie głównym lub w powiadomieniu.</string>
     <string name="guide_mirror_pc_1">Uruchom Dublowanie ekranu na komputerze.</string>
-    <string name="guide_mirror_phone_3">Zobacz ekran: pokazuje ten telefon na Twoim innym telefonie lub tablecie albo odwrotnie. Jest na karcie tego urządzenia na ekranie głównym aplikacji i za każdym razem ktoś na to zezwala.</string>
+    <string name="guide_mirror_phone_3">„Zobacz ekran” na karcie telefonu lub tabletu na ekranie głównym aplikacji pokazuje jego ekran tutaj. Za każdym razem ktoś tam na to zezwala.</string>
     <string name="guide_mirror_privacy">Przy nowym komputerze telefon pyta, dopóki nie dotkniesz „Zawsze zezwalaj”. Bez Elevated pyta też Android. Możesz to zmienić opcją „Pytaj przed udostępnieniem ekranu”.</string>
     <string name="guide_mirror_limits">Aplikacje blokujące zrzuty ekranu, np. bankowe, są pokazywane na czarno.</string>
 
@@ -1599,7 +1599,7 @@
     <string name="guide_continuity_title">Zrób zdjęcie i Skanuj dokument</string>
     <string name="guide_continuity_summary">Zrób zdjęcie lub zeskanuj dokument tym telefonem, prosto na komputer.</string>
     <string name="guide_continuity_where">W powiadomieniu, gdy komputer o to poprosi</string>
-    <string name="guide_continuity_phone_1">Dotknij żądania, zrób zdjęcie lub dopasuj narożniki dokumentu i dotknij Wyślij.</string>
+    <string name="guide_continuity_phone_1">Dotknij żądania i zrób zdjęcie.</string>
     <string name="guide_continuity_pc_1">Wybierz Zrób zdjęcie lub Skanuj dokument w NectarLink na komputerze.</string>
     <string name="guide_continuity_privacy">Zdjęcia i skany są wysyłane dopiero po dotknięciu Użyj zdjęcia lub Wyślij skan.</string>
     <string name="guide_continuity_limits">Żądanie wygasa po 2 minutach.</string>
@@ -1732,7 +1732,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">Schowek w tle i prawdziwy dotyk z komputera, przez debugowanie bezprzewodowe.</string>
     <string name="settings_usb_only_title">Tylko USB</string>
-    <string name="settings_usb_only_body">Komputery łączą się tylko kablem USB, a nie przez Wi-Fi czy dane komórkowe.</string>
+    <string name="settings_usb_only_body">Komputery łączą się tylko kablem.</string>
     <string name="usb_only_tile_label">Tylko USB</string>
     <string name="power_tile_on">Wł.</string>
     <string name="power_tile_off">Wył.</string>
@@ -1868,7 +1868,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Wstrzymuj na czas korzystania z aplikacji bankowych</string>
-    <string name="banking_text">Niektóre aplikacje bankowe nie otwierają się, gdy włączone są opcje programisty, debugowanie lub usługa ułatwień dostępu. NectarLink wyłącza je na czas korzystania z tych aplikacji i włącza ponownie, gdy je opuścisz.</string>
+    <string name="banking_text">Wyłącza opcje programisty, debugowanie i Assist, gdy otwarta jest aplikacja bankowa, i włącza je ponownie, gdy ją opuścisz. Inaczej niektóre się nie otwierają.</string>
     <plurals name="banking_chosen">
         <item quantity="one">Wybrano %1$d aplikację</item>
         <item quantity="few">Wybrano %1$d aplikacje</item>
@@ -1888,7 +1888,7 @@
     <string name="banking_not_paused">NectarLink nie mógł wyłączyć tych ustawień. Przed otwarciem aplikacji bankowej wyłącz samodzielnie opcje programisty i Assist.</string>
     <string name="banking_cant_change">Niektóre sprawdzają też rzeczy, których NectarLink nie może wyłączyć, np. root, Shizuku lub aplikacje spoza Sklepu Play.</string>
     <string name="banking_other_accessibility_title">Wstrzymuj inne usługi ułatwień dostępu</string>
-    <string name="banking_other_accessibility_text">Gdy otwarta jest aplikacja bankowa, wstrzymuje też usługi ułatwień dostępu innych aplikacji. Wymaga Elevated. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wybierz tylko te, bez których możesz się obejść.</string>
+    <string name="banking_other_accessibility_text">Są wyłączone, gdy otwarta jest aplikacja bankowa. Wymaga Elevated. Czytniki ekranu i inne usługi wspomagające pozostają włączone. Wybierz tylko te, bez których możesz się obejść.</string>
     <string name="banking_other_accessibility_choose">Wybierz usługi</string>
     <string name="banking_other_accessibility_empty">Na tym telefonie nie ma usług ułatwień dostępu, które można wstrzymać.</string>
     <string name="banking_other_accessibility_none">Nic nie wybrano.</string>
@@ -2074,7 +2074,7 @@
     <string name="report_reply_later">Nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="your_reports_title">Twoje zgłoszenia</string>
     <string name="your_reports_check">Sprawdź odpowiedzi</string>
-    <string name="your_reports_intro">Twoje zgłoszenia zostają tu przez 30 dni, razem z odpowiedziami. Możesz odpowiadać bez konta GitHub. Odpowiedzi są publiczne na GitHubie, tak jak zgłoszenie.</string>
+    <string name="your_reports_intro">Twoje zgłoszenia i odpowiedzi zostają tu przez 30 dni. Odpowiedzi są publiczne na GitHubie.</string>
     <string name="your_reports_none">Z tego telefonu nie wysłano jeszcze zgłoszeń.</string>
     <string name="your_reports_waiting">Czeka na zgłoszenie</string>
     <string name="your_reports_closed">Zgłoszenie #%1$d · zamknięte</string>
@@ -2176,7 +2176,7 @@
     <string name="share_to_all">Wszystkie</string>
     <string name="share_confirm_send">Wyślij</string>
     <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
-    <string name="settings_open_shared_files_hint">Zdjęcia i dokumenty przekazane z komputera otwierają się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia.</string>
+    <string name="settings_open_shared_files_hint">Tylko zdjęcia i dokumenty. Gdy wyłączone, dotknij powiadomienia.</string>
     <string name="settings_save_folder">Zapisuj odebrane pliki w</string>
     <string name="settings_save_folder_unreachable">Tego folderu nie można teraz użyć. Odebrane pliki trafiają do %1$s.</string>
     <string name="settings_save_folder_own">Własny folder NectarLink. Android usuwa go razem z plikami, gdy odinstalujesz NectarLink. Wybierz inny folder, aby je zachować.</string>
@@ -2318,7 +2318,7 @@
     <string name="home_pc_detail_battery">Bateria</string>
     <string name="home_pc_detail_system">System</string>
     <string name="settings_reset_home_all">Zresetuj Ekran główny na wszystkich urządzeniach</string>
-    <string name="settings_reset_home_all_hint">Przywraca domyślne karty i kolejność dla każdego sparowanego urządzenia.</string>
+    <string name="settings_reset_home_all_hint">Przywraca domyślne karty i ich kolejność.</string>
     <string name="settings_reset_home_all_snackbar">Zresetowano Ekran główny na wszystkich urządzeniach</string>
     <string name="pc_mirror_choose_source">Wybierz, co udostępnić</string>
     <string name="pc_mirror_entire_screen">Cały ekran</string>
@@ -2517,11 +2517,11 @@
     </plurals>
     <string name="settings_device_backup">Kopia zapasowa</string>
     <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym komputerze</string>
-    <string name="backup_pc_toggle_hint">Ten komputer przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Na tym telefonie nic się nie zmienia.</string>
+    <string name="backup_pc_toggle_hint">Ten komputer przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń.</string>
     <string name="backup_contacts_pc_toggle">Kopia kontaktów na tym komputerze</string>
-    <string name="backup_contacts_pc_toggle_hint">Ten komputer przechowuje Twoje kontakty jako plik vCard, który nie jest szyfrowany. Na tym telefonie nic się nie zmienia.</string>
+    <string name="backup_contacts_pc_toggle_hint">Ten komputer przechowuje Twoje kontakty jako plik vCard w swoim folderze Dokumenty, bez szyfrowania.</string>
     <string name="clipboard_startup_title">Udostępniaj ostatnio skopiowany tekst przy starcie</string>
-    <string name="clipboard_startup_text">Gdy NectarLink się uruchamia lub Elevated łączy się ponownie, ostatnio skopiowany tekst trafia do sparowanych komputerów z udostępnianiem schowka. Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
+    <string name="clipboard_startup_text">Także gdy Elevated łączy się ponownie. Tekst trafia do połączonych komputerów, którym udostępniasz schowek. Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
     <plurals name="transfer_too_many_picked">
@@ -2558,8 +2558,8 @@
     <string name="settings_file_from_pc">To są ustawienia komputera. Wyeksportuj plik z telefonu.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">Aby zmienić stronę, dotknij ołówka. Dodaj przycisk albo dotknij jednego, aby go przenieść, zmienić lub usunąć.</string>
-    <string name="guide_remote_opt_2">Strony: dotknij ołówka, potem ⋮. Dodaj stronę do wideo, TV, rysowania lub gry, ustaw kolejność i ukryj te, których nie używasz.</string>
+    <string name="guide_remote_phone_3">Dotknij ołówka, aby dodawać, przenosić, zmieniać lub usuwać przyciski.</string>
+    <string name="guide_remote_opt_2">Dotknij ołówka, potem ⋮, aby dodać stronę do wideo, TV, rysowania lub gry albo ustawić kolejność stron i je ukryć.</string>
     <string name="guide_remote_opt_3">Gesty i przyciski głośności: dotknij ołówka, potem touchpada.</string>
     <string name="pages_edit">Edytuj przyciski</string>
     <string name="pages_edit_hint">Dotknij przycisku, aby go zmienić, albo przeciągnij go</string>

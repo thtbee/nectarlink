@@ -118,9 +118,9 @@
     <string name="unlock_pc_toggle">Buka kunci PC ini dengan sidik jari Anda</string>
     <string name="unlock_pc_toggle_hint">Aktifkan di sini dan di PC. Setiap pembukaan kunci meminta sidik jari Anda.</string>
     <string name="unlock_pc_toggle_hint_linux">PC Linux perlu disiapkan sekali terlebih dahulu: lihat buka kunci Linux dengan ponsel di panduan. Lalu aktifkan di sini dan di PC. Setiap pembukaan kunci meminta sidik jari Anda.</string>
-    <string name="unlock_prompt_directly_hint">Izinkan NectarLink tampil di atas aplikasi lain, dan permintaan sidik jari terbuka tanpa notifikasi yang harus diketuk.</string>
+    <string name="unlock_prompt_directly_hint">Dengan “Tampilkan di atas aplikasi lain”, permintaan sidik jari terbuka sendiri.</string>
     <string name="unlock_prompt_directly_action">Izinkan</string>
-    <string name="mic_pc_toggle_hint_auto">PC ini dapat langsung menyalakan mikrofon, tanpa ketukan di ponsel.</string>
+    <string name="mic_pc_toggle_hint_auto">PC ini dapat menyalakannya tanpa bertanya.</string>
     <string name="start_without_asking_toggle">Mulai kamera dan mikrofon tanpa bertanya</string>
     <string name="mirror_ask_toggle">Tanya sebelum membagikan layar saya</string>
     <string name="mirror_ask_hint">PC ini menunggu ketukan Anda sebelum melihat layar Anda atau membuka aplikasi di sini. Sampai saat itu, PC juga tidak dapat mengetik atau memakai mouse-nya. Saat nonaktif, Elevated langsung membagikan.</string>
@@ -238,7 +238,7 @@
     <string name="community_invite_later">Nanti saja</string>
     <string name="your_reports_title">Laporan Anda</string>
     <string name="your_reports_check">Periksa jawaban</string>
-    <string name="your_reports_intro">Laporan Anda tersimpan di sini selama 30 hari, beserta jawabannya. Anda dapat membalas tanpa akun GitHub. Balasan bersifat publik di GitHub, seperti laporannya.</string>
+    <string name="your_reports_intro">Laporan Anda dan jawabannya tersimpan di sini selama 30 hari. Balasan bersifat publik di GitHub.</string>
     <string name="your_reports_none">Belum ada laporan yang dikirim dari ponsel ini.</string>
     <string name="your_reports_waiting">Menunggu didaftarkan</string>
     <string name="your_reports_closed">Laporan #%1$d · ditutup</string>
@@ -302,9 +302,9 @@
     <string name="settings_volume_keys_control_pc">Tombol volume mengendalikan PC Anda</string>
     <string name="settings_volume_keys_control_pc_hint">Saat PC memutar musik atau video.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Jeda saat suara berhenti diputar di PC</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">Juga saat koneksi terputus. Jika tidak, media terus berbunyi dari speaker ponsel.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Juga saat koneksi terputus.</string>
     <string name="settings_pc_sound_buffer">Buffer suara PC</string>
-    <string name="settings_pc_sound_buffer_hint">Jika suara PC terputus-putus, buffer yang lebih besar membuatnya lebih mulus, dengan sedikit tambahan jeda.</string>
+    <string name="settings_pc_sound_buffer_hint">Naikkan jika suara PC tersendat. Menambah sedikit jeda.</string>
     <string name="settings_buffer_low">Rendah</string>
     <string name="settings_buffer_medium">Sedang</string>
     <string name="settings_buffer_high">Tinggi</string>
@@ -315,11 +315,11 @@
     <string name="settings_assist_on_demand">Assist hanya saat PC memakai ponsel</string>
     <string name="settings_assist_on_demand_hint">Untuk aplikasi yang tidak mau terbuka saat layanan aksesibilitas aktif.</string>
     <string name="settings_assist_always_listed">Selalu tampilkan Assist di Aksesibilitas Android</string>
-    <string name="settings_assist_always_listed_hint">Saat Assist mati, aplikasi perbankan tidak melihatnya. Aktifkan ini jika Assist tidak ada di pengaturan Aksesibilitas Android. Aplikasi perbankan lalu dapat melihatnya.</string>
+    <string name="settings_assist_always_listed_hint">Aktifkan jika Assist tidak ada di sana. Aplikasi perbankan lalu dapat melihatnya, meski sedang mati.</string>
     <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
     <string name="settings_hide_phone_keyboard_hint">Keyboard muncul lagi begitu Anda berhenti.</string>
     <string name="settings_wheel_finger">Gulir aplikasi seperti dengan jari</string>
-    <string name="settings_wheel_finger_hint">Aktifkan jika daftar di belakang bagian komentar yang terbuka ikut bergulir saat Anda memakai roda mouse atau touchpad PC. Jika nonaktif, guliran lebih mulus.</string>
+    <string name="settings_wheel_finger_hint">Aktifkan jika daftar di belakang komentar yang terbuka ikut bergerak saat Anda menggulir dari PC. Jika nonaktif, guliran lebih mulus.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>
@@ -364,7 +364,7 @@
     <string name="update_channel_nightly_text">Build terbaru, kadang dengan bug baru. Jika kembali ke Stable, Anda tetap memakai build ini sampai ada rilis yang lebih baru.</string>
     <string name="settings_theme_artwork_color">Warna sampul media</string>
     <string name="settings_usb_only_title">Hanya USB</string>
-    <string name="settings_usb_only_body">PC hanya terhubung lewat kabel USB, bukan lewat Wi-Fi atau data seluler.</string>
+    <string name="settings_usb_only_body">PC hanya terhubung lewat kabel.</string>
     <string name="settings_mobile_data_body">Bisa melewati server relay, yang melihat alamat IP ponsel Anda.</string>
     <string name="settings_bluetooth_link_title">Bluetooth saat tidak ada jaringan</string>
     <string name="settings_bluetooth_link_body">PC juga harus dipasangkan di pengaturan Bluetooth. Untuk notifikasi, pesan teks, panggilan, dan papan klip.</string>
@@ -475,7 +475,7 @@
     <string name="settings_own_name">Nama ponsel ini</string>
     <string name="settings_own_name_hint">Cara ponsel ini tampil di PC Anda. Kosongkan untuk memakai %1$s.</string>
     <string name="settings_open_shared_files">Buka berkas yang dibagikan dari PC</string>
-    <string name="settings_open_shared_files_hint">Foto dan dokumen yang dikirim PC terbuka begitu tiba. Jika nonaktif, ketuk notifikasinya.</string>
+    <string name="settings_open_shared_files_hint">Hanya foto dan dokumen. Jika nonaktif, ketuk notifikasinya.</string>
     <string name="settings_save_folder">Simpan berkas yang diterima di</string>
     <string name="settings_save_folder_unreachable">Folder ini tidak bisa dipakai saat ini. Berkas yang diterima masuk ke %1$s.</string>
     <string name="settings_save_folder_own">Folder milik NectarLink sendiri. Android menghapusnya beserta isinya saat Anda mencopot NectarLink. Pilih folder lain untuk menyimpannya.</string>
@@ -504,7 +504,7 @@
     <string name="guide_localsend_where">Pengaturan › File dan foto › LocalSend (dan Beranda › LocalSend di sekitar)</string>
     <string name="guide_localsend_phone_1">Aktifkan LocalSend di Pengaturan › File dan foto. Perangkat di sekitar lalu muncul di Beranda.</string>
     <string name="guide_localsend_pc_1">Gunakan perangkat LocalSend mana pun di jaringan yang sama.</string>
-    <string name="guide_localsend_privacy">Mati sampai Anda menyalakannya. File masuk selalu meminta persetujuan dulu.</string>
+    <string name="guide_localsend_privacy">File masuk selalu meminta persetujuan dulu.</string>
 
     <!-- Features guide: mirroring and camera -->
     <string name="guide_mirror_title">Screen mirroring</string>
@@ -514,7 +514,7 @@
     <string name="guide_mirror_phone_1">Saat PC memulainya, ketuk “Selalu izinkan”, lalu Mulai sekarang pada permintaan Android.</string>
     <string name="guide_mirror_phone_2">Ketuk Berhenti di Beranda atau di notifikasi untuk mengakhirinya.</string>
     <string name="guide_mirror_pc_1">Mulai Screen mirroring di PC Anda.</string>
-    <string name="guide_mirror_phone_3">Lihat layar: Menampilkan ponsel ini di ponsel atau tablet Anda yang lain, atau sebaliknya. Ada di kartu perangkat itu di Beranda, dan seseorang mengizinkannya setiap kali.</string>
+    <string name="guide_mirror_phone_3">Lihat layar, di kartu ponsel atau tablet di Beranda, menampilkan layarnya di sini. Seseorang mengizinkannya di sana setiap kali.</string>
     <string name="guide_mirror_privacy">Untuk PC baru, ponsel Anda bertanya sampai Anda mengetuk “Selalu izinkan”. Tanpa Elevated, Android juga bertanya. Anda dapat mengubahnya dengan “Tanya sebelum membagikan layar saya”.</string>
     <string name="guide_mirror_limits">Aplikasi yang memblokir tangkapan layar, seperti aplikasi perbankan, tampak hitam.</string>
     <string name="guide_apps_title">Aplikasi</string>
@@ -533,7 +533,7 @@
     <string name="guide_continuity_title">Ambil foto dan Pindai dokumen</string>
     <string name="guide_continuity_summary">Ambil foto atau pindai dokumen dengan ponsel ini, langsung ke PC Anda.</string>
     <string name="guide_continuity_where">Di notifikasi, saat PC Anda memintanya</string>
-    <string name="guide_continuity_phone_1">Ketuk permintaannya, ambil foto atau sejajarkan sudut dokumen, lalu ketuk Kirim.</string>
+    <string name="guide_continuity_phone_1">Ketuk permintaannya, lalu ambil fotonya.</string>
     <string name="guide_continuity_pc_1">Pilih Ambil foto atau Pindai dokumen di NectarLink pada PC Anda.</string>
     <string name="guide_continuity_privacy">Hasil tangkapan dikirim hanya saat Anda mengetuk Gunakan foto atau Kirim pindaian.</string>
     <string name="guide_continuity_limits">Permintaan berakhir setelah 2 menit.</string>
@@ -1255,7 +1255,7 @@
     <string name="guide_notif_summary">Lihat notifikasi ponsel ini di PC Anda, balas, atau tutup.</string>
     <string name="guide_notif_where">Pengaturan › Notifikasi</string>
     <string name="guide_notif_need_2">Jika Anda menginstal aplikasi dari file: Izinkan setelan terbatas di Info aplikasi (Android 13+).</string>
-    <string name="guide_notif_phone_1">Buka Pengaturan › Notifikasi dan ketuk Izinkan.</string>
+    <string name="guide_notif_phone_1">Ketuk Izinkan, lalu aktifkan NectarLink di akses notifikasi Android.</string>
     <string name="guide_notif_pc_1">Muncul di pusat notifikasi PC dan di NectarLink.</string>
     <string name="guide_notif_pc_2">Balas di kartunya, atau tutup untuk menghapusnya di kedua perangkat.</string>
     <string name="guide_notif_privacy">Dikirim ke PC Anda secara terenkripsi dan tidak disimpan di ponsel ini.</string>
@@ -1387,7 +1387,7 @@
     <string name="pair_unreached_no_answer">PC tidak merespons. Periksa firewall-nya dengan Connection Doctor di NectarLink pada PC. Wi-Fi tamu dan beberapa router juga memblokirnya; dalam hal itu, kabel USB bisa dipakai.</string>
     <string name="pair_unreached_vpn">VPN aktif. Jika masih tidak berhasil, matikan selama pemasangan.</string>
     <string name="pair_open_wifi">Pengaturan Wi-Fi</string>
-    <string name="pair_blocked_vpn">Android memblokir jaringan untuk NectarLink. Ini terjadi saat VPN Anda mati tetapi “Blokir koneksi tanpa VPN” aktif. Nyalakan VPN, atau matikan opsi itu di pengaturan VPN.</string>
+    <string name="pair_blocked_vpn">Android memblokir jaringan untuk NectarLink, biasanya karena VPN Anda mati sementara “Blokir koneksi tanpa VPN” aktif. Nyalakan VPN, atau matikan opsi itu.</string>
     <string name="pair_open_vpn">Pengaturan VPN</string>
     <string name="network_permission_off">Ponsel ini tidak mengizinkan NectarLink memakai jaringan. Di Info aplikasi, buka Izin lalu izinkan Network.</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
@@ -1485,7 +1485,7 @@
     <string name="elevated_turn_on_wireless">Aktifkan kembali Wireless debugging</string>
     <string name="elevated_turn_on_wireless_hint">Hanya di jaringan tempat fitur ini pernah berhasil.</string>
     <string name="elevated_without_wifi">Tetap aktifkan Elevated tanpa Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">Mengaktifkan USB debugging agar Android tidak menghentikan Elevated saat Wi-Fi terputus. Setelah ponsel dimulai ulang, Elevated memerlukan Wi-Fi untuk mulai.</string>
+    <string name="elevated_without_wifi_hint">Mengaktifkan USB debugging. Setelah ponsel dimulai ulang, Elevated tetap memerlukan Wi-Fi untuk mulai.</string>
     <string name="elevated_watchdog_title">Hidupkan kembali NectarLink jika ditutup ponsel</string>
     <string name="elevated_watchdog_hint">Berfungsi selama Elevated berjalan. Jika Anda keluar dari NectarLink atau menghentikannya paksa, NectarLink tetap mati.</string>
     <string name="elevated_waiting">Menunggu Wireless debugging. Aktifkan di Opsi pengembang.</string>
@@ -1499,7 +1499,7 @@
     <string name="elevated_root_hint">Tanpa pemasangan, dan aktif lagi setelah mulai ulang, juga di luar Wi-Fi. Izinnya sama dengan Wireless debugging.</string>
     <string name="elevated_running_root">Dimulai lewat root.</string>
     <string name="elevated_root_failed">Root tidak diizinkan, atau pengelola root Anda tidak dapat menjalankan Elevated. Di KernelSU atau APatch, tambahkan NectarLink ke daftar Superuser lalu coba lagi. Atau gunakan Wireless debugging.</string>
-    <string name="elevated_root_no_groups">Pengelola root Anda tidak memberi helper NectarLink akses yang diperlukan. Perbarui Magisk ke versi 26 atau yang lebih baru lalu coba lagi, atau siapkan lewat Wireless debugging.</string>
+    <string name="elevated_root_no_groups">Pengelola root Anda tidak memberi NectarLink akses yang diperlukan. Perbarui Magisk ke versi 26 atau yang lebih baru lalu coba lagi, atau gunakan Wireless debugging.</string>
     <string name="elevated_shizuku_hint">Tanpa pemasangan terpisah, dan tetap berjalan di luar Wi-Fi selama %1$s aktif. Izinnya sama dengan Wireless debugging.</string>
     <string name="elevated_running_shizuku">Dimulai lewat %1$s.</string>
     <string name="elevated_shizuku_waiting">Menunggu %1$s. Jalankan di aplikasi %1$s, lalu buka NectarLink.</string>
@@ -1564,7 +1564,7 @@
     <string name="phone_screen_never">Jangan biarkan bertanya lagi</string>
     <string name="phone_screen_tap_here">Ini harus diketuk di ponsel itu sendiri, oleh orang yang memegangnya.</string>
     <string name="phone_screen_toggle">Boleh meminta melihat layar ini</string>
-    <string name="phone_screen_toggle_hint">Anda ditanya setiap kali, di ponsel ini. Jika dimatikan, perangkat itu tidak dapat meminta.</string>
+    <string name="phone_screen_toggle_hint">Anda ditanya setiap kali, di ponsel ini.</string>
     <string name="timeline_your_screen">Layar Anda di perangkat lain</string>
     <string name="timeline_their_screen">Layar perangkat lain</string>
     <string name="see_screen">Lihat layar</string>
@@ -1586,7 +1586,7 @@
     <string name="see_screen_locked_text">Buka kuncinya di sana, lalu tanya lagi.</string>
     <string name="see_screen_stopped">%1$s berhenti berbagi</string>
     <string name="see_screen_time_up">%1$s berhenti sendiri</string>
-    <string name="see_screen_time_up_text">Itu terjadi setelah 30 menit, atau jika tidak ada yang menyentuhnya beberapa saat. Tanya lagi untuk melanjutkan.</string>
+    <string name="see_screen_time_up_text">Itu terjadi setelah 30 menit, atau jika tidak ada yang menyentuhnya beberapa saat.</string>
     <string name="see_screen_left">Anda meninggalkan layar %1$s</string>
     <string name="see_screen_lost">Koneksi ke %1$s terputus</string>
     <string name="see_screen_again_text">Izin harus diberikan lagi di sana.</string>
@@ -1709,7 +1709,7 @@
     <string name="settings_clipboard_passwords">Sinkronkan kata sandi yang disalin</string>
     <string name="settings_clipboard_passwords_hint">Juga mengirim teks yang ditandai privat oleh pengelola kata sandi. Teks dihapus dari papan klip PC setelah satu menit dan tidak pernah disimpan di riwayat.</string>
     <string name="settings_clipboard_screenshots">Salin tangkapan layar ke PC</string>
-    <string name="settings_clipboard_screenshots_hint">Yang baru masuk ke papan klip PC terhubung yang Anda beri akses ke papan klip Anda. Memerlukan akses ke semua foto.</string>
+    <string name="settings_clipboard_screenshots_hint">Ke PC terhubung yang berbagi papan klip Anda. Memerlukan akses ke semua foto.</string>
     <string name="settings_clipboard_suggestions">Sarankan tindakan untuk teks yang disalin</string>
     <string name="settings_clipboard_suggestions_hint">Buka tautan, peta, panggilan, paket, dan email dari teks PC Anda.</string>
     <string name="clip_received_from">Disalin dari %1$s</string>
@@ -1725,11 +1725,11 @@
     <string name="clip_image_received_from">Gambar disalin dari %1$s</string>
     <string name="clip_image_save_prompt">Ketuk Simpan untuk menyimpan salinan di Foto</string>
     <string name="settings_clipboard_save_images">Simpan gambar yang disalin secara otomatis</string>
-    <string name="settings_clipboard_save_images_hint">Gambar yang disalin dari PC Anda juga disimpan di Pictures/Nectarlink.</string>
+    <string name="settings_clipboard_save_images_hint">Gambar dari PC Anda masuk ke Pictures/Nectarlink.</string>
     <string name="background_title">Tetap terjangkau di latar belakang</string>
     <string name="background_text">Android menjeda NectarLink untuk menghemat baterai, dan PC Anda tidak dapat menjangkaunya.</string>
     <string name="closed_often_title">Ponsel Anda terus menutup NectarLink</string>
-    <string name="closed_often_text">Ponsel menutup NectarLink beberapa kali minggu ini, sehingga koneksi ke PC Anda terputus. Pengaturan baterainya dapat mencegah itu.</string>
+    <string name="closed_often_text">Ini memutus koneksi ke PC Anda. Pengaturan baterai ponsel dapat mencegahnya.</string>
     <string name="background_on">Diizinkan tetap terhubung di latar belakang</string>
     <string name="settings_run_in_background">Berjalan di latar belakang</string>
     <string name="settings_run_in_background_hint">Saat nonaktif, NectarLink hanya terhubung saat terbuka, tanpa notifikasi permanen.</string>
@@ -1967,7 +1967,7 @@
 
     <!-- Banking apps -->
     <string name="banking_title">Jeda untuk aplikasi perbankan</string>
-    <string name="banking_text">Beberapa aplikasi perbankan tidak mau dibuka saat Opsi pengembang, debugging, atau layanan aksesibilitas aktif. NectarLink mematikannya selama aplikasi itu terbuka dan menyalakannya kembali saat Anda keluar.</string>
+    <string name="banking_text">Mematikan Opsi pengembang, debugging, dan Assist selama aplikasi perbankan terbuka, dan menyalakannya kembali saat Anda keluar. Jika tidak, beberapa aplikasi tidak mau dibuka.</string>
     <plurals name="banking_chosen">
         <item quantity="other">%1$d aplikasi dipilih</item>
     </plurals>
@@ -1984,7 +1984,7 @@
     <string name="banking_not_paused">NectarLink tidak dapat mematikan pengaturan ini. Matikan sendiri Opsi pengembang dan Assist sebelum membuka aplikasi perbankan.</string>
     <string name="banking_cant_change">Beberapa juga memeriksa hal yang tidak bisa dimatikan NectarLink, seperti root, Shizuku, atau aplikasi dari luar Play Store.</string>
     <string name="banking_other_accessibility_title">Jeda layanan aksesibilitas lain</string>
-    <string name="banking_other_accessibility_text">Saat aplikasi perbankan terbuka, layanan aksesibilitas aplikasi lain juga dijeda. Perlu Elevated. Pembaca layar dan layanan bantu lainnya tetap aktif. Pilih hanya yang tidak Anda perlukan.</string>
+    <string name="banking_other_accessibility_text">Layanan ini mati selama aplikasi perbankan terbuka. Perlu Elevated. Pembaca layar dan layanan bantu lainnya tetap aktif. Pilih hanya yang tidak Anda perlukan.</string>
     <string name="banking_other_accessibility_choose">Pilih layanan</string>
     <string name="banking_other_accessibility_empty">Tidak ada layanan aksesibilitas di ponsel ini yang dapat dijeda.</string>
     <string name="banking_other_accessibility_none">Belum ada yang dipilih.</string>
@@ -2178,7 +2178,7 @@
     <string name="home_pc_detail_battery">Baterai</string>
     <string name="home_pc_detail_system">Sistem</string>
     <string name="settings_reset_home_all">Atur ulang Beranda di semua perangkat</string>
-    <string name="settings_reset_home_all_hint">Mengembalikan kartu dan urutan bawaan untuk setiap perangkat yang dipasangkan.</string>
+    <string name="settings_reset_home_all_hint">Kembali ke kartu dan urutan bawaan.</string>
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
     <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
     <string name="pc_mirror_secure_screen">Windows meminta izin di PC. Jawab di sana, lalu kontrol akan kembali.</string>
@@ -2393,11 +2393,11 @@
     </plurals>
     <string name="settings_device_backup">Cadangan</string>
     <string name="backup_pc_toggle">Cadangkan SMS dan panggilan di PC ini</string>
-    <string name="backup_pc_toggle_hint">PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda. Tidak ada yang berubah di ponsel ini.</string>
+    <string name="backup_pc_toggle_hint">PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda.</string>
     <string name="backup_contacts_pc_toggle">Cadangkan kontak di PC ini</string>
-    <string name="backup_contacts_pc_toggle_hint">PC ini menyimpan kontak Anda sebagai file vCard, yang tidak dienkripsi. Tidak ada yang berubah di ponsel ini.</string>
+    <string name="backup_contacts_pc_toggle_hint">PC ini menyimpan kontak Anda sebagai file vCard di folder Dokumennya, tanpa enkripsi.</string>
     <string name="clipboard_startup_title">Bagikan salinan terakhir saat mulai</string>
-    <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, teks terakhir yang Anda salin dikirim ke PC tersanding yang berbagi papan klip. Teks yang ditandai sensitif tetap di ponsel ini.</string>
+    <string name="clipboard_startup_text">Juga saat Elevated tersambung lagi. Teks dikirim ke PC terhubung yang berbagi papan klip Anda. Teks yang ditandai sensitif tetap di ponsel ini.</string>
     <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>
     <string name="mirror_request_text_both">PC menerima layar Anda dan suara yang diputar di ponsel ini, bukan mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
     <plurals name="transfer_too_many_picked">
@@ -2431,8 +2431,8 @@
     <string name="settings_file_from_pc">Ini pengaturan PC. Ekspor berkas dari ponsel sebagai gantinya.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">Untuk mengubah halaman, ketuk pensil. Tambah tombol, atau ketuk salah satu untuk memindahkan, mengubah, atau menghapusnya.</string>
-    <string name="guide_remote_opt_2">Halaman: ketuk pensil, lalu ⋮. Tambah halaman untuk video, TV, menggambar, atau game, urutkan, dan sembunyikan yang tidak dipakai.</string>
+    <string name="guide_remote_phone_3">Ketuk pensil untuk menambah, memindahkan, mengubah, atau menghapus tombol.</string>
+    <string name="guide_remote_opt_2">Ketuk pensil, lalu ⋮, untuk menambah halaman untuk video, TV, menggambar, atau game, atau untuk mengurutkan dan menyembunyikan halaman.</string>
     <string name="guide_remote_opt_3">Gestur dan tombol volume: ketuk pensil, lalu touchpad.</string>
     <string name="pages_edit">Edit tombol</string>
     <string name="pages_edit_hint">Ketuk tombol untuk mengubahnya, atau seret</string>

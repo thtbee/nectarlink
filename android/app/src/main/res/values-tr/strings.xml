@@ -44,7 +44,7 @@
     <string name="pair_unreached_no_answer">Bilgisayar yanıt vermedi. Güvenlik duvarını NectarLink\'teki Bağlantı Doktoru ile kontrol edin. Misafir Wi-Fi ağları ve bazı yönlendiriciler de engeller. Bu durumda USB kablosu işe yarar.</string>
     <string name="pair_unreached_vpn">VPN açık. Hâlâ bağlanamıyorsanız eşleştirme sırasında kapatın.</string>
     <string name="pair_open_wifi">Wi-Fi ayarları</string>
-    <string name="pair_blocked_vpn">Android, NectarLink\'in ağını engelliyor. VPN kapalıyken “VPN kullanılmayan bağlantıları engelle” açıksa böyle olur. VPN\'i açın veya bu seçeneği VPN ayarlarından kapatın.</string>
+    <string name="pair_blocked_vpn">Android, NectarLink\'in ağını engelliyor. Bunun nedeni genellikle VPN\'in kapalı, “VPN kullanılmayan bağlantıları engelle” seçeneğinin ise açık olmasıdır. VPN\'i açın veya bu seçeneği kapatın.</string>
     <string name="pair_open_vpn">VPN ayarları</string>
     <string name="network_permission_off">Bu telefon NectarLink\'in ağı kullanmasına izin vermiyor. Uygulama bilgilerinde İzinler\'i açıp Network iznini verin.</string>
     <string name="pair_failed_not_pairing">Diğer cihaz eşleşmeye hazır değil. Onun eşleştirme ekranını açın ve yeniden deneyin.</string>
@@ -137,7 +137,7 @@
     <string name="elevated_turn_on_wireless">Kablosuz hata ayıklamayı yeniden aç</string>
     <string name="elevated_turn_on_wireless_hint">Yalnızca daha önce çalıştığı ağlarda.</string>
     <string name="elevated_without_wifi">Elevated Wi-Fi olmadan da açık kalsın</string>
-    <string name="elevated_without_wifi_hint">Wi-Fi kesildiğinde Android\'in Elevated\'ı durdurmaması için USB hata ayıklamayı açar. Telefon yeniden başlatıldıktan sonra Elevated\'ın başlaması için Wi-Fi gerekir.</string>
+    <string name="elevated_without_wifi_hint">USB hata ayıklamayı açar. Telefon yeniden başlatıldıktan sonra Elevated\'ın başlaması için yine Wi-Fi gerekir.</string>
     <string name="elevated_watchdog_title">Telefon kapatırsa NectarLink\'i yeniden başlat</string>
     <string name="elevated_watchdog_hint">Elevated çalışırken geçerlidir. NectarLink\'ten çıkar veya onu durmaya zorlarsanız kapalı kalır.</string>
     <string name="elevated_waiting">Kablosuz hata ayıklama bekleniyor. Geliştirici seçenekleri\'nden açın.</string>
@@ -151,7 +151,7 @@
     <string name="elevated_root_hint">Eşleştirme gerekmez, yeniden başlatmadan sonra Wi-Fi dışında da kendiliğinden başlar. Kablosuz hata ayıklamayla aynı izinler.</string>
     <string name="elevated_running_root">Root ile başlatıldı.</string>
     <string name="elevated_root_failed">Root izni verilmedi veya root yöneticiniz Elevated\'ı başlatamıyor. KernelSU veya APatch\'te NectarLink\'i Süper kullanıcı listesine ekleyip tekrar deneyin. Ya da Kablosuz hata ayıklamayı kullanın.</string>
-    <string name="elevated_root_no_groups">Root yöneticiniz NectarLink\'in yardımcısına gereken erişimi vermedi. Magisk\'i 26 veya daha yeni bir sürüme güncelleyip tekrar deneyin ya da Kablosuz hata ayıklama ile kurun.</string>
+    <string name="elevated_root_no_groups">Root yöneticiniz NectarLink\'e gereken erişimi vermedi. Magisk\'i 26 veya daha yeni bir sürüme güncelleyip tekrar deneyin ya da Kablosuz hata ayıklama\'yı kullanın.</string>
     <string name="elevated_shizuku_hint">Ayrıca eşleştirme gerekmez, %1$s çalıştığı sürece Wi-Fi dışında da çalışır. Kablosuz hata ayıklamayla aynı izinler.</string>
     <string name="elevated_running_shizuku">%1$s ile başlatıldı.</string>
     <string name="elevated_shizuku_waiting">%1$s bekleniyor. %1$s uygulamasından başlatın, sonra NectarLink\'i açın.</string>
@@ -216,7 +216,7 @@
     <string name="phone_screen_never">Bir daha sormasına izin verme</string>
     <string name="phone_screen_tap_here">Buraya telefonun kendisinde dokunmak gerekir: bunu telefonu elinde tutan kişi yapabilir.</string>
     <string name="phone_screen_toggle">Bu ekranı görmek için sorabilir</string>
-    <string name="phone_screen_toggle_hint">Her seferinde bu telefonda size sorulur. Kapatırsanız soramaz.</string>
+    <string name="phone_screen_toggle_hint">Her seferinde bu telefonda size sorulur.</string>
     <string name="timeline_your_screen">Ekranınız başka bir cihazda</string>
     <string name="timeline_their_screen">Başka bir cihazın ekranı</string>
     <string name="see_screen">Ekranı gör</string>
@@ -238,7 +238,7 @@
     <string name="see_screen_locked_text">Orada kilidini açın, sonra yeniden sorun.</string>
     <string name="see_screen_stopped">%1$s paylaşımı durdurdu</string>
     <string name="see_screen_time_up">%1$s kendiliğinden durdu</string>
-    <string name="see_screen_time_up_text">Bu, 30 dakika sonra veya bir süre kimse ona dokunmayınca olur. Devam etmek için yeniden sorun.</string>
+    <string name="see_screen_time_up_text">Bu, 30 dakika sonra veya bir süre kimse ona dokunmayınca olur.</string>
     <string name="see_screen_left">%1$s ekranından ayrıldınız</string>
     <string name="see_screen_lost">%1$s bağlantısı koptu</string>
     <string name="see_screen_again_text">Orada yeniden izin verilmesi gerekiyor.</string>
@@ -362,7 +362,7 @@
     <string name="settings_clipboard_passwords">Kopyalanan parolaları eşitle</string>
     <string name="settings_clipboard_passwords_hint">Parola yöneticilerinin özel olarak işaretlediklerini de gönderir. Bir dakika sonra bilgisayarın panosundan silinir ve geçmişte hiç tutulmaz.</string>
     <string name="settings_clipboard_screenshots">Ekran görüntülerini bilgisayara kopyala</string>
-    <string name="settings_clipboard_screenshots_hint">Yeniler, panonuzu paylaştığınız bağlı bilgisayarların panosuna gider. Tüm fotoğraflara erişim gerekir.</string>
+    <string name="settings_clipboard_screenshots_hint">Panonuzu paylaştığınız bağlı bilgisayarlara. Tüm fotoğraflara erişim gerekir.</string>
     <string name="settings_clipboard_suggestions">Kopyalanan metin için eylem öner</string>
     <string name="settings_clipboard_suggestions_hint">Bilgisayarınızdan gelen metindeki bağlantıları, haritaları, aramaları, kargoları ve e-postaları açın.</string>
     <string name="clip_received_from">%1$s cihazından kopyalandı</string>
@@ -378,11 +378,11 @@
     <string name="clip_image_received_from">%1$s cihazından kopyalanan görsel</string>
     <string name="clip_image_save_prompt">Fotoğraflarda bir kopyasını saklamak için Kaydet seçeneğine dokunun</string>
     <string name="settings_clipboard_save_images">Kopyalanan görselleri otomatik kaydet</string>
-    <string name="settings_clipboard_save_images_hint">Bilgisayardan kopyalanan görseller Pictures/Nectarlink klasöründe de saklanır.</string>
+    <string name="settings_clipboard_save_images_hint">Bilgisayarınızdan gelen görseller Pictures/Nectarlink klasörüne gider.</string>
     <string name="background_title">Arka planda ulaşılabilir kalın</string>
     <string name="background_text">Android pil tasarrufu için NectarLink\'i duraklatır ve o sırada bilgisayarınız ona ulaşamaz.</string>
     <string name="closed_often_title">Telefonunuz NectarLink\'i sürekli kapatıyor</string>
-    <string name="closed_often_text">Bu hafta NectarLink\'i birkaç kez kapattı ve bu, bilgisayarınızla bağlantıyı kesiyor. Telefonun pil ayarları bunu önleyebilir.</string>
+    <string name="closed_often_text">Bu, bilgisayarınızla bağlantıyı kesiyor. Telefonun pil ayarları bunu önleyebilir.</string>
     <string name="background_on">Arka planda bağlı kalmasına izin verildi</string>
     <string name="settings_run_in_background">Arka planda çalıştır</string>
     <string name="settings_run_in_background_hint">Kapalıyken NectarLink yalnızca açıkken ve kalıcı bildirim olmadan bağlanır.</string>
@@ -565,9 +565,9 @@
     <string name="settings_volume_keys_control_pc">Ses düğmeleri bilgisayarınızı kontrol eder</string>
     <string name="settings_volume_keys_control_pc_hint">Müzik veya video çalarken.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Ses bilgisayarda çalmayı durdurduğunda duraklat</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">Bağlantı koptuğunda da. Aksi hâlde telefonun hoparlöründen çalmaya devam eder.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Bağlantı koptuğunda da.</string>
     <string name="settings_pc_sound_buffer">Bilgisayar sesi arabelleği</string>
-    <string name="settings_pc_sound_buffer_hint">Bilgisayarın sesi kesiliyorsa daha büyük bir arabellek, biraz daha gecikmeyle bunu düzeltir.</string>
+    <string name="settings_pc_sound_buffer_hint">Bilgisayarın sesi atlıyorsa artırın. Biraz gecikme ekler.</string>
     <string name="settings_buffer_low">Düşük</string>
     <string name="settings_buffer_medium">Orta</string>
     <string name="settings_buffer_high">Yüksek</string>
@@ -583,11 +583,11 @@
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
     <string name="settings_assist_on_demand_hint">Bir erişilebilirlik hizmeti açıkken açılmayan uygulamalar için.</string>
     <string name="settings_assist_always_listed">Assist\'i Android Erişilebilirlik listesinde hep göster</string>
-    <string name="settings_assist_always_listed_hint">Assist kapalıyken bankacılık uygulamaları onu görmez. Assist, Android\'in Erişilebilirlik ayarlarında yoksa bunu açın. O zaman bankacılık uygulamaları onu görebilir.</string>
+    <string name="settings_assist_always_listed_hint">Assist orada yoksa bunu açın. O zaman bankacılık uygulamaları onu kapalıyken bile görebilir.</string>
     <string name="settings_hide_phone_keyboard">Bilgisayardan yazarken telefon klavyesini gizle</string>
     <string name="settings_hide_phone_keyboard_hint">Yazmayı bıraktığınızda geri gelir.</string>
     <string name="settings_wheel_finger">Uygulamaları parmak gibi kaydır</string>
-    <string name="settings_wheel_finger_hint">Bilgisayarınızın fare tekerleğini veya dokunmatik yüzeyini kullanırken açık yorumların arkasındaki liste de kayıyorsa bunu açın. Kapalıyken kaydırma daha akıcıdır.</string>
+    <string name="settings_wheel_finger_hint">Bilgisayarınızdan kaydırırken açık yorumların arkasındaki liste de kayıyorsa bunu açın. Kapalıyken kaydırma daha akıcıdır.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Ekran kalemi</string>
@@ -788,11 +788,11 @@
     <string name="unlock_pc_toggle">Bu bilgisayarın kilidini parmak izinizle açın</string>
     <string name="unlock_pc_toggle_hint">Burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
     <string name="unlock_pc_toggle_hint_linux">Linux bilgisayarın önce bir kez kurulması gerekir: kılavuzda telefonla Linux kilidini açma bölümüne bakın. Sonra burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
-    <string name="unlock_prompt_directly_hint">NectarLink\'in diğer uygulamaların üzerinde gösterilmesine izin verin; parmak izi istemi, bildirime dokunmadan açılır.</string>
+    <string name="unlock_prompt_directly_hint">“Diğer uygulamaların üzerinde göster” izniyle parmak izi istemi kendiliğinden açılır.</string>
     <string name="unlock_prompt_directly_action">İzin ver</string>
     <string name="unlock_key_refused_title">%1$s kilidini açma ayarlanamıyor</string>
     <string name="unlock_key_refused_text">Bu telefonun güvenli anahtar deposu anahtarı reddetti. İnceleyebilmemiz için NectarLink üzerinden bir rapor gönderin.</string>
-    <string name="mic_pc_toggle_hint_auto">Bu bilgisayar, telefona dokunulmadan mikrofonu hemen açabilir.</string>
+    <string name="mic_pc_toggle_hint_auto">Bu bilgisayar mikrofonu sormadan açabilir.</string>
     <string name="start_without_asking_toggle">Kamerayı ve mikrofonu sormadan başlat</string>
     <string name="mirror_ask_toggle">Ekranımı paylaşmadan önce sor</string>
     <string name="mirror_ask_hint">Bu bilgisayar, ekranınızı görmeden veya burada bir uygulama açmadan önce dokunmanızı bekler. O zamana kadar yazamaz ve faresini de kullanamaz. Kapalıyken Elevated hemen paylaşır.</string>
@@ -1419,7 +1419,7 @@
     <string name="guide_notif_summary">Bu telefonun bildirimlerini bilgisayarınızda görün, yanıtlayın veya kapatın.</string>
     <string name="guide_notif_where">Ayarlar › Bildirimler</string>
     <string name="guide_notif_need_2">Uygulamayı bir dosyadan yüklediyseniz: Uygulama bilgileri bölümünde Kısıtlanmış ayarlara izin ver (Android 13+).</string>
-    <string name="guide_notif_phone_1">Ayarlar › Bildirimler\'i açın ve İzin ver\'e dokunun.</string>
+    <string name="guide_notif_phone_1">İzin ver\'e dokunun, ardından Android\'in bildirim erişimi ayarında NectarLink\'i açın.</string>
     <string name="guide_notif_pc_1">Bilgisayarın bildirim merkezinde ve NectarLink\'te görünürler.</string>
     <string name="guide_notif_pc_2">Kartta yanıtlayın veya iki cihazdan da silmek için kapatın.</string>
     <string name="guide_notif_privacy">Bilgisayarlarınıza şifreli gider ve bu telefonda saklanmaz.</string>
@@ -1548,7 +1548,7 @@
     <string name="guide_localsend_where">Ayarlar › Dosyalar ve fotoğraflar › LocalSend (ve Ana Sayfa › Yakındaki LocalSend cihazları)</string>
     <string name="guide_localsend_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend\'i açın. Yakındaki cihazlar Ana Sayfa\'da görünür.</string>
     <string name="guide_localsend_pc_1">Aynı ağdaki herhangi bir LocalSend cihazını kullanın.</string>
-    <string name="guide_localsend_privacy">Siz açana kadar kapalıdır. Gelen dosyalar için her zaman önce sorulur.</string>
+    <string name="guide_localsend_privacy">Gelen dosyalar için her zaman önce sorulur.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Ekran yansıtma</string>
@@ -1558,7 +1558,7 @@
     <string name="guide_mirror_phone_1">Bilgisayarınız başlattığında “Her zaman”a, ardından Android\'in isteminde Şimdi başlat\'a dokunun.</string>
     <string name="guide_mirror_phone_2">Bitirmek için Ana Sayfa\'da veya bildirimde Durdur\'a dokunun.</string>
     <string name="guide_mirror_pc_1">Bilgisayarınızda Ekran yansıtma\'yı başlatın.</string>
-    <string name="guide_mirror_phone_3">Ekranı gör: Bu telefonu diğer telefonunuzda veya tabletinizde, ya da onu burada gösterir. O cihazın Ana Sayfa kartındadır ve her seferinde biri izin verir.</string>
+    <string name="guide_mirror_phone_3">Ana Sayfa\'da bir telefonun veya tabletin kartındaki Ekranı gör, onun ekranını burada gösterir. Her seferinde orada biri izin verir.</string>
     <string name="guide_mirror_privacy">Yeni bir bilgisayar için telefonunuz, “Her zaman”a dokunana kadar sorar. Elevated yoksa Android de sorar. Bunu “Ekranımı paylaşmadan önce sor” ile değiştirebilirsiniz.</string>
     <string name="guide_mirror_limits">Bankacılık gibi ekran görüntüsünü engelleyen uygulamalar siyah görünür.</string>
 
@@ -1583,7 +1583,7 @@
     <string name="guide_continuity_title">Fotoğraf çek ve Belge tara</string>
     <string name="guide_continuity_summary">Bu telefonla doğrudan bilgisayarınıza fotoğraf çekin veya belge tarayın.</string>
     <string name="guide_continuity_where">Bilgisayarınız istediğinde, bir bildirimde</string>
-    <string name="guide_continuity_phone_1">İsteğe dokunun, fotoğraf çekin veya belgenin köşelerini hizalayın ve Gönder\'e dokunun.</string>
+    <string name="guide_continuity_phone_1">İsteğe dokunun ve fotoğrafı çekin.</string>
     <string name="guide_continuity_pc_1">Bilgisayardaki NectarLink\'te Fotoğraf çek veya Belge tara\'yı seçin.</string>
     <string name="guide_continuity_privacy">Çekimler yalnızca Fotoğrafı kullan veya Taramayı gönder\'e dokunduğunuzda gönderilir.</string>
     <string name="guide_continuity_limits">İstek 2 dakika sonra biter.</string>
@@ -1716,7 +1716,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">Kablosuz hata ayıklama ile arka planda pano ve bilgisayarınızdan gerçek dokunma.</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>
-    <string name="settings_usb_only_body">Bilgisayarlar yalnızca USB kablosuyla bağlanır, Wi-Fi veya mobil veriyle değil.</string>
+    <string name="settings_usb_only_body">Bilgisayarlar yalnızca kabloyla bağlanır.</string>
     <string name="usb_only_tile_label">Yalnızca USB</string>
     <string name="power_tile_on">Açık</string>
     <string name="power_tile_off">Kapalı</string>
@@ -1848,7 +1848,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Bankacılık uygulamaları için duraklat</string>
-    <string name="banking_text">Bazı bankacılık uygulamaları Geliştirici seçenekleri, hata ayıklama veya bir erişilebilirlik hizmeti açıkken açılmaz. NectarLink bunları uygulama açıkken kapatır ve çıktığınızda yeniden açar.</string>
+    <string name="banking_text">Bir bankacılık uygulaması açıkken Geliştirici seçenekleri, hata ayıklama ve Assist\'i kapatır, çıktığınızda yeniden açar. Yoksa bazıları açılmaz.</string>
     <plurals name="banking_chosen">
         <item quantity="one">%1$d uygulama seçildi</item>
         <item quantity="other">%1$d uygulama seçildi</item>
@@ -1866,7 +1866,7 @@
     <string name="banking_not_paused">NectarLink bu ayarları kapatamadı. Bir bankacılık uygulaması açmadan önce Geliştirici seçenekleri\'ni ve Assist\'i kendiniz kapatın.</string>
     <string name="banking_cant_change">Bazıları NectarLink\'in kapatamayacağı şeyleri de kontrol eder: root, Shizuku veya Play Store dışından uygulamalar gibi.</string>
     <string name="banking_other_accessibility_title">Diğer erişilebilirlik hizmetlerini duraklat</string>
-    <string name="banking_other_accessibility_text">Bir bankacılık uygulaması açıkken diğer uygulamaların erişilebilirlik hizmetlerini de duraklatır. Elevated gerekir. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Yalnızca onlarsız yapabileceklerinizi seçin.</string>
+    <string name="banking_other_accessibility_text">Bir bankacılık uygulaması açıkken kapalıdırlar. Elevated gerekir. Ekran okuyucular ve diğer yardımcı hizmetler açık kalır. Yalnızca onlarsız yapabileceklerinizi seçin.</string>
     <string name="banking_other_accessibility_choose">Hizmetleri seç</string>
     <string name="banking_other_accessibility_empty">Bu telefonda duraklatılabilecek bir erişilebilirlik hizmeti yok.</string>
     <string name="banking_other_accessibility_none">Hiçbiri seçilmedi.</string>
@@ -2053,7 +2053,7 @@
     <string name="report_reply_later">Gönderilemedi. Bağlantıyı denetleyip yeniden deneyin.</string>
     <string name="your_reports_title">Raporlarınız</string>
     <string name="your_reports_check">Yanıtları denetle</string>
-    <string name="your_reports_intro">Raporlarınız, yanıtlarıyla birlikte 30 gün burada kalır. GitHub hesabı olmadan yanıt verebilirsiniz. Yanıtlar, rapor gibi GitHub\'da herkese açıktır.</string>
+    <string name="your_reports_intro">Raporlarınız ve yanıtlar 30 gün burada kalır. Yanıtlar GitHub\'da herkese açıktır.</string>
     <string name="your_reports_none">Bu telefondan henüz rapor gönderilmedi.</string>
     <string name="your_reports_waiting">Kaydedilmeyi bekliyor</string>
     <string name="your_reports_closed">Rapor #%1$d · kapatıldı</string>
@@ -2155,7 +2155,7 @@
     <string name="share_to_all">Tümü</string>
     <string name="share_confirm_send">Gönder</string>
     <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
-    <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf ve belgeler gelir gelmez açılır. Kapalıyken bildirime dokunun.</string>
+    <string name="settings_open_shared_files_hint">Yalnızca fotoğraflar ve belgeler. Kapalıyken bildirime dokunun.</string>
     <string name="settings_save_folder">Alınan dosyaları şuraya kaydet</string>
     <string name="settings_save_folder_unreachable">Bu klasör şu anda kullanılamıyor. Alınan dosyalar %1$s klasörüne gider.</string>
     <string name="settings_save_folder_own">NectarLink\'in kendi klasörü. NectarLink\'i kaldırdığınızda Android bu klasörü içindeki dosyalarla birlikte siler. Dosyaları saklamak için başka bir klasör seçin.</string>
@@ -2297,7 +2297,7 @@
     <string name="home_pc_detail_battery">Pil</string>
     <string name="home_pc_detail_system">Sistem</string>
     <string name="settings_reset_home_all">Tüm cihazlarda Ana Sayfa\'yı sıfırla</string>
-    <string name="settings_reset_home_all_hint">Eşleştirilen her cihaz için varsayılan kartları ve sırayı geri yükler.</string>
+    <string name="settings_reset_home_all_hint">Varsayılan kartlara ve sıraya döner.</string>
     <string name="settings_reset_home_all_snackbar">Tüm cihazlarda Ana Sayfa sıfırlandı</string>
     <string name="pc_mirror_choose_source">Paylaşılacak içeriği seç</string>
     <string name="pc_mirror_entire_screen">Tüm ekran</string>
@@ -2488,11 +2488,11 @@
     </plurals>
     <string name="settings_device_backup">Yedek</string>
     <string name="backup_pc_toggle">SMS ve aramaları bu bilgisayara yedekle</string>
-    <string name="backup_pc_toggle_hint">Bu bilgisayar SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Bu telefonda hiçbir şey değişmez.</string>
+    <string name="backup_pc_toggle_hint">Bu bilgisayar SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar.</string>
     <string name="backup_contacts_pc_toggle">Kişileri bu bilgisayara yedekle</string>
-    <string name="backup_contacts_pc_toggle_hint">Bu bilgisayar kişilerinizi, şifrelenmemiş bir vCard dosyası olarak tutar. Bu telefonda hiçbir şey değişmez.</string>
+    <string name="backup_contacts_pc_toggle_hint">Bu bilgisayar kişilerinizi kendi Belgeler klasöründe şifrelenmemiş bir vCard dosyası olarak tutar.</string>
     <string name="clipboard_startup_title">Başlarken son kopyalananı paylaş</string>
-    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşleştirilmiş bilgisayarlara gönderilir. Hassas olarak işaretlenen metin bu telefonda kalır.</string>
+    <string name="clipboard_startup_text">Elevated yeniden bağlandığında da. Metin, panonuzu paylaştığınız bağlı bilgisayarlara gider. Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
     <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
     <plurals name="transfer_too_many_picked">
@@ -2527,8 +2527,8 @@
     <string name="settings_file_from_pc">Bunlar bir bilgisayarın ayarları. Bunun yerine bir telefondan dosya dışa aktarın.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">Bir sayfayı değiştirmek için kaleme dokunun. Bir düğme ekleyin ya da taşımak, değiştirmek veya kaldırmak için birine dokunun.</string>
-    <string name="guide_remote_opt_2">Sayfalar: Kaleme, sonra ⋮ simgesine dokunun. Video, TV, çizim veya oyun için sayfa ekleyin, sıralayın ve kullanmadıklarınızı gizleyin.</string>
+    <string name="guide_remote_phone_3">Düğme eklemek, taşımak, değiştirmek veya kaldırmak için kaleme dokunun.</string>
+    <string name="guide_remote_opt_2">Video, TV, çizim veya oyun için sayfa eklemek ya da sayfaları sıralayıp gizlemek için kaleme, sonra ⋮ simgesine dokunun.</string>
     <string name="guide_remote_opt_3">Hareketler ve ses düğmeleri: Kaleme, sonra dokunmatik yüzeye dokunun.</string>
     <string name="pages_edit">Denetimleri düzenle</string>
     <string name="pages_edit_hint">Değiştirmek için bir düğmeye dokunun veya onu sürükleyin</string>
