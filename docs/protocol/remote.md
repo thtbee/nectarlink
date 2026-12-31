@@ -217,6 +217,8 @@ Rumble = {
 - The PC sends one on every change and again about every 250 ms while either
   motor runs. It leaves one out rather than wait on a busy link, so the phone
   stops by itself when none has come for 1 second.
+- One that a game leaves unchanged for 10 seconds ends: the PC sends 0 for both
+  and nothing more until the game sets the motors to something else.
 - The phone plays it only while its controller for that PC is open, and only
   if its user left Rumble on. It takes `remote.rumble` from a PC only.
 - On Windows it comes from ViGEmBus, on Linux from the force feedback of the
