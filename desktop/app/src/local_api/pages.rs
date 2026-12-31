@@ -356,7 +356,8 @@ async fn conversations(q: &Query, node: &Node) -> Reply {
         }
     }
     if works(&chats) && leave::chats_allowed(node, device) {
-        let threads = crate::messages::chat_threads_of(node, device);
+        let mut threads = crate::messages::chat_threads_of(node, device);
+        threads.retain(|t| crate::messages::chat_app_visible(&t.app));
         // The rules as they are now that the phone has answered.
         with_state(|s| {
             if feature_access(s, device, CHATS) != Some(true) {

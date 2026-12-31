@@ -647,7 +647,8 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
             .collect::<Vec<_>>()
     })
     .unwrap_or_default();
-    // Chats from apps hidden on the PC stay out, as their notifications do (#530).
+    // The chats Messages lists. Those from apps hidden on the PC stay out, as their
+    // notifications do (#530).
     let hidden = with_state(crate::state::AppState::hidden_apps).unwrap_or_default();
     let mut threads: Vec<(i64, Value)> = Vec::new();
     let mut unread_total: u32 = 0;
@@ -658,7 +659,7 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
             let with_chats = leave::chats_allowed(&node, id);
             unread_total += crate::badges::conversations_with_news(id, with_chats);
             let chats = if with_chats { crate::messages::chat_threads_of(&node, id) } else { Vec::new() };
-            for t in chats.into_iter().filter(|t| !hidden.contains(&t.app)) {
+            for t in chats.into_iter().filter(|t| crate::messages::lists_chats_of(&t.app, &hidden)) {
                 threads.push((
                     t.updated_ms,
                     json!({

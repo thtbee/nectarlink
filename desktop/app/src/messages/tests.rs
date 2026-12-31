@@ -1339,6 +1339,11 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
     assert_eq!(sms_and_rcs.available_apps.as_array().unwrap().len(), 3);
     assert!(chat_app_visible("com.google.android.apps.messaging"));
     assert!(!chat_app_visible("org.telegram.messenger"));
+    // The local API gives out the same ones, so its list and its total agree.
+    let hidden = BTreeSet::from(["com.google.android.apps.messaging".to_owned()]);
+    assert!(lists_chats_of("com.google.android.apps.messaging", &BTreeSet::new()));
+    assert!(!lists_chats_of("com.google.android.apps.messaging", &hidden));
+    assert!(!lists_chats_of("org.telegram.messenger", &BTreeSet::new()));
 
     // An open RCS chat from an SMS app stays open when turning third-party chat apps off.
     set_show_chat_apps(true);
