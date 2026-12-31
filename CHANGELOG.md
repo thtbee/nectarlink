@@ -1852,6 +1852,9 @@ with **+**.
 - **Editing an older chat note on the phone keeps the new one you were writing.**
 - **Sharing text with half an emoji no longer closes NectarLink on the phone.** Some apps cut text in the middle of
   one. A notification with such text also kept the others from the PC.
+- **Find phone rings on Android 17 also after a restart or an update.** Android mutes an app that it started by itself,
+  so the PC said the phone rings and nobody heard it. The PC's sound on the phone was silent for the same reason: a
+  notification says so now, and opening NectarLink once brings the sound back.
 
 ## 0.1.7 (2026-12-14)
 

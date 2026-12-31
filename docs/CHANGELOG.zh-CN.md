@@ -1251,3 +1251,5 @@ missing.
   在手机上编辑旧消息时，正在写的新消息会保留
 - Sharing text with half an emoji no longer closes NectarLink on the phone
   分享含有半个表情符号的文字时，手机应用不再闪退
+- Find phone rings on Android 17 also after a restart or an update
+  在 Android 17 上，重启或更新后“查找手机”也会响铃
