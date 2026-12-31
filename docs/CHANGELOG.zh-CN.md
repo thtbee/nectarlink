@@ -15,6 +15,8 @@ missing.
 
 ### Fixed
 
+- Show in folder on Android opens the received folder directly
+  Android 上的“在文件夹中显示”直接打开收到的文件夹
 - Instant is instant at the top and bottom edges too
   边缘延迟选“即时”时，在屏幕上下边缘也会立即过去
 
