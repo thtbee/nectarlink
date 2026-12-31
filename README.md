@@ -241,8 +241,8 @@ It includes a random 128-bit ID made only for this count. To count how many
 different phones connected to a paired device in a week, the report service also
 keeps, with a keyed hash of a phone's ID, whether it connected the day before:
 yes or no, deleted after 30 days. The daily count starts on for
-PC and GitHub builds and off for F-Droid. The Google Play build asks once when
-you first open it and stays off unless you say yes. Debug builds send nothing.
+PC and GitHub builds, and off for F-Droid and Google Play, where you can switch
+it on at the end of setup or in Settings. Debug builds send nothing.
 Android waits a day after installing, or after you turn it on, before the first
 count. Turn off **Send a daily count** in **Settings > Storage and privacy** to
 delete the ID.
