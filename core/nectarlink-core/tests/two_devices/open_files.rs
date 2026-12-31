@@ -43,16 +43,15 @@ async fn an_open_file_is_sent_at_once_and_copied_when_it_is_paused() {
     wait_transfer(&mut phone, &id, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
     eventually("the copy of a paused file", || copies(&phone, &id) == [big.clone()]).await;
 
-    // Another one waits behind it: copied at once.
+    // Another one goes past it.
     let next = phone.node.send_files(pc_id, vec![only_open("next.bin", &small)]).await.unwrap();
-    assert_eq!(copies(&phone, &next), std::slice::from_ref(&small));
+    let received = wait_transfer(&mut pc, &next, "the next one", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), small);
+    wait_transfer(&mut phone, &next, "the next one sent", saved).await;
 
     phone.node.resume_transfer(&id);
     let received = wait_transfer(&mut pc, &id, "received after the pause", saved).await;
     assert_eq!(std::fs::read(&received[0]).unwrap(), big);
-    let received = wait_transfer(&mut pc, &next, "the next one", saved).await;
-    assert_eq!(std::fs::read(&received[0]).unwrap(), small);
-    wait_transfer(&mut phone, &next, "the next one sent", saved).await;
     eventually("no copies left", || copies(&phone, &id).is_empty() && copies(&phone, &next).is_empty()).await;
 
     pc.node.shutdown().await;

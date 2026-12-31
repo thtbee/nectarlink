@@ -2,11 +2,13 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.remote
 
+import android.Manifest
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -18,11 +20,13 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.AdminCodeAsk
 import app.nectarlink.android.ui.pairing.ANSWER_DELAY_MS
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
@@ -45,6 +49,11 @@ class AdminPromptDialogsTest {
     private var asking by mutableStateOf(false)
     private val pressed = mutableListOf<String>()
 
+    /** A phone grants it with the app. */
+    @Before
+    fun mayHideOtherAppsWindows() =
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
+
     private fun showPrompt() = compose.setContent {
         MaterialTheme {
             AdminPromptView("Prompt", picture, live, answered, asking, null, { pressed += "yes" }, { pressed += "no" }, {})
@@ -52,6 +61,8 @@ class AdminPromptDialogsTest {
     }
 
     private fun assertOpen(open: Boolean) {
+        // With the clock stopped, nobody else tells Compose what changed here.
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(100)
         for (button in listOf(yes, no)) compose.onNodeWithText(button).run { if (open) assertIsEnabled() else assertIsNotEnabled() }
     }
