@@ -191,6 +191,20 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 7. The app fills its window. If something on the phone, such as a small-window mod, shrinks it just after it opens, NectarLink puts it back to full screen once (Android 12 or newer). If it's shrunk again it stays that way: exclude **Shell** (`com.android.shell`) in the mod's settings.
 8. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. A clone has the name you gave it on the phone; where the phone doesn't share that name, it's numbered, such as **WhatsApp (Clone 2)** and **WhatsApp (Clone 3)**, the app itself being the first. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
 
+### Continuing What's Open on the Phone
+
+An app window starts the app anew, beside the copy that may be open on the phone. To go on with that copy instead, right-click the app on **Apps** (or long-press it, or press the Menu key) and turn on **Continue what's open on the phone**. It's off until you do, and kept for each app. It needs `Elevated` through Wireless debugging, Shizuku or root, and Android 12 or newer on the phone; otherwise the switch isn't there.
+
+- **When you open the window**, the app leaves the phone's screen and shows in the window. If it isn't open on the phone, or it's in split screen, a small window or picture-in-picture there, it starts anew as usual.
+- **When you close the window**, the app goes back to the phone, behind whatever the phone shows by then. You find it among the recent apps.
+- **Good for** chats, mail, notes and browsers. The window has another size than the phone, so some apps load their screen again on the way there and back: half-typed text, a video or a game may start over.
+
+Without this, an app that allows only one copy of itself, such as some games and banking apps, comes over from the phone too, and also goes back when its window closes (Android 12 or newer).
+
+The other way round, tap the app's icon on the phone while its window is open: the app moves to the phone, where you left off if Android sees it as the same start, and the window on the PC closes.
+
+If you started `Elevated` with a cable and pull it out, app windows come back by themselves a few seconds later. An app you have in front on the phone by then stays there, and its window on the PC closes.
+
 ### Pinning Apps and Putting Them in Order
 
 Right-click an app (or long-press it, or press the Menu key) and choose **Pin to the top** to keep it above the others. A new pin goes last. To change the order:
