@@ -45,6 +45,7 @@ import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.isFinished
 import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.files.ReceivedFiles
+import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.setApart
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.ui.theme.LocalGlassTheme
@@ -224,7 +225,7 @@ private fun TransferRow(
             }
         }
         is TransferStatus.Cancelled -> stringResource(R.string.transfer_cancelled)
-        is TransferStatus.Failed -> when (status.reason) {
+        is TransferStatus.Failed -> when (TransferNotifications.shownReason(status.reason, incoming)) {
             "denied" -> stringResource(R.string.transfer_denied, peerName)
             "unreachable" -> stringResource(R.string.transfer_unreachable, peerName)
             "noSpace" -> stringResource(R.string.transfer_no_space)

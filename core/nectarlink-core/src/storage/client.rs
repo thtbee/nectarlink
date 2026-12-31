@@ -463,6 +463,7 @@ async fn run_save(
         max_size,
         wait_for: SAVE_WAITS_FOR,
         may_go_on: || true,
+        not_relayed: false,
         cancel: cancel.clone(),
         pause: pause_rx,
     };

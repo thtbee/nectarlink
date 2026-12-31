@@ -62,6 +62,9 @@ pub(super) struct Fetch<'a, F> {
     pub(super) wait_for: Duration,
     /// Whether it may go on over the connection that came back.
     pub(super) may_go_on: F,
+    /// The other device didn't go on over a relay: it may not send files there. It's waited for
+    /// like one that's away, until there's another path. `false` to begin with.
+    pub(super) not_relayed: bool,
     pub(super) cancel: CancellationToken,
     pub(super) pause: watch::Receiver<bool>,
 }
@@ -145,12 +148,19 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                     };
                     let left = file.map(|file| file.size.saturating_sub(done));
                     let opening = open_read_stream(self.shared, &session, self.path.clone(), done, left);
-                    tokio::select! {
+                    let opened = tokio::select! {
                         biased;
                         () = self.cancelled() => continue,
                         () = wait_paused(&mut paused) => continue,
                         opened = tokio::time::timeout_at(until, opening) => opened.unwrap_or(Err(Error::Timeout)),
+                    };
+                    // It let the file go before, so only the way there isn't allowed.
+                    let began = file.is_some();
+                    if began && matches!(opened, Err(Error::Denied)) && over_relay(self.shared, &session) {
+                        self.not_relayed = true;
+                        continue;
                     }
+                    opened
                 }
             };
             let read = match opened {
@@ -346,7 +356,11 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
 
     /// A connection to read the file over. Bluetooth carries no files.
     fn session(&self) -> Option<Arc<Session>> {
-        self.shared.session(&self.peer).filter(|session| !session.on_bluetooth() && (self.may_go_on)())
+        self.shared.session(&self.peer).filter(|session| {
+            !session.on_bluetooth()
+                && (self.may_go_on)()
+                && !(self.not_relayed && over_relay(self.shared, session))
+        })
     }
 
     /// The same, once there is one. `None` when that takes too long, or it's cancelled.
@@ -506,7 +520,8 @@ pub(crate) async fn fetch_to(
     // The caller's: it goes or stays as they like.
     let mut writer = PartWriter::new(file, PartFile::kept(part));
     let (_never, pause) = watch::channel(false);
-    let mut fetch = Fetch { shared, peer, path, max_size, wait_for, may_go_on, cancel, pause };
+    let mut fetch =
+        Fetch { shared, peer, path, max_size, wait_for, may_go_on, not_relayed: false, cancel, pause };
     let session = if wait_at_start { fetch.session() } else { shared.session(&peer) };
     let opened = match session {
         Some(session) => tokio::select! {

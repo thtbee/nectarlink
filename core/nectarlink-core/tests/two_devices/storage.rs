@@ -910,6 +910,56 @@ async fn a_save_goes_on_after_the_connection_dropped() {
     assert_eq!(std::fs::read_dir(into.path()).unwrap().count(), 1, "no part of it is left");
 }
 
+/// Only mobile data is left in the middle of a file that may not go there: the copy waits for Wi-Fi
+/// as for a device that's away, and goes on from there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_save_waits_while_only_mobile_data_is_left() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let (shared, into) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let film = shared.path().join("film.mp4");
+    let size = write_big(&film, 2);
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "pc_folders", true).unwrap();
+    let relayed = |on| {
+        pc.node.storage_as_if_relayed(on);
+        phone.node.storage_as_if_relayed(on);
+    };
+
+    let mut hold = phone.node.hold_at("fetch.read");
+    let started = phone.node.storage_save(pc_id, "film.mp4", into.path().to_path_buf(), u64::MAX);
+    let id = with_timeout("start", started).await.unwrap().transfer_id;
+    let now = || phone.node.storage_save_transfer(&id).expect("still listed");
+    with_timeout("some of it is here", hold.reached()).await;
+    relayed(true);
+    hold.release();
+    // The PC holds the rest for 15 seconds first.
+    tokio::time::timeout(Duration::from_secs(60), async {
+        while now().state == TransferState::Running {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("the PC stops sending");
+    assert_eq!(now().state, TransferState::Waiting);
+    let had = now().done;
+    assert!(had > 0 && had < size, "cut off in the middle: {had} of {size}");
+
+    relayed(false);
+    eventually("all of it is here", || now().state.is_finished()).await;
+    let TransferState::Done { saved } = now().state else { panic!("{:?}", now().state) };
+    assert!(same_files(&film, &saved[0]));
+
+    // Asked for over mobile data, it's refused right away.
+    relayed(true);
+    let again = phone.node.storage_save(pc_id, "film.mp4", into.path().to_path_buf(), u64::MAX);
+    assert!(matches!(with_timeout("asked", again).await, Err(nectarlink_core::Error::Denied)));
+}
+
 /// An update of the PC app waits while files go across, and not for one that hangs.
 #[tokio::test(flavor = "multi_thread")]
 async fn it_shows_when_part_of_a_file_last_went_across() {
