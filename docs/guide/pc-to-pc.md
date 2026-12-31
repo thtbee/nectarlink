@@ -26,7 +26,7 @@ Other ways to send to it:
 
 - **Send to** in File Explorer's right-click menu, and the right-click menus of file managers on Linux, list your paired PCs along with your phones.
 - **The Shelf** sends to the device you pick next to its search box, so pick the other PC there and what you send goes to that PC. Until you pick one, it sends to the device open on Home while it's connected.
-- **One mouse and keyboard.** From Windows, your mouse can go over the screen edge onto a Windows, Linux or Mac PC and type there. See [One mouse and keyboard for two PCs](input-and-control.md#one-mouse-and-keyboard-for-two-pcs-over-the-screen-edge).
+- **One mouse and keyboard.** From Windows or a Mac, your mouse can go over the screen edge onto a Windows, Linux or Mac PC and type there. See [One mouse and keyboard for two PCs](input-and-control.md#one-mouse-and-keyboard-for-two-pcs-over-the-screen-edge).
 
 ## The other PC's screen
 
