@@ -148,8 +148,10 @@ impl Store {
     pub(crate) fn newest_waiting(&self, peer: &DeviceId, notes: bool, now_ms: i64) -> Result<Option<i64>> {
         let queued: Option<i64> = self.with(|c| {
             c.query_row(
-                "SELECT MAX(created_at) FROM send_queue WHERE peer_id = ?1 AND status = 'waiting'
-                 AND NOT (error_msg IS ?2 AND next_retry_ms > ?3)",
+                &format!(
+                    "SELECT MAX(created_at) FROM send_queue WHERE peer_id = ?1 AND status = 'waiting'
+                     AND NOT (error_msg IS ?2 AND next_retry_ms > ?3) AND NOT {IS_PAUSED}"
+                ),
                 params![peer.to_string(), UNREADABLE, now_ms],
                 |r| r.get(0),
             )

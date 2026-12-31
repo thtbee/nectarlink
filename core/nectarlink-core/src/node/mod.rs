@@ -682,6 +682,9 @@ pub(crate) struct Shared {
     /// What ran out of time for a device that sleeps before anyone listened to this
     /// node's events: told to the first who does ([`Node::events`]).
     dropped_unheard: Mutex<Vec<crate::store::ExpiredItem>>,
+    /// The sends that were paused when the app ended last, told the same way: with their device
+    /// away nothing else would show that they don't just wait.
+    paused_unheard: Mutex<Vec<String>>,
     /// Tests only (`test-support`): lets a test unpin a connection that started
     /// pinned to its initial path.
     #[cfg(feature = "test-support")]
