@@ -979,6 +979,30 @@ async fn a_yes_after_the_api_went_off_does_nothing() {
     assert_eq!(asked.unwrap_err().code, Code::Denied);
 }
 
+/// A yes to one part of a request stays good while another part waits, and for one time only.
+#[tokio::test(start_paused = true)]
+async fn a_yes_isnt_asked_for_again_while_the_rest_waits() {
+    let host = FakeHost { answers: Mutex::new(vec![Decision::Allow]), ..Default::default() };
+    let s = deck_setup(host, &[]);
+    let ask = |action: &'static str| s.gw.api("pc.power", json!({ "action": action }));
+    let asked = || s.host.asked.lock().unwrap().len();
+    ask("lock").await.unwrap().waits();
+    let row = &s.gw.store().activity(None, 1).unwrap()[0];
+    assert_eq!(row.decision, "confirm_pending", "it isn't in the log as done or failed");
+    assert_eq!(ask("sleep").await.unwrap_err().code, Code::ConfirmDenied, "only for what was allowed");
+    assert_eq!(asked(), 2);
+    ask("lock").await.unwrap().done(true);
+    assert_eq!(asked(), 2, "not asked again");
+    assert_eq!(ask("lock").await.unwrap_err().code, Code::ConfirmDenied);
+    assert_eq!(asked(), 3, "done once, the next one is a new question");
+
+    // Left too long, it's over.
+    s.host.answers.lock().unwrap().push(Decision::Allow);
+    ask("hibernate").await.unwrap().waits();
+    tokio::time::sleep(Duration::from_secs(nectarlink_actions::gateway::CONFIRM_EXPIRES_S + 1)).await;
+    assert_eq!(ask("hibernate").await.unwrap_err().code, Code::ConfirmDenied);
+}
+
 /// What nobody is asked about isn't counted as a question: tries while it's paused, and a tool
 /// that comes back for the answer.
 #[tokio::test(start_paused = true)]

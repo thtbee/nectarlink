@@ -129,6 +129,19 @@ impl Permit<'_> {
             if worked { Ok(Value::Null) } else { Err(ActionError::internal("It couldn't be done.")) };
         self.record.close(&outcome);
     }
+
+    /// Nothing was done, as something that goes with it still waits for the user. Their yes to
+    /// this stays good for the same request a while longer, so they aren't asked twice.
+    pub fn waits(mut self) {
+        if let Some((id, mut approved)) = self.record.approved.take() {
+            approved.expires = TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S);
+            lock(&self.record.gateway.pending).insert(id, approved);
+        }
+        self.record.close(&Err(ActionError::new(
+            Code::ConfirmationPending,
+            "It waits for the user's other answer.",
+        )));
+    }
 }
 
 /// When the user is asked about `def`. A person sits at many of the API's tools, with a button
@@ -574,6 +587,7 @@ impl Gateway {
             device: None,
             summary: summarize(&args),
             confirm: "none",
+            approved: None,
             started,
             reached: false,
             open: true,
@@ -624,6 +638,7 @@ impl Gateway {
             device: None,
             summary: if def.is_some() { summarize(&args) } else { String::new() },
             confirm: "none",
+            approved: None,
             started,
             reached: false,
             open: true,
@@ -717,7 +732,7 @@ impl Gateway {
             // Nobody was asked: however often a tool tries, it can't fill the log.
             record.reached = false;
         }
-        record.confirm = confirmed?;
+        (record.confirm, record.approved) = confirmed?;
         // Access can change while the user is deciding: turning agent access
         // off, removing or pausing the agent, a new key, narrower scopes or
         // devices, read-only mode, or the device's own permission must win
@@ -921,7 +936,7 @@ impl Gateway {
         lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)
     }
 
-    /// Asks the user when the rule says so. Returns how it was confirmed.
+    /// Asks the user when the rule says so. Returns how it was confirmed, and by which question.
     async fn confirm(
         &self,
         client: &Client,
@@ -929,7 +944,7 @@ impl Gateway {
         call: Asked<'_>,
         review: Option<&Review>,
         confirmation_id: Option<String>,
-    ) -> Result<&'static str, ActionError> {
+    ) -> Result<(&'static str, Option<(String, Pending)>), ActionError> {
         // Files from outside the chosen folders: asked about every time, whatever
         // was always allowed, until the user adds their folder.
         let outside = review.is_some_and(Review::outside);
@@ -941,10 +956,10 @@ impl Gateway {
         };
         let remember = review.and_then(|r| r.remember_as.clone()).unwrap_or_else(|| def.id.to_owned());
         match rule {
-            ConfirmRule::Never => return self.count(client, def).map(|()| "none"),
+            ConfirmRule::Never => return self.count(client, def).map(|()| ("none", None)),
             // Choosing the folder was the answer.
             ConfirmRule::FirstUse if def.id == FILES_SEND || client.remembered.contains(&remember) => {
-                return self.count(client, def).map(|()| "remembered");
+                return self.count(client, def).map(|()| ("remembered", None));
             }
             _ => {}
         }
@@ -1084,7 +1099,8 @@ impl Gateway {
                 // confirmation all see the answer, and only the one that takes
                 // it from `pending` may act on it.
                 // A no is for all of them.
-                if lock(&self.pending).remove(&id).is_none() && answer != Decision::Deny {
+                let question = lock(&self.pending).remove(&id);
+                if question.is_none() && answer != Decision::Deny {
                     return Err(ActionError::new(
                         Code::NotFound,
                         "That confirmation was already used. Ask again.",
@@ -1092,7 +1108,7 @@ impl Gateway {
                 }
                 match answer {
                     // What it means for later was seen to as it came ([`Answering`]).
-                    Decision::Allow | Decision::AllowAlways => Ok("pc"),
+                    Decision::Allow | Decision::AllowAlways => Ok(("pc", question.map(|q| (id, q)))),
                     Decision::Deny => Err(ActionError::new(
                         Code::ConfirmDenied,
                         because(
@@ -1193,6 +1209,8 @@ struct Record<'a> {
     device: Option<String>,
     summary: String,
     confirm: &'static str,
+    /// The question the user said yes to for this call.
+    approved: Option<(String, Pending)>,
     started: Instant,
     /// It got past every check, to the user or to its handler.
     reached: bool,
