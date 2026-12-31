@@ -18,6 +18,7 @@ files for up to 90 days, or until its cache is cleared. New-message alerts come 
 | `sms.show` | PC | Shows messages, and wants `sms.changed` |
 | `sms.sims` | phone | Lists the SIMs it texts from, and sends on the one a PC picks |
 | `sms.group` | phone | Sends one group text (MMS) to several numbers when a PC asks |
+| `sms.history` | phone | Gives all its conversations page by page, or those with certain people, and looks through all its messages |
 | `sms.mark_read` | phone | Marks a conversation's received texts read in the phone's messages when a PC asks (Elevated only) |
 | `sms.mark_unread` | phone | Marks a conversation's latest received text unread in the phone's messages when a PC asks (Elevated only) |
 | `sms.delete` | phone | Deletes a conversation, or some of its messages, from the phone's messages when a PC asks (Elevated only) |
@@ -31,11 +32,14 @@ On the control stream. Each request is answered with the matching answer
 or `error`.
 
 ```
-t = "sms.threads"   id = n   b = { limit: uint }                          // 1 to 100
+t = "sms.threads"   id = n   b = { limit: uint, ? before: place, ? with: [ text ] }   // 1 to 100; before and with only with sms.history, never both
 t = "sms.threads"   re = n   b = { threads: [ thread ] }                  // newest first
 
 t = "sms.messages"  id = n   b = { thread: text, ? before: int, limit: uint }
 t = "sms.messages"  re = n   b = { messages: [ message ] }               // newest first
+
+t = "sms.search"    id = n   b = { text: text, ? before: place, limit: uint }   // 1 to 100
+t = "sms.search"    re = n   b = { found: [ found ], threads: [ thread ] }      // newest first
 
 t = "sms.send"      id = n   b = { to: [ text ], ? body: text, ? attachments: [ attachment ], ? sim: text, ? group: bool }
 t = "ok"            re = n
@@ -75,6 +79,19 @@ thread = {
   ? photo: bytes,         // One-person conversations: the contact's photo, a JPEG of at most 16 KiB
 }
 
+place = {                 // Where a page ended: its last conversation or message
+  date: int,              // Unix milliseconds
+  id: text,
+}
+
+found = {
+  thread: text,           // One of `threads`
+  message: text,          // Its id in sms.messages
+  date: int,              // Unix milliseconds
+  ? outgoing: bool,       // Sent from the phone
+  ? text: text,           // A piece of it around what was looked for, about 160 characters
+}
+
 message = {
   id: text,
   thread: text,
@@ -94,8 +111,38 @@ message = {
 `date` already shown. A phone answers with fewer items than `limit` when
 the answer wouldn't fit in a frame (v0 §3), dropping the oldest.
 
+`sms.threads` without more gives the latest conversations. A phone that offers
+`sms.history` also gives:
+
+- with `before`, the conversations after that place. Lists run from the newest
+  on and, of one date, from the higher number down, so none is left out or given
+  twice when dates repeat. An empty answer says there are no more;
+- with `with` (at most 20 numbers or addresses, however they're written), the
+  conversations with exactly those people, so a PC can go on with one from long
+  ago instead of starting an empty one.
+
+A phone from before `sms.history` doesn't know either and would answer with its
+latest: a PC doesn't ask it.
+
 `sms.part` fetches an attachment; parts larger than 900 KiB are refused
 with `BUSY`.
+
+#### Searching
+
+`sms.search` looks for `text` (at most 256 bytes) in the text of every SMS and in
+the text parts of every MMS, and answers with the messages that have it and the
+conversations they're in. `%`, `_` and other signs are looked for as they are.
+For more, a PC asks again with the `date` and `message` of the last one as
+`before`; of one date, an MMS comes before an SMS. An empty `found` says there's no
+more. With years of messages it can take a while: a PC waits up to 30 s.
+
+While the phone's user only shares what's new when near
+([proximity](proximity.md)), what came in while the phone was away is left out of
+a search as it is out of `sms.threads` and `sms.messages`, and doesn't show as
+the latest text of a conversation found either.
+
+What is looked for and found is never logged, and a PC keeps it only while it
+shows it.
 
 ### 2.2 Sending
 
