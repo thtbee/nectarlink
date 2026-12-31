@@ -200,7 +200,7 @@ pub fn addon_busy() -> bool {
 pub fn addon_needs_program_files() -> bool {
     #[cfg(windows)]
     {
-        !vcam::installed_in_program_files()
+        !vcam::installed_in_safe_folder()
     }
     #[cfg(not(windows))]
     {

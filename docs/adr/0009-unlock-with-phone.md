@@ -215,7 +215,9 @@ What each side holds:
    under Program Files, or System32): a DLL that SYSTEM loads from a
    user-writable folder would let any user process become SYSTEM. Enabling the
    feature copies and registers it with one administrator prompt; turning it
-   off removes it.
+   off removes it. (From 0.1.9 any install folder counts that only administrators
+   can change, with all folders above it, on a drive inside the PC:
+   `file_is_safe` in `desktop/update/src/win/permissions.rs`.)
 6. **It ships in builds**, behind the `unlock` toggle (off by default), and the
    PC doesn't offer `unlock.pc` until the credential provider is installed.
    Code signing stays open.
