@@ -353,6 +353,8 @@ missing.
   插入 USB 线后立即通过 USB 传输
 - NectarLink says USB only when the cable carries the connection
   只有真正通过数据线传输时才显示 USB
+- A mirrored screen and app windows go on when you pull the cable
+  拔下数据线后，屏幕镜像和应用窗口会继续
 - A phone on a cable no longer disconnects every minute
   用数据线连接的手机不再每分钟断开一次
 - NectarLink always comes back after an update on Windows

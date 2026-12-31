@@ -567,6 +567,17 @@ object Elevated {
         }
     }
 
+    /**
+     * Whether Elevated, not running now, may start without anyone doing anything: what a picture
+     * that ended with its helper waits for (`CableReturn`). The same ways as [scheduleRetry]'s.
+     */
+    fun startsByItself(): Boolean {
+        if (!::context.isInitialized || held || !consented() || BankingPause.isPaused(context)) return false
+        if (hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())) return true
+        if (keptHelper() != null || usbCable()) return true
+        return paired() && onWifi() && (wirelessDebuggingOn() || mayTurnOnWirelessDebugging())
+    }
+
     /** No retry waiting. A helper that ended early is still waited out next time ([HelperRestarts]). */
     private fun cancelRetry() {
         retryJob?.cancel()
@@ -2844,6 +2855,9 @@ object Elevated {
 
     /** Monotonic counter incremented each time a helper process connects. */
     val helperGeneration: Long get() = _helperGeneration.get()
+
+    /** The running helper's [helperGeneration] when a PC started it over adb, so it ends with the cable. */
+    val cableHelper: Long? get() = if (helperRunning && usbHelper) helperGeneration else null
 
     data class SecondaryUserApp(val userId: Int, val profileKind: String, val pkg: String, val label: String)
 

@@ -236,6 +236,17 @@ object MirrorRequests {
         return true
     }
 
+    /**
+     * Whether Android's own capture can take over a mirroring that goes on ([CableReturn]) without
+     * asking anyone: its prompt is waived, and NectarLink is in front, where the consent screen opens.
+     */
+    internal fun sharesUnasked(context: Context): Boolean = promptWaived(context) && inForeground(context)
+
+    /** Lets Android's own capture take over [request], where [sharesUnasked]. False if it can't. */
+    internal fun shareUnasked(context: Context, request: MirrorRequest, pcName: String): Boolean = runCatching {
+        context.startActivity(consentIntent(context, request, pcName).putExtra(OPENED_UNASKED, true))
+    }.isSuccess
+
     /** What a yes to a request covers, or what else to know before the tap. Without Elevated, Android asks too, each time. */
     internal fun text(context: Context, soundOnly: Boolean, asks: Boolean): String {
         val text = context.getString(requestText(soundOnly, asks))

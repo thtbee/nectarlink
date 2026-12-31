@@ -636,13 +636,17 @@ with **+**.
   permission. The PC's Connection Doctor says when the phone hasn't allowed USB debugging or Windows has no driver for it.
 - **A USB cable is used as soon as it's plugged in.** NectarLink said USB, but files went on over Wi-Fi until you
   disconnected and connected again. The connection now moves onto the cable as it is, and back to Wi-Fi when you
-  pull it, so a file goes on. A mirrored screen goes on too, unless Elevated was started through the cable: then the
-  screen and app windows close when you pull it. Both devices need 0.1.8 for that
+  pull it, so a file goes on. Both devices need 0.1.8 for that
   ([#1868](https://github.com/thtbee/nectarlink/issues/1868),
   [#1877](https://github.com/thtbee/nectarlink/issues/1877)).
 - **NectarLink says USB only when the cable carries the connection.** With an older version on the other device, it can
   stay on Wi-Fi with the cable in. Home and Connection Doctor said USB all the same
   ([#1876](https://github.com/thtbee/nectarlink/issues/1876)).
+- **A mirrored screen and app windows go on when you pull the cable.** With Elevated started through the cable, the
+  picture stands still for a few seconds, until Elevated has started through Wireless debugging, Shizuku or root, and
+  goes on in the same window. An app in a window opens anew. On a phone where Elevated only starts through the cable,
+  app windows close and say so, and a mirrored screen goes on only where Android shares it without asking. Both devices
+  need 0.1.8 for that ([#1877](https://github.com/thtbee/nectarlink/issues/1877)).
 - **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
   the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
   mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).

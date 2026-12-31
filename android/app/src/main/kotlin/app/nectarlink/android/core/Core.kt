@@ -1506,6 +1506,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     CallAudioService.linkLost(event.id)
                     // Sound or screen shared with that PC stops at once on a link drop (#1445).
                     MirrorService.linkLost(event.id)
+                    AppWindows.linkLost(event.id)
                     if (_pcMirrorConfig.value?.pcId == event.id) {
                         _pcMirrorConfig.value = null
                     }

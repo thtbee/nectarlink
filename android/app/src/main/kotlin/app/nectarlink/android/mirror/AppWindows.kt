@@ -35,6 +35,7 @@ import app.nectarlink.core.PhoneAppIcon
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorConfig
+import app.nectarlink.services.client.NectarlinkServiceContract
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
@@ -85,7 +86,7 @@ class AppWindows(
     private inner class Window(
         val pc: String,
         val session: UInt,
-        val socket: ElevatedDisplayStream,
+        @Volatile var socket: ElevatedDisplayStream,
         @Volatile var width: Int,
         @Volatile var height: Int,
         val dpi: Int,
@@ -104,6 +105,11 @@ class AppWindows(
         @Volatile var display: Int = -1
         /** Whether a picture has gone to the PC yet. */
         @Volatile var shown = false
+        /** What its PC asked for, and the helper that runs it when that ends with the cable ([CableReturn]). */
+        @Volatile var options: MirrorOptions? = null
+        @Volatile var cableHelper: Long? = null
+        /** Its helper went with the cable, and no picture has come from another yet. */
+        @Volatile var away = false
         /** Why the window ended, when the phone says so rather than its helper. */
         @Volatile var endReason: String? = null
         /** Notifications clicked on the PC (their keys), to open here in turn (#879). */
@@ -174,25 +180,19 @@ class AppWindows(
             return false
         }
         val userId = options.appUser?.toInt() ?: 0
-        if (userId !in 0..MAX_APP_USER) return false
-        if (userId > 0) {
-            if (!Elevated.supportsAppProfiles) return false
-            val gen = Elevated.helperGeneration
-            val allowlist = lastListedSecondary?.takeIf { it.first == gen }?.second ?: run {
-                list(context)
-                lastListedSecondary?.takeIf { it.first == Elevated.helperGeneration }?.second.orEmpty()
-            }
-            if ((pkg to userId) !in allowlist) return false
-        }
+        if (!inProfile(pkg, userId)) return false
         val maxSize = WindowShape.maxSize(options.maxSize.coerceAtMost(WindowShape.PHONE_SIZE.toUInt()).toInt())
         val size = size(maxSize)
         val (width, height, dpi) = size
         // The phone stays as it is: the helper gives the window a display
         // that runs while the phone sleeps, or wakes the phone when it
         // can't (see AppDisplay.createDisplay).
+        val cableHelper = CableReturn.cableHelper()
         val socket = launch(pkg, size, options, userId) ?: return false
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
         window.stops = stops
+        window.options = options
+        window.cableHelper = cableHelper
         // Opened from a notification on the PC: its screen opens once the app is there.
         options.notificationKey?.let { window.notifications.trySend(it) }
         val previous = synchronized(powerLock) {
@@ -226,14 +226,92 @@ class AppWindows(
         return true
     }
 
-    /** The helper's packets to the PC, until either side closes. */
+    /** Whether the helper runs [pkg] for the profile [userId]: only the owner's own, as it lists them. */
+    private fun inProfile(pkg: String, userId: Int): Boolean {
+        if (userId == 0) return true
+        if (userId !in 0..MAX_APP_USER || !Elevated.supportsAppProfiles) return false
+        val gen = Elevated.helperGeneration
+        val allowlist = lastListedSecondary?.takeIf { it.first == gen }?.second ?: run {
+            list(context)
+            lastListedSecondary?.takeIf { it.first == Elevated.helperGeneration }?.second.orEmpty()
+        }
+        return (pkg to userId) in allowlist
+    }
+
+    /** The helper's packets to the PC, until either side closes, or the cable took the helper and no other comes. */
     private fun forward(window: Window, stream: MirrorStream) {
+        var reason: String? = null
+        try {
+            do {
+                val end = pass(window, stream)
+                reason = end.reason
+            } while (end.byHelper && reason == null && window.endReason == null && comesBack(window))
+        } finally {
+            // Said before the stream ends, so the PC has it when the window does,
+            // but a stalled link doesn't hold the window open waiting for it.
+            (reason ?: window.endReason)?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
+            stream.end()
+            close(window)
+        }
+    }
+
+    /**
+     * [window]'s helper is gone. When it went with the cable, the app opens again through the
+     * next one, for the same window on the PC, unless somebody closed that meanwhile.
+     */
+    private fun comesBack(window: Window): Boolean {
+        val helper = window.cableHelper ?: return false
+        val options = window.options ?: return false
+        if (!window.shown) return false
+        window.display = -1
+        window.away = true
+        val wanted = {
+            windows[window.pc to window.session] === window &&
+                CableReturn.allowed(context, window.pc, ScreenYes.Sight.APP_WINDOWS, window.stops)
+        }
+        if (!CableReturn.comesBack(helper, NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY, wanted)) return false
+        if (!mayOpen(options) || !inProfile(window.pkg, window.userId)) return false
+        val (width, height) = window.asked
+        val dpi = window.currentDpi
+        val cableHelper = CableReturn.cableHelper()
+        val socket = launch(window.pkg, Triple(width, height, dpi), options, window.userId) ?: return false
+        val taken = synchronized(powerLock) {
+            wanted().also { if (it) window.socket = socket }
+        }
+        if (!taken) {
+            runCatching { socket.close() }
+            return false
+        }
+        window.cableHelper = cableHelper
+        // The PC's window changed its size while the app was opening.
+        val (nowW, nowH) = window.asked
+        if (nowW != width || nowH != height || window.currentDpi != dpi) socket.resize(nowW, nowH, window.currentDpi)
+        watchReturn(window)
+        Log.i(TAG, "an app window goes on without the cable")
+        return true
+    }
+
+    /** An app that doesn't come up again, as on a phone locked meanwhile, doesn't leave its last picture standing. */
+    private fun watchReturn(window: Window) {
+        scope.launch(Dispatchers.IO) {
+            delay(LOCKED_START_WAIT_MS)
+            if (!window.away || windows[window.pc to window.session] !== window) return@launch
+            if (locked()) window.endReason = context.getString(R.string.app_window_locked)
+            close(window)
+        }
+    }
+
+    /** How [pass] ended: the helper's stream did ([byHelper]), or the PC's; [reason] is the helper's word on it. */
+    private class PassEnd(val byHelper: Boolean, val reason: String?)
+
+    /** Passes on what [window]'s helper sends now, until that or the PC's stream ends. */
+    private fun pass(window: Window, stream: MirrorStream): PassEnd {
         var reason: String? = null
         try {
             val input = DataInputStream(window.socket.inputStream.buffered(1 shl 16))
             while (true) {
                 val length = input.readInt()
-                if (length < 9 || length > MAX_PACKET) return
+                if (length < 9 || length > MAX_PACKET) return PassEnd(byHelper = false, reason)
                 val kind = input.readUnsignedByte()
                 val time = input.readLong().toULong()
                 val data = ByteArray(length - 9).also { input.readFully(it) }
@@ -247,6 +325,7 @@ class AppWindows(
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
                     AppDisplay.KIND_KEYFRAME -> {
+                        window.away = false
                         if (!window.shown) shown(window)
                         openNotifications(window)
                         stream.send(VideoPacketKind.KEYFRAME, time, data)
@@ -263,7 +342,7 @@ class AppWindows(
                     else -> continue
                 }
                 when (result) {
-                    MirrorSendResult.CLOSED -> return
+                    MirrorSendResult.CLOSED -> return PassEnd(byHelper = false, reason)
                     MirrorSendResult.NEED_KEYFRAME, MirrorSendResult.DROPPED -> keyframe(window)
                     MirrorSendResult.QUEUED -> StreamPower.used(context)
                 }
@@ -271,13 +350,8 @@ class AppWindows(
         } catch (_: EOFException) {
         } catch (e: java.io.IOException) {
             Log.d(TAG, "an app window ended", e)
-        } finally {
-            // Said before the stream ends, so the PC has it when the window does,
-            // but a stalled link doesn't hold the window open waiting for it.
-            (reason ?: window.endReason)?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
-            stream.end()
-            close(window)
         }
+        return PassEnd(byHelper = true, reason)
     }
 
     /**
@@ -310,6 +384,8 @@ class AppWindows(
         window.opensNotifications = true
         scope.launch(Dispatchers.IO) {
             for (key in window.notifications) {
+                // It opens on the app's next display when this one went with the cable.
+                while (window.away && windows[window.pc to window.session] === window) delay(AWAY_LOOK_MS)
                 NotificationDeepLink.open(context, window.pkg, window.userId, key, window.display)
             }
         }
@@ -337,13 +413,16 @@ class AppWindows(
 
     private fun close(window: Window) {
         window.notifications.cancel()
-        runCatching { window.socket.close() }
+        val socket = window.socket
+        runCatching { socket.close() }
         val removed = synchronized(powerLock) {
             if (!windows.remove(window.pc to window.session, window)) return@synchronized false
             applyPower()
             if (windows.keys.none { it.first == window.pc }) ScreenYes.ended(window.pc, ScreenYes.Sight.APP_WINDOWS)
             true
         }
+        // It came back just then ([comesBack]).
+        window.socket.takeIf { it !== socket }?.let { runCatching { it.close() } }
         if (removed) updateNotification()
     }
 
@@ -612,6 +691,8 @@ class AppWindows(
          * seconds the PC waits for an app window's first picture.
          */
         private const val LOCKED_START_WAIT_MS = 10_000L
+        /** How often a clicked notification looks whether its app is back. */
+        private const val AWAY_LOOK_MS = 250L
         /** How long before repeating an identical locked-paste warning for the same display. */
         private const val LOCKED_PASTE_WARN_MS = 10_000L
         /** Packets from the helper, at most. */
@@ -630,6 +711,11 @@ class AppWindows(
         /** Closes the app windows of [pc]. */
         fun closeFor(pc: String) {
             instance?.let { it.windows.values.filter { window -> window.pc == pc }.forEach(it::close) }
+        }
+
+        /** The link to [pc] dropped: its windows that wait for Elevated aren't opened again. The others end with their streams. */
+        fun linkLost(pc: String) {
+            instance?.let { it.windows.values.filter { window -> window.pc == pc && window.away }.forEach(it::close) }
         }
 
         /** Whether any PC has an app window open. */
