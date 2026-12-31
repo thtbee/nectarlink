@@ -51,7 +51,8 @@ data class MirrorRequest(
     val soundOnly: Boolean = false,
     /**
      * With [soundOnly]: the PC goes without the sound rather than this phone
-     * asking its user for it (its app windows, #1061). Never shown, so not in the intent.
+     * asking its user for it (its app windows, #1061). Without: the PC came back by itself
+     * after a lost connection ([LostViews]). Never shown, so not in the intent.
      */
     val noPrompt: Boolean = false,
 ) {

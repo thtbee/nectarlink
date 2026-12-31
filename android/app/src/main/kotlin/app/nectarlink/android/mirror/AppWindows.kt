@@ -96,6 +96,9 @@ class AppWindows(
         val pkg: String,
         val userId: Int,
     ) {
+        /** What its PC sees in it. */
+        val view = LostViews.View(session, pkg, userId)
+
         /** The stops until this one began to open ([ShareStops]). */
         @Volatile var stops = ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS)
 
@@ -170,6 +173,15 @@ class AppWindows(
         return windows.values.any { it.pc == pc && it.stops == stops }
     }
 
+    /** Whether [pc] has [view] open that nobody here has stopped. */
+    internal fun shows(pc: String, view: LostViews.View): Boolean =
+        windows[pc to view.session]?.let { it.view == view && it.stops == ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS) } == true
+
+    /** [window]'s PC closed it, or the connection to that is gone, which looks the same here ([LostViews]). */
+    private fun lost(window: Window) {
+        if (window.shown) LostViews.add(window.pc, window.view, window.stops)
+    }
+
     /** Whether [options]' app may open in a window at all, before anyone is asked. */
     fun mayOpen(options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
@@ -178,19 +190,20 @@ class AppWindows(
 
     /**
      * Runs the PC's app on a display of its own and streams it; false if it can't, or if it was
-     * stopped here meanwhile: [stops] are those until the PC was found to be allowed.
+     * stopped here meanwhile: [stops] are those until the PC was found to be allowed. With
+     * [unlessInFront] not while the phone's own screen shows the app.
      */
-    fun open(pc: String, options: MirrorOptions, stops: Int): Boolean {
+    fun open(pc: String, options: MirrorOptions, stops: Int, unlessInFront: Boolean = false): Boolean {
         val key = pc to options.session
         opening += key
         return try {
-            start(pc, options, stops)
+            start(pc, options, stops, unlessInFront)
         } finally {
             opening -= key
         }
     }
 
-    private fun start(pc: String, options: MirrorOptions, stops: Int): Boolean {
+    private fun start(pc: String, options: MirrorOptions, stops: Int, unlessInFront: Boolean): Boolean {
         fun stopped() = ShareStops.count(pc, ScreenYes.Sight.APP_WINDOWS) != stops
         if (stopped()) return false
         val pkg = options.app ?: return false
@@ -208,7 +221,7 @@ class AppWindows(
         // that runs while the phone sleeps, or wakes the phone when it
         // can't (see AppDisplay.createDisplay).
         val cableHelper = CableReturn.cableHelper()
-        val socket = launch(pkg, size, options, userId, false) ?: return false
+        val socket = launch(pkg, size, options, userId, unlessInFront) ?: return false
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
         window.stops = stops
         window.options = options
@@ -265,11 +278,15 @@ class AppWindows(
             do {
                 val end = pass(window, stream)
                 reason = end.reason
+                if (!end.byHelper && reason == null && window.endReason == null) lost(window)
             } while (end.byHelper && reason == null && window.endReason == null && comesBack(window))
         } finally {
             // Said before the stream ends, so the PC has it when the window does,
             // but a stalled link doesn't hold the window open waiting for it.
-            (reason ?: window.endReason)?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
+            val why = reason ?: window.endReason
+            // One that came back by itself and has nothing to show ends at once: its PC would wait for a picture.
+            val nothing = window.options?.noPrompt == true && !window.shown && windows[window.pc to window.session] === window
+            if (why != null || nothing) sayBriefly { ended(window.pc, window.session, why.orEmpty()) }
             stream.end()
             close(window)
         }
@@ -432,7 +449,10 @@ class AppWindows(
 
     /** The PC closed a window. */
     fun close(pc: String, session: UInt) {
-        windows[pc to session]?.let(::close)
+        windows[pc to session]?.let {
+            lost(it)
+            close(it)
+        }
     }
 
     /** Its first picture is there: from now on [window]'s PC sees it. */
@@ -756,7 +776,11 @@ class AppWindows(
 
         /** The link to [pc] dropped: its windows that wait for Elevated aren't opened again. The others end with their streams. */
         fun linkLost(pc: String) {
-            instance?.let { it.windows.values.filter { window -> window.pc == pc && window.away }.forEach(it::close) }
+            val windows = instance ?: return
+            for (window in windows.windows.values.filter { it.pc == pc && it.away }) {
+                windows.lost(window)
+                windows.close(window)
+            }
         }
 
         /** Whether any PC has an app window open. */

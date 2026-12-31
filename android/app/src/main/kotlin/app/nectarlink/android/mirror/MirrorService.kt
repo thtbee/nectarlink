@@ -106,6 +106,8 @@ class MirrorService : Service() {
     private var stayAwake: Boolean = false
     @Volatile private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
+    /** The stops until this session began ([ShareStops]). */
+    private var stopsBefore = 0
     /** With [soundOnly]: go without the sound rather than ask for it (#1061). */
     private var noPrompt: Boolean = false
     /**
@@ -155,6 +157,8 @@ class MirrorService : Service() {
         soundOnly = intent.getBooleanExtra(EXTRA_SOUND_ONLY, false)
         noPrompt = soundOnly && intent.getBooleanExtra(EXTRA_NO_PROMPT, false)
 
+        stopsBefore = intent.getIntExtra(EXTRA_STOPS, ShareStops.count(pc, ScreenYes.Sight.SCREEN))
+
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
             val startedFg = runCatching {
@@ -184,7 +188,10 @@ class MirrorService : Service() {
                 scope.launch { startSound(core, pc, soundStart) }
                 return START_NOT_STICKY
             }
-            val fallbackRequest = MirrorRequest(pc, maxSize, fps, bitrate, audio, stayAwake, screenOff)
+            val fallbackRequest = MirrorRequest(
+                pc, maxSize, fps, bitrate, audio, stayAwake, screenOff,
+                noPrompt = intent.getBooleanExtra(EXTRA_NO_PROMPT, false),
+            )
             elevatedStarting = true
             startElevatedStream(core, pc, name, fallbackRequest, soundStart)
             return START_NOT_STICKY
@@ -324,9 +331,7 @@ class MirrorService : Service() {
                     // One that only goes on asks nobody.
                     val asks = pendingElevated == null && back == null
                     stopSharing()
-                    if (asks) {
-                        MirrorRequests.show(this@MirrorService, request, pcName)
-                    }
+                    if (asks) askInstead(request, pcName)
                     false
                 } else {
                     elevatedSocket = socket
@@ -345,6 +350,15 @@ class MirrorService : Service() {
                 runCatching { acquiredSocket?.close() }
                 StreamPower.set(this@MirrorService, aheadPower, streaming = false)
             }
+        }
+    }
+
+    /** The helper couldn't share the screen: Android's own way asks, but not for a PC that came back by itself. */
+    private fun askInstead(request: MirrorRequest, pcName: String) {
+        if (request.noPrompt) {
+            MirrorConsentActivity.onRefused(this, request.pcId)
+        } else {
+            MirrorRequests.show(this, request, pcName)
         }
     }
 
@@ -516,9 +530,7 @@ class MirrorService : Service() {
                     hasPendingReplacement = pendingElevated != null,
                 )
                 stopSharing()
-                if (fallback) {
-                    MirrorRequests.show(this@MirrorService, request, pcName)
-                }
+                if (fallback) askInstead(request, pcName)
             }
         }
     }
@@ -840,6 +852,10 @@ class MirrorService : Service() {
     private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
         if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
+        // The connection was lost, or the PC closed its window: it may come back to it for a moment.
+        if (stoppedPc != null && pictured && sharesScreen(_session.value, stoppedPc) && mayComeBack(stoppedFor)) {
+            LostViews.add(stoppedPc, LostViews.SCREEN, stopsBefore)
+        }
         // Not for the sound alone, which no yes to the screen is about.
         stoppedPc?.takeIf { sharesScreen(_session.value, it) }?.let { viewEnds(this, it, stoppedFor ?: reason) }
         // Also for what is only starting: the next session of this PC, or with none here, any.
@@ -1135,6 +1151,10 @@ class MirrorService : Service() {
                 Log.w(TAG, "can't start elevated mirror service", it)
             }.isSuccess
         }
+
+        /** Whether a session that ended for [why] may go on by itself when its PC is back ([LostViews]): nothing here ended it. */
+        internal fun mayComeBack(why: MirrorEndReason?): Boolean =
+            why == MirrorEndReason.STOPPED || why == MirrorEndReason.STOPPED_BY_VIEWER
 
         /** [pcId] stops seeing the screen, because of [why]: what that means for its yes and its app windows. */
         internal fun viewEnds(context: Context, pcId: String, why: MirrorEndReason) {
