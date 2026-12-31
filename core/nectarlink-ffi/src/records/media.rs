@@ -797,6 +797,10 @@ pub struct MirrorOptions {
     pub notification_key: Option<String>,
     /// Go on with what `app` has open on the phone, and give it back when the window closes.
     pub continue_open: bool,
+    /// Which mirroring of this PC it is, by its number, where both go by numbers: for
+    /// `mirror_open_run` and `mirror_end_run`. It allows nothing.
+    #[uniffi(default = None)]
+    pub run: Option<u64>,
 }
 
 /// What a PC asked the phone's camera to stream (`docs/protocol/webcam.md`).

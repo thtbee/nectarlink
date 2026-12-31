@@ -14,6 +14,23 @@ impl NectarlinkNode {
         self.run(async move { Ok(Arc::new(MirrorStream(node.mirror_open(id).await?))) }).await
     }
 
+    /// `mirror_open`, or with `audio` `mirror_open_audio`, for the mirroring `session` with
+    /// number `run` (`MirrorOptions.run`). Fails when the PC has stopped that one meanwhile.
+    pub async fn mirror_open_run(
+        &self,
+        pc_id: String,
+        session: u32,
+        audio: bool,
+        run: Option<u64>,
+    ) -> Result<Arc<MirrorStream>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(
+            async move { Ok(Arc::new(MirrorStream(node.mirror_open_run(id, session, audio, run).await?))) },
+        )
+        .await
+    }
+
     /// Asks a paired phone or tablet for its screen (docs/protocol/mirror.md
     /// §10). Null once it asks its user: its picture then comes as a PC's
     /// does, and `PhoneScreenOver` says when it's over. Otherwise why nobody
@@ -104,23 +121,23 @@ impl NectarlinkNode {
     }
 
     /// This phone's user has to say yes first: to `pc_id` typing here (session
-    /// 0), or to its app window `session`, which nobody answered in time.
-    pub async fn mirror_asks_first(&self, pc_id: String, session: u32) -> Result<()> {
+    /// 0), or to its app window `session` (with its `run`), which nobody answered in time.
+    pub async fn mirror_asks_first(&self, pc_id: String, session: u32, run: Option<u64>) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            node.mirror_notice(id, session, core::MIRROR_NOTICE_ASKS_FIRST).await.map_err(Into::into)
+            node.mirror_notice_run(id, session, core::MIRROR_NOTICE_ASKS_FIRST, run).await.map_err(Into::into)
         })
         .await
     }
 
     /// Nobody here can be asked about the app window `session` of `pc_id` now:
     /// this app's notifications are off.
-    pub async fn mirror_cant_ask(&self, pc_id: String, session: u32) -> Result<()> {
+    pub async fn mirror_cant_ask(&self, pc_id: String, session: u32, run: Option<u64>) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            node.mirror_notice(id, session, core::MIRROR_NOTICE_CANT_ASK).await.map_err(Into::into)
+            node.mirror_notice_run(id, session, core::MIRROR_NOTICE_CANT_ASK, run).await.map_err(Into::into)
         })
         .await
     }
@@ -131,9 +148,23 @@ impl NectarlinkNode {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            node.mirror_notice(id, core::MIRROR_SCREEN, core::MIRROR_NOTICE_DECLINED)
+            let run = node.mirror_given(id, core::MIRROR_SCREEN);
+            node.mirror_notice_run(id, core::MIRROR_SCREEN, core::MIRROR_NOTICE_DECLINED, run)
                 .await
                 .map_err(Into::into)
+        })
+        .await
+    }
+
+    /// The screen or sound `pc_id` waits for doesn't come: it stops waiting. What this phone sees
+    /// of that PC goes on, where both go by numbers.
+    pub async fn mirror_refused(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            let run = node.mirror_given(id, core::MIRROR_SCREEN);
+            node.mirror_end_run(id, core::MIRROR_SCREEN, run, None).await;
+            Ok(())
         })
         .await
     }
@@ -177,6 +208,37 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.run(async move {
             node.mirror_end(id, session, reason).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// `mirror_end` for the app window's mirroring with number `run` (`MirrorOptions.run`): the
+    /// PC keeps a window that it has started over since.
+    pub async fn mirror_end_run(
+        &self,
+        pc_id: String,
+        session: u32,
+        run: Option<u64>,
+        reason: Option<String>,
+    ) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_end_run(id, session, run, reason).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Stops the screen, webcam or player of a paired PC that `start_pc_mirror` asked for last.
+    /// What the PC sees and hears of this phone goes on, where both go by numbers.
+    pub async fn stop_pc_mirror(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            let run = node.mirror_run(id, core::MIRROR_SCREEN);
+            node.mirror_stop_run(id, core::MIRROR_SCREEN, run).await;
             Ok(())
         })
         .await
