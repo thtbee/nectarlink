@@ -45,8 +45,9 @@ mod unlock;
 pub(crate) use chat::*;
 pub(crate) use chat_notes::*;
 use chat_seal::*;
-pub use copies::RestoredStorage;
 use copies::*;
+pub use copies::{DataFit, RestoredStorage, TRIAL_FOLDER};
+pub(crate) use copies::{copy_database, data_fit};
 pub use not_sent::NotSent;
 pub(crate) use peers::*;
 pub use queue::*;
@@ -290,7 +291,8 @@ fn private_database(path: &Path) {
 
 impl Store {
     /// Opens the database in `dir`. A damaged one is set aside for a new one with what
-    /// can be saved of it ([`Store::take_restored`] says so).
+    /// can be saved of it, and one a newer version changed for the copy from before that
+    /// ([`Store::take_restored`] says so).
     pub fn open(dir: &Path) -> Result<Self> {
         finish_restore(dir)?;
         let store = match Self::open_file(dir) {
@@ -299,6 +301,17 @@ impl Store {
                 if let Err(e) = restore(dir) {
                     tracing::error!(error = %e, "can't put a new database in its place");
                     return Err(damage.into());
+                }
+                Self::open_file(dir)?
+            }
+            Err(OpenError::Newer(why)) => {
+                match put_copy_back(dir) {
+                    Ok(true) => {}
+                    Ok(false) => return Err(Error::Storage(why)),
+                    Err(e) => {
+                        tracing::error!(error = %e, "can't go back to the copy from before the update");
+                        return Err(Error::Storage(why));
+                    }
                 }
                 Self::open_file(dir)?
             }
