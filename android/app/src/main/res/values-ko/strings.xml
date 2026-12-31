@@ -48,7 +48,7 @@
     <string name="pair_unreached_no_answer">PC가 응답하지 않았습니다. PC의 NectarLink에서 연결 진단으로 방화벽을 확인하세요. 게스트 Wi-Fi와 일부 라우터도 연결을 막습니다. 이 경우 USB 케이블로 연결할 수 있습니다.</string>
     <string name="pair_unreached_vpn">VPN이 켜져 있습니다. 그래도 연결되지 않으면 페어링하는 동안 꺼 두세요.</string>
     <string name="pair_open_wifi">Wi-Fi 설정</string>
-    <string name="pair_blocked_vpn">Android가 NectarLink의 네트워크를 차단하고 있습니다. VPN이 꺼져 있고 ‘VPN 없는 연결 차단’이 켜져 있으면 이렇게 됩니다. VPN을 켜거나 VPN 설정에서 이 옵션을 끄세요.</string>
+    <string name="pair_blocked_vpn">Android가 NectarLink의 네트워크를 차단하고 있습니다. 대개 VPN은 꺼져 있는데 ‘VPN 없는 연결 차단’이 켜져 있기 때문입니다. VPN을 켜거나 이 옵션을 끄세요.</string>
     <string name="pair_open_vpn">VPN 설정</string>
     <string name="network_permission_off">이 휴대폰에서 NectarLink의 네트워크 사용이 허용되지 않았습니다. 앱 정보에서 권한을 열고 Network를 허용하세요.</string>
     <string name="pair_failed_not_pairing">상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</string>
@@ -141,7 +141,7 @@
     <string name="elevated_turn_on_wireless">무선 디버깅 다시 켜기</string>
     <string name="elevated_turn_on_wireless_hint">이전에 작동했던 네트워크에서만 켭니다.</string>
     <string name="elevated_without_wifi">Wi-Fi 없이도 Elevated 켜 두기</string>
-    <string name="elevated_without_wifi_hint">USB 디버깅을 켜서 Wi-Fi가 끊겨도 Android가 Elevated를 중지하지 않게 합니다. 다시 시작한 후 Elevated를 시작하려면 Wi-Fi가 필요합니다.</string>
+    <string name="elevated_without_wifi_hint">USB 디버깅을 켭니다. 다시 시작한 후 Elevated를 시작하려면 여전히 Wi-Fi가 필요합니다.</string>
     <string name="elevated_watchdog_title">휴대폰이 NectarLink를 닫으면 다시 시작</string>
     <string name="elevated_watchdog_hint">Elevated가 실행 중일 때 작동합니다. NectarLink를 종료하거나 강제 중지하면 꺼진 상태를 유지합니다.</string>
     <string name="elevated_waiting">무선 디버깅을 기다리는 중입니다. 개발자 옵션에서 켜세요.</string>
@@ -155,7 +155,7 @@
     <string name="elevated_root_hint">페어링이 필요 없고, 다시 시작한 후 Wi-Fi가 없어도 다시 켜집니다. 무선 디버깅과 같은 권한입니다.</string>
     <string name="elevated_running_root">Root로 시작했습니다.</string>
     <string name="elevated_root_failed">Root 권한이 허용되지 않았거나 루팅 관리 앱이 Elevated를 시작할 수 없습니다. KernelSU 또는 APatch에서는 NectarLink를 슈퍼유저 목록에 추가하고 다시 시도하세요. 또는 무선 디버깅을 사용하세요.</string>
-    <string name="elevated_root_no_groups">루팅 관리 앱이 NectarLink 도우미에 필요한 권한을 주지 않았습니다. Magisk를 26 이상으로 업데이트하고 다시 시도하거나 무선 디버깅으로 설정하세요.</string>
+    <string name="elevated_root_no_groups">루팅 관리 앱이 NectarLink에 필요한 권한을 주지 않았습니다. Magisk를 26 이상으로 업데이트하고 다시 시도하거나 무선 디버깅을 사용하세요.</string>
     <string name="elevated_shizuku_hint">별도의 페어링이 필요 없고, %1$s가 실행 중이면 Wi-Fi가 없어도 계속 작동합니다. 무선 디버깅과 같은 권한입니다.</string>
     <string name="elevated_running_shizuku">%1$s로 시작했습니다.</string>
     <string name="elevated_shizuku_waiting">%1$s를 기다리는 중입니다. %1$s 앱에서 %1$s를 시작한 다음 NectarLink를 여세요.</string>
@@ -220,7 +220,7 @@
     <string name="phone_screen_never">다시 묻지 못하게 하기</string>
     <string name="phone_screen_tap_here">이 항목은 휴대폰에서 직접 탭해야 합니다. 휴대폰을 들고 있는 사람이 할 수 있습니다.</string>
     <string name="phone_screen_toggle">이 화면을 보겠다고 요청 허용</string>
-    <string name="phone_screen_toggle_hint">매번 이 휴대폰에서 물어봅니다. 끄면 요청할 수 없습니다.</string>
+    <string name="phone_screen_toggle_hint">매번 이 휴대폰에서 물어봅니다.</string>
     <string name="timeline_your_screen">다른 기기에 표시된 내 화면</string>
     <string name="timeline_their_screen">다른 기기의 화면</string>
     <string name="see_screen">화면 보기</string>
@@ -242,7 +242,7 @@
     <string name="see_screen_locked_text">그 기기에서 잠금을 해제한 다음 다시 요청하세요.</string>
     <string name="see_screen_stopped">%1$s에서 공유를 중지했습니다</string>
     <string name="see_screen_time_up">%1$s에서 자동으로 중지되었습니다</string>
-    <string name="see_screen_time_up_text">30분이 지나거나 한동안 아무도 만지지 않으면 중지됩니다. 계속하려면 다시 요청하세요.</string>
+    <string name="see_screen_time_up_text">30분이 지나거나 한동안 아무도 만지지 않으면 중지됩니다.</string>
     <string name="see_screen_left">%1$s의 화면에서 나왔습니다</string>
     <string name="see_screen_lost">%1$s 연결이 끊겼습니다</string>
     <string name="see_screen_again_text">그 기기에서 다시 허용해야 합니다.</string>
@@ -365,7 +365,7 @@
     <string name="settings_clipboard_passwords">복사한 비밀번호 동기화</string>
     <string name="settings_clipboard_passwords_hint">비밀번호 관리자가 비공개로 지정한 내용도 보냅니다. 1분 후 PC 클립보드에서 삭제되며 기록에 저장되지 않습니다.</string>
     <string name="settings_clipboard_screenshots">스크린샷을 PC로 복사</string>
-    <string name="settings_clipboard_screenshots_hint">새 스크린샷이 내 클립보드를 공유하는 연결된 PC의 클립보드로 전달됩니다. 모든 사진에 대한 접근 권한이 필요합니다.</string>
+    <string name="settings_clipboard_screenshots_hint">내 클립보드를 공유하는 연결된 PC로 복사합니다. 모든 사진에 대한 접근 권한이 필요합니다.</string>
     <string name="settings_clipboard_suggestions">복사한 텍스트에 대한 작업 제안</string>
     <string name="settings_clipboard_suggestions_hint">PC에서 받은 텍스트의 링크, 지도, 전화번호, 택배, 이메일을 엽니다.</string>
     <string name="clip_received_from">%1$s에서 복사됨</string>
@@ -381,11 +381,11 @@
     <string name="clip_image_received_from">%1$s에서 복사한 이미지</string>
     <string name="clip_image_save_prompt">사진에 복사본을 남기려면 저장을 탭하세요</string>
     <string name="settings_clipboard_save_images">복사한 이미지 자동 저장</string>
-    <string name="settings_clipboard_save_images_hint">PC에서 복사한 이미지를 Pictures/Nectarlink에도 보관합니다.</string>
+    <string name="settings_clipboard_save_images_hint">PC에서 온 이미지를 Pictures/Nectarlink에 저장합니다.</string>
     <string name="background_title">백그라운드에서 연결 유지</string>
     <string name="background_text">Android가 배터리를 절약하려고 NectarLink를 일시중지하면 PC에서 연결할 수 없습니다.</string>
     <string name="closed_often_title">휴대폰이 NectarLink를 계속 종료합니다</string>
-    <string name="closed_often_text">이번 주에 휴대폰이 NectarLink를 여러 번 종료하여 PC와의 연결이 끊겼습니다. 휴대폰의 배터리 설정에서 막을 수 있습니다.</string>
+    <string name="closed_often_text">그러면 PC와의 연결이 끊깁니다. 휴대폰의 배터리 설정에서 막을 수 있습니다.</string>
     <string name="background_on">백그라운드에서 연결 유지 허용됨</string>
     <string name="settings_run_in_background">백그라운드에서 실행</string>
     <string name="settings_run_in_background_hint">끄면 NectarLink는 열려 있을 때만 연결되고, 고정 알림을 표시하지 않습니다.</string>
@@ -564,9 +564,9 @@
     <string name="settings_volume_keys_control_pc">음량 버튼으로 PC 제어</string>
     <string name="settings_volume_keys_control_pc_hint">PC에서 음악이나 동영상을 재생하는 동안.</string>
     <string name="settings_pause_media_on_pc_sound_stop">PC에서 소리 재생이 멈추면 일시정지</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">연결이 끊겨도 일시중지합니다. 끄면 휴대폰 스피커로 계속 재생됩니다.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">연결이 끊겨도 일시중지합니다.</string>
     <string name="settings_pc_sound_buffer">PC 소리 버퍼</string>
-    <string name="settings_pc_sound_buffer_hint">PC 소리가 끊기면 버퍼를 크게 하세요. 지연은 조금 늘어나지만 소리가 부드러워집니다.</string>
+    <string name="settings_pc_sound_buffer_hint">PC 소리가 끊기면 높이세요. 조금 더 지연됩니다.</string>
     <string name="settings_buffer_low">낮음</string>
     <string name="settings_buffer_medium">중간</string>
     <string name="settings_buffer_high">높음</string>
@@ -582,11 +582,11 @@
     <string name="settings_assist_on_demand">PC에서 휴대폰을 사용할 때만 Assist 사용</string>
     <string name="settings_assist_on_demand_hint">접근성 서비스가 켜져 있으면 열리지 않는 앱을 위한 설정입니다.</string>
     <string name="settings_assist_always_listed">Android 접근성 목록에 Assist 항상 표시</string>
-    <string name="settings_assist_always_listed_hint">Assist가 꺼져 있는 동안에는 뱅킹 앱에 보이지 않습니다. Android 접근성 설정에 Assist가 없으면 켜세요. 그러면 뱅킹 앱에서 볼 수 있습니다.</string>
+    <string name="settings_assist_always_listed_hint">목록에 Assist가 없으면 켜세요. 그러면 Assist가 꺼져 있어도 뱅킹 앱에서 볼 수 있습니다.</string>
     <string name="settings_hide_phone_keyboard">PC에서 입력하는 동안 휴대폰 키보드 숨기기</string>
     <string name="settings_hide_phone_keyboard_hint">입력을 멈추면 다시 나타납니다.</string>
     <string name="settings_wheel_finger">손가락처럼 앱 스크롤</string>
-    <string name="settings_wheel_finger_hint">PC의 마우스 휠이나 터치패드를 쓸 때 열린 댓글 창 뒤의 목록까지 스크롤되면 켜세요. 꺼져 있을 때 스크롤이 더 부드럽습니다.</string>
+    <string name="settings_wheel_finger_hint">PC에서 스크롤할 때 열린 댓글 창 뒤의 목록까지 움직이면 켜세요. 꺼져 있을 때 스크롤이 더 부드럽습니다.</string>
     <string name="settings_touchpad_sensitivity">터치패드 속도</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">스타일러스</string>
@@ -787,11 +787,11 @@
     <string name="unlock_pc_toggle">지문으로 이 PC 잠금 해제</string>
     <string name="unlock_pc_toggle_hint">여기와 PC에서 모두 켜세요. 잠금을 해제할 때마다 지문을 확인합니다.</string>
     <string name="unlock_pc_toggle_hint_linux">Linux PC는 먼저 한 번 설정해야 합니다. 가이드의 휴대폰으로 Linux 잠금 해제를 참고하세요. 그런 다음 여기와 PC에서 모두 켜세요. 잠금을 해제할 때마다 지문을 확인합니다.</string>
-    <string name="unlock_prompt_directly_hint">NectarLink에 다른 앱 위에 표시 권한을 허용하면 알림을 탭하지 않아도 지문 확인 창이 열립니다.</string>
+    <string name="unlock_prompt_directly_hint">‘다른 앱 위에 표시’를 허용하면 지문 확인 창이 저절로 열립니다.</string>
     <string name="unlock_prompt_directly_action">허용</string>
     <string name="unlock_key_refused_title">%1$s 잠금 해제를 설정할 수 없음</string>
     <string name="unlock_key_refused_text">이 휴대폰의 보안 키 저장소에서 키를 거부했습니다. 원인을 확인할 수 있도록 NectarLink에서 문제 보고를 보내 주세요.</string>
-    <string name="mic_pc_toggle_hint_auto">이 PC에서 휴대폰을 탭하지 않고도 마이크를 바로 켤 수 있습니다.</string>
+    <string name="mic_pc_toggle_hint_auto">이 PC에서 묻지 않고 마이크를 켤 수 있습니다.</string>
     <string name="start_without_asking_toggle">묻지 않고 카메라와 마이크 시작</string>
     <string name="mirror_ask_toggle">화면 공유 전에 확인</string>
     <string name="mirror_ask_hint">이 PC는 화면을 보거나 여기에서 앱을 열기 전에 탭을 기다립니다. 그때까지는 입력하거나 PC의 마우스를 쓸 수도 없습니다. 끄면 Elevated가 바로 공유합니다.</string>
@@ -1415,7 +1415,7 @@
     <string name="guide_notif_summary">PC에서 이 휴대폰의 알림을 보고, 답장하거나 닫을 수 있습니다.</string>
     <string name="guide_notif_where">설정 › 알림</string>
     <string name="guide_notif_need_2">파일로 앱을 설치했다면: 앱 정보에서 제한된 설정 허용(Android 13 이상).</string>
-    <string name="guide_notif_phone_1">설정 › 알림을 열고 허용을 탭하세요.</string>
+    <string name="guide_notif_phone_1">허용을 탭한 다음 Android의 알림 접근 설정에서 NectarLink를 켜세요.</string>
     <string name="guide_notif_pc_1">PC 알림 센터와 NectarLink에 표시됩니다.</string>
     <string name="guide_notif_pc_2">카드에서 답장하거나, 닫아서 두 기기에서 모두 지우세요.</string>
     <string name="guide_notif_privacy">암호화되어 PC로 전송되며 이 휴대폰에는 보관되지 않습니다.</string>
@@ -1544,7 +1544,7 @@
     <string name="guide_localsend_where">설정 › 파일 및 사진 › LocalSend(및 홈 › 근처 LocalSend)</string>
     <string name="guide_localsend_phone_1">설정 › 파일 및 사진에서 LocalSend를 켜세요. 그러면 근처 기기가 홈에 표시됩니다.</string>
     <string name="guide_localsend_pc_1">같은 네트워크에 있는 아무 LocalSend 기기나 사용하세요.</string>
-    <string name="guide_localsend_privacy">직접 켜기 전까지 꺼져 있습니다. 받는 파일은 항상 먼저 확인합니다.</string>
+    <string name="guide_localsend_privacy">받는 파일은 항상 먼저 확인합니다.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">화면 미러링</string>
@@ -1554,7 +1554,7 @@
     <string name="guide_mirror_phone_1">PC에서 시작하면 \'이 PC 항상 허용\'을 탭한 다음 Android 안내에서 지금 시작을 탭하세요.</string>
     <string name="guide_mirror_phone_2">끝내려면 홈이나 알림에서 중지를 탭하세요.</string>
     <string name="guide_mirror_pc_1">PC에서 화면 미러링을 시작하세요.</string>
-    <string name="guide_mirror_phone_3">화면 보기: 이 휴대폰을 다른 휴대폰이나 태블릿에, 또는 그 반대로 표시합니다. 홈의 그 기기 카드에 있으며, 매번 누군가 허용합니다.</string>
+    <string name="guide_mirror_phone_3">홈에 있는 휴대폰이나 태블릿 카드의 화면 보기를 탭하면 그 화면이 여기에 표시됩니다. 매번 그 기기에서 누군가 허용합니다.</string>
     <string name="guide_mirror_privacy">새 PC는 \'이 PC 항상 허용\'을 탭할 때까지 휴대폰에서 묻습니다. Elevated가 없으면 Android도 묻습니다. ‘화면 공유 전에 확인’에서 바꿀 수 있습니다.</string>
     <string name="guide_mirror_limits">뱅킹 앱처럼 스크린샷을 차단하는 앱은 검은색으로 표시됩니다.</string>
 
@@ -1579,7 +1579,7 @@
     <string name="guide_continuity_title">사진 촬영 및 문서 스캔</string>
     <string name="guide_continuity_summary">이 휴대폰으로 사진을 찍거나 문서를 스캔해 바로 PC로 보냅니다.</string>
     <string name="guide_continuity_where">PC에서 요청하면 표시되는 알림</string>
-    <string name="guide_continuity_phone_1">요청을 탭하고 사진을 찍거나 문서 모서리를 맞춘 다음 보내기를 탭하세요.</string>
+    <string name="guide_continuity_phone_1">요청을 탭하고 사진을 찍으세요.</string>
     <string name="guide_continuity_pc_1">PC의 NectarLink에서 사진 촬영 또는 문서 스캔을 선택하세요.</string>
     <string name="guide_continuity_privacy">사진 사용 또는 스캔 보내기를 탭할 때만 촬영한 이미지가 전송됩니다.</string>
     <string name="guide_continuity_limits">요청은 2분 후 종료됩니다.</string>
@@ -1713,7 +1713,7 @@
     <string name="home_background_clipboard_body">무선 디버깅을 통한 백그라운드 클립보드와 PC에서의 실제 터치.</string>
     <string name="settings_theme_artwork_color">미디어 아트워크 색상</string>
     <string name="settings_usb_only_title">USB만 사용</string>
-    <string name="settings_usb_only_body">PC는 USB 케이블로만 연결되며 Wi-Fi나 모바일 데이터로는 연결되지 않습니다.</string>
+    <string name="settings_usb_only_body">PC는 케이블로만 연결됩니다.</string>
     <string name="usb_only_tile_label">USB만 사용</string>
     <string name="power_tile_on">켜짐</string>
     <string name="power_tile_off">꺼짐</string>
@@ -1842,7 +1842,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">뱅킹 앱 사용 시 일시중지</string>
-    <string name="banking_text">일부 뱅킹 앱은 개발자 옵션, 디버깅 또는 접근성 서비스가 켜져 있으면 열리지 않습니다. NectarLink는 앱이 열려 있는 동안 이를 끄고, 앱에서 나가면 다시 켭니다.</string>
+    <string name="banking_text">뱅킹 앱이 열려 있는 동안 개발자 옵션, 디버깅, Assist를 끄고, 앱에서 나가면 다시 켭니다. 그러지 않으면 일부 앱은 열리지 않습니다.</string>
     <plurals name="banking_chosen">
         <item quantity="other">앱 %1$d개 선택됨</item>
     </plurals>
@@ -1859,7 +1859,7 @@
     <string name="banking_not_paused">NectarLink가 이 설정을 끌 수 없었습니다. 뱅킹 앱을 열기 전에 개발자 옵션과 Assist를 직접 끄세요.</string>
     <string name="banking_cant_change">일부 앱은 루트, Shizuku, Play 스토어 외부의 앱 등 NectarLink가 끌 수 없는 항목도 검사합니다.</string>
     <string name="banking_other_accessibility_title">다른 접근성 서비스 일시중지</string>
-    <string name="banking_other_accessibility_text">뱅킹 앱이 열려 있는 동안 다른 앱의 접근성 서비스도 일시중지합니다. Elevated가 필요합니다. 화면 읽기 프로그램과 기타 보조 기능 서비스는 계속 켜져 있습니다. 없어도 되는 것만 선택하세요.</string>
+    <string name="banking_other_accessibility_text">뱅킹 앱이 열려 있는 동안 꺼집니다. Elevated가 필요합니다. 화면 읽기 프로그램과 기타 보조 기능 서비스는 계속 켜져 있습니다. 없어도 되는 것만 선택하세요.</string>
     <string name="banking_other_accessibility_choose">서비스 선택</string>
     <string name="banking_other_accessibility_empty">이 휴대전화에는 일시중지할 수 있는 접근성 서비스가 없습니다.</string>
     <string name="banking_other_accessibility_none">선택한 항목이 없습니다.</string>
@@ -2045,7 +2045,7 @@
     <string name="report_reply_later">보낼 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="your_reports_title">내 보고서</string>
     <string name="your_reports_check">답변 확인</string>
-    <string name="your_reports_intro">보고서는 답변과 함께 30일 동안 여기에 보관됩니다. GitHub 계정 없이도 답장할 수 있습니다. 답장은 보고서와 마찬가지로 GitHub에 공개됩니다.</string>
+    <string name="your_reports_intro">내 보고서와 답변은 여기에 30일간 남습니다. 답장은 GitHub에 공개됩니다.</string>
     <string name="your_reports_none">이 휴대폰에서 보낸 보고서가 아직 없습니다.</string>
     <string name="your_reports_waiting">등록 대기 중</string>
     <string name="your_reports_closed">보고서 #%1$d · 종료됨</string>
@@ -2147,7 +2147,7 @@
     <string name="share_to_all">전체</string>
     <string name="share_confirm_send">보내기</string>
     <string name="settings_open_shared_files">PC에서 공유한 파일 열기</string>
-    <string name="settings_open_shared_files_hint">PC에서 넘겨준 사진과 문서가 도착하는 즉시 열립니다. 꺼져 있으면 알림을 탭하세요.</string>
+    <string name="settings_open_shared_files_hint">사진과 문서만 열립니다. 꺼져 있으면 알림을 탭하세요.</string>
     <string name="settings_save_folder">받은 파일 저장 위치</string>
     <string name="settings_save_folder_unreachable">지금 이 폴더를 사용할 수 없습니다. 받은 파일은 %1$s에 저장됩니다.</string>
     <string name="settings_save_folder_own">NectarLink 전용 폴더입니다. NectarLink를 제거하면 Android가 안에 있는 파일까지 함께 삭제합니다. 보관하려면 다른 폴더를 선택하세요.</string>
@@ -2285,7 +2285,7 @@
     <string name="home_pc_detail_battery">배터리</string>
     <string name="home_pc_detail_system">시스템</string>
     <string name="settings_reset_home_all">모든 기기의 홈 초기화</string>
-    <string name="settings_reset_home_all_hint">페어링된 모든 기기의 카드와 순서를 기본값으로 되돌립니다.</string>
+    <string name="settings_reset_home_all_hint">카드와 순서를 기본값으로 되돌립니다.</string>
     <string name="settings_reset_home_all_snackbar">모든 기기의 홈 초기화됨</string>
     <string name="pc_mirror_choose_source">공유할 항목 선택</string>
     <string name="pc_mirror_entire_screen">전체 화면</string>
@@ -2473,11 +2473,11 @@
     </plurals>
     <string name="settings_device_backup">백업</string>
     <string name="backup_pc_toggle">이 PC에 문자와 통화 백업</string>
-    <string name="backup_pc_toggle_hint">이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
+    <string name="backup_pc_toggle_hint">이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다.</string>
     <string name="backup_contacts_pc_toggle">이 PC에 연락처 백업</string>
-    <string name="backup_contacts_pc_toggle_hint">이 PC가 연락처를 암호화되지 않은 vCard 파일로 보관합니다. 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
+    <string name="backup_contacts_pc_toggle_hint">이 PC가 연락처를 자체 문서 폴더에 암호화되지 않은 vCard 파일로 보관합니다.</string>
     <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용 공유</string>
-    <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보냅니다. 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
+    <string name="clipboard_startup_text">Elevated가 다시 연결될 때도 공유합니다. 텍스트는 내 클립보드를 공유하는 연결된 PC로 전달됩니다. 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
     <string name="mirror_request_text_both">PC는 이 휴대폰의 화면과 재생 중인 소리를 받으며, 마이크는 사용하지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
     <plurals name="transfer_too_many_picked">
@@ -2511,8 +2511,8 @@
     <string name="settings_file_from_pc">PC의 설정입니다. 대신 휴대폰에서 파일을 내보내세요.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">페이지를 바꾸려면 연필을 탭하세요. 버튼을 추가하거나, 버튼을 탭하여 옮기고 바꾸고 제거할 수 있습니다.</string>
-    <string name="guide_remote_opt_2">페이지: 연필을 탭한 다음 ⋮을 탭하세요. 동영상, TV, 그리기, 게임용 페이지를 추가하고, 순서를 정하고, 쓰지 않는 페이지는 숨기세요.</string>
+    <string name="guide_remote_phone_3">연필을 탭하면 버튼을 추가하고, 옮기고, 바꾸고, 제거할 수 있습니다.</string>
+    <string name="guide_remote_opt_2">연필을 탭한 다음 ⋮을 탭하면 동영상, TV, 그리기, 게임용 페이지를 추가하거나 페이지의 순서를 정하고 숨길 수 있습니다.</string>
     <string name="guide_remote_opt_3">제스처와 음량 버튼: 연필을 탭한 다음 터치패드를 탭하세요.</string>
     <string name="pages_edit">버튼 편집</string>
     <string name="pages_edit_hint">버튼을 탭하여 바꾸거나 드래그하세요</string>

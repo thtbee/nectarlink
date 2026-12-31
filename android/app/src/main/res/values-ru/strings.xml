@@ -42,7 +42,7 @@
     <string name="pair_unreached_no_answer">ПК не ответил. Проверьте его брандмауэр в «Диагностике подключения» NectarLink. Гостевой Wi-Fi и некоторые роутеры тоже мешают. Тогда поможет USB-кабель.</string>
     <string name="pair_unreached_vpn">Включён VPN. Если подключиться всё равно не удаётся, выключите его на время связывания.</string>
     <string name="pair_open_wifi">Настройки Wi-Fi</string>
-    <string name="pair_blocked_vpn">Android блокирует сеть для NectarLink. Так бывает, когда VPN выключен, а параметр «Блокировать соединения без VPN» включён. Включите VPN или отключите этот параметр в настройках VPN.</string>
+    <string name="pair_blocked_vpn">Android блокирует сеть для NectarLink, обычно потому, что VPN выключен, а параметр «Блокировать соединения без VPN» включён. Включите VPN или отключите этот параметр.</string>
     <string name="pair_open_vpn">Настройки VPN</string>
     <string name="network_permission_off">Телефон не разрешает NectarLink использовать сеть. На экране «О приложении» откройте «Разрешения» и разрешите Network.</string>
     <string name="pair_failed_not_pairing">Другое устройство не готово к связыванию. Откройте на нём экран связывания и попробуйте снова.</string>
@@ -131,7 +131,7 @@
     <string name="elevated_turn_on_wireless">Снова включать отладку по Wi-Fi</string>
     <string name="elevated_turn_on_wireless_hint">Только в сетях, где она уже работала.</string>
     <string name="elevated_without_wifi">Не выключать Elevated без Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">Включает отладку по USB, чтобы Android не останавливал Elevated, когда пропадает Wi-Fi. После перезагрузки телефона для запуска Elevated нужен Wi-Fi.</string>
+    <string name="elevated_without_wifi_hint">Включает отладку по USB. После перезагрузки телефона для запуска Elevated всё равно нужен Wi-Fi.</string>
     <string name="elevated_watchdog_title">Возвращать NectarLink, если телефон закроет его</string>
     <string name="elevated_watchdog_hint">Действует, пока работает Elevated. Если выйти из NectarLink или остановить его принудительно, он останется выключенным.</string>
     <string name="elevated_waiting">Ожидание отладки по Wi-Fi. Включите её в параметрах для разработчиков.</string>
@@ -145,7 +145,7 @@
     <string name="elevated_root_hint">Без связывания, и запускается снова после перезагрузки, в том числе без Wi-Fi. Разрешения те же, что у отладки по Wi-Fi.</string>
     <string name="elevated_running_root">Запущен через root.</string>
     <string name="elevated_root_failed">Root не разрешён, или менеджер root не может запустить Elevated. В KernelSU или APatch добавьте NectarLink в список суперпользователей и попробуйте снова. Или используйте отладку по Wi-Fi.</string>
-    <string name="elevated_root_no_groups">Менеджер root не дал помощнику NectarLink нужный доступ. Обновите Magisk до версии 26 или новее и попробуйте снова или настройте через отладку по Wi-Fi.</string>
+    <string name="elevated_root_no_groups">Менеджер root не дал NectarLink нужный доступ. Обновите Magisk до версии 26 или новее и попробуйте снова или используйте отладку по Wi-Fi.</string>
     <string name="elevated_shizuku_hint">Без отдельного связывания, и работает без Wi-Fi, пока запущен %1$s. Разрешения те же, что у отладки по Wi-Fi.</string>
     <string name="elevated_running_shizuku">Запущен через %1$s.</string>
     <string name="elevated_shizuku_waiting">Ожидание %1$s. Запустите его в приложении %1$s, затем откройте NectarLink.</string>
@@ -210,7 +210,7 @@
     <string name="phone_screen_never">Больше не разрешать спрашивать</string>
     <string name="phone_screen_tap_here">Нажать здесь можно только на самом телефоне: это может сделать тот, у кого он в руках.</string>
     <string name="phone_screen_toggle">Может просить показать этот экран</string>
-    <string name="phone_screen_toggle_hint">Вас спросят каждый раз, на этом телефоне. Если выключить, просить будет нельзя.</string>
+    <string name="phone_screen_toggle_hint">Вас спросят каждый раз, на этом телефоне.</string>
     <string name="timeline_your_screen">Ваш экран на другом устройстве</string>
     <string name="timeline_their_screen">Экран другого устройства</string>
     <string name="see_screen">Смотреть экран</string>
@@ -232,7 +232,7 @@
     <string name="see_screen_locked_text">Разблокируйте его там и спросите ещё раз.</string>
     <string name="see_screen_stopped">%1$s: показ остановлен</string>
     <string name="see_screen_time_up">%1$s: показ закончился сам</string>
-    <string name="see_screen_time_up_text">Так бывает через 30 минут или если телефона какое-то время никто не касается. Спросите ещё раз, чтобы продолжить.</string>
+    <string name="see_screen_time_up_text">Так бывает через 30 минут или если телефона какое-то время никто не касается.</string>
     <string name="see_screen_left">Вы закрыли экран %1$s</string>
     <string name="see_screen_lost">Потеряна связь с %1$s</string>
     <string name="see_screen_again_text">Там нужно разрешить ещё раз.</string>
@@ -358,7 +358,7 @@
     <string name="settings_clipboard_passwords">Синхронизировать скопированные пароли</string>
     <string name="settings_clipboard_passwords_hint">Также передаёт то, что менеджеры паролей помечают личным. Через минуту оно исчезает из буфера обмена ПК и никогда не сохраняется в истории.</string>
     <string name="settings_clipboard_screenshots">Копировать снимки экрана на ПК</string>
-    <string name="settings_clipboard_screenshots_hint">Новые попадают в буфер обмена подключённых ПК, с которыми вы делитесь своим. Нужен доступ ко всем фото.</string>
+    <string name="settings_clipboard_screenshots_hint">На подключённые ПК, с которыми вы делитесь буфером обмена. Нужен доступ ко всем фото.</string>
     <string name="settings_clipboard_suggestions">Предлагать действия для скопированного текста</string>
     <string name="settings_clipboard_suggestions_hint">Открывайте ссылки, карты, звонки, посылки и письма из текста с ПК.</string>
     <string name="clip_received_from">Скопировано с %1$s</string>
@@ -374,11 +374,11 @@
     <string name="clip_image_received_from">Изображение скопировано с %1$s</string>
     <string name="clip_image_save_prompt">Нажмите «Сохранить», чтобы оставить копию в «Фото»</string>
     <string name="settings_clipboard_save_images">Автоматически сохранять скопированные изображения</string>
-    <string name="settings_clipboard_save_images_hint">Изображения, скопированные на ПК, сохраняются и в Pictures/Nectarlink.</string>
+    <string name="settings_clipboard_save_images_hint">Изображения с ПК попадают в Pictures/Nectarlink.</string>
     <string name="background_title">Оставаться доступным в фоне</string>
     <string name="background_text">Android приостанавливает NectarLink для экономии батареи, и ПК не может с ним связаться.</string>
     <string name="closed_often_title">Телефон постоянно закрывает NectarLink</string>
-    <string name="closed_often_text">На этой неделе он несколько раз закрыл NectarLink, из-за чего связь с ПК прерывается. Это можно предотвратить в его настройках батареи.</string>
+    <string name="closed_often_text">Из-за этого связь с ПК прерывается. Это можно предотвратить в настройках батареи телефона.</string>
     <string name="background_on">Разрешено оставаться на связи в фоне</string>
     <string name="settings_run_in_background">Работать в фоне</string>
     <string name="settings_run_in_background_hint">Если выключено, NectarLink подключается, только пока открыт, и без постоянного уведомления.</string>
@@ -562,9 +562,9 @@
     <string name="settings_volume_keys_control_pc">Кнопки громкости управляют ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Пока на нём играет музыка или видео.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Ставить на паузу, когда звук перестаёт играть на ПК</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">И когда связь обрывается. Иначе звук продолжится из динамика телефона.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">И когда связь обрывается.</string>
     <string name="settings_pc_sound_buffer">Буфер звука с ПК</string>
-    <string name="settings_pc_sound_buffer_hint">Если звук с ПК прерывается, больший буфер сгладит его ценой небольшой задержки.</string>
+    <string name="settings_pc_sound_buffer_hint">Увеличьте, если звук ПК прерывается. Добавляет небольшую задержку.</string>
     <string name="settings_buffer_low">Низкий</string>
     <string name="settings_buffer_medium">Средний</string>
     <string name="settings_buffer_high">Высокий</string>
@@ -580,11 +580,11 @@
     <string name="settings_assist_on_demand">Assist только пока ПК использует телефон</string>
     <string name="settings_assist_on_demand_hint">Для приложений, которые не открываются при включённой службе специальных возможностей.</string>
     <string name="settings_assist_always_listed">Всегда показывать Assist в специальных возможностях Android</string>
-    <string name="settings_assist_always_listed_hint">Пока Assist выключен, банковские приложения его не видят. Включите, если Assist нет в настройках специальных возможностей Android. Тогда банковские приложения смогут его видеть.</string>
+    <string name="settings_assist_always_listed_hint">Включите, если Assist там нет. Тогда банковские приложения смогут его видеть, даже когда он выключен.</string>
     <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Она вернётся, как только вы перестанете печатать.</string>
     <string name="settings_wheel_finger">Прокручивать приложения как пальцем</string>
-    <string name="settings_wheel_finger_hint">Включите, если при прокрутке колесом мыши или тачпадом ПК двигается и лента за открытыми комментариями. Когда выключено, прокрутка плавнее.</string>
+    <string name="settings_wheel_finger_hint">Включите, если при прокрутке с ПК двигается и лента за открытыми комментариями. Когда выключено, прокрутка плавнее.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Стилус</string>
@@ -782,11 +782,11 @@
     <string name="unlock_pc_toggle">Разблокировать этот ПК отпечатком пальца</string>
     <string name="unlock_pc_toggle_hint">Включите здесь и на ПК. Каждая разблокировка запрашивает отпечаток.</string>
     <string name="unlock_pc_toggle_hint_linux">ПК с Linux сначала нужно один раз настроить: см. в руководстве разблокировку Linux с телефона. Затем включите здесь и на ПК. Каждая разблокировка запрашивает отпечаток.</string>
-    <string name="unlock_prompt_directly_hint">Разрешите NectarLink показ поверх других приложений, и запрос отпечатка откроется без нажатия на уведомление.</string>
+    <string name="unlock_prompt_directly_hint">С разрешением «Поверх других приложений» запрос отпечатка открывается сам.</string>
     <string name="unlock_prompt_directly_action">Разрешить</string>
     <string name="unlock_key_refused_title">Не удаётся настроить разблокировку %1$s</string>
     <string name="unlock_key_refused_text">Защищённое хранилище ключей этого телефона отклонило ключ. Отправьте отчёт из NectarLink, чтобы мы могли разобраться.</string>
-    <string name="mic_pc_toggle_hint_auto">Этот ПК может сразу включить микрофон, без нажатия на телефоне.</string>
+    <string name="mic_pc_toggle_hint_auto">Этот ПК может включить его без вопросов.</string>
     <string name="start_without_asking_toggle">Включать камеру и микрофон без вопросов</string>
     <string name="mirror_ask_toggle">Спрашивать перед показом экрана</string>
     <string name="mirror_ask_hint">Этот ПК ждёт вашего нажатия, прежде чем увидеть экран или открыть здесь приложение. До этого он не может ни печатать, ни пользоваться своей мышью. Если выключено, Elevated показывает экран сразу.</string>
@@ -1353,7 +1353,7 @@
     <string name="guide_notif_summary">Смотрите уведомления этого телефона на ПК, отвечайте на них или скрывайте.</string>
     <string name="guide_notif_where">Настройки › Уведомления</string>
     <string name="guide_notif_need_2">Если вы установили приложение из файла: «Разрешить доступ к настройкам» в «О приложении» (Android 13+).</string>
-    <string name="guide_notif_phone_1">Откройте Настройки › Уведомления и нажмите «Разрешить».</string>
+    <string name="guide_notif_phone_1">Нажмите «Разрешить», затем включите NectarLink в доступе к уведомлениям Android.</string>
     <string name="guide_notif_pc_1">Они появляются в центре уведомлений ПК и в NectarLink.</string>
     <string name="guide_notif_pc_2">Ответьте в карточке или скройте её сразу на обоих устройствах.</string>
     <string name="guide_notif_privacy">Они передаются на ваши ПК в зашифрованном виде и не хранятся на этом телефоне.</string>
@@ -1456,7 +1456,7 @@
     <string name="guide_localsend_where">Настройки › Файлы и фото › LocalSend (и Главная › LocalSend рядом)</string>
     <string name="guide_localsend_phone_1">Включите LocalSend в разделе «Настройки › Файлы и фото». Устройства рядом появятся на главной.</string>
     <string name="guide_localsend_pc_1">Используйте любое устройство LocalSend в той же сети.</string>
-    <string name="guide_localsend_privacy">Выключено, пока вы не включите. На входящие файлы всегда спрашивается разрешение.</string>
+    <string name="guide_localsend_privacy">На входящие файлы всегда спрашивается разрешение.</string>
     <string name="guide_mirror_title">Экран телефона</string>
     <string name="guide_mirror_summary">Смотрите и слушайте телефон в окне на ПК или смотрите экран ПК на телефоне.</string>
     <string name="guide_mirror_where">Настройки › Доступ и разрешения (или Главная › Управление ПК)</string>
@@ -1464,7 +1464,7 @@
     <string name="guide_mirror_phone_1">Когда ПК начнёт показ, нажмите «Всегда», затем «Начать» в запросе Android.</string>
     <string name="guide_mirror_phone_2">Чтобы закончить, нажмите «Остановить» на главной или в уведомлении.</string>
     <string name="guide_mirror_pc_1">Запустите «Экран телефона» на ПК.</string>
-    <string name="guide_mirror_phone_3">Смотреть экран: показывает этот телефон на другом вашем телефоне или планшете или наоборот. Кнопка на карточке этого устройства на главной, и каждый раз кто-то это разрешает.</string>
+    <string name="guide_mirror_phone_3">Кнопка «Смотреть экран» на карточке телефона или планшета на главной показывает его экран здесь. Каждый раз кто-то разрешает это там.</string>
     <string name="guide_mirror_privacy">Для нового ПК телефон спрашивает, пока вы не нажмёте «Всегда». Без Elevated спрашивает и Android. Изменить это можно в «Спрашивать перед показом экрана».</string>
     <string name="guide_mirror_limits">Приложения, которые запрещают скриншоты, например банковские, отображаются чёрными.</string>
     <string name="guide_apps_title">Приложения</string>
@@ -1483,7 +1483,7 @@
     <string name="guide_continuity_title">Сделать фото и Сканировать документ</string>
     <string name="guide_continuity_summary">Снимайте фото или сканируйте документ этим телефоном сразу на ПК.</string>
     <string name="guide_continuity_where">В уведомлении, когда попросит ПК</string>
-    <string name="guide_continuity_phone_1">Нажмите запрос, сделайте фото или выровняйте углы документа и нажмите «Отправить».</string>
+    <string name="guide_continuity_phone_1">Нажмите запрос и сделайте снимок.</string>
     <string name="guide_continuity_pc_1">Выберите «Сделать фото» или «Сканировать документ» в NectarLink на ПК.</string>
     <string name="guide_continuity_privacy">Снимки отправляются, только когда вы нажмёте «Использовать фото» или «Отправить скан».</string>
     <string name="guide_continuity_limits">Запрос истекает через 2 минуты.</string>
@@ -1595,7 +1595,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">Буфер обмена в фоне и настоящие касания с ПК через отладку по Wi-Fi.</string>
     <string name="settings_usb_only_title">Только USB</string>
-    <string name="settings_usb_only_body">ПК подключаются только по кабелю USB, а не по Wi-Fi или мобильным данным.</string>
+    <string name="settings_usb_only_body">ПК подключаются только по кабелю.</string>
     <string name="usb_only_tile_label">Только USB</string>
     <string name="power_tile_on">Вкл.</string>
     <string name="power_tile_off">Выкл.</string>
@@ -1728,7 +1728,7 @@
     <string name="queue_kind_camera_request">Запрос камеры</string>
     <string name="settings_theme_artwork_body">Подбирать цвета приложения под обложку того, что играет</string>
     <string name="banking_title">Пауза для банковских приложений</string>
-    <string name="banking_text">Некоторые банковские приложения не открываются, пока включены параметры для разработчиков, отладка или служба специальных возможностей. NectarLink выключает их, пока такое приложение открыто, и включает снова, когда вы из него выходите.</string>
+    <string name="banking_text">Выключает параметры для разработчиков, отладку и Assist, пока открыто банковское приложение, и включает снова, когда вы из него выходите. Иначе некоторые не открываются.</string>
     <plurals name="banking_chosen">
         <item quantity="one">Выбрано %1$d приложение</item>
         <item quantity="few">Выбрано %1$d приложения</item>
@@ -1748,7 +1748,7 @@
     <string name="banking_not_paused">NectarLink не смог выключить эти настройки. Перед открытием банковского приложения сами выключите параметры для разработчиков и Assist.</string>
     <string name="banking_cant_change">Некоторые проверяют и то, что NectarLink выключить не может: root, Shizuku или приложения не из Play Маркета.</string>
     <string name="banking_other_accessibility_title">Приостанавливать другие сервисы специальных возможностей</string>
-    <string name="banking_other_accessibility_text">Пока открыто банковское приложение, приостанавливает и службы специальных возможностей других приложений. Нужен Elevated. Программы экранного доступа и другие вспомогательные службы остаются включёнными. Выбирайте только те, без которых можете обойтись.</string>
+    <string name="banking_other_accessibility_text">Они выключены, пока открыто банковское приложение. Нужен Elevated. Программы экранного доступа и другие вспомогательные службы остаются включёнными. Выбирайте только те, без которых можете обойтись.</string>
     <string name="banking_other_accessibility_choose">Выбрать сервисы</string>
     <string name="banking_other_accessibility_empty">На этом телефоне нет сервисов специальных возможностей, которые можно приостановить.</string>
     <string name="banking_other_accessibility_none">Ничего не выбрано.</string>
@@ -1933,7 +1933,7 @@
     <string name="report_reply_later">Не удалось отправить. Проверьте подключение и попробуйте снова.</string>
     <string name="your_reports_title">Ваши отчёты</string>
     <string name="your_reports_check">Проверить ответы</string>
-    <string name="your_reports_intro">Ваши отчёты хранятся здесь 30 дней вместе с ответами. Отвечать можно без аккаунта GitHub. Ответы публичны на GitHub, как и отчёт.</string>
+    <string name="your_reports_intro">Ваши отчёты и ответы хранятся здесь 30 дней. Ответы на GitHub видны всем.</string>
     <string name="your_reports_none">С этого телефона ещё не отправлялись отчёты.</string>
     <string name="your_reports_waiting">Ждёт регистрации</string>
     <string name="your_reports_closed">Отчёт #%1$d · закрыт</string>
@@ -2035,7 +2035,7 @@
     <string name="share_to_all">Все</string>
     <string name="share_confirm_send">Отправить</string>
     <string name="settings_open_shared_files">Открывать файлы, присланные с ПК</string>
-    <string name="settings_open_shared_files_hint">Фото и документы, переданные с ПК, открываются сразу после получения. Если выключено, нажмите на уведомление.</string>
+    <string name="settings_open_shared_files_hint">Только фото и документы. Если выключено, нажмите на уведомление.</string>
     <string name="settings_save_folder">Сохранять полученные файлы в</string>
     <string name="settings_save_folder_unreachable">Эта папка сейчас недоступна. Полученные файлы сохраняются в %1$s.</string>
     <string name="settings_save_folder_own">Собственная папка NectarLink. При удалении NectarLink Android удаляет её вместе с файлами. Чтобы сохранить их, выберите другую папку.</string>
@@ -2177,7 +2177,7 @@
     <string name="home_pc_detail_battery">Батарея</string>
     <string name="home_pc_detail_system">Система</string>
     <string name="settings_reset_home_all">Сбросить главную на всех устройствах</string>
-    <string name="settings_reset_home_all_hint">Возвращает карточки и порядок по умолчанию для каждого связанного устройства.</string>
+    <string name="settings_reset_home_all_hint">Возвращает карточки и их порядок по умолчанию.</string>
     <string name="settings_reset_home_all_snackbar">Главная сброшена на всех устройствах</string>
     <string name="pc_mirror_choose_source">Выберите, чем поделиться</string>
     <string name="pc_mirror_entire_screen">Весь экран</string>
@@ -2376,11 +2376,11 @@
     </plurals>
     <string name="settings_device_backup">Резервная копия</string>
     <string name="backup_pc_toggle">Копировать SMS и звонки на этот ПК</string>
-    <string name="backup_pc_toggle_hint">Этот ПК хранит зашифрованную копию SMS, MMS и журнала звонков. На этом телефоне ничего не меняется.</string>
+    <string name="backup_pc_toggle_hint">Этот ПК хранит зашифрованную копию SMS, MMS и журнала звонков.</string>
     <string name="backup_contacts_pc_toggle">Копировать контакты на этот ПК</string>
-    <string name="backup_contacts_pc_toggle_hint">Этот ПК хранит ваши контакты в файле vCard, который не зашифрован. На этом телефоне ничего не меняется.</string>
+    <string name="backup_contacts_pc_toggle_hint">Этот ПК хранит ваши контакты в файле vCard в своей папке «Документы», без шифрования.</string>
     <string name="clipboard_startup_title">Отправлять последнее скопированное при запуске</string>
-    <string name="clipboard_startup_text">Когда NectarLink запускается или Elevated снова подключается, последний скопированный текст отправляется на связанные ПК с общим буфером обмена. Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
+    <string name="clipboard_startup_text">И когда Elevated снова подключается. Текст отправляется на подключённые ПК, с которыми вы делитесь буфером обмена. Текст, отмеченный как конфиденциальный, остаётся на этом телефоне.</string>
     <string name="mirror_request_title_both">Показать экран и звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК получает ваш экран и звук, который играет на этом телефоне, но не микрофон. Чтобы закончить показ, нажмите «Остановить» в уведомлении.</string>
     <plurals name="transfer_too_many_picked">
@@ -2417,8 +2417,8 @@
     <string name="settings_file_from_pc">Это настройки ПК. Экспортируйте файл с телефона.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">Чтобы изменить страницу, нажмите на карандаш. Добавьте кнопку или нажмите на любую, чтобы переместить, изменить или удалить её.</string>
-    <string name="guide_remote_opt_2">Страницы: нажмите на карандаш, затем на ⋮. Добавьте страницу для видео, ТВ, рисования или игры, расставьте их по порядку и скройте ненужные.</string>
+    <string name="guide_remote_phone_3">Нажмите на карандаш, чтобы добавлять, перемещать, изменять или удалять кнопки.</string>
+    <string name="guide_remote_opt_2">Нажмите на карандаш, затем на ⋮, чтобы добавить страницу для видео, ТВ, рисования или игры либо расставить страницы по порядку и скрыть лишние.</string>
     <string name="guide_remote_opt_3">Жесты и кнопки громкости: нажмите на карандаш, затем на тачпад.</string>
     <string name="pages_edit">Изменить кнопки</string>
     <string name="pages_edit_hint">Нажмите на кнопку, чтобы изменить её, или перетащите</string>

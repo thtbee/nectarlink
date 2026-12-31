@@ -44,7 +44,7 @@
     <string name="pair_unreached_no_answer">کامپیوتر جواب نداد. فایروالش را با «عیب‌یاب اتصال» در NectarLink کامپیوتر بررسی کنید. وای‌فای مهمان و بعضی مودم‌ها هم جلویش را می‌گیرند؛ در این حالت کابل USB کار می‌کند.</string>
     <string name="pair_unreached_vpn">یک VPN روشن است. اگر باز هم نشد، موقع جفت کردن خاموشش کنید.</string>
     <string name="pair_open_wifi">تنظیمات وای‌فای</string>
-    <string name="pair_blocked_vpn">اندروید شبکه را برای NectarLink مسدود کرده است. وقتی VPN خاموش و «اتصالات مسدود‌شده بدون VPN» روشن باشد این‌طور می‌شود. VPN را روشن کنید یا آن گزینه را در تنظیمات VPN خاموش کنید.</string>
+    <string name="pair_blocked_vpn">اندروید شبکه را برای NectarLink مسدود کرده است، معمولاً چون VPN خاموش است ولی «اتصالات مسدود‌شده بدون VPN» روشن. VPN را روشن کنید یا آن گزینه را خاموش کنید.</string>
     <string name="pair_open_vpn">تنظیمات VPN</string>
     <string name="network_permission_off">این گوشی به NectarLink اجازهٔ استفاده از شبکه را نمی‌دهد. در اطلاعات برنامه، «مجوزها» را باز کنید و Network را مجاز کنید.</string>
     <string name="pair_failed_not_pairing">دستگاه دیگر آماده جفت شدن نیست. صفحه جفت‌سازی‌اش را باز کنید و دوباره امتحان کنید.</string>
@@ -127,7 +127,7 @@
     <string name="write_settings_off">به کامپیوتر امکان می‌دهد آن را عوض کند.</string>
     <string name="local_network_title">دسترسی به کامپیوتر در این شبکه</string>
     <string name="clipboard_startup_title">ارسال آخرین متن کپی‌شده هنگام شروع</string>
-    <string name="clipboard_startup_text">وقتی NectarLink شروع به کار می‌کند یا Elevated دوباره وصل می‌شود، آخرین متنی که کپی کرده‌اید به کامپیوترهای جفت‌شده‌ای می‌رود که اشتراک کلیپ‌بوردشان روشن است. متنی که حساس علامت خورده روی همین گوشی می‌ماند.</string>
+    <string name="clipboard_startup_text">وقتی Elevated دوباره وصل شود هم همین‌طور. متن به کامپیوترهای وصل‌شده‌ای می‌رود که کلیپ‌بوردتان را با آن‌ها به اشتراک می‌گذارید. متنی که حساس علامت خورده روی همین گوشی می‌ماند.</string>
     <string name="local_network_text">به NectarLink اجازه بدهید به دستگاه‌های شبکه‌تان دسترسی داشته باشد تا کامپیوترتان را پیدا کند.</string>
     <string name="channel_elevated">راه‌اندازی اشکال‌زدایی بی‌سیم</string>
     <string name="elevated_title">Elevated</string>
@@ -135,7 +135,7 @@
     <string name="elevated_turn_on_wireless">روشن کردن دوباره اشکال‌زدایی بی‌سیم</string>
     <string name="elevated_turn_on_wireless_hint">فقط در شبکه‌هایی که قبلاً در آن‌ها کار کرده است.</string>
     <string name="elevated_without_wifi">روشن ماندن Elevated بدون وای‌فای</string>
-    <string name="elevated_without_wifi_hint">اشکال‌زدایی USB را روشن می‌کند تا وقتی وای‌فای قطع می‌شود، اندروید Elevated را متوقف نکند. پس از راه‌اندازی دوبارهٔ گوشی، Elevated برای شروع به وای‌فای نیاز دارد.</string>
+    <string name="elevated_without_wifi_hint">اشکال‌زدایی USB را روشن می‌کند. پس از راه‌اندازی دوبارهٔ گوشی، Elevated همچنان برای شروع به وای‌فای نیاز دارد.</string>
     <string name="elevated_watchdog_title">برگرداندن NectarLink اگر گوشی آن را ببندد</string>
     <string name="elevated_watchdog_hint">تا وقتی Elevated در حال اجراست کار می‌کند. اگر از NectarLink خارج شوید یا «توقف اجباری» بزنید، بسته می‌ماند.</string>
     <string name="elevated_waiting">در انتظار اشکال‌زدایی بی‌سیم. آن را در «گزینه‌های توسعه‌دهندگان» روشن کنید.</string>
@@ -149,7 +149,7 @@
     <string name="elevated_root_hint">بدون جفت‌سازی، و بعد از ری‌استارت دوباره شروع می‌شود، حتی دور از وای‌فای. همان دسترسی‌های اشکال‌زدایی بی‌سیم.</string>
     <string name="elevated_running_root">با روت شروع شد.</string>
     <string name="elevated_root_failed">به روت اجازه داده نشد، یا برنامه مدیریت روت نمی‌تواند Elevated را شروع کند. در KernelSU یا APatch، NectarLink را به فهرست Superuser اضافه کنید و دوباره امتحان کنید. یا از اشکال‌زدایی بی‌سیم استفاده کنید.</string>
-    <string name="elevated_root_no_groups">برنامه مدیریت روت دسترسی لازم را به سرویس کمکی NectarLink نداد. Magisk را به نسخه ۲۶ یا جدیدتر به‌روز کنید و دوباره امتحان کنید، یا با اشکال‌زدایی بی‌سیم راه‌اندازی‌اش کنید.</string>
+    <string name="elevated_root_no_groups">برنامه مدیریت روت دسترسی لازم را به NectarLink نداد. Magisk را به نسخه ۲۶ یا جدیدتر به‌روز کنید و دوباره امتحان کنید، یا از اشکال‌زدایی بی‌سیم استفاده کنید.</string>
     <string name="elevated_shizuku_hint">جفت‌سازی جداگانه نمی‌خواهد و تا وقتی %1$s اجراست، دور از وای‌فای هم کار می‌کند. همان دسترسی‌های اشکال‌زدایی بی‌سیم.</string>
     <string name="elevated_running_shizuku">با %1$s شروع شد.</string>
     <string name="elevated_shizuku_waiting">در انتظار %1$s. آن را در برنامه %1$s شروع کنید و بعد NectarLink را باز کنید.</string>
@@ -216,7 +216,7 @@
     <string name="phone_screen_never">دیگر اجازهٔ پرسیدن نده</string>
     <string name="phone_screen_tap_here">باید روی خود گوشی به این بزنید؛ کسی که گوشی را در دست دارد می‌تواند این کار را بکند.</string>
     <string name="phone_screen_toggle">می‌تواند برای دیدن این صفحه بپرسد</string>
-    <string name="phone_screen_toggle_hint">هر بار روی همین گوشی از شما پرسیده می‌شود. اگر خاموشش کنید، نمی‌تواند بپرسد.</string>
+    <string name="phone_screen_toggle_hint">هر بار روی همین گوشی از شما پرسیده می‌شود.</string>
     <string name="timeline_your_screen">صفحهٔ شما روی دستگاه دیگر</string>
     <string name="timeline_their_screen">صفحهٔ دستگاه دیگر</string>
     <string name="see_screen">دیدن صفحه</string>
@@ -238,7 +238,7 @@
     <string name="see_screen_locked_text">آنجا قفلش را باز کنید و دوباره بپرسید.</string>
     <string name="see_screen_stopped">‏%1$s اشتراک را متوقف کرد</string>
     <string name="see_screen_time_up">‏%1$s خودبه‌خود متوقف شد</string>
-    <string name="see_screen_time_up_text">این بعد از ۳۰ دقیقه، یا وقتی مدتی کسی به آن دست نزند رخ می‌دهد. برای ادامه دوباره بپرسید.</string>
+    <string name="see_screen_time_up_text">این بعد از ۳۰ دقیقه، یا وقتی مدتی کسی به آن دست نزند رخ می‌دهد.</string>
     <string name="see_screen_left">از صفحهٔ %1$s بیرون آمدید</string>
     <string name="see_screen_lost">اتصال به %1$s قطع شد</string>
     <string name="see_screen_again_text">باید آنجا دوباره اجازه داده شود.</string>
@@ -366,7 +366,7 @@
     <string name="settings_clipboard_passwords">همگام‌سازی رمزهای کپی‌شده</string>
     <string name="settings_clipboard_passwords_hint">چیزهایی را هم می‌فرستد که برنامه‌های مدیریت رمز خصوصی علامت می‌زنند. بعد از یک دقیقه از کلیپ‌بورد کامپیوتر پاک می‌شود و هیچ‌وقت در تاریخچه نمی‌ماند.</string>
     <string name="settings_clipboard_screenshots">کپی اسکرین‌شات‌ها به کامپیوتر</string>
-    <string name="settings_clipboard_screenshots_hint">موارد جدید به کلیپ‌بورد کامپیوترهای وصل‌شده‌ای می‌روند که کلیپ‌بوردتان را با آن‌ها به اشتراک می‌گذارید. به دسترسی همه عکس‌ها نیاز دارد.</string>
+    <string name="settings_clipboard_screenshots_hint">به کامپیوترهای وصل‌شده‌ای که کلیپ‌بوردتان را با آن‌ها به اشتراک می‌گذارید. به دسترسی همه عکس‌ها نیاز دارد.</string>
     <string name="settings_clipboard_suggestions">پیشنهاد برای متن کپی‌شده</string>
     <string name="settings_clipboard_suggestions_hint">لینک‌ها، نقشه‌ها، تماس‌ها، مرسوله‌ها و ایمیل‌های داخل متنِ کامپیوتر را باز کنید.</string>
     <string name="clip_received_from">از %1$s کپی شد</string>
@@ -382,11 +382,11 @@
     <string name="clip_image_received_from">تصویر از %1$s کپی شد</string>
     <string name="clip_image_save_prompt">برای نگه داشتن یک نسخه در عکس‌ها، روی «ذخیره» بزنید</string>
     <string name="settings_clipboard_save_images">ذخیره خودکار تصاویر کپی‌شده</string>
-    <string name="settings_clipboard_save_images_hint">تصاویر کپی‌شده از کامپیوتر در Pictures/Nectarlink هم نگه داشته می‌شوند.</string>
+    <string name="settings_clipboard_save_images_hint">تصاویر کامپیوترتان به Pictures/Nectarlink می‌روند.</string>
     <string name="background_title">در پس‌زمینه در دسترس بمانید</string>
     <string name="background_text">اندروید برای صرفه‌جویی در باتری NectarLink را متوقف می‌کند و آن وقت کامپیوترتان به آن دسترسی ندارد.</string>
     <string name="closed_often_title">گوشی‌تان مدام NectarLink را می‌بندد</string>
-    <string name="closed_often_text">این هفته چند بار NectarLink را بسته و اتصال به کامپیوترتان قطع شده است. تنظیمات باتری‌اش می‌تواند جلوی این کار را بگیرد.</string>
+    <string name="closed_often_text">این کار اتصال به کامپیوترتان را قطع می‌کند. تنظیمات باتری گوشی می‌تواند جلویش را بگیرد.</string>
     <string name="background_on">اجازه دارد در پس‌زمینه وصل بماند</string>
     <string name="settings_run_in_background">اجرا در پس‌زمینه</string>
     <string name="settings_run_in_background_hint">اگر خاموش باشد، NectarLink فقط وقتی باز است وصل می‌شود، بدون اعلان همیشگی.</string>
@@ -562,9 +562,9 @@
     <string name="settings_volume_keys_control_pc">کنترل کامپیوتر با دکمه‌های صدا</string>
     <string name="settings_volume_keys_control_pc_hint">وقتی موسیقی یا ویدیو پخش می‌کند.</string>
     <string name="settings_pause_media_on_pc_sound_stop">مکث وقتی پخش صدا روی کامپیوتر تمام شود</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">وقتی اتصال قطع شود هم همین‌طور. وگرنه پخش از بلندگوی گوشی ادامه پیدا می‌کند.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">وقتی اتصال قطع شود هم همین‌طور.</string>
     <string name="settings_pc_sound_buffer">بافر صدای کامپیوتر</string>
-    <string name="settings_pc_sound_buffer_hint">اگر صدای کامپیوتر قطع و وصل می‌شود، بافر بزرگ‌تر آن را روان می‌کند، با کمی تأخیر بیشتر.</string>
+    <string name="settings_pc_sound_buffer_hint">اگر صدای کامپیوتر قطع و وصل می‌شود بیشترش کنید. کمی تأخیر اضافه می‌کند.</string>
     <string name="settings_buffer_low">کم</string>
     <string name="settings_buffer_medium">متوسط</string>
     <string name="settings_buffer_high">زیاد</string>
@@ -580,11 +580,11 @@
     <string name="settings_assist_on_demand">‏Assist فقط وقتی کامپیوتر از گوشی استفاده می‌کند</string>
     <string name="settings_assist_on_demand_hint">برای برنامه‌هایی که با روشن بودن یک سرویس دسترس‌پذیری باز نمی‌شوند.</string>
     <string name="settings_assist_always_listed">نگه داشتن Assist در فهرست دسترس‌پذیری اندروید</string>
-    <string name="settings_assist_always_listed_hint">وقتی Assist خاموش است، برنامه‌های بانکی آن را نمی‌بینند. اگر Assist در تنظیمات دسترس‌پذیری اندروید نیست این را روشن کنید. در این صورت برنامه‌های بانکی می‌توانند آن را ببینند.</string>
+    <string name="settings_assist_always_listed_hint">اگر Assist آنجا نیست این را روشن کنید. در این صورت برنامه‌های بانکی می‌توانند آن را ببینند، حتی وقتی خاموش است.</string>
     <string name="settings_hide_phone_keyboard">پنهان کردن کیبورد گوشی هنگام تایپ از کامپیوتر</string>
     <string name="settings_hide_phone_keyboard_hint">وقتی تمام کنید برمی‌گردد.</string>
     <string name="settings_wheel_finger">پیمایش برنامه‌ها مانند انگشت</string>
-    <string name="settings_wheel_finger_hint">اگر هنگام استفاده از چرخ ماوس یا تاچ‌پد کامپیوتر، فهرستی که پشت بخش نظراتِ بازشده است نیز حرکت می‌کند، این را روشن کنید. وقتی خاموش است، پیمایش روان‌تر است.</string>
+    <string name="settings_wheel_finger_hint">اگر با پیمایش از کامپیوتر، فهرست پشت نظراتِ بازشده هم حرکت می‌کند، این را روشن کنید. وقتی خاموش است، پیمایش روان‌تر است.</string>
     <string name="settings_touchpad_sensitivity">سرعت تاچ‌پد</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">قلم</string>
@@ -782,11 +782,11 @@
     <string name="unlock_pc_toggle">باز کردن قفل این کامپیوتر با اثر انگشت</string>
     <string name="unlock_pc_toggle_hint">هم اینجا و هم روی کامپیوتر روشنش کنید. هر بار اثر انگشتتان را می‌خواهد.</string>
     <string name="unlock_pc_toggle_hint_linux">کامپیوتر لینوکسی اول یک راه‌اندازی یک‌باره می‌خواهد: در راهنما «Linux phone unlock» را ببینید. بعد هم اینجا و هم روی کامپیوتر روشنش کنید. هر بار اثر انگشتتان را می‌خواهد.</string>
-    <string name="unlock_prompt_directly_hint">به NectarLink اجازه بدهید روی برنامه‌های دیگر نمایش داده شود تا پنجره اثر انگشت بدون زدن اعلان باز شود.</string>
+    <string name="unlock_prompt_directly_hint">با «نمایش روی سایر برنامه‌ها» پنجره اثر انگشت خودش باز می‌شود.</string>
     <string name="unlock_prompt_directly_action">اجازه دادن</string>
     <string name="unlock_key_refused_title">راه‌اندازی باز کردن قفل %1$s ممکن نیست</string>
     <string name="unlock_key_refused_text">محل امن نگهداری کلید در این گوشی کلید را قبول نکرد. از NectarLink یک گزارش بفرستید تا بررسی کنیم.</string>
-    <string name="mic_pc_toggle_hint_auto">این کامپیوتر می‌تواند میکروفون را همان لحظه روشن کند، بدون زدن چیزی روی گوشی.</string>
+    <string name="mic_pc_toggle_hint_auto">این کامپیوتر می‌تواند بدون پرسیدن روشنش کند.</string>
     <string name="start_without_asking_toggle">شروع دوربین و میکروفون بدون پرسیدن</string>
     <string name="mirror_ask_toggle">پرسیدن پیش از اشتراک صفحه</string>
     <string name="mirror_ask_hint">این کامپیوتر پیش از دیدن صفحه‌تان یا باز کردن برنامه در اینجا منتظر تأیید شما می‌ماند. تا آن وقت نمی‌تواند تایپ کند یا از ماوسش استفاده کند. اگر خاموش باشد، Elevated همان لحظه به اشتراک می‌گذارد.</string>
@@ -1347,7 +1347,7 @@
     <string name="guide_notif_summary">اعلان‌های این گوشی را روی کامپیوتر ببینید، جواب بدهید یا ببندید.</string>
     <string name="guide_notif_where">تنظیمات › اعلان‌ها</string>
     <string name="guide_notif_need_2">اگر برنامه را از فایل نصب کرده‌اید: «مجاز کردن تنظیمات محدودشده» در اطلاعات برنامه (اندروید ۱۳ به بالا).</string>
-    <string name="guide_notif_phone_1">تنظیمات › اعلان‌ها را باز کنید و روی «اجازه دادن» بزنید.</string>
+    <string name="guide_notif_phone_1">روی «اجازه دادن» بزنید و بعد NectarLink را در دسترسی اعلان‌های اندروید روشن کنید.</string>
     <string name="guide_notif_pc_1">در مرکز اعلان کامپیوتر و در NectarLink دیده می‌شوند.</string>
     <string name="guide_notif_pc_2">روی کارت جواب بدهید، یا آن را ببندید تا از هر دو دستگاه پاک شود.</string>
     <string name="guide_notif_privacy">رمزنگاری‌شده به کامپیوترهایتان می‌روند و روی این گوشی نمی‌مانند.</string>
@@ -1450,7 +1450,7 @@
     <string name="guide_localsend_where">تنظیمات › فایل‌ها و عکس‌ها › LocalSend (و خانه › LocalSend در نزدیکی)</string>
     <string name="guide_localsend_phone_1">\u200FLocalSend را در تنظیمات › فایل‌ها و عکس‌ها روشن کنید. دستگاه‌های نزدیک در خانه دیده می‌شوند.</string>
     <string name="guide_localsend_pc_1">از هر دستگاه LocalSend در همان شبکه استفاده کنید.</string>
-    <string name="guide_localsend_privacy">تا وقتی روشنش نکنید خاموش است. برای فایل‌های ورودی همیشه اول می‌پرسد.</string>
+    <string name="guide_localsend_privacy">برای فایل‌های ورودی همیشه اول می‌پرسد.</string>
     <string name="guide_mirror_title">آینه‌سازی صفحه</string>
     <string name="guide_mirror_summary">گوشی‌تان را در پنجره‌ای روی کامپیوتر ببینید و بشنوید، یا صفحه کامپیوتر را روی گوشی ببینید.</string>
     <string name="guide_mirror_where">تنظیمات › سطح دسترسی و مجوزها (یا خانه › کنترل کامپیوتر)</string>
@@ -1458,7 +1458,7 @@
     <string name="guide_mirror_phone_1">وقتی کامپیوتر شروعش می‌کند، روی «همیشه اجازه دادن» و بعد در پیام اندروید روی «اکنون شروع کنید» بزنید.</string>
     <string name="guide_mirror_phone_2">برای پایان دادن، در خانه یا در اعلان روی «توقف» بزنید.</string>
     <string name="guide_mirror_pc_1">«آینه‌سازی صفحه» را روی کامپیوتر شروع کنید.</string>
-    <string name="guide_mirror_phone_3">دیدن صفحه: این گوشی را روی گوشی یا تبلت دیگرتان نشان می‌دهد، یا آن را اینجا. روی کارت آن دستگاه در خانه است و هر بار کسی اجازه می‌دهد.</string>
+    <string name="guide_mirror_phone_3">«دیدن صفحه» روی کارت یک گوشی یا تبلت در خانه، صفحه آن را اینجا نشان می‌دهد. هر بار کسی آنجا اجازه می‌دهد.</string>
     <string name="guide_mirror_privacy">برای کامپیوتر جدید، گوشی می‌پرسد تا وقتی «همیشه اجازه دادن» را بزنید. بدون Elevated، اندروید هم می‌پرسد. با «پرسیدن پیش از اشتراک صفحه» می‌توانید عوضش کنید.</string>
     <string name="guide_mirror_limits">برنامه‌هایی که جلوی اسکرین‌شات را می‌گیرند، مثل برنامه‌های بانکی، سیاه دیده می‌شوند.</string>
     <string name="guide_apps_title">برنامه‌ها</string>
@@ -1477,7 +1477,7 @@
     <string name="guide_continuity_title">گرفتن عکس و اسکن سند</string>
     <string name="guide_continuity_summary">با این گوشی عکس بگیرید یا سند اسکن کنید، مستقیم به کامپیوتر.</string>
     <string name="guide_continuity_where">در یک اعلان، وقتی کامپیوتر بخواهد</string>
-    <string name="guide_continuity_phone_1">روی درخواست بزنید، عکس بگیرید یا گوشه‌های سند را تنظیم کنید و «ارسال» را بزنید.</string>
+    <string name="guide_continuity_phone_1">روی درخواست بزنید و عکس را بگیرید.</string>
     <string name="guide_continuity_pc_1">در NectarLink کامپیوتر، «گرفتن عکس» یا «اسکن سند» را انتخاب کنید.</string>
     <string name="guide_continuity_privacy">تصویر فقط وقتی فرستاده می‌شود که «استفاده از عکس» یا «ارسال اسکن» را بزنید.</string>
     <string name="guide_continuity_limits">درخواست بعد از ۲ دقیقه تمام می‌شود.</string>
@@ -1590,7 +1590,7 @@
     <string name="home_background_clipboard_body">کلیپ‌بورد در پس‌زمینه و لمس واقعی از کامپیوتر، با اشکال‌زدایی بی‌سیم.</string>
     <string name="settings_theme_artwork_color">رنگ از کاور آهنگ</string>
     <string name="settings_usb_only_title">فقط USB</string>
-    <string name="settings_usb_only_body">کامپیوترها فقط با کابل USB وصل می‌شوند، نه با وای‌فای یا اینترنت موبایل.</string>
+    <string name="settings_usb_only_body">کامپیوترها فقط با کابل وصل می‌شوند.</string>
     <string name="usb_only_tile_label">فقط USB</string>
     <string name="power_tile_on">روشن</string>
     <string name="power_tile_off">خاموش</string>
@@ -1718,7 +1718,7 @@
     <string name="queue_kind_camera_request">درخواست دوربین</string>
     <string name="settings_theme_artwork_body">رنگ‌های برنامه را با کاور چیزی که پخش می‌شود هماهنگ می‌کند</string>
     <string name="banking_title">توقف برای برنامه‌های بانکی</string>
-    <string name="banking_text">بعضی برنامه‌های بانکی وقتی «گزینه‌های توسعه‌دهندگان»، اشکال‌زدایی یا یک سرویس دسترس‌پذیری روشن باشد باز نمی‌شوند. NectarLink تا وقتی بازند آن‌ها را خاموش می‌کند و وقتی بیرون بیایید دوباره روشن.</string>
+    <string name="banking_text">تا وقتی یک برنامه بانکی باز است «گزینه‌های توسعه‌دهندگان»، اشکال‌زدایی و Assist را خاموش می‌کند و وقتی بیرون بیایید دوباره روشن. وگرنه بعضی از آن‌ها باز نمی‌شوند.</string>
     <plurals name="banking_chosen">
         <item quantity="one">%1$d برنامه انتخاب شده</item>
         <item quantity="other">%1$d برنامه انتخاب شده</item>
@@ -1736,7 +1736,7 @@
     <string name="banking_not_paused">\u200FNectarLink نتوانست این تنظیم‌ها را خاموش کند. پیش از باز کردن برنامه بانکی، خودتان «گزینه‌های توسعه‌دهندگان» و Assist را خاموش کنید.</string>
     <string name="banking_cant_change">بعضی چیزهایی را هم بررسی می‌کنند که NectarLink نمی‌تواند خاموش کند، مثل روت، Shizuku یا برنامه‌های بیرون از Play Store.</string>
     <string name="banking_other_accessibility_title">توقف سرویس‌های دسترس‌پذیری دیگر</string>
-    <string name="banking_other_accessibility_text">وقتی برنامه بانکی باز است، سرویس‌های دسترس‌پذیری برنامه‌های دیگر را هم متوقف می‌کند. به Elevated نیاز دارد. صفحه‌خوان‌ها و سرویس‌های کمکی دیگر روشن می‌مانند. فقط آن‌هایی را انتخاب کنید که بدونشان مشکلی ندارید.</string>
+    <string name="banking_other_accessibility_text">تا وقتی یک برنامه بانکی باز است خاموش‌اند. به Elevated نیاز دارد. صفحه‌خوان‌ها و سرویس‌های کمکی دیگر روشن می‌مانند. فقط آن‌هایی را انتخاب کنید که بدونشان مشکلی ندارید.</string>
     <string name="banking_other_accessibility_choose">انتخاب سرویس‌ها</string>
     <string name="banking_other_accessibility_empty">هیچ سرویس دسترس‌پذیری‌ای روی این گوشی قابل توقف نیست.</string>
     <string name="banking_other_accessibility_none">چیزی انتخاب نشده.</string>
@@ -1917,7 +1917,7 @@
     <string name="report_reply_later">ارسال نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="your_reports_title">گزارش‌های شما</string>
     <string name="your_reports_check">بررسی جواب‌ها</string>
-    <string name="your_reports_intro">گزارش‌هایتان ۳۰ روز با جواب‌هایشان اینجا می‌مانند. می‌توانید بدون حساب GitHub پاسخ بدهید. پاسخ‌ها هم مثل گزارش در GitHub عمومی‌اند.</string>
+    <string name="your_reports_intro">گزارش‌هایتان و جواب‌ها ۳۰ روز اینجا می‌مانند. پاسخ‌ها در GitHub برای همه دیده می‌شوند.</string>
     <string name="your_reports_none">هنوز گزارشی از این گوشی ارسال نشده.</string>
     <string name="your_reports_waiting">در انتظار ثبت</string>
     <string name="your_reports_closed">گزارش شماره %1$d · بسته</string>
@@ -2019,7 +2019,7 @@
     <string name="share_to_all">همه‌شان</string>
     <string name="share_confirm_send">ارسال</string>
     <string name="settings_open_shared_files">باز کردن فایل‌های ارسالی از کامپیوتر</string>
-    <string name="settings_open_shared_files_hint">عکس‌ها و سندهایی که کامپیوتر به گوشی می‌سپارد همین که برسند باز می‌شوند. اگر خاموش باشد، روی اعلان بزنید.</string>
+    <string name="settings_open_shared_files_hint">فقط عکس‌ها و سندها. اگر خاموش باشد، روی اعلان بزنید.</string>
     <string name="settings_save_folder">ذخیرهٔ فایل‌های دریافتی در</string>
     <string name="settings_save_folder_unreachable">این پوشه الان در دسترس نیست. فایل‌های دریافتی به %1$s می‌روند.</string>
     <string name="settings_save_folder_own">پوشهٔ خود NectarLink. وقتی NectarLink را حذف کنید، Android این پوشه و فایل‌های داخلش را پاک می‌کند. برای نگه داشتنشان پوشهٔ دیگری انتخاب کنید.</string>
@@ -2156,7 +2156,7 @@
     <string name="home_pc_detail_battery">باتری</string>
     <string name="home_pc_detail_system">سیستم</string>
     <string name="settings_reset_home_all">بازنشانی خانه برای همه دستگاه‌ها</string>
-    <string name="settings_reset_home_all_hint">کارت‌ها و ترتیب پیش‌فرض را برای همه دستگاه‌های جفت‌شده برمی‌گرداند.</string>
+    <string name="settings_reset_home_all_hint">کارت‌ها و ترتیب پیش‌فرض را برمی‌گرداند.</string>
     <string name="settings_reset_home_all_snackbar">خانه برای همه دستگاه‌ها بازنشانی شد</string>
     <string name="pc_mirror_choose_source">انتخاب چیزی که به اشتراک گذاشته می‌شود</string>
     <string name="pc_mirror_entire_screen">کل صفحه</string>
@@ -2346,9 +2346,9 @@
     </plurals>
     <string name="settings_device_backup">پشتیبان‌گیری</string>
     <string name="backup_pc_toggle">پشتیبان‌گیری از پیامک‌ها و تماس‌ها روی این کامپیوتر</string>
-    <string name="backup_pc_toggle_hint">این کامپیوتر نسخه‌ای رمزنگاری‌شده از پیامک‌ها، پیام‌های تصویری و سابقه تماس‌هایتان نگه می‌دارد. چیزی روی این گوشی عوض نمی‌شود.</string>
+    <string name="backup_pc_toggle_hint">این کامپیوتر نسخه‌ای رمزنگاری‌شده از پیامک‌ها، پیام‌های تصویری و سابقه تماس‌هایتان نگه می‌دارد.</string>
     <string name="backup_contacts_pc_toggle">پشتیبان‌گیری از مخاطبین روی این کامپیوتر</string>
-    <string name="backup_contacts_pc_toggle_hint">این کامپیوتر مخاطبینتان را در یک فایل vCard نگه می‌دارد که رمزنگاری نشده است. چیزی روی این گوشی عوض نمی‌شود.</string>
+    <string name="backup_contacts_pc_toggle_hint">این کامپیوتر مخاطبینتان را در یک فایل vCard در پوشه اسناد خودش نگه می‌دارد، بدون رمزنگاری.</string>
     <!-- Copying the settings to another phone (#1709). -->
     <string name="settings_file_title">فایل تنظیمات</string>
     <string name="settings_export">خروجی گرفتن از تنظیمات</string>
@@ -2377,8 +2377,8 @@
     <string name="settings_file_from_pc">این‌ها تنظیمات کامپیوتر است. به‌جایش از یک گوشی فایل بگیرید.</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">برای تغییر یک صفحه روی مداد بزنید. دکمه‌ای اضافه کنید، یا روی یکی بزنید تا جابه‌جا، عوض یا حذفش کنید.</string>
-    <string name="guide_remote_opt_2">صفحه‌ها: روی مداد و بعد روی ⋮ بزنید. برای ویدیو، تلویزیون، نقاشی یا بازی صفحه اضافه کنید، مرتبشان کنید و آن‌هایی را که لازم ندارید پنهان کنید.</string>
+    <string name="guide_remote_phone_3">برای اضافه کردن، جابه‌جا کردن، تغییر یا حذف دکمه‌ها روی مداد بزنید.</string>
+    <string name="guide_remote_opt_2">روی مداد و بعد روی ⋮ بزنید تا برای ویدیو، تلویزیون، نقاشی یا بازی صفحه اضافه کنید، یا صفحه‌ها را مرتب و پنهان کنید.</string>
     <string name="guide_remote_opt_3">حرکت‌ها و دکمه‌های صدا: روی مداد و بعد روی تاچ‌پد بزنید.</string>
     <string name="pages_edit">ویرایش دکمه‌ها</string>
     <string name="pages_edit_hint">برای تغییر روی دکمه بزنید یا آن را بکشید</string>

@@ -42,7 +42,7 @@
     <string name="pair_unreached_no_answer">电脑没有响应。请在电脑上的 NectarLink 中用连接诊断检查防火墙。访客 Wi-Fi 和部分路由器也会阻止连接，这时可以使用 USB 数据线。</string>
     <string name="pair_unreached_vpn">VPN 已开启。如果仍然无法连接，请在配对时将其关闭。</string>
     <string name="pair_open_wifi">Wi-Fi 设置</string>
-    <string name="pair_blocked_vpn">Android 正在阻止 NectarLink 使用网络。VPN 已关闭而“阻止非 VPN 连接”仍开启时会这样。请打开 VPN，或在 VPN 设置中关闭该选项。</string>
+    <string name="pair_blocked_vpn">Android 正在阻止 NectarLink 使用网络，通常是因为 VPN 已关闭，而“阻止非 VPN 连接”仍开启。请打开 VPN，或关闭该选项。</string>
     <string name="pair_open_vpn">VPN 设置</string>
     <string name="network_permission_off">此手机不允许 NectarLink 使用网络。请在应用信息中打开“权限”，并允许 Network。</string>
     <string name="pair_failed_not_pairing">另一台设备还没准备好配对。请在那台设备上打开配对界面，然后重试。</string>
@@ -131,7 +131,7 @@
     <string name="elevated_turn_on_wireless">重新开启无线调试</string>
     <string name="elevated_turn_on_wireless_hint">仅限以前成功使用过的网络。</string>
     <string name="elevated_without_wifi">没有 Wi-Fi 时保持 Elevated 开启</string>
-    <string name="elevated_without_wifi_hint">开启 USB 调试，这样 Wi-Fi 断开时 Android 不会停止 Elevated。手机重启后，Elevated 需要 Wi-Fi 才能启动。</string>
+    <string name="elevated_without_wifi_hint">会开启 USB 调试。手机重启后，Elevated 仍需要 Wi-Fi 才能启动。</string>
     <string name="elevated_watchdog_title">手机关闭 NectarLink 时自动拉起</string>
     <string name="elevated_watchdog_hint">在 Elevated 运行期间有效。如果你退出或强行停止 NectarLink，它会保持关闭。</string>
     <string name="elevated_waiting">正在等待无线调试，请在开发者选项中开启。</string>
@@ -145,7 +145,7 @@
     <string name="elevated_root_hint">无需配对，重启后也会再次启动，没有 Wi-Fi 时也一样。权限与无线调试相同。</string>
     <string name="elevated_running_root">已通过 Root 启动。</string>
     <string name="elevated_root_failed">未获得 Root 授权，或 Root 管理器无法启动 Elevated。如果使用 KernelSU 或 APatch，请把 NectarLink 加入超级用户列表，然后重试。也可以使用无线调试。</string>
-    <string name="elevated_root_no_groups">Root 管理器没有给 NectarLink 的辅助程序所需的权限。请将 Magisk 更新到 26 或更新版本后重试，或改用无线调试进行设置。</string>
+    <string name="elevated_root_no_groups">Root 管理器没有给 NectarLink 所需的权限。请将 Magisk 更新到 26 或更新版本后重试，或改用无线调试。</string>
     <string name="elevated_shizuku_hint">无需单独配对，只要 %1$s 在运行，没有 Wi-Fi 也能继续使用。权限与无线调试相同。</string>
     <string name="elevated_running_shizuku">已通过 %1$s 启动。</string>
     <string name="elevated_shizuku_waiting">正在等待 %1$s。请在 %1$s 应用中启动它，然后打开 NectarLink。</string>
@@ -210,7 +210,7 @@
     <string name="phone_screen_never">不再允许它询问</string>
     <string name="phone_screen_tap_here">这里必须在手机本身上点按，由拿着手机的人来操作。</string>
     <string name="phone_screen_toggle">可以请求查看此屏幕</string>
-    <string name="phone_screen_toggle_hint">每次都会在此手机上询问你。关闭后，它无法请求。</string>
+    <string name="phone_screen_toggle_hint">每次都会在此手机上询问你。</string>
     <string name="timeline_your_screen">你的屏幕显示在其他设备上</string>
     <string name="timeline_their_screen">其他设备的屏幕</string>
     <string name="see_screen">查看屏幕</string>
@@ -232,7 +232,7 @@
     <string name="see_screen_locked_text">请在那里解锁，然后再次请求。</string>
     <string name="see_screen_stopped">%1$s 停止了共享</string>
     <string name="see_screen_time_up">%1$s 已自动停止</string>
-    <string name="see_screen_time_up_text">满 30 分钟，或一段时间没人触摸它时会这样。要继续，请再次请求。</string>
+    <string name="see_screen_time_up_text">满 30 分钟，或一段时间没人触摸它时会这样。</string>
     <string name="see_screen_left">你已离开 %1$s 的屏幕</string>
     <string name="see_screen_lost">与 %1$s 的连接已断开</string>
     <string name="see_screen_again_text">需要在那里再次允许。</string>
@@ -356,7 +356,7 @@
     <string name="settings_clipboard_passwords">同步复制的密码</string>
     <string name="settings_clipboard_passwords_hint">也会发送密码管理器标记为私密的内容。一分钟后会从电脑的剪贴板清除，且不会保存到历史记录。</string>
     <string name="settings_clipboard_screenshots">将屏幕截图复制到电脑</string>
-    <string name="settings_clipboard_screenshots_hint">新截图会进入与你共享剪贴板的已连接电脑的剪贴板。需要访问所有照片。</string>
+    <string name="settings_clipboard_screenshots_hint">复制到与你共享剪贴板的已连接电脑。需要访问所有照片。</string>
     <string name="settings_clipboard_suggestions">为复制的文本推荐操作</string>
     <string name="settings_clipboard_suggestions_hint">打开来自电脑的文本中的链接、地图、电话、快递和邮件。</string>
     <string name="clip_received_from">复制自 %1$s</string>
@@ -372,11 +372,11 @@
     <string name="clip_image_received_from">已从 %1$s 复制图片</string>
     <string name="clip_image_save_prompt">轻按“保存”可将副本保存到相册</string>
     <string name="settings_clipboard_save_images">自动保存复制的图片</string>
-    <string name="settings_clipboard_save_images_hint">从电脑复制的图片也会保存在 Pictures/Nectarlink 中。</string>
+    <string name="settings_clipboard_save_images_hint">来自电脑的图片会保存到 Pictures/Nectarlink。</string>
     <string name="background_title">在后台保持可连接</string>
     <string name="background_text">Android 为省电会暂停 NectarLink，这时电脑无法连接。</string>
     <string name="closed_often_title">手机经常关闭 NectarLink</string>
-    <string name="closed_often_text">本周手机多次关闭了 NectarLink，导致与电脑的连接中断。在手机的电池设置中可以避免。</string>
+    <string name="closed_often_text">这会中断与电脑的连接。在手机的电池设置中可以避免。</string>
     <string name="background_on">已允许在后台保持连接</string>
     <string name="settings_run_in_background">在后台运行</string>
     <string name="settings_run_in_background_hint">关闭时，NectarLink 仅在打开时连接，也不显示常驻通知。</string>
@@ -551,9 +551,9 @@
     <string name="settings_volume_keys_control_pc">音量键控制电脑</string>
     <string name="settings_volume_keys_control_pc_hint">在它播放音乐或视频时。</string>
     <string name="settings_pause_media_on_pc_sound_stop">声音停止在电脑上播放时暂停</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">连接断开时也会暂停。否则会继续从手机扬声器播放。</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">连接断开时也会暂停。</string>
     <string name="settings_pc_sound_buffer">电脑声音缓冲</string>
-    <string name="settings_pc_sound_buffer_hint">如果电脑的声音断断续续，加大缓冲可以让它更流畅，但延迟会稍长一些。</string>
+    <string name="settings_pc_sound_buffer_hint">如果电脑声音断断续续，请调高。会增加少许延迟。</string>
     <string name="settings_buffer_low">低</string>
     <string name="settings_buffer_medium">中</string>
     <string name="settings_buffer_high">高</string>
@@ -569,11 +569,11 @@
     <string name="settings_assist_on_demand">仅在电脑使用手机时开启 Assist</string>
     <string name="settings_assist_on_demand_hint">适用于开启无障碍服务时无法打开的应用。</string>
     <string name="settings_assist_always_listed">始终在 Android 无障碍列表中显示 Assist</string>
-    <string name="settings_assist_always_listed_hint">Assist 关闭时，银行应用看不到它。如果 Android 的无障碍设置中没有 Assist，请打开此项。之后银行应用就能看到它。</string>
+    <string name="settings_assist_always_listed_hint">如果列表中没有 Assist，请打开此项。之后即使 Assist 关闭，银行应用也能看到它。</string>
     <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
     <string name="settings_hide_phone_keyboard_hint">停止输入后键盘会恢复。</string>
     <string name="settings_wheel_finger">像手指一样滚动应用</string>
-    <string name="settings_wheel_finger_hint">如果使用电脑的鼠标滚轮或触控板时，打开的评论区后面的列表也跟着滚动，请开启此项。关闭时滚动更流畅。</string>
+    <string name="settings_wheel_finger_hint">如果从电脑滚动时，打开的评论区后面的列表也跟着动，请开启此项。关闭时滚动更流畅。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">手写笔</string>
@@ -771,11 +771,11 @@
     <string name="unlock_pc_toggle">用指纹解锁这台电脑</string>
     <string name="unlock_pc_toggle_hint">在这里和电脑上都打开。每次解锁都需要你的指纹。</string>
     <string name="unlock_pc_toggle_hint_linux">Linux 电脑需要先做一次性设置：请看指南中的“用手机解锁 Linux”。然后在这里和电脑上都打开。每次解锁都需要你的指纹。</string>
-    <string name="unlock_prompt_directly_hint">允许 NectarLink 显示在其他应用上层，即可直接弹出指纹验证，无需先点通知。</string>
+    <string name="unlock_prompt_directly_hint">允许“显示在其他应用上层”后，指纹验证会自动弹出。</string>
     <string name="unlock_prompt_directly_action">允许</string>
     <string name="unlock_key_refused_title">无法设置解锁 %1$s</string>
     <string name="unlock_key_refused_text">这部手机的安全密钥存储拒绝了该密钥。请在 NectarLink 中发送报告，以便我们排查。</string>
-    <string name="mic_pc_toggle_hint_auto">这台电脑可以立即开启麦克风，无需在手机上点按。</string>
+    <string name="mic_pc_toggle_hint_auto">这台电脑无需询问即可开启麦克风。</string>
     <string name="start_without_asking_toggle">无需询问即可启动相机和麦克风</string>
     <string name="mirror_ask_toggle">共享屏幕前先询问</string>
     <string name="mirror_ask_hint">这台电脑在查看你的屏幕或在这里打开应用之前，会等你点按。在此之前，它也不能打字或使用它的鼠标。关闭时，Elevated 会立即共享。</string>
@@ -1335,7 +1335,7 @@
     <string name="guide_notif_summary">在电脑上查看这部手机的通知，回复或忽略。</string>
     <string name="guide_notif_where">设置 › 通知</string>
     <string name="guide_notif_need_2">如果你是从文件安装的应用：在“应用信息”中选择“允许受限制的设置”（Android 13+）。</string>
-    <string name="guide_notif_phone_1">打开设置 › 通知，然后点按允许。</string>
+    <string name="guide_notif_phone_1">点按允许，然后在 Android 的通知使用权中打开 NectarLink。</string>
     <string name="guide_notif_pc_1">显示在电脑的通知中心和 NectarLink 中。</string>
     <string name="guide_notif_pc_2">在卡片上回复，或忽略以在两台设备上清除。</string>
     <string name="guide_notif_privacy">加密发送到你的电脑，不保留在这部手机上。</string>
@@ -1438,7 +1438,7 @@
     <string name="guide_localsend_where">设置 › 文件与照片 › LocalSend（以及 首页 › 附近的 LocalSend）</string>
     <string name="guide_localsend_phone_1">在 设置 › 文件与照片 中打开 LocalSend。附近的设备就会显示在首页。</string>
     <string name="guide_localsend_pc_1">使用同一网络中的任意 LocalSend 设备。</string>
-    <string name="guide_localsend_privacy">在你开启之前保持关闭。接收文件前始终会先询问。</string>
+    <string name="guide_localsend_privacy">接收文件前始终会先询问。</string>
     <string name="guide_mirror_title">屏幕镜像</string>
     <string name="guide_mirror_summary">在电脑窗口中查看和收听手机，或在手机上查看电脑屏幕。</string>
     <string name="guide_mirror_where">设置 › 能力与权限（或 首页 › 控制电脑）</string>
@@ -1446,7 +1446,7 @@
     <string name="guide_mirror_phone_1">电脑发起后，点按“始终允许这台电脑”，再在 Android 的提示中点按“立即开始”。</string>
     <string name="guide_mirror_phone_2">在首页或通知中点按“停止”即可结束。</string>
     <string name="guide_mirror_pc_1">在电脑上启动“屏幕镜像”。</string>
-    <string name="guide_mirror_phone_3">查看屏幕：在你的另一部手机或平板上显示此手机，或反过来。它在首页中该设备的卡片上，每次都需要有人允许。</string>
+    <string name="guide_mirror_phone_3">在首页中手机或平板的卡片上点按“查看屏幕”，即可在这里显示它的屏幕。每次都需要有人在那台设备上允许。</string>
     <string name="guide_mirror_privacy">对于新电脑，手机会一直询问，直到你点按“始终允许这台电脑”。没有 Elevated 时，Android 也会询问。可通过“共享屏幕前先询问”更改。</string>
     <string name="guide_mirror_limits">银行等禁止截图的应用会显示为黑色。</string>
     <string name="guide_apps_title">应用</string>
@@ -1465,7 +1465,7 @@
     <string name="guide_continuity_title">拍照和扫描文档</string>
     <string name="guide_continuity_summary">用此手机拍照或扫描文档，直接发送到电脑。</string>
     <string name="guide_continuity_where">电脑请求时出现的通知中</string>
-    <string name="guide_continuity_phone_1">点按请求，拍照或对齐文档边角，然后点按“发送”。</string>
+    <string name="guide_continuity_phone_1">点按请求，然后拍照。</string>
     <string name="guide_continuity_pc_1">在电脑上的 NectarLink 中选择“拍照”或“扫描文档”。</string>
     <string name="guide_continuity_privacy">仅在你点击使用照片或发送扫描件时才会发送拍摄内容。</string>
     <string name="guide_continuity_limits">请求会在 2 分钟后结束。</string>
@@ -1578,7 +1578,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">后台剪贴板和从电脑进行的真实触控，通过无线调试实现。</string>
     <string name="settings_usb_only_title">仅 USB</string>
-    <string name="settings_usb_only_body">电脑仅通过 USB 数据线连接，不通过 Wi-Fi 或移动数据。</string>
+    <string name="settings_usb_only_body">电脑仅通过数据线连接。</string>
     <string name="usb_only_tile_label">仅 USB</string>
     <string name="power_tile_on">开启</string>
     <string name="power_tile_off">关闭</string>
@@ -1707,7 +1707,7 @@
     <string name="settings_theme_artwork_body">让应用颜色与正在播放内容的封面相配</string>
     <!-- Pause for banking apps -->
     <string name="banking_title">为银行应用暂停</string>
-    <string name="banking_text">部分银行应用在开发者选项、调试或无障碍服务开启时无法打开。NectarLink 会在它们打开时关闭这些设置，离开后再重新开启。</string>
+    <string name="banking_text">打开银行应用时关闭开发者选项、调试和 Assist，离开后再重新开启。否则部分银行应用无法打开。</string>
     <plurals name="banking_chosen">
         <item quantity="other">已选择%1$d个应用</item>
     </plurals>
@@ -1724,7 +1724,7 @@
     <string name="banking_not_paused">NectarLink 无法关闭这些设置。打开银行应用前，请自行关闭开发者选项和 Assist。</string>
     <string name="banking_cant_change">部分应用还会检查 NectarLink 无法关闭的内容，例如 root、Shizuku 或来自 Play 商店以外的应用。</string>
     <string name="banking_other_accessibility_title">暂停其他无障碍服务</string>
-    <string name="banking_other_accessibility_text">打开银行应用时，也会暂停其他应用的无障碍服务。需要 Elevated。屏幕阅读器和其他辅助服务会保持开启。请只选择你可以不用的服务。</string>
+    <string name="banking_other_accessibility_text">打开银行应用时，这些服务会关闭。需要 Elevated。屏幕阅读器和其他辅助服务会保持开启。请只选择你可以不用的服务。</string>
     <string name="banking_other_accessibility_choose">选择服务</string>
     <string name="banking_other_accessibility_empty">此手机上没有可暂停的无障碍服务。</string>
     <string name="banking_other_accessibility_none">未选择。</string>
@@ -1910,7 +1910,7 @@
     <string name="report_reply_later">发送失败。请检查网络后重试。</string>
     <string name="your_reports_title">你的报告</string>
     <string name="your_reports_check">查看回复</string>
-    <string name="your_reports_intro">你的报告及其回复会在这里保留 30 天。无需 GitHub 账号就能回复。回复和报告一样会公开在 GitHub 上。</string>
+    <string name="your_reports_intro">你的报告和答复会在这里保留 30 天。回复会在 GitHub 上公开。</string>
     <string name="your_reports_none">这部手机还没有发送过报告。</string>
     <string name="your_reports_waiting">等待提交</string>
     <string name="your_reports_closed">报告 #%1$d · 已关闭</string>
@@ -2012,7 +2012,7 @@
     <string name="share_to_all">全部</string>
     <string name="share_confirm_send">发送</string>
     <string name="settings_open_shared_files">打开从电脑共享的文件</string>
-    <string name="settings_open_shared_files_hint">电脑转过来的照片和文档一到就会打开。关闭时，请点按通知。</string>
+    <string name="settings_open_shared_files_hint">仅限照片和文档。关闭时，请点按通知。</string>
     <string name="settings_save_folder">收到的文件保存到</string>
     <string name="settings_save_folder_unreachable">此文件夹目前无法使用。收到的文件会保存到 %1$s。</string>
     <string name="settings_save_folder_own">这是 NectarLink 自己的文件夹。卸载 NectarLink 时，Android 会将它连同其中的文件一起删除。要保留文件，请选择其他文件夹。</string>
@@ -2154,7 +2154,7 @@
     <string name="home_pc_detail_battery">电量</string>
     <string name="home_pc_detail_system">系统</string>
     <string name="settings_reset_home_all">在所有设备上重置首页</string>
-    <string name="settings_reset_home_all_hint">为每台已配对设备恢复默认卡片和顺序。</string>
+    <string name="settings_reset_home_all_hint">恢复默认卡片和顺序。</string>
     <string name="settings_reset_home_all_snackbar">已在所有设备上重置首页</string>
     <string name="pc_mirror_choose_source">选择共享内容</string>
     <string name="pc_mirror_entire_screen">整个屏幕</string>
@@ -2345,11 +2345,11 @@
     </plurals>
     <string name="settings_device_backup">备份</string>
     <string name="backup_pc_toggle">在这台电脑上备份短信和通话</string>
-    <string name="backup_pc_toggle_hint">这台电脑会保存你的短信、彩信和通话记录的加密副本。这部手机上不会有任何更改。</string>
+    <string name="backup_pc_toggle_hint">这台电脑会保存你的短信、彩信和通话记录的加密副本。</string>
     <string name="backup_contacts_pc_toggle">在这台电脑上备份联系人</string>
-    <string name="backup_contacts_pc_toggle_hint">这台电脑会将你的联系人保存为 vCard 文件，该文件不加密。这部手机上不会有任何更改。</string>
+    <string name="backup_contacts_pc_toggle_hint">这台电脑会将你的联系人以 vCard 文件保存在它的“文档”文件夹中，不加密。</string>
     <string name="clipboard_startup_title">启动时分享最后复制的内容</string>
-    <string name="clipboard_startup_text">NectarLink 启动或 Elevated 重新连接时，会将最后复制的文本发送到已开启剪贴板共享的已配对电脑。标记为敏感的文本会留在这部手机上。</string>
+    <string name="clipboard_startup_text">Elevated 重新连接时也会分享。文本会发送到与你共享剪贴板的已连接电脑。标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
     <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
     <plurals name="transfer_too_many_picked">
@@ -2383,8 +2383,8 @@
     <string name="settings_file_from_pc">这是电脑的设置。请改用从手机导出的文件。</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">要更改页面，请点按铅笔。可以添加按钮，或点按某个按钮来移动、更改或移除它。</string>
-    <string name="guide_remote_opt_2">页面：点按铅笔，再点按 ⋮。可以添加视频、电视、绘画或游戏页面，调整顺序，并隐藏不用的页面。</string>
+    <string name="guide_remote_phone_3">点按铅笔即可添加、移动、更改或移除按钮。</string>
+    <string name="guide_remote_opt_2">点按铅笔，再点按 ⋮，即可添加视频、电视、绘画或游戏页面，或调整页面顺序和隐藏页面。</string>
     <string name="guide_remote_opt_3">手势和音量键：点按铅笔，再点按触控板。</string>
     <string name="pages_edit">编辑按钮</string>
     <string name="pages_edit_hint">点按按钮进行更改，或拖动它</string>

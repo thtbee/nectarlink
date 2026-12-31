@@ -44,7 +44,7 @@
     <string name="pair_unreached_no_answer">PCから応答がありませんでした。PCのNectarLinkの接続診断でファイアウォールを確認してください。ゲストWi-Fiや一部のルーターも通信を遮断します。その場合はUSBケーブルで接続できます。</string>
     <string name="pair_unreached_vpn">VPNがオンになっています。それでも接続できない場合は、ペアリング中はオフにしてください。</string>
     <string name="pair_open_wifi">Wi-Fi設定</string>
-    <string name="pair_blocked_vpn">AndroidがNectarLinkのネットワークをブロックしています。VPNがオフで「VPN 以外の接続のブロック」がオンのときに起こります。VPNをオンにするか、VPN設定でこの項目をオフにしてください。</string>
+    <string name="pair_blocked_vpn">AndroidがNectarLinkのネットワークをブロックしています。多くの場合、VPNがオフなのに「VPN 以外の接続のブロック」がオンになっているためです。VPNをオンにするか、この項目をオフにしてください。</string>
     <string name="pair_open_vpn">VPN設定</string>
     <string name="network_permission_off">このスマートフォンではNectarLinkのネットワーク使用が許可されていません。アプリ情報で「権限」を開き、「Network」を許可してください。</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
@@ -137,7 +137,7 @@
     <string name="elevated_turn_on_wireless">ワイヤレス デバッグをオンに戻す</string>
     <string name="elevated_turn_on_wireless_hint">以前に使えたネットワークでのみ。</string>
     <string name="elevated_without_wifi">Wi-Fi がなくても Elevated をオンのままにする</string>
-    <string name="elevated_without_wifi_hint">USB デバッグをオンにし、Wi-Fi が切れても Android が Elevated を停止しないようにします。再起動後、Elevated の開始には Wi-Fi が必要です。</string>
+    <string name="elevated_without_wifi_hint">USB デバッグをオンにします。再起動後、Elevated の開始にはやはり Wi-Fi が必要です。</string>
     <string name="elevated_watchdog_title">端末に閉じられたら NectarLink を再開する</string>
     <string name="elevated_watchdog_hint">Elevatedの動作中に働きます。NectarLinkを終了または強制停止した場合は、オフのままです。</string>
     <string name="elevated_waiting">ワイヤレス デバッグを待機中です。「開発者向けオプション」で有効にしてください。</string>
@@ -151,7 +151,7 @@
     <string name="elevated_root_hint">ペアリングは不要で、再起動後もWi-Fiなしで自動的に始まります。権限はワイヤレス デバッグと同じです。</string>
     <string name="elevated_running_root">rootで開始しました。</string>
     <string name="elevated_root_failed">rootが許可されていないか、root管理ツールがElevatedを開始できません。KernelSUまたはAPatchでは、NectarLinkをスーパーユーザーリストに追加してもう一度お試しください。または、ワイヤレス デバッグを使ってください。</string>
-    <string name="elevated_root_no_groups">root管理ツールがNectarLinkのヘルパーに必要なアクセスを与えませんでした。Magiskを26以降に更新してもう一度試すか、ワイヤレス デバッグで設定してください。</string>
+    <string name="elevated_root_no_groups">root管理ツールがNectarLinkに必要なアクセスを与えませんでした。Magiskを26以降に更新してもう一度試すか、ワイヤレス デバッグを使ってください。</string>
     <string name="elevated_shizuku_hint">専用のペアリングは不要で、%1$sの動作中はWi-Fiがなくても使えます。権限はワイヤレス デバッグと同じです。</string>
     <string name="elevated_running_shizuku">%1$sで開始しました。</string>
     <string name="elevated_shizuku_waiting">%1$sを待っています。%1$sアプリで起動してから、NectarLinkを開いてください。</string>
@@ -216,7 +216,7 @@
     <string name="phone_screen_never">今後は確認させない</string>
     <string name="phone_screen_tap_here">ここはスマートフォン本体でタップする必要があります。手に持っている人が操作できます。</string>
     <string name="phone_screen_toggle">この画面を見る許可を求められるようにする</string>
-    <string name="phone_screen_toggle_hint">毎回このスマートフォンで確認します。オフにすると、相手は許可を求められません。</string>
+    <string name="phone_screen_toggle_hint">毎回このスマートフォンで確認します。</string>
     <string name="timeline_your_screen">別のデバイスでの画面表示</string>
     <string name="timeline_their_screen">別のデバイスの画面</string>
     <string name="see_screen">画面を見る</string>
@@ -238,7 +238,7 @@
     <string name="see_screen_locked_text">相手側でロックを解除してから、もう一度お試しください。</string>
     <string name="see_screen_stopped">%1$s が共有を停止しました</string>
     <string name="see_screen_time_up">%1$s の共有が自動で終了しました</string>
-    <string name="see_screen_time_up_text">30分たつか、しばらく誰も触れないと終了します。続けるにはもう一度頼んでください。</string>
+    <string name="see_screen_time_up_text">30分たつか、しばらく誰も触れないと終了します。</string>
     <string name="see_screen_left">%1$s の画面を離れました</string>
     <string name="see_screen_lost">%1$s との接続が切れました</string>
     <string name="see_screen_again_text">相手側でもう一度許可が必要です。</string>
@@ -361,7 +361,7 @@
     <string name="settings_clipboard_passwords">コピーしたパスワードを同期する</string>
     <string name="settings_clipboard_passwords_hint">また、パスワードマネージャーが非公開としてマークしているものも送信します。1分後にPCのクリップボードから消去され、履歴に残ることはありません。</string>
     <string name="settings_clipboard_screenshots">スクリーンショットをPCにコピー</string>
-    <string name="settings_clipboard_screenshots_hint">新しいものは、クリップボードを共有している接続中のPCのクリップボードに入ります。すべての写真へのアクセスが必要です。</string>
+    <string name="settings_clipboard_screenshots_hint">クリップボードを共有している接続中のPCにコピーします。すべての写真へのアクセスが必要です。</string>
     <string name="settings_clipboard_suggestions">コピーしたテキストに対するアクションの提案</string>
     <string name="settings_clipboard_suggestions_hint">PCから届いたテキストのリンク、地図、電話番号、荷物、メールを開けます。</string>
     <string name="clip_received_from">%1$sからコピーしました</string>
@@ -377,11 +377,11 @@
     <string name="clip_image_received_from">%1$s から画像をコピーしました</string>
     <string name="clip_image_save_prompt">「保存」をタップしてフォトにコピーを残します</string>
     <string name="settings_clipboard_save_images">コピーした画像を自動保存</string>
-    <string name="settings_clipboard_save_images_hint">PCからコピーした画像を Pictures/Nectarlink にも保存します。</string>
+    <string name="settings_clipboard_save_images_hint">PCからの画像を Pictures/Nectarlink に保存します。</string>
     <string name="background_title">バックグラウンドでも連絡可能な状態を維持</string>
     <string name="background_text">Androidがバッテリー節約のためNectarLinkを一時停止すると、PCから接続できなくなります。</string>
     <string name="closed_often_title">スマートフォンがNectarLinkを何度も終了しています</string>
-    <string name="closed_often_text">今週、NectarLinkが何度か終了され、そのたびにPCとの接続が切れました。スマートフォンのバッテリー設定で防げます。</string>
+    <string name="closed_often_text">そのたびにPCとの接続が切れます。スマートフォンのバッテリー設定で防げます。</string>
     <string name="background_on">バックグラウンドでの接続維持を許可</string>
     <string name="settings_run_in_background">バックグラウンドで動作する</string>
     <string name="settings_run_in_background_hint">オフにすると、NectarLinkは開いている間だけ接続し、常駐の通知も表示しません。</string>
@@ -560,9 +560,9 @@
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
     <string name="settings_volume_keys_control_pc_hint">PCで音楽や動画を再生している間。</string>
     <string name="settings_pause_media_on_pc_sound_stop">PCでの音声再生が止まったら一時停止</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">接続が切れたときも一時停止します。しない場合は、スマートフォンのスピーカーで再生が続きます。</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">接続が切れたときも一時停止します。</string>
     <string name="settings_pc_sound_buffer">PCのサウンドのバッファー</string>
-    <string name="settings_pc_sound_buffer_hint">PCの音が途切れる場合、バッファーを大きくすると、少し遅れが増える代わりに滑らかになります。</string>
+    <string name="settings_pc_sound_buffer_hint">PCの音が途切れるときに上げてください。少し遅れが増えます。</string>
     <string name="settings_buffer_low">低</string>
     <string name="settings_buffer_medium">中</string>
     <string name="settings_buffer_high">高</string>
@@ -578,11 +578,11 @@
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
     <string name="settings_assist_on_demand_hint">ユーザー補助サービスがオンだと開かないアプリ向けです。</string>
     <string name="settings_assist_always_listed">Android の「ユーザー補助」に Assist を常に表示</string>
-    <string name="settings_assist_always_listed_hint">Assistがオフの間、銀行アプリからは見えません。Androidの「ユーザー補助」の設定にAssistがない場合はオンにしてください。その場合、銀行アプリから見えるようになります。</string>
+    <string name="settings_assist_always_listed_hint">そこにAssistがない場合はオンにしてください。その場合、Assistがオフのときも銀行アプリから見えるようになります。</string>
     <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
     <string name="settings_hide_phone_keyboard_hint">入力をやめると元に戻ります。</string>
     <string name="settings_wheel_finger">指のようにアプリをスクロール</string>
-    <string name="settings_wheel_finger_hint">PCのマウスホイールやタッチパッドを使うと、開いているコメント欄の後ろのリストまでスクロールする場合はオンにしてください。オフのほうがスクロールは滑らかです。</string>
+    <string name="settings_wheel_finger_hint">PCからスクロールすると、開いているコメント欄の後ろのリストまで動く場合はオンにしてください。オフのほうがスクロールは滑らかです。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">スタイラス</string>
@@ -783,11 +783,11 @@
     <string name="unlock_pc_toggle">指紋でこの PC のロックを解除</string>
     <string name="unlock_pc_toggle_hint">ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
     <string name="unlock_pc_toggle_hint_linux">Linux PC では、最初に一度だけ設定が必要です。ガイドの「スマートフォンで Linux のロックを解除」をご覧ください。その後、ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
-    <string name="unlock_prompt_directly_hint">NectarLinkに「他のアプリの上に重ねて表示」を許可すると、通知をタップしなくても指紋の確認が開きます。</string>
+    <string name="unlock_prompt_directly_hint">「他のアプリの上に重ねて表示」を許可すると、指紋の確認が自動で開きます。</string>
     <string name="unlock_prompt_directly_action">許可</string>
     <string name="unlock_key_refused_title">%1$s のロック解除を設定できません</string>
     <string name="unlock_key_refused_text">このスマートフォンの安全なキー保存領域がキーを拒否しました。調査できるよう、NectarLinkからレポートを送ってください。</string>
-    <string name="mic_pc_toggle_hint_auto">このPCは、スマートフォンをタップしなくても、すぐにマイクをオンにできます。</string>
+    <string name="mic_pc_toggle_hint_auto">このPCは確認なしでマイクをオンにできます。</string>
     <string name="start_without_asking_toggle">確認なしでカメラとマイクを開始</string>
     <string name="mirror_ask_toggle">画面を共有する前に確認する</string>
     <string name="mirror_ask_hint">このPCは、画面を見る前やここでアプリを開く前に、タップを待ちます。それまでは入力もPCのマウスの操作もできません。オフの場合、Elevatedはすぐに共有します。</string>
@@ -1411,7 +1411,7 @@
     <string name="guide_notif_summary">このスマートフォンの通知をPCで確認し、返信や消去ができます。</string>
     <string name="guide_notif_where">設定 › 通知</string>
     <string name="guide_notif_need_2">アプリをファイルからインストールした場合：アプリ情報の「制限付き設定を許可」（Android 13以降）。</string>
-    <string name="guide_notif_phone_1">「設定」›「通知」を開き、「許可」をタップします。</string>
+    <string name="guide_notif_phone_1">「許可」をタップし、Android の通知へのアクセスで NectarLink をオンにします。</string>
     <string name="guide_notif_pc_1">PCの通知センターとNectarLinkに表示されます。</string>
     <string name="guide_notif_pc_2">カードで返信するか、閉じると両方のデバイスから消えます。</string>
     <string name="guide_notif_privacy">暗号化されてPCに送られ、このスマートフォンには保存されません。</string>
@@ -1540,7 +1540,7 @@
     <string name="guide_localsend_where">設定 › ファイルと写真 › LocalSend（およびホーム › 近くのLocalSend）</string>
     <string name="guide_localsend_phone_1">設定 › ファイルと写真 でLocalSendをオンにします。近くのデバイスがホームに表示されます。</string>
     <string name="guide_localsend_pc_1">同じネットワーク上のLocalSendデバイスならどれでも使えます。</string>
-    <string name="guide_localsend_privacy">オンにするまでオフです。受信時は必ず先に確認します。</string>
+    <string name="guide_localsend_privacy">受信時は必ず先に確認します。</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">画面ミラーリング</string>
@@ -1550,7 +1550,7 @@
     <string name="guide_mirror_phone_1">PCがミラーリングを始めたら、「この PC を常に許可」をタップし、次にAndroidの確認で「今すぐ開始」をタップします。</string>
     <string name="guide_mirror_phone_2">終了するには、ホームまたは通知で「停止」をタップします。</string>
     <string name="guide_mirror_pc_1">PCで画面ミラーリングを開始します。</string>
-    <string name="guide_mirror_phone_3">画面を見る：このスマートフォンを別のスマートフォンやタブレットに、またはその逆に表示します。ホームのそのデバイスのカードにあり、毎回誰かが許可します。</string>
+    <string name="guide_mirror_phone_3">ホームにあるスマートフォンやタブレットのカードの「画面を見る」で、その画面をここに表示します。毎回、相手側で誰かが許可します。</string>
     <string name="guide_mirror_privacy">新しいPCについては、「この PC を常に許可」をタップするまでスマートフォンで確認します。Elevatedがない場合は、Androidも確認します。「画面を共有する前に確認する」で変更できます。</string>
     <string name="guide_mirror_limits">銀行アプリなど、スクリーンショットを禁止しているアプリは黒く表示されます。</string>
 
@@ -1575,7 +1575,7 @@
     <string name="guide_continuity_title">写真を撮るとドキュメントをスキャン</string>
     <string name="guide_continuity_summary">このスマートフォンで写真を撮ったりドキュメントをスキャンしたりして、そのままPCに送れます。</string>
     <string name="guide_continuity_where">PCがリクエストしたときの通知</string>
-    <string name="guide_continuity_phone_1">リクエストをタップし、写真を撮るかドキュメントの角を合わせて、「送信」をタップします。</string>
+    <string name="guide_continuity_phone_1">リクエストをタップして撮影します。</string>
     <string name="guide_continuity_pc_1">PCの NectarLink で「写真を撮る」または「ドキュメントをスキャン」を選びます。</string>
     <string name="guide_continuity_privacy">「写真を使用」または「スキャン送信」をタップしたときのみ、キャプチャが送信されます。</string>
     <string name="guide_continuity_limits">リクエストは2分で終了します。</string>
@@ -1708,7 +1708,7 @@
     <string name="home_background_clipboard_title">Elevated</string>
     <string name="home_background_clipboard_body">ワイヤレス デバッグにより、バックグラウンドのクリップボードと、PCからの本物のタッチが使えます。</string>
     <string name="settings_usb_only_title">USBのみ</string>
-    <string name="settings_usb_only_body">PCはUSBケーブルでのみ接続し、Wi-Fiやモバイルデータでは接続しません。</string>
+    <string name="settings_usb_only_body">PCはケーブルでのみ接続します。</string>
     <string name="usb_only_tile_label">USBのみ</string>
     <string name="power_tile_on">オン</string>
     <string name="power_tile_off">オフ</string>
@@ -1838,7 +1838,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">銀行アプリ用の一時停止</string>
-    <string name="banking_text">開発者向けオプション、デバッグ、またはユーザー補助サービスがオンだと開かない銀行アプリがあります。NectarLinkは、そのアプリを開いている間はこれらをオフにし、閉じるとオンに戻します。</string>
+    <string name="banking_text">銀行アプリを開いている間は開発者向けオプション、デバッグ、Assistをオフにし、閉じるとオンに戻します。そうしないと開かない銀行アプリがあります。</string>
     <plurals name="banking_chosen">
         <item quantity="other">%1$d 個のアプリを選択済み</item>
     </plurals>
@@ -1855,7 +1855,7 @@
     <string name="banking_not_paused">NectarLinkはこれらの設定をオフにできませんでした。銀行アプリを開く前に、開発者向けオプションとAssistを自分でオフにしてください。</string>
     <string name="banking_cant_change">root、Shizuku、Playストア以外のアプリなど、NectarLinkがオフにできないものをチェックするアプリもあります。</string>
     <string name="banking_other_accessibility_title">ほかのユーザー補助サービスを一時停止</string>
-    <string name="banking_other_accessibility_text">銀行アプリを開いている間は、ほかのアプリのユーザー補助サービスも一時停止します。Elevated が必要です。スクリーンリーダーなどの支援サービスはオンのままです。なくても困らないものだけを選んでください。</string>
+    <string name="banking_other_accessibility_text">銀行アプリを開いている間はオフになります。Elevated が必要です。スクリーンリーダーなどの支援サービスはオンのままです。なくても困らないものだけを選んでください。</string>
     <string name="banking_other_accessibility_choose">サービスを選択</string>
     <string name="banking_other_accessibility_empty">このスマートフォンには一時停止できるユーザー補助サービスがありません。</string>
     <string name="banking_other_accessibility_none">選択されていません。</string>
@@ -2041,7 +2041,7 @@
     <string name="report_reply_later">送信できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="your_reports_title">送信したレポート</string>
     <string name="your_reports_check">返信を確認</string>
-    <string name="your_reports_intro">レポートは返信と一緒に30日間ここに残ります。GitHubアカウントがなくても返信できます。返信はレポートと同じくGitHubで公開されます。</string>
+    <string name="your_reports_intro">あなたのレポートと回答は、30 日間ここに残ります。返信は GitHub で公開されます。</string>
     <string name="your_reports_none">このスマートフォンからはまだレポートを送信していません。</string>
     <string name="your_reports_waiting">登録待ち</string>
     <string name="your_reports_closed">レポート #%1$d · クローズ済み</string>
@@ -2143,7 +2143,7 @@
     <string name="share_to_all">すべて</string>
     <string name="share_confirm_send">送信</string>
     <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
-    <string name="settings_open_shared_files_hint">PCから渡された写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップします。</string>
+    <string name="settings_open_shared_files_hint">写真とドキュメントのみです。オフのときは通知をタップします。</string>
     <string name="settings_save_folder">受信したファイルの保存先</string>
     <string name="settings_save_folder_unreachable">このフォルダーは現在使えません。受信したファイルは %1$s に保存されます。</string>
     <string name="settings_save_folder_own">NectarLink専用のフォルダーです。NectarLinkをアンインストールすると、中のファイルごとAndroidが削除します。残すには別のフォルダーを選んでください。</string>
@@ -2285,7 +2285,7 @@
     <string name="home_pc_detail_battery">バッテリー</string>
     <string name="home_pc_detail_system">システム</string>
     <string name="settings_reset_home_all">すべてのデバイスでホームをリセット</string>
-    <string name="settings_reset_home_all_hint">ペアリング済みのすべてのデバイスで既定のカードと順序に戻します。</string>
+    <string name="settings_reset_home_all_hint">既定のカードと順序に戻します。</string>
     <string name="settings_reset_home_all_snackbar">すべてのデバイスでホームをリセットしました</string>
     <string name="pc_mirror_choose_source">共有する内容を選択</string>
     <string name="pc_mirror_entire_screen">画面全体</string>
@@ -2472,11 +2472,11 @@
     </plurals>
     <string name="settings_device_backup">バックアップ</string>
     <string name="backup_pc_toggle">このPCにSMSと通話をバックアップ</string>
-    <string name="backup_pc_toggle_hint">このPCがSMS、MMS、通話履歴の暗号化されたコピーを保存します。このスマートフォンでは何も変わりません。</string>
+    <string name="backup_pc_toggle_hint">このPCがSMS、MMS、通話履歴の暗号化されたコピーを保存します。</string>
     <string name="backup_contacts_pc_toggle">このPCに連絡先をバックアップ</string>
-    <string name="backup_contacts_pc_toggle_hint">このPCが連絡先をvCardファイルとして保存します。ファイルは暗号化されません。このスマートフォンでは何も変わりません。</string>
+    <string name="backup_contacts_pc_toggle_hint">このPCが連絡先をvCardファイルとして自身の「ドキュメント」フォルダーに保存します。暗号化はされません。</string>
     <string name="clipboard_startup_title">起動時に最後にコピーした内容を共有</string>
-    <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送ります。機密として指定されたテキストはこのスマートフォンに残ります。</string>
+    <string name="clipboard_startup_text">Elevated の再接続時にも共有します。テキストは、クリップボードを共有している接続中の PC に送られます。機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
     <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
     <plurals name="transfer_too_many_picked">
@@ -2510,8 +2510,8 @@
     <string name="settings_file_from_pc">これは PC の設定です。スマートフォンで書き出したファイルを使ってください。</string>
 
     <!-- Control PC's pages -->
-    <string name="guide_remote_phone_3">ページを変更するには鉛筆をタップします。ボタンを追加するか、ボタンをタップして移動、変更、削除できます。</string>
-    <string name="guide_remote_opt_2">ページ：鉛筆、続けて ⋮ をタップします。動画、テレビ、お絵かき、ゲーム用のページを追加し、並べ替えたり、使わないものを隠したりできます。</string>
+    <string name="guide_remote_phone_3">鉛筆をタップすると、ボタンを追加、移動、変更、削除できます。</string>
+    <string name="guide_remote_opt_2">鉛筆、続けて ⋮ をタップすると、動画、テレビ、お絵かき、ゲーム用のページを追加したり、ページを並べ替えたり隠したりできます。</string>
     <string name="guide_remote_opt_3">ジェスチャーと音量ボタン：鉛筆、続けてタッチパッドをタップします。</string>
     <string name="pages_edit">ボタンを編集</string>
     <string name="pages_edit_hint">ボタンをタップして変更、またはドラッグ</string>
