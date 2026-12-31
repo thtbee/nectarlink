@@ -539,9 +539,10 @@ impl Shared {
         lock(&self.phone_screens).waits_for(peer)
     }
 
-    /// Whether this phone's screen is shown to another phone, or somebody is asked about it.
+    /// Whether this phone's screen is shown to another phone, or its user just allowed that. A
+    /// question nobody answered keeps no PC out: anyone could hold it up for a minute that way.
     pub(crate) fn phone_screen_shown(&self) -> bool {
-        lock(&self.phone_screens).shown.is_some()
+        lock(&self.phone_screens).shown.as_ref().is_some_and(|s| s.step != Step::Asked)
     }
 
     /// Whether `peer` may be sent this phone's screen now.
