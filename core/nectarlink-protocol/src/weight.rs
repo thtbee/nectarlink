@@ -47,6 +47,24 @@ fn weigh(bytes: &[u8]) -> Option<usize> {
     ciborium::from_reader::<Weight, _>(bytes).ok().map(|weight| weight.0)
 }
 
+/// What `value` holds outside itself, in bytes, as it is in memory now.
+pub(crate) fn held(value: &Value) -> usize {
+    let own = |room: usize, size: usize| if room == 0 { 0 } else { room.saturating_mul(size) + ALLOCATION };
+    match value {
+        Value::Bytes(bytes) => own(bytes.capacity(), 1),
+        Value::Text(text) => own(text.capacity(), 1),
+        Value::Tag(_, item) => own(1, size_of::<Value>()) + held(item),
+        Value::Array(items) => {
+            items.iter().map(held).fold(own(items.capacity(), size_of::<Value>()), usize::saturating_add)
+        }
+        Value::Map(entries) => entries
+            .iter()
+            .map(|(key, value)| held(key).saturating_add(held(value)))
+            .fold(own(entries.capacity(), size_of::<(Value, Value)>()), usize::saturating_add),
+        _ => 0,
+    }
+}
+
 /// What a [`Value`] holds outside itself, in bytes.
 struct Weight(usize);
 
@@ -217,6 +235,22 @@ mod tests {
             let frame = stuffed(unit, units);
             assert!(weigh(&frame).unwrap() <= MAX_TREE, "{unit:02x?}");
         }
+    }
+
+    #[test]
+    fn a_message_knows_what_it_holds() {
+        assert_eq!(held(&Value::Null), 0);
+        // About what was weighed before it was built, for every shape.
+        for unit in
+            [&[0x81, 0x00][..], &[0xa1, 0x00, 0x00], &[0xc6, 0x00], &[0x63, b'a', b'b', b'c'], &[0x00]]
+        {
+            let frame = stuffed(unit, 10_000);
+            let (weighed, holds) = (weigh(&frame).unwrap(), Envelope::from_cbor(&frame).unwrap().memory());
+            assert!(holds >= 10_000 * size_of::<Value>(), "{unit:02x?}: {holds}");
+            assert!(holds <= weighed * 2 && weighed <= holds * 2, "{unit:02x?}: {weighed}, {holds}");
+        }
+        assert_eq!(Envelope::empty("ping").memory(), 0);
+        assert!(Envelope::new("ok", &"text").unwrap().memory() > 0);
     }
 
     /// `body` is read, with at least half the room to spare.
