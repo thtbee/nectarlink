@@ -474,7 +474,7 @@
     <string name="pc_unlock_not_enrolled">Odblokowywanie tym telefonem nie jest skonfigurowane dla konta na %1$s. Włącz je w NectarLink na komputerze.</string>
     <string name="pc_unlock_not_ready">Nie można teraz odblokować %1$s stąd. Uruchom ponownie NectarLink na komputerze i spróbuj jeszcze raz.</string>
     <string name="pc_unlock_busy">%1$s jest już odblokowywany. Spróbuj ponownie za kilka sekund.</string>
-    <string name="pc_unlock_too_often">Zbyt wiele próśb o odblokowanie %1$s. Poczekaj 15 minut albo odblokuj go na komputerze.</string>
+    <string name="pc_unlock_too_often">Zbyt wiele próśb o odblokowanie %1$s. Spróbuj ponownie później albo odblokuj go na komputerze.</string>
     <string name="action_sleep_pc">Uśpij</string>
     <string name="action_hibernate_pc">Hibernuj</string>
     <string name="action_phone_sound_on_pc">Odtwarzaj dźwięk telefonu na komputerze</string>

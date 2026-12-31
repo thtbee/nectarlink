@@ -474,7 +474,7 @@
     <string name="pc_unlock_not_enrolled">Розблокування цим телефоном не налаштовано для облікового запису на %1$s. Увімкніть його в NectarLink на ПК.</string>
     <string name="pc_unlock_not_ready">Зараз %1$s не можна розблокувати звідси. Перезапустіть NectarLink на ПК і спробуйте ще раз.</string>
     <string name="pc_unlock_busy">%1$s уже розблоковується. Спробуйте ще раз за кілька секунд.</string>
-    <string name="pc_unlock_too_often">Забагато запитів на розблокування %1$s. Зачекайте 15 хвилин або розблокуйте його на ПК.</string>
+    <string name="pc_unlock_too_often">Забагато запитів на розблокування %1$s. Спробуйте пізніше або розблокуйте його на ПК.</string>
     <string name="action_sleep_pc">Сон</string>
     <string name="action_hibernate_pc">Глибокий сон</string>
     <string name="action_phone_sound_on_pc">Відтворювати звук телефона на ПК</string>
