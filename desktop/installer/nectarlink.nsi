@@ -1074,6 +1074,38 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; One setup at a time on this PC, from before the first change until this one has ended:
+; a second one could empty a folder of the user's own, which it looks through first,
+; while the first one fills it. That's before setup.busy can be there, as it's only made
+; in a folder that nobody else can change. So this file is where only administrators can
+; make one. It goes with this setup, however that ends.
+Function OnlySetup
+  StrCpy $2 0
+  ${Do}
+    ; GENERIC_WRITE, shared with nobody, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE and hidden.
+    System::Call 'kernel32::CreateFileW(w "$PROGRAMFILES64\nectarlink-setup.busy", i 0x40000000, i 0, p 0, i 2, i 0x04000002, p 0) p .r1 ?e'
+    Pop $0
+    ; 32: ERROR_SHARING_VIOLATION. For a moment a virus scanner may have it, or a setup
+    ; that's just ending (5: ERROR_ACCESS_DENIED).
+    ${If} $1 != -1
+      ${Break}
+    ${EndIf}
+    ${If} $0 != 32
+    ${AndIf} $0 != 5
+      ${Break}
+    ${EndIf}
+    Sleep 200
+    IntOp $2 $2 + 1
+  ${LoopWhile} $2 < 15
+  ${If} $1 == -1
+  ${AndIf} $0 == 32
+    ; Said to its own window only: the first one still writes update.log and opens the app.
+    !insertmacro Progress "error ${RUNNING_ERROR}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+FunctionEnd
+
 !macro CheckCustomFolder mode reason
   !insertmacro RunFolderCheck "${mode}"
   !if "${mode}" == "-Existing"
@@ -1206,6 +1238,7 @@ Section "Install"
     ; Updates come when nobody uses the PC, which is also when it goes to sleep:
     ; not before setup ends. ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
     System::Call 'kernel32::SetThreadExecutionState(i 0x80000001)'
+    Call OnlySetup
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ReadRegStr $FromVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
@@ -1320,9 +1353,8 @@ Section "Install"
       !insertmacro CheckCustomFolder "-Existing" "${INSTALL_FOLDER_ERROR}"
       StrCpy $DirChecked 1
     ${EndIf}
-    ; One setup at a time: a second one would empty "new" while the first fills
-    ; it. Held until the files are in their place, and then gone. Said to its own window only: the
-    ; first one still writes update.log and opens the app.
+    ; The same for a setup from before OnlySetup, which looks at this one. Held until the
+    ; files are in their place, and then gone.
     ${If} $CustomFolder != 1
       ; Below Program Files, where only administrators can add anything.
       CreateDirectory "$INSTDIR"
