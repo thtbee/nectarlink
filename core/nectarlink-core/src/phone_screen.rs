@@ -569,7 +569,7 @@ impl Shared {
             && let Some(session) = self.session(&peer)
         {
             self.runtime.spawn(async move {
-                let _ = crate::mirror::notice(&session, mirror::SCREEN, code).await;
+                let _ = crate::mirror::notice(&session, mirror::SCREEN, code, None).await;
             });
         }
         true

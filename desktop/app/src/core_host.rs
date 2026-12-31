@@ -1969,7 +1969,7 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 22] = [
+    const EVERY_OS: [&str; 23] = [
         "pc.power",
         "clip.write",
         "photos.show",
@@ -1985,6 +1985,7 @@ mod capability_tests {
         "toggles.show",
         "mirror.view",
         "mirror.view.ask",
+        "mirror.run",
         "mirror.app_profiles",
         "mirror.listen",
         "mirror.audio.opus",
