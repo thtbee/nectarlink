@@ -3,7 +3,6 @@
 package app.nectarlink.android.unlock
 
 import android.app.Application
-import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import org.junit.Assert.assertEquals
@@ -35,8 +34,8 @@ class FingerCheckTest {
 
     private fun finger(there: Boolean) {
         feature(PackageManager.FEATURE_FINGERPRINT)
-        // Its class isn't in the SDK this is built with, only on the phone.
-        Shadow.extract<ShadowFingerprintManager>(app.getSystemService(Context.FINGERPRINT_SERVICE)).run {
+        // Neither its class nor its name is in the SDK this is built with, only on the phone.
+        Shadow.extract<ShadowFingerprintManager>(app.getSystemService("fingerprint")).run {
             setIsHardwareDetected(true)
             setDefaultFingerprints(if (there) 1 else 0)
         }
