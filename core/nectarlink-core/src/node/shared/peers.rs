@@ -446,7 +446,6 @@ impl Shared {
             // Notes still waiting for it show as not sent now.
             self.emit(NodeEvent::TimelineChanged);
         }
-        self.linux_unlock_activity.clear_failures(peer);
         let (platform, pc) = (self.platform.clone(), *peer);
         let _ = tokio::task::spawn_blocking(move || {
             let _cleanup = linux_cleanup;

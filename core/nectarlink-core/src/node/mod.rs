@@ -516,7 +516,8 @@ pub(crate) struct Shared {
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
     pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
     /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't
-    /// keep asking this phone's owner.
+    /// keep asking this phone's owner. Kept when it's unpaired: a PC can end the pairing by
+    /// itself, and paired again it would ask anew at once.
     pub(crate) unlock_prompts: Mutex<HashMap<DeviceId, crate::unlock::Requests>>,
     pub(crate) linux_unlock_activity: crate::linux_unlock::Activity,
     /// Wi-Fi networks on their way to and from peers (`crate::wifi_share`).

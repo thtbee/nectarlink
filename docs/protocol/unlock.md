@@ -73,7 +73,8 @@ decline; a PC treats those two exactly as `UNSUPPORTED`.
 
 The PC opens the sealed password with `key`. Only `DENIED`, no answer in time,
 or a key that doesn't open the password count as failures; five failures in 15
-minutes lock the feature for 15 minutes. For any other answer the PC goes on to
+minutes lock the feature for 15 minutes. The phone's own count stays when the PC is
+unpaired and paired again. For any other answer the PC goes on to
 its next enrolled phone; after `UNLOCK_DISMISSED` with none left, it says the
 unlock wasn't confirmed. The phone's own count of unconfirmed prompts leaves out
 the same answers. `UNLOCK_AWAY`, `UNLOCK_RESTING` and `UNLOCK_DISMISSED` are

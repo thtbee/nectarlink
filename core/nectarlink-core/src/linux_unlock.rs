@@ -92,6 +92,8 @@ struct ActivityState {
 #[derive(Default)]
 pub(crate) struct Activity {
     state: Mutex<ActivityState>,
+    /// Phone side: each PC's declined or unanswered prompts. Kept when it's unpaired: a PC
+    /// can end the pairing by itself, and paired again it would ask anew at once.
     failures: Mutex<HashMap<DeviceId, Requests>>,
 }
 
@@ -137,10 +139,6 @@ impl Activity {
         let cleanup = Arc::new(());
         state.cleanup.insert(peer, Arc::downgrade(&cleanup));
         cleanup
-    }
-
-    pub(crate) fn clear_failures(&self, peer: &DeviceId) {
-        self.failures.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
     }
 }
 
