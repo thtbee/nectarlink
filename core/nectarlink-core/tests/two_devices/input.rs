@@ -979,6 +979,31 @@ async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
     }
 }
 
+/// What was pressed too long ago is answered but not typed, and the next key is. Without its
+/// time, as from a phone's remote, it's typed however long it took.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_that_comes_too_late_isnt_typed_and_the_next_one_is() {
+    use nectarlink_core::{INPUT_INJECT, RemoteInput, TYPED_TOO_LATE};
+    let mut pc = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut other = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT]).await;
+    pair_qr(&mut pc, &mut other).await;
+    let other_id = other.node.device_id();
+    other.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+    let text = |text: &str| RemoteInput::Text { text: text.into() };
+    let started = std::time::Instant::now();
+    with_timeout("in time", pc.node.remote_typed(other_id, text("a"), std::time::Instant::now()))
+        .await
+        .unwrap();
+    // Pressed as the first was, and held up on the way since.
+    tokio::time::sleep(TYPED_TOO_LATE + Duration::from_millis(300)).await;
+    with_timeout("too late", pc.node.remote_typed(other_id, text("b"), started)).await.unwrap();
+    with_timeout("in time again", pc.node.remote_typed(other_id, text("c"), std::time::Instant::now()))
+        .await
+        .unwrap();
+    with_timeout("no time", pc.node.remote_input(other_id, text("d"))).await.unwrap();
+    assert_eq!(*other.platform.remote_inputs.lock().unwrap(), [text("a"), text("c"), text("d")]);
+}
+
 /// What a phone holds (`input.hold`) reaches a PC that offers it, whole, numbered
 /// and in order, and the keys that came with it go nowhere else.
 #[tokio::test(flavor = "multi_thread")]

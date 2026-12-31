@@ -215,12 +215,14 @@ pub(crate) async fn stop(session: &Session, mirroring: u32, reason: Option<Strin
 }
 
 /// Mouse and keyboard on a phone's mirrored screen or app window (not
-/// answered: input is only worth it right away).
+/// answered: input is only worth it right away). `typed`: when it was pressed,
+/// for the phone to drop it when that's long ago ([`crate::typed_late`]).
 pub(crate) async fn input(
     shared: &Shared,
     session: &Session,
     mirroring: u32,
     input: MirrorInput,
+    typed: Option<std::time::Instant>,
 ) -> Result<()> {
     if shared.both_phones(&session.peer) {
         return Err(Error::Unsupported);
@@ -249,7 +251,11 @@ pub(crate) async fn input(
     if matches!(input, MirrorInput::Mouse { .. }) && !shared.offers(&session.peer, mirror::INPUT_MOUSE)? {
         return Err(Error::Unsupported);
     }
-    session.send(input_envelope(&input, mirroring)?).await
+    let mut env = input_envelope(&input, mirroring)?;
+    if let Some(typed) = typed {
+        crate::typed_late::stamp(&mut env, typed);
+    }
+    session.send(env).await
 }
 
 /// This PC's mouse on the screen of another PC it sees (`mirror.mouse`).

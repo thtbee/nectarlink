@@ -375,7 +375,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let kind = if mirroring == mirror::SCREEN { "screen" } else { "app_window" };
                 crate::input_drops::dropped(&peer, kind, reason);
             }
-            if allowed && input.is_valid() {
+            let typed = matches!(input, MirrorInput::Text { .. } | MirrorInput::Key { .. });
+            if allowed && input.is_valid() && typed && crate::typed_late::is_too_late(env, &session.typed) {
+                crate::input_drops::dropped(&peer, "screen", "late");
+            } else if allowed && input.is_valid() {
                 let _ =
                     tokio::task::spawn_blocking(move || platform.mirror_input(&peer, mirroring, input)).await;
             } else if mirroring == mirror::SCREEN && mirror_on && input.is_valid() {
