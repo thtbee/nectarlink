@@ -189,7 +189,7 @@ impl Install {
         };
         let mut again = feed::Again::soon();
         let soon = latest(&mut again);
-        offer::or_left(soon, again.answered(), left, || latest(&mut feed::Again::default()))
+        offer::or_left(soon, again.answered(), left, || latest(&mut feed::Again::both()))
     }
 
     fn latest(&self, channel: Option<Channel>) -> ExitCode {
