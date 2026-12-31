@@ -19,7 +19,8 @@ Windows without an administrator, and goes back by itself when a new version doe
 **If you use scripts, launchers or panels with NectarLink:** with **Local automation API** on, it now asks you before
 one of them sends a text, places a call, opens a link on a device, presses most Deck tiles or sends a file from a
 folder you haven't chosen. A script that sends files by itself needs its folder added in **Settings › AI agents**.
-The KDE widget asks the first time you send from a folder too.
+The KDE widget asks the first time you send from a folder too. `unreadTotal` in `/v1/messages` now counts
+conversations with something new, as the sidebar does, and no longer adds up their messages.
 
 **What works differently after the update:** on a Mac, the cursor waits at the right edge of the screen while its
 mouse is on another device. On GNOME with Wayland, the clipboard now syncs in the background, as on other desktops;
@@ -101,6 +102,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   With this version on the phone, it shows no more than the phone's lock screen would. **Clear notifications** there
   adds a button that clears them all, and asks first. Thanks to [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip)
   for the idea ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
+- **Messages has all your conversations, and searches all your texts.** The list goes on past the latest 60, and your
+  phone looks through every text for what you type. Click one to open the conversation there. Your phone needs this
+  version too.
 - **Set up your phone as a microphone for Windows apps.** In **Settings › Sound and media**, NectarLink can install
   VB-CABLE by VB-Audio, or use the one you have. Then pick **NectarLink Microphone** in your call or recording app.
   NectarLink has to be installed for everyone to set it up. On a PC with an ARM processor you install VB-CABLE
@@ -276,6 +280,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **The same words written again in a chat app show up again.** When somebody wrote "ok" twice, some minutes apart,
   the second one was missing.
 - **A number saved without its country** no longer opens another contact's conversation.
+- **A text to someone you last wrote to long ago** goes on in the same conversation instead of an empty one.
+- **The number of new messages is the same everywhere:** in the list, in the sidebar and in tools that use the local
+  API, such as a Stream Deck.
 - **When phone rings and When call ends run once for each call,** and PC media stays paused until the phone's last
   call is over.
 - **Mac: a reply you type in a pop-up from before NectarLink was restarted isn't sent,** and NectarLink says so. The

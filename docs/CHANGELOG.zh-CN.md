@@ -49,6 +49,8 @@ missing.
   从托盘图标清除手机通知
 - Your phone's notifications in the KDE widget
   在 KDE 小部件中查看和清除手机通知
+- Messages has all your conversations, and searches all your texts
+  “消息”包含所有对话，并可搜索全部短信
 - Set up your phone as a microphone for Windows apps
   可将手机设置为 Windows 应用的麦克风
 - The phone's microphone starts when an app opens it
@@ -181,6 +183,10 @@ missing.
   对方在聊天应用中再次发送相同内容时会再次显示
 - A number saved without its country
   未带国家代码保存的号码不再打开其他联系人的对话
+- A text to someone you last wrote to long ago
+  给很久没联系的人发短信时，会接着原来的对话
+- The number of new messages is the same everywhere
+  新消息的数量在各处保持一致
 - When phone rings and When call ends run once for each call
   “手机响铃时”和“通话结束时”每次通话只运行一次
 - Mac: a reply you type in a pop-up from before NectarLink was restarted isn't sent
@@ -191,7 +197,7 @@ missing.
   等待发送的文件发生更改时，不再显示为已取消
 - Saving files from the phone goes on after the connection drops
   连接断开后，从手机保存的文件会从断开处继续；空间不够时会提前提示
-- `nectarlink storage get`
+- nectarlink storage get
   新文件完整下载前，保留原有文件
 - When you pull the cable away from home in the middle of a file
   在外拔掉数据线后，文件剩余部分不再通过移动数据发送
