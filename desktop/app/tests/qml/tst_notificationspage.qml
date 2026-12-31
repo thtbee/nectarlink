@@ -152,6 +152,9 @@ Item {
             verify(show({ text: "Yes", pending: false, problem: "unsure" }).text.startsWith("May not have gone out."))
             compare(show({ text: "Yes", pending: false, problem: "" }).text, "You: Yes")
             compare(show({ text: "Yes", pending: true, problem: "" }).text, "Sending: Yes")
+            // The next test clicks: nothing may still be moving.
+            setRows([])
+            wait(500)
         }
 
         // What's below a picture doesn't move when it has loaded.
