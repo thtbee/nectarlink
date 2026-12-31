@@ -195,7 +195,7 @@ class ElevatedLineProtocolTest {
         assertTrue(Elevated.handleOn(null, 1f, 1f, MirrorInputEvent.Key("notifications")))
         val shade = helper.next()
         assertEquals("C cmd statusbar expand-notifications", shade)
-        assertTrue(InputServer.isAllowedCommand(shade.removePrefix("C ")))
+        assertTrue(HelperAllowedCommands.isAllowedCommand(shade.removePrefix("C ")))
 
         // Not on an app window's display, and an unknown key: nothing is sent, and true.
         assertTrue(Elevated.handleOn(4, 1f, 1f, MirrorInputEvent.Key("notifications")))

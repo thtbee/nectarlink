@@ -40,49 +40,49 @@ class InputServerCommandsTest {
 
     @Test
     fun theAppsOwnCommandsRun() {
-        assertTrue(InputServer.isAllowedCommand("svc wifi enable"))
-        assertTrue(InputServer.isAllowedCommand("hotspot on"))
-        assertTrue(InputServer.isAllowedCommand("settings put system screen_brightness 128"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("svc wifi enable"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("hotspot on"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness 128"))
         // #1447: automatic brightness, and the ring, notification and alarm volumes only.
-        for (on in listOf(true, false)) assertTrue(InputServer.isAllowedCommand(InputServer.autoBrightnessCommand(on)))
-        assertFalse(InputServer.isAllowedCommand("settings put system screen_brightness_mode 2"))
+        for (on in listOf(true, false)) assertTrue(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.autoBrightnessCommand(on)))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness_mode 2"))
         for (stream in listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_ALARM)) {
-            assertTrue(InputServer.isAllowedCommand(InputServer.volumeCommand(stream, 7)))
+            assertTrue(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.volumeCommand(stream, 7)))
         }
-        assertFalse(InputServer.isAllowedCommand(InputServer.volumeCommand(AudioManager.STREAM_VOICE_CALL, 3)))
-        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set 7; reboot"))
-        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set -1"))
-        assertTrue(InputServer.isAllowedCommand("settings put system accelerometer_rotation 0"))
-        assertTrue(InputServer.isAllowedCommand("settings put system user_rotation 1"))
-        assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 4"))
-        assertFalse(InputServer.isAllowedCommand("settings put system accelerometer_rotation 1; reboot"))
-        assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 1 && reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.volumeCommand(AudioManager.STREAM_VOICE_CALL, 3)))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("media volume --stream 2 --set 7; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("media volume --stream 2 --set -1"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system accelerometer_rotation 0"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 4"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system accelerometer_rotation 1; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 1 && reboot"))
     }
 
     @Test
     fun notificationAccessTurnsOffAndOnForItsOwnUserAndNothingElse() {
         // #1625: the line the app sends, for the personal user and a work profile.
         for (user in listOf(0, 10)) {
-            val line = InputServer.listenerReconnectCommand(user)
-            assertTrue(InputServer.isAllowedCommand(line))
-            assertEquals(user, InputServer.listenerReconnectUser(line))
+            val line = HelperAllowedCommands.listenerReconnectCommand(user)
+            assertTrue(HelperAllowedCommands.isAllowedCommand(line))
+            assertEquals(user, HelperAllowedCommands.listenerReconnectUser(line))
         }
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect "))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect -1"))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0; reboot"))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0 com.other/.Listener"))
-        assertFalse(InputServer.isAllowedCommand("notification-listener reconnect 0 && reboot"))
-        assertFalse(InputServer.isAllowedCommand("cmd notification allow_listener com.other/.Listener"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect "))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect -1"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect 0; reboot"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect 0 com.other/.Listener"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("notification-listener reconnect 0 && reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd notification allow_listener com.other/.Listener"))
 
         // Off, then on, for NectarLink's own listener and that user only.
         val component = "${BuildConfig.APPLICATION_ID}/${app.nectarlink.android.notifications.NotificationListener::class.java.name}"
-        assertEquals(InputServer.LISTENER, app.nectarlink.android.notifications.NotificationListener::class.java.name)
+        assertEquals(HelperAllowedCommands.LISTENER, app.nectarlink.android.notifications.NotificationListener::class.java.name)
         assertEquals(
             listOf(
                 listOf("cmd", "notification", "disallow_listener", component, "10"),
                 listOf("cmd", "notification", "allow_listener", component, "10"),
             ),
-            InputServer.listenerReconnectCommands(10).map { it.toList() },
+            HelperAllowedCommands.listenerReconnectCommands(10).map { it.toList() },
         )
     }
 
@@ -90,27 +90,27 @@ class InputServerCommandsTest {
     fun locationTurnsOnAndOffAndNothingElse() {
         // Both ways for each, as the app picks one by Android version (#746).
         for (on in listOf(true, false)) {
-            val commands = InputServer.locationCommands(on)
+            val commands = HelperAllowedCommands.locationCommands(on)
             assertEquals(2, commands.size)
-            commands.forEach { assertTrue(it, InputServer.isAllowedCommand(it)) }
+            commands.forEach { assertTrue(it, HelperAllowedCommands.isAllowedCommand(it)) }
         }
-        assertEquals("cmd location set-location-enabled true", InputServer.locationCommands(true)[0])
-        assertEquals("settings put secure location_mode 0", InputServer.locationCommands(false)[1])
+        assertEquals("cmd location set-location-enabled true", HelperAllowedCommands.locationCommands(true)[0])
+        assertEquals("settings put secure location_mode 0", HelperAllowedCommands.locationCommands(false)[1])
         // Only on and off: no other location mode, other secure settings or anything appended.
-        assertFalse(InputServer.isAllowedCommand("settings put secure location_mode 1"))
-        assertFalse(InputServer.isAllowedCommand("settings put secure location_providers_allowed +gps"))
-        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true --user 10"))
-        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put secure location_mode 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put secure location_providers_allowed +gps"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd location set-location-enabled true --user 10"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd location set-location-enabled true; reboot"))
     }
 
     @Test
     fun uninstallingIsNeverOneOfThePlainCommands() {
         // Without a user, `pm uninstall` takes an app's clone and work copy too: only
         // manageAnswer removes apps, for the main user.
-        assertFalse(InputServer.isAllowedCommand("pm uninstall com.example.app"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall --user 0 com.example.app"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall "))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall com.example.app"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall --user 0 com.example.app"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall app.nectarlink"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall "))
     }
 
     @Test
@@ -154,10 +154,10 @@ class InputServerCommandsTest {
         assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
         // The one secure-settings grant the Play build's app may ask the helper for later,
         // and giving it back once nothing needs it.
-        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_GRANT))
-        assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
-        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_REVOKE))
-        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", InputServer.SECURE_SETTINGS_REVOKE)
+        assertEquals(BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.SECURE_SETTINGS_GRANT))
+        assertEquals(secure.joinToString(" "), HelperAllowedCommands.SECURE_SETTINGS_GRANT)
+        assertEquals(BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.SECURE_SETTINGS_REVOKE))
+        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", HelperAllowedCommands.SECURE_SETTINGS_REVOKE)
     }
 
     /** The Play build doesn't write the phone's messages as the shell: not read, unread or deleted. */
@@ -171,7 +171,7 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcStartsTheCameraOrMicrophoneWithoutATapOnlyOutsidePlay() {
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
+        assertEquals(!BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
         assertEquals(!BuildConfig.PLAY, app.nectarlink.android.service.PcAutoStart.available)
     }
 
@@ -662,10 +662,10 @@ class InputServerCommandsTest {
 
     @Test
     fun anythingElseIsRefused() {
-        assertFalse(InputServer.isAllowedCommand("settings put system screen_brightness 256"))
-        assertFalse(InputServer.isAllowedCommand("settings put global adb_enabled 1"))
-        assertFalse(InputServer.isAllowedCommand("reboot"))
-        assertFalse(InputServer.isAllowedCommand(""))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness 256"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put global adb_enabled 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand(""))
     }
 
     @Test
@@ -751,10 +751,10 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcsRequestsForAppsAreNotGeneralCommands() {
-        assertFalse(InputServer.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("pm clear --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("am force-stop --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("pm enable --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm clear --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("am force-stop --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm enable --user 0 com.example.chat"))
     }
 
     @Test
