@@ -1105,17 +1105,29 @@ pub(crate) async fn deliver_queued_files(
     // Part of it may be over there already, under this ID: what changed since needs another.
     let begins_again = item.started;
     // Or all of it, and only the answer got lost. Sent once more, each file would be there twice.
-    if begins_again
-        && verified.as_ref().is_ok_and(|changed| !changed.is_empty())
-        && all_there(shared, &transfer, &specs, &cancel, &mut pause_rx).await
-    {
-        transfer.done = transfer.total;
-        transfer.state = TransferState::Done { saved: Vec::new() };
-        let detail = timeline_detail(&transfer, &offered(&specs));
-        note_delivered(shared, item, &transfer, detail, targets_of(&specs)).await;
-        shared.emit(NodeEvent::Transfer(transfer));
-        shared.unregister_transfer(&item.id);
-        return;
+    if begins_again && verified.as_ref().is_ok_and(|changed| !changed.is_empty()) {
+        match all_there(shared, &transfer, &specs, &cancel, &mut pause_rx).await {
+            AllThere::No => {}
+            AllThere::Yes => {
+                transfer.done = transfer.total;
+                transfer.state = TransferState::Done { saved: Vec::new() };
+                let detail = timeline_detail(&transfer, &offered(&specs));
+                note_delivered(shared, item, &transfer, detail, targets_of(&specs)).await;
+                shared.emit(NodeEvent::Transfer(transfer));
+                shared.unregister_transfer(&item.id);
+                return;
+            }
+            // It goes on waiting, and is asked about again: by the lane's worker, or once the
+            // device is back. A pause or a cancel meanwhile is seen to then, too.
+            AllThere::Unknown => {
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            AllThere::Refused(failure) => {
+                fail_waiting(shared, transfer, failure);
+                return;
+            }
+        }
     }
     let verified = verified.and_then(|changed| match changed.first() {
         // Copies and files another app opened are kept by the ID too.
@@ -1642,22 +1654,34 @@ fn offered(specs: &[crate::QueuedFileSpec]) -> Vec<FileEntry> {
     specs.iter().map(entry).collect()
 }
 
+/// What the other device says of a send that had begun ([`all_there`]).
+enum AllThere {
+    /// All of it is saved there.
+    Yes,
+    /// Some of it is missing there.
+    No,
+    /// It didn't say: the connection dropped, or a pause or a cancel came in between.
+    Unknown,
+    /// It doesn't take the send at all.
+    Refused(TransferFailure),
+}
+
 /// Whether the other device has all of a send that had begun, with its files as they were then
 /// (`specs`). It's offered them once more: one that saved them says at once that nothing is
-/// missing. `false` also when that can't be told.
+/// missing. Only its own word counts as [`AllThere::No`], as the files are sent anew after that.
 async fn all_there(
     shared: &Arc<Shared>,
     transfer: &Transfer,
     specs: &[crate::QueuedFileSpec],
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
-) -> bool {
+) -> AllThere {
     // Of empty files nothing is ever missing.
     if transfer.total == 0 {
-        return false;
+        return AllThere::No;
     }
     let Some(session) = shared.carrier(&transfer.device, &transfer.id).filter(|s| !s.on_bluetooth()) else {
-        return false;
+        return AllThere::Unknown;
     };
     let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
     let offer = FilesOffer {
@@ -1671,28 +1695,68 @@ async fn all_there(
     let (Ok(header), Ok(offer)) =
         (Envelope::new(types::STREAM, &header), Envelope::new(files::OFFER, &offer))
     else {
-        return false;
+        return AllThere::Refused(TransferFailure::Other("can't encode the offer".into()));
     };
-    let Ok((mut send, mut recv)) = session.open_bi().await else { return false };
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return AllThere::Unknown };
     if write_frame(&mut send, &header.to_cbor()).await.is_err()
         || write_frame(&mut send, &offer.to_cbor()).await.is_err()
     {
-        return false;
+        return AllThere::Unknown;
     }
-    let accepted = match read_reply(&mut recv, &session, cancel, pause_rx).await {
-        Reply::Envelope(env) if env.t == files::ACCEPT => env.body::<FilesAccept>().ok(),
-        _ => None,
+    let have = match read_reply(&mut recv, &session, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
+            Ok(accept) if accept.have.len() == specs.len() => accept.have,
+            _ => return AllThere::Refused(TransferFailure::Other("bad answer to the offer".into())),
+        },
+        reply => return no_answer(shared, transfer, reply, &mut send, &mut recv, cancel),
     };
-    if !accepted.is_some_and(|accept| accept.have.iter().eq(specs.iter().map(|spec| &spec.size))) {
-        // What it has of them is no use any more.
-        let _ = send.reset(VarInt::from_u32(files::CANCELLED));
-        return false;
+    if !have.iter().eq(specs.iter().map(|spec| &spec.size)) {
+        // Not as cancelled: it's told to let go of that part once the send has its new ID
+        // ([`Shared::drop_over_there`]). Before, it would take this one for cancelled if it's
+        // asked once more.
+        let _ = send.reset(VarInt::from_u32(0));
+        return AllThere::No;
     }
-    send.finish().is_ok()
-        && matches!(
-            read_reply(&mut recv, &session, cancel, pause_rx).await,
-            Reply::Envelope(env) if env.t == files::DONE
-        )
+    if send.finish().is_err() {
+        return AllThere::Unknown;
+    }
+    match read_reply(&mut recv, &session, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::DONE => AllThere::Yes,
+        reply => no_answer(shared, transfer, reply, &mut send, &mut recv, cancel),
+    }
+}
+
+/// What a `reply` to [`all_there`]'s question means that isn't the answer.
+fn no_answer(
+    shared: &Shared,
+    transfer: &Transfer,
+    reply: Reply,
+    send: &mut SendStream,
+    recv: &mut RecvStream,
+    cancel: &CancellationToken,
+) -> AllThere {
+    match reply {
+        // An iPhone that's only on a visit: there's no time for it now.
+        Reply::Envelope(env) if is_for_later(&env) => AllThere::Unknown,
+        Reply::Envelope(env) => match refusal(&env) {
+            // One that has it all saved needs no room for it, and says so first.
+            TransferFailure::NoSpace => AllThere::No,
+            failure => AllThere::Refused(failure),
+        },
+        // Here or over there: the send ends as cancelled when it's looked at next.
+        Reply::Cancelled => {
+            let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+            cancel.cancel();
+            AllThere::Unknown
+        }
+        Reply::Paused => {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            let _ = shared.transfer_paused_by_attempt(&transfer.id);
+            AllThere::Unknown
+        }
+        Reply::Failed => AllThere::Unknown,
+    }
 }
 
 /// Copies the files of transfer `id` that are read from what another app opened,
