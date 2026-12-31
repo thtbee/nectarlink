@@ -471,6 +471,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
     private val accent = AccentMonitor(this.context, monitorHandler) { seed ->
         node?.let { scope.launch { runCatching { it.updateAccent(seed) } } }
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.Widgets.redraw(context) }
     }
     private val reconnect = ReconnectPolicy(this.context)
     private var lastNetwork: String? = null
@@ -911,8 +912,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // One collector for everything the widgets show; a burst of changes
                 // makes one redraw 120 ms after the first (the first one draws at once).
                 var first = true
-                _state
-                    .map { widgetInputs(it) }
+                // The app's look is part of it: widgets can follow it (#1442).
+                combine(_state, app.nectarlink.android.widget.Widgets.appearance(context)) { state, look ->
+                    Triple(widgetInputs(state), look, state.activeMediaColor.takeIf { look.seed == "artwork" })
+                }
                     .distinctUntilChanged()
                     .collectLatest {
                         if (!first) delay(120L)
@@ -3438,7 +3441,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Turns a PC's screens off and leaves the rest running; says how it went. */
-    fun pcScreenOff(id: String) {
+    fun pcScreenOff(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -3449,7 +3452,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 

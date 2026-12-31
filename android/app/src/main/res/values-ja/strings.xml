@@ -1146,6 +1146,11 @@
     <string name="widget_unlock_pc_named">%1$s のロックを解除</string>
     <string name="widget_unlock_asking">%1$s のロックを解除しています… 求められたら指紋で確認してください。</string>
     <string name="widget_unlock_offline">%1$s が接続されていないため、今はロックを解除できません。</string>
+    <string name="widget_settings_title">ホーム画面のウィジェット</string>
+    <string name="widget_settings_hint">ウィジェットごとに色と操作を選べます。</string>
+    <string name="widget_look_app">アプリと同じ</string>
+    <string name="widget_actions_order">この順番で、ウィジェットのサイズに収まる分だけ表示します。</string>
+    <string name="widget_settings_empty">NectarLinkのウィジェットはまだありません。ホーム画面の空いている場所を長押しして、「ウィジェット」を選んでください。</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PCが近くにあるときに起動</string>

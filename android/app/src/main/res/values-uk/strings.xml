@@ -1167,6 +1167,11 @@
     <string name="widget_unlock_pc_named">Розблокувати %1$s</string>
     <string name="widget_unlock_asking">Розблоковуємо %1$s… Підтвердьте відбитком пальця, коли попросять.</string>
     <string name="widget_unlock_offline">%1$s не підключено, тож зараз його не можна розблокувати.</string>
+    <string name="widget_settings_title">Віджети на головному екрані</string>
+    <string name="widget_settings_hint">Виберіть кольори та дії для кожного віджета.</string>
+    <string name="widget_look_app">Як у застосунку</string>
+    <string name="widget_actions_order">У цьому порядку, скільки вміститься у віджет.</string>
+    <string name="widget_settings_empty">Віджетів NectarLink ще немає. Натисніть і утримуйте порожнє місце на головному екрані, а потім виберіть «Віджети».</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Пробуджувати, коли ПК поруч</string>

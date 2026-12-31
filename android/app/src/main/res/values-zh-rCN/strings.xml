@@ -1102,6 +1102,11 @@
     <string name="widget_unlock_pc_named">解锁 %1$s</string>
     <string name="widget_unlock_asking">正在解锁 %1$s… 出现提示时请验证指纹。</string>
     <string name="widget_unlock_offline">%1$s 未连接，现在无法解锁。</string>
+    <string name="widget_settings_title">主屏幕小组件</string>
+    <string name="widget_settings_hint">为每个小组件选择颜色和操作。</string>
+    <string name="widget_look_app">与应用相同</string>
+    <string name="widget_actions_order">按此顺序显示，小组件能放下多少就显示多少。</string>
+    <string name="widget_settings_empty">还没有 NectarLink 小组件。长按主屏幕空白处，然后选择“小组件”。</string>
     <string name="companion_wake_title">电脑在附近时唤醒</string>
     <string name="companion_wake_on">已开启</string>
     <string name="companion_wake_off">在 Android 12+ 上，电脑进入蓝牙范围时手机会唤醒 NectarLink。</string>

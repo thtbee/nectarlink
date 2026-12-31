@@ -1117,6 +1117,11 @@
     <string name="widget_unlock_pc_named">Разблокировать %1$s</string>
     <string name="widget_unlock_asking">Разблокировка %1$s… Подтвердите отпечатком пальца, когда попросят.</string>
     <string name="widget_unlock_offline">%1$s не подключён, поэтому сейчас его нельзя разблокировать.</string>
+    <string name="widget_settings_title">Виджеты на главном экране</string>
+    <string name="widget_settings_hint">Выберите цвета и действия для каждого виджета.</string>
+    <string name="widget_look_app">Как в приложении</string>
+    <string name="widget_actions_order">В этом порядке, сколько поместится в виджет.</string>
+    <string name="widget_settings_empty">Виджетов NectarLink пока нет. Нажмите и удерживайте пустое место на главном экране, затем выберите «Виджеты».</string>
     <string name="companion_wake_title">Пробуждаться, когда ПК рядом</string>
     <string name="companion_wake_on">Вкл.</string>
     <string name="companion_wake_off">На Android 12+ телефон будит NectarLink, когда ПК в зоне действия Bluetooth.</string>

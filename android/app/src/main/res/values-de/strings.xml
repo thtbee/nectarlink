@@ -1154,6 +1154,11 @@
     <string name="widget_unlock_pc_named">%1$s entsperren</string>
     <string name="widget_unlock_asking">%1$s wird entsperrt… Bestätige mit deinem Fingerabdruck, wenn du gefragt wirst.</string>
     <string name="widget_unlock_offline">%1$s ist nicht verbunden und kann gerade nicht entsperrt werden.</string>
+    <string name="widget_settings_title">Widgets auf dem Startbildschirm</string>
+    <string name="widget_settings_hint">Farben und Aktionen für jedes Widget auswählen.</string>
+    <string name="widget_look_app">Wie die App</string>
+    <string name="widget_actions_order">In dieser Reihenfolge, so viele wie ins Widget passen.</string>
+    <string name="widget_settings_empty">Noch keine NectarLink-Widgets. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Aufwecken, wenn PC in der Nähe ist</string>

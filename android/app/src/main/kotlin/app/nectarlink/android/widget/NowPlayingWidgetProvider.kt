@@ -13,37 +13,47 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.createBitmap
-import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.Device
 
-/** Now playing: what plays on the PC, with Previous, Play or Pause, and Next. */
+/** Now playing: what plays on the PC, with Previous, Play or Pause, and Next, or the buttons the user picks. */
 class NowPlayingWidgetProvider : BloomWidget() {
 
-    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?): RemoteViews {
+    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?, config: WidgetConfig): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_now_playing)
         views.setOnClickPendingIntent(R.id.np_root, Widgets.openApp(context))
         val pc = Widgets.pcFor(context, id, state)
         val pcName = pc?.name?.ifBlank { null } ?: context.getString(R.string.your_pc)
+        val paint = WidgetPaint.of(context, config.look, state?.activeMediaColor)
+        color(views, paint)
         val several = Widgets.pcs(state).size > 1
-        views.setTextViewCompoundDrawablesRelative(R.id.np_source, 0, 0, if (several) R.drawable.ic_widget_chevron else 0, 0)
-        if (several) {
-            views.setOnClickPendingIntent(R.id.np_source, Widgets.pcPicker(context, id))
-            views.setContentDescription(R.id.np_source, context.getString(R.string.widget_choose_pc))
-        }
+        views.setViewVisibility(R.id.np_chevron, if (several) View.VISIBLE else View.GONE)
+        // The cover, the gap beside it, the edges and the arrow.
+        views.setInt(R.id.np_source, "setMaxWidth", Widgets.nameWidth(context, options, taken = if (several) 128 else 110))
+        val height = Widgets.heightDp(options)
         // A finger's height around the small line that picks the PC, where there's room for it.
         val pad = when {
             !several -> 0
-            Widgets.heightDp(options) >= ROOMY_DP -> 16
+            height >= ROOMY_DP -> 16
             else -> 6
         }
-        val padPx = (pad * context.resources.displayMetrics.density).toInt()
-        views.setViewPadding(R.id.np_source, 0, padPx, 0, padPx)
-        val media = if (pc?.online == true) {
-            (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia?.summaries?.value?.get(pc.id)
+        val padPx = Widgets.px(context, pad)
+        views.setViewPadding(R.id.np_source_row, 0, padPx, 0, padPx)
+        val media = if (pc?.online == true) Widgets.media(context, pc.id) else null
+        // With large text a short widget keeps the title whole and lets go of the line under it.
+        val room = height - CONTROLS_DP - 2 * pad - (ABOVE_SUBTITLE_SP * Widgets.fontScale(context)).toInt()
+        val lines = if (Widgets.fontScale(context) <= 1f || height <= 0) {
+            2
         } else {
-            null
+            (room / (SUBTITLE_LINE_SP * Widgets.fontScale(context))).toInt().coerceIn(0, 2)
         }
+        views.setInt(R.id.np_subtitle, "setMaxLines", lines.coerceAtLeast(1))
+        if (several) {
+            views.setOnClickPendingIntent(R.id.np_source_row, Widgets.pcPicker(context, id))
+            views.setContentDescription(R.id.np_source_row, context.getString(R.string.widget_choose_pc))
+        }
+        controls(context, views, id, options, pc, paint, config)
 
         if (pc == null || media == null) {
             views.setTextViewText(R.id.np_source, if (pc == null) "" else context.getString(R.string.widget_media_on_pc, pcName))
@@ -55,13 +65,7 @@ class NowPlayingWidgetProvider : BloomWidget() {
                 R.id.np_subtitle,
                 if (pc == null) context.getString(R.string.widget_pc_tap_to_pair) else context.getString(R.string.widget_media_nothing_hint, pcName),
             )
-            // The controls stay, dimmed, so the widget keeps its shape while nothing plays.
-            views.setViewVisibility(R.id.np_controls, View.VISIBLE)
-            views.setImageViewResource(R.id.np_play, R.drawable.ic_play)
-            for (button in intArrayOf(R.id.np_previous, R.id.np_play, R.id.np_next)) {
-                views.fade(button, 0.38f, picture = true)
-                views.setOnClickPendingIntent(button, null)
-            }
+            views.setViewVisibility(R.id.np_subtitle, if (lines == 0) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.np_art_image, View.GONE)
             return views
         }
@@ -69,7 +73,7 @@ class NowPlayingWidgetProvider : BloomWidget() {
         views.setTextViewText(R.id.np_source, context.getString(R.string.widget_media_on_pc, pcName))
         views.setTextViewText(R.id.np_title, media.title)
         views.setTextViewText(R.id.np_subtitle, media.subtitle)
-        views.setViewVisibility(R.id.np_subtitle, if (media.subtitle.isBlank()) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.np_subtitle, if (media.subtitle.isBlank() || lines == 0) View.GONE else View.VISIBLE)
         val art = media.artwork?.let { rounded(it) }
         if (art != null) {
             views.setImageViewBitmap(R.id.np_art_image, art)
@@ -77,23 +81,36 @@ class NowPlayingWidgetProvider : BloomWidget() {
         } else {
             views.setViewVisibility(R.id.np_art_image, View.GONE)
         }
-
-        views.setViewVisibility(R.id.np_controls, View.VISIBLE)
-        views.setImageViewResource(R.id.np_play, if (media.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        views.setContentDescription(
-            R.id.np_play,
-            context.getString(if (media.playing) R.string.media_pause else R.string.media_play),
-        )
-        views.fade(R.id.np_play, 1f, picture = true)
-        views.setOnClickPendingIntent(R.id.np_play, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_PLAY_PAUSE, pc.id))
-        button(views, R.id.np_previous, media.canPrevious, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_PREVIOUS, pc.id))
-        button(views, R.id.np_next, media.canNext, Widgets.action(context, PcWidgetProvider.ACTION_MEDIA_NEXT, pc.id))
         return views
     }
 
-    private fun button(views: RemoteViews, id: Int, enabled: Boolean, tap: android.app.PendingIntent) {
-        views.fade(id, if (enabled) 1f else 0.38f, picture = true)
-        views.setOnClickPendingIntent(id, if (enabled) tap else null)
+    /** The buttons, as many as fit. They stay, dimmed, while nothing plays, so the widget keeps its shape. */
+    private fun controls(
+        context: Context,
+        views: RemoteViews,
+        id: Int,
+        options: Bundle,
+        pc: Device?,
+        paint: WidgetPaint,
+        config: WidgetConfig,
+    ) {
+        val actions = config.actionsOf(WidgetKind.NOW_PLAYING)
+        val fit = WidgetFit.controls(actions.size, Widgets.widthDp(options), standard = config.actions == null)
+        views.setViewVisibility(R.id.np_controls, View.VISIBLE)
+        views.removeAllViews(R.id.np_controls)
+        for (action in actions.take(fit)) {
+            views.addView(R.id.np_controls, WidgetTiles.control(context, id, action, pc, paint))
+        }
+    }
+
+    private fun color(views: RemoteViews, paint: WidgetPaint) {
+        paint.card(views)
+        paint.picture(views, R.id.np_art_fill, WidgetPalette::containerHigh)
+        paint.picture(views, R.id.np_art_icon, WidgetPalette::primary)
+        paint.text(views, R.id.np_source, WidgetPalette::primary)
+        paint.picture(views, R.id.np_chevron, WidgetPalette::primary)
+        paint.text(views, R.id.np_title, WidgetPalette::onSurface)
+        paint.text(views, R.id.np_subtitle, WidgetPalette::onSurfaceVariant)
     }
 
     /**
@@ -126,5 +143,12 @@ class NowPlayingWidgetProvider : BloomWidget() {
 
         /** From this height the text column has room for a 48dp line. */
         const val ROOMY_DP = 160
+
+        /** The buttons, the gap above them and the edges. */
+        const val CONTROLS_DP = 78
+
+        /** The lines over the subtitle, and one of its own, at the usual text size. */
+        const val ABOVE_SUBTITLE_SP = 38
+        const val SUBTITLE_LINE_SP = 16
     }
 }
