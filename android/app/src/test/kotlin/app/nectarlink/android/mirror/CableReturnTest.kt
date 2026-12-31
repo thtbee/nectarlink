@@ -5,6 +5,8 @@ package app.nectarlink.android.mirror
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.media.AudioManager
+import android.os.SystemClock
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.mirror.CableReturn.Look
@@ -20,7 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -252,6 +256,36 @@ class CableReturnTest {
         } finally {
             field("current").set(null, null)
         }
+    }
+
+    /** Someone may press Play on the phone during the wait: that goes on. */
+    @Test
+    fun `media pauses as the sound's wait begins, and not again when it fails`() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        audio.mode = AudioManager.MODE_NORMAL
+        shadowOf(audio).setIsMusicActive(true)
+        shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        val looks = AtomicInteger()
+        CableReturn.look = { _, _ ->
+            if (looks.incrementAndGet() == 1) ShadowSystemClock.advanceBy(Duration.ofMillis(CableReturn.SETTLE_MS))
+            gone
+        }
+        val service = Robolectric.buildService(MirrorService::class.java).create().get()
+        val sound = SoundCapture(null, toPc)
+        fun had(name: String, value: Any) =
+            SoundCapture::class.java.getDeclaredField(name).apply { isAccessible = true }.set(sound, value)
+        had("sentSound", true)
+        // Recent enough to count as playing also when the wait is over.
+        had("lastSoundAtMs", SystemClock.elapsedRealtime())
+        field("sound").set(service, sound)
+        fun method(name: String) = MirrorService::class.java.declaredMethods.single { it.name == name }.apply { isAccessible = true }
+        val itself: () -> SoundCapture? = { sound }
+
+        assertEquals(false, method("soundComesBack").invoke(service, PC, 1L, itself))
+        val paused = shadowOf(audio).lastAudioFocusRequest
+        assertNotNull(paused)
+        method("pausePhoneMediaOnce").invoke(service, sound, false)
+        assertSame(paused, shadowOf(audio).lastAudioFocusRequest)
     }
 
     private companion object {

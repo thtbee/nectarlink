@@ -226,6 +226,7 @@ class SoundCapture(
             val gate = SilenceGate()
             // Another helper's sound goes on in the same format and time.
             var configSent = sentSound
+            var returned = sentSound
             while (running) {
                 var filled = 0
                 while (filled < packet.size && running) {
@@ -234,6 +235,10 @@ class SoundCapture(
                     filled += read
                 }
                 if (!running) return false
+                if (returned) {
+                    returned = false
+                    endPauseGate.playsAgain()
+                }
                 if (!configSent) {
                     configSent = true
                     sentSound = true
