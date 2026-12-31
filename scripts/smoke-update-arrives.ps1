@@ -162,7 +162,8 @@ server.serve_forever()
         (Get-FileHash (Join-Path $staged $name) -Algorithm SHA256).Hash -eq $file.sha256
     }
     WaitFor "it installs $to by itself" 20 { (DisplayVersion) -eq $to }
-    WaitFor 'setup finished' 5 { (Get-Content $updateLog -Tail 1) -eq 'setup finished' }
+    # The first is from this build's own setup. An updater may add a line after the second.
+    WaitFor 'setup finished' 5 { @(Get-Content $updateLog | Where-Object { $_ -eq 'setup finished' }).Count -ge 2 }
     $downloaded, $installing = (LineOf 'the update is downloaded and waits'), (LineOf 'installing the update at a quiet moment')
     Check "it was downloaded before the quiet moment (lines $downloaded and $installing of the log)" ($downloaded -ge 0 -and $installing -gt $downloaded)
     WaitFor "$to is opened again" 5 { (Get-Item (RunningApp).Path).VersionInfo.ProductVersion -eq $to -and (RunningApp).Id -ne $app.Id }

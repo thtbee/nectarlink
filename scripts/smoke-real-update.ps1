@@ -104,7 +104,9 @@ function UpdateLeftovers {
     @(Get-ChildItem -LiteralPath $dir -Force |
         Where-Object { $_.Name -in 'new', 'new.version', 'undone', 'update.busy', 'finish-update.cmd' -or ($_.Name -like '*.old' -and $_.Name -notlike '*.dll.*.old') } |
         ForEach-Object Name) +
-        @(Get-ScheduledTask -TaskName 'Nectarlink Finish Update' -ErrorAction SilentlyContinue | ForEach-Object TaskName) +
+        # The updater has one that stays. Before it, the task was only there while files were swapped.
+        @(Get-ScheduledTask -TaskName 'Nectarlink Finish Update' -ErrorAction SilentlyContinue |
+            Where-Object { $_.Actions[0].Execute.Trim('"') -ne "$dir\updater\nectarlink-updater.exe" } | ForEach-Object TaskName) +
         @(if ((Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['Updating']) { 'Updating' })
 }
 # Who may do what: the update task, the folder it reads the channel from, and
