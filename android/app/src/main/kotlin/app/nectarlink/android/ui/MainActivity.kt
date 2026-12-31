@@ -35,6 +35,7 @@ import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.service.ConnectionService
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.pairing.PairingLinkDialog
+import app.nectarlink.android.ui.remote.AdminPromptHost
 import app.nectarlink.android.ui.remote.LocalPhysicalGamepadHost
 import app.nectarlink.android.ui.remote.PhysicalGamepadEventHandler
 import app.nectarlink.android.ui.remote.PhysicalGamepadInputHost
@@ -178,6 +179,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                     // What's shared, before Android's own prompt for it (Google Play build).
                     disclosure?.let { DisclosureHost(it) }
                     PermissionPromptHost(core::refreshNotificationAccess)
+                    AdminPromptHost(core) { pcId -> state.nameOf(pcId) ?: pcId.take(8) }
                     PhotoPlaceRequest(free = prompt == null, core::refreshNotificationAccess)
                     val askNotifications = prompt == StartupPrompt.Notifications
                     val requestNotifications = rememberNotificationRequest(hold = !askNotifications) {

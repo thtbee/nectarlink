@@ -1497,6 +1497,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     _pcMirrorSecureScreen.value = null
                 }
             }
+            is Event.SecureDesktopActive,
+            is Event.SecureDesktopFrame,
+            is Event.SecureDesktopLive,
+            is Event.SecureDesktopEnded,
+            is Event.SecureDesktopEnrollAsk,
+            is Event.SecureDesktopEnrollEnded,
+            -> adminPrompts.on(event)
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
             is Event.LinkChanged -> {
@@ -1529,6 +1536,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                         _pcMirrorSecureScreen.value = null
                     }
+                    adminPrompts.gone(event.id)
                 }
                 // Only a link that came up, or moved to another path, starts the work of a
                 // new connection: the round-trip time changes every few heartbeats on
@@ -1598,6 +1606,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, event.id)
+                adminPrompts.gone(event.id)
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -3088,7 +3097,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
-                listOf(CapabilityIds.UNLOCK_KEY, CapabilityIds.UNLOCK_LINUX_KEY)
+                // Answering a PC's administrator prompts asks for it too (OwnerCheck).
+                listOf(CapabilityIds.UNLOCK_KEY, CapabilityIds.UNLOCK_LINUX_KEY, CapabilityIds.INPUT_SECURE_DESKTOP)
             } else {
                 emptyList()
             }) +
@@ -3792,6 +3802,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         backlog = inputBacklog,
         typingLost = { id -> _typingLost.tryEmit(id) },
     )
+
+    /** Windows' administrator prompts of paired PCs, answered here ([AdminPrompts]). */
+    internal val adminPrompts = AdminPrompts(remoteOp = { op -> enqueueRemoteOp(op) })
 
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
