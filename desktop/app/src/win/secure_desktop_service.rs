@@ -2989,6 +2989,8 @@ mod tests {
         let (count, stop) = (Arc::clone(&sent), Arc::new(AtomicBool::new(false)));
         let ended = Arc::clone(&stop);
         let flood = std::thread::spawn(move || {
+            // The whole handle moves over; its pointer alone may not.
+            let client = client;
             while write_all(client.0, &frame, &ended) {
                 count.fetch_add(1, Ordering::AcqRel);
             }
