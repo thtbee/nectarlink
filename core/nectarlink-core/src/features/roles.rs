@@ -6,38 +6,8 @@
 //! radios, media and Deck answer a phone, not another PC
 //! ([`super::DESKTOP_PAIR_FEATURES`]). The switches per device come after this.
 
-use nectarlink_protocol::messages::types;
-
 use super::Role;
 use crate::session::rules::{Takes, rules_of};
-
-/// How the types that a phone or tablet takes from a PC only begin, for one this
-/// version doesn't know.
-const PC_TO_PHONE: &[&str] = &[
-    "sms.",
-    "call.",
-    "contacts.",
-    "photos.",
-    "backup.",
-    "mirror.",
-    "pointer.",
-    "webcam.",
-    "mic.",
-    "camera.",
-    "wallpaper.",
-    "phone.toggle",
-    "media.",
-    "deck.",
-    types::PC_OUTPUTS,
-    types::REMOTE_RUMBLE,
-    types::PC_BACKLIGHTS,
-    "unlock.",
-    "bridge.",
-    "doorbell.",
-    "wifi.",
-    // A Windows PC's administrator prompt, shown on the phone.
-    "sd.",
-];
 
 /// The services a phone opens streams for with a PC only.
 const PC_SERVICES: &[&str] = &[
@@ -57,19 +27,15 @@ pub(crate) fn are_phones(here: Option<Role>, peer: Option<Role>) -> bool {
 
 /// Whether a device that plays `here` takes message `t` from one that plays
 /// `peer` (as it was when they paired). One whose role isn't known counts as
-/// no PC.
+/// no PC. A type without rules is taken from nobody.
 pub(crate) fn takes_message(here: Option<Role>, peer: Option<Role>, t: &str) -> bool {
-    let known = rules_of(t).map(|rules| rules.takes);
+    let Some(rules) = rules_of(t) else { return false };
     match here {
         Some(Role::Phone) => {
-            let from_a_pc_only = match known {
-                Some(takes) => matches!(takes, Takes::PhoneFromPc | Takes::PhoneAndPc),
-                None => PC_TO_PHONE.iter().any(|start| t.starts_with(start)),
-            };
-            peer == Some(Role::Desktop) || !from_a_pc_only
+            peer == Some(Role::Desktop) || !matches!(rules.takes, Takes::PhoneFromPc | Takes::PhoneAndPc)
         }
         Some(Role::Desktop) => {
-            peer != Some(Role::Desktop) || !matches!(known, Some(Takes::PcFromPhone | Takes::PhoneAndPc))
+            peer != Some(Role::Desktop) || !matches!(rules.takes, Takes::PcFromPhone | Takes::PhoneAndPc)
         }
         None => true,
     }
@@ -82,6 +48,8 @@ pub(crate) fn takes_stream(here: Option<Role>, peer: Option<Role>, svc: &str) ->
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::types;
+
     use super::*;
 
     const PHONE: Option<Role> = Some(Role::Phone);

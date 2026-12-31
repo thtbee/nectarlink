@@ -134,6 +134,15 @@ fn every_message_type_has_a_row() {
 }
 
 #[test]
+fn a_type_without_a_row_is_taken_from_nobody() {
+    for t in ["sms.something_new", "not.a.message", ""] {
+        assert!(rules_of(t).is_none() && !crate::bluetooth::allows(t), "{t}");
+        assert!(!takes_message(Some(Role::Phone), Some(Role::Desktop), t), "{t}");
+        assert!(!visit_takes(t, true) && !visit_takes(t, false), "{t}");
+    }
+}
+
+#[test]
 fn every_constant_is_read_from_the_source() {
     let constants = constants();
     assert!(constants.len() > 200, "{}", constants.len());

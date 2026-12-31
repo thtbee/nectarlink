@@ -367,7 +367,8 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
     })
 }
 
-/// How message `t` is handled; one this version doesn't know is answered at once.
+/// How message `t` is handled. One this version doesn't know is answered at once, and never
+/// gets to a handler.
 pub(crate) fn runs(t: &str) -> Runs {
     rules_of(t).map_or(InOrder, |rules| rules.runs)
 }

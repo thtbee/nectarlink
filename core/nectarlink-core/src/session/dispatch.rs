@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use super::{
-    rules::{Runs, runs},
+    rules::{Runs, rules_of, runs},
     *,
 };
 
@@ -56,6 +56,14 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             pace.next().await;
         }
         let Some(shared) = shared.upgrade() else { return };
+        // One without a row in the table never gets to a handler. Newer devices send them.
+        if rules_of(&env.t).is_none() {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "an unknown message type");
+            if env.id.is_some() {
+                let _ = session.send(unknown(&env.t).reply_to(env.id)).await;
+            }
+            continue;
+        }
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not over Bluetooth");
             if env.id.is_some() {
@@ -185,6 +193,12 @@ pub(super) fn asks_when_unsure(t: &str) -> bool {
 /// stream (heartbeats, and other messages).
 pub(super) fn is_background_rpc(t: &str) -> bool {
     matches!(runs(t), Runs::Beside | Runs::Folders)
+}
+
+/// The answer to a request of a type this device doesn't handle. One-way messages like that
+/// are ignored.
+fn unknown(t: &str) -> Envelope {
+    Envelope::error(ErrorCode::Unsupported, format!("unknown message type {t}"))
 }
 
 /// Handles one incoming message that isn't a reply.
@@ -392,10 +406,9 @@ pub(super) async fn handle(
         }
         other => {
             if env.id.is_some() {
-                let reply = Envelope::error(ErrorCode::Unsupported, format!("unknown message type {other}"));
-                session.send(reply.reply_to(env.id)).await?;
+                session.send(unknown(other).reply_to(env.id)).await?;
             }
-            // Unknown one-way messages are ignored (forward compatibility).
+            // One-way messages nothing here handles are ignored.
         }
     }
     Ok(())

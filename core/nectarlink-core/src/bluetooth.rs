@@ -44,33 +44,9 @@ pub const SERVICE_UUID: &str = "a3f6b0e2-5c1d-4b7e-9e2a-7d4c1f8b6e53";
 /// session, so nothing else wakes it.
 pub(crate) const LOOK_FOR_A_NETWORK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// How the types that move bulk data or need a stream begin, for one this version
-/// doesn't know.
-const HEAVY_FAMILIES: &[&str] = &[
-    "mirror.",
-    "photos.",
-    "storage.",
-    "webcam.",
-    "camera.",
-    "pointer.",
-    "mic.",
-    "stream.",
-    "files.",
-    "audio.",
-    "elevated.",
-    // A backup reads the whole of a phone's messages and call history.
-    "backup.",
-    "wallpaper.",
-    // Pictures of an administrator prompt, and taps that are no good late.
-    "sd.",
-];
-
 /// Whether a message of type `t` may go over Bluetooth. Replies always may.
 pub fn allows(t: &str) -> bool {
-    match rules_of(t) {
-        Some(rules) => rules.weight == Weight::Light,
-        None => !HEAVY_FAMILIES.iter().any(|family| t.starts_with(family)),
-    }
+    rules_of(t).is_some_and(|rules| rules.weight == Weight::Light)
 }
 
 /// Whether a link from `peer` may carry its session now. Never while only
