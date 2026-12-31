@@ -679,6 +679,35 @@ impl Event {
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
             }
+            NodeEvent::SecureDesktopActive { device, session_id, width, height } => Event::SecureDesktopActive {
+                id: device.to_string(),
+                session_id: session_id.to_vec(),
+                width,
+                height,
+            },
+            NodeEvent::SecureDesktopFrame { device, session_id, width, height, jpeg } => {
+                Event::SecureDesktopFrame {
+                    id: device.to_string(),
+                    session_id: session_id.to_vec(),
+                    width,
+                    height,
+                    jpeg,
+                }
+            }
+            NodeEvent::SecureDesktopLive { device, session_id, live } => {
+                Event::SecureDesktopLive { id: device.to_string(), session_id: session_id.to_vec(), live }
+            }
+            NodeEvent::SecureDesktopEnded { device, session_id, reason } => Event::SecureDesktopEnded {
+                id: device.to_string(),
+                session_id: session_id.to_vec(),
+                reason,
+            },
+            NodeEvent::SecureDesktopEnrollAsk { device, replaces_pin, retry } => {
+                Event::SecureDesktopEnrollAsk { id: device.to_string(), replaces_pin, retry }
+            }
+            NodeEvent::SecureDesktopEnrollEnded { device, enrolled, reason } => {
+                Event::SecureDesktopEnrollEnded { id: device.to_string(), enrolled, reason }
+            }
             NodeEvent::PhoneScreenOver { device, why } => {
                 Event::PhoneScreenOver { id: device.to_string(), why: why.into() }
             }
