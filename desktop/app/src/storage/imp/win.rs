@@ -703,6 +703,58 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
     }
 }
 
+/// While this lives, this thread sees which files are placeholders.
+///
+/// Windows shows that to a program only while it's connected to a sync root. To any other they
+/// look like normal files, and so they do to this app once it let go of a phone's folder, and when
+/// it's uninstalled: every downloaded file would count as added on the PC.
+#[cfg(windows)]
+struct SeesPlaceholders {
+    was: Option<(SetPlaceholderMode, i8)>,
+    /// It's the thread's.
+    _stays: std::marker::PhantomData<*const ()>,
+}
+
+#[cfg(windows)]
+type SetPlaceholderMode = unsafe extern "system" fn(i8) -> i8;
+
+#[cfg(windows)]
+impl SeesPlaceholders {
+    fn here() -> Self {
+        use windows::{
+            Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress},
+            core::{s, w},
+        };
+        const EXPOSE: i8 = 2; // PHCM_EXPOSE_PLACEHOLDERS
+        // SAFETY: ntdll is in every process; the function has this signature (ntifs.h). A negative
+        // answer is an error, and nothing was set.
+        let was = unsafe {
+            GetModuleHandleW(w!("ntdll.dll"))
+                .ok()
+                .and_then(|ntdll| GetProcAddress(ntdll, s!("RtlSetThreadPlaceholderCompatibilityMode")))
+                .map(|set| {
+                    std::mem::transmute::<unsafe extern "system" fn() -> isize, SetPlaceholderMode>(set)
+                })
+                .map(|set| (set, set(EXPOSE)))
+        };
+        let was = was.filter(|(_, was)| *was >= 0);
+        if was.is_none() {
+            tracing::warn!("can't tell a phone's downloaded files from others once its folder is let go");
+        }
+        Self { was, _stays: std::marker::PhantomData }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for SeesPlaceholders {
+    fn drop(&mut self) {
+        if let Some((set, was)) = self.was {
+            // SAFETY: as above, with what it was before.
+            unsafe { set(was) };
+        }
+    }
+}
+
 /// Lets go of a phone's folder without changing anything in it. Returns what it was.
 #[cfg(windows)]
 fn disconnect_device_root(device: DeviceId) -> Option<Arc<ActiveRoot>> {
@@ -821,6 +873,7 @@ fn tell_kept(device: DeviceId, name: &str, kept: usize, folder: &Path) {
 /// about. Returns how many stay.
 #[cfg(windows)]
 fn cleanup_sync_root_dir(path: &Path) -> usize {
+    let _sees = SeesPlaceholders::here();
     fn clear(dir: &Path) -> usize {
         let mut kept = 0;
         for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
