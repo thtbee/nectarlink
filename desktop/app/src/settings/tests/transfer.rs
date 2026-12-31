@@ -95,6 +95,27 @@ fn every_settings_key_is_exported_or_excluded() {
     assert_eq!(decided, all);
 }
 
+// Which phone it's on for isn't in a file, and without one it plays on the first phone there is.
+#[test]
+fn a_file_doesnt_turn_on_phone_as_speaker() {
+    let here = Settings {
+        stream_pc_audio_to_phone: true,
+        pc_audio_phone: Some("abc".into()),
+        ..Settings::default()
+    };
+    let exported: serde_json::Value = serde_json::from_str(&export(&here, "0.1.9")).unwrap();
+    assert!(exported["settings"].get("streamPcAudioToPhone").is_none());
+
+    // One from 0.1.8 has it.
+    let read =
+        import(&file(serde_json::json!({ "streamPcAudioToPhone": true })), &Settings::default()).unwrap();
+    assert!(!read.settings.stream_pc_audio_to_phone);
+    assert_eq!(read.skipped, [("streamPcAudioToPhone".to_owned(), Skip::Excluded)]);
+    // Nor does one turn it off here.
+    let read = import(&file(serde_json::json!({ "streamPcAudioToPhone": false })), &here).unwrap();
+    assert!(read.settings.stream_pc_audio_to_phone);
+}
+
 #[test]
 fn excluded_keys_are_never_exported() {
     let text = export(&with_everything(), "0.1.8");

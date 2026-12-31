@@ -154,7 +154,6 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "phoneMicGain",
     "phoneSoundBufferMs",
     "phoneSoundVolume",
-    "streamPcAudioToPhone",
     // Mirroring, control and the camera
     "enterSends",
     "extraMonitorFollows",
@@ -243,6 +242,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("sharedPinnedApps", "goes with pinnedApps"),
     ("railDevices", "devices"),
     ("shelfDevice", "devices"),
+    ("streamPcAudioToPhone", "goes with pcAudioPhone: alone it's on for any phone"),
     ("webcamPhone", "devices"),
     // This PC: its name, folders, files, sound devices, network and screens.
     ("callMic", "this PC's microphone"),
