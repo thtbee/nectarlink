@@ -14,6 +14,11 @@ TextInput {
     activeFocusOnTab: true
     selectByMouse: true
     clip: true
+    // As tall as its line, it would cut off what reaches below that. A box that fills
+    // another one has the room.
+    readonly property real below: anchors.fill ? 0 : Theme.belowLine(font.pixelSize)
+    topPadding: below
+    bottomPadding: below
     color: Theme.surfaceContent
     selectionColor: Theme.primaryContainer
     selectedTextColor: Theme.primaryContainerContent
