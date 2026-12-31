@@ -379,10 +379,15 @@ fn pc_allows(shared: &Shared, peer: &DeviceId) -> Result<bool> {
 /// of a file: a stream that began on the cable or on Wi-Fi goes on over a relay when that's what is
 /// left, which can be the phone's mobile data.
 fn path_allows(shared: &Shared, session: &Session) -> bool {
+    !over_relay(shared, session) || shared.toggle_on(&session.peer, REMOTE_FILES_TOGGLE)
+}
+
+#[cfg_attr(not(feature = "test-support"), allow(unused_variables))]
+fn over_relay(shared: &Shared, session: &Session) -> bool {
     let relay = session.path() == crate::ConnectionPath::Relay;
     #[cfg(feature = "test-support")]
     let relay = relay || state(shared).as_if_relayed;
-    !relay || shared.toggle_on(&session.peer, REMOTE_FILES_TOGGLE)
+    relay
 }
 
 /// Holds a file while `allowed` says no, for up to [`OFF_RELAY_WITHIN`]. Whether it may go on.
@@ -427,9 +432,7 @@ fn check_phone_allowed(
             "this phone is away from the PC".into(),
         ));
     }
-    if shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay)
-        && !shared.toggle_on(peer, REMOTE_FILES_TOGGLE)
-    {
+    if shared.session(peer).is_some_and(|session| !path_allows(shared, &session)) {
         return Err((
             ErrorCode::Denied,
             "remote file access over away mode is turned off for this device".into(),

@@ -425,9 +425,12 @@ internal object TransferNotifications {
         post(context, idOf(transfer), notification)
     }
 
+    /** Why a transfer failed, as it's told. "Denied" speaks of files sent from here, not of [incoming] ones. */
+    internal fun shownReason(reason: String?, incoming: Boolean): String? = reason.takeUnless { incoming && it == "denied" }
+
     private fun failed(context: Context, transfer: Transfer, pcName: String) {
         val reason = (transfer.status as? TransferStatus.Failed)?.reason
-        val text = when (reason) {
+        val text = when (shownReason(reason, transfer.direction == TransferDirection.INCOMING)) {
             "denied" -> context.getString(R.string.transfer_denied, context.setApart(pcName))
             "unreachable" -> context.getString(R.string.transfer_unreachable, context.setApart(pcName))
             "noSpace" -> context.getString(R.string.transfer_no_space)

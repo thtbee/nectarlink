@@ -24,6 +24,14 @@ class TransferNotificationsTest {
     }
 
     @Test
+    fun `a file that didn't come doesn't say that the PC takes none`() {
+        assertEquals("denied", TransferNotifications.shownReason("denied", incoming = false))
+        assertEquals(null, TransferNotifications.shownReason("denied", incoming = true))
+        assertEquals("unreachable", TransferNotifications.shownReason("unreachable", incoming = true))
+        assertEquals(null, TransferNotifications.shownReason(null, incoming = false))
+    }
+
+    @Test
     fun `documents from the PC don't open by themselves unless the user turns it on`() {
         assertFalse(TransferNotifications.OPEN_SHARED_FILES_DEFAULT)
     }
