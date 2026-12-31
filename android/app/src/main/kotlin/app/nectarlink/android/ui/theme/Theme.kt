@@ -367,6 +367,18 @@ private fun ColorScheme.toGlassScheme(dark: Boolean): ColorScheme {
  */
 private val STOCK_SYSTEM_ACCENTS = setOf(0xFF697E9B.toInt(), 0xFF006782.toInt())
 
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun android.app.WallpaperColors.seed(): UInt = (primaryColor.toArgb().toLong() and 0xFF_FFFFL).toUInt()
+
+/** The wallpaper's primary color as an `0xRRGGBB` seed, or null where Android doesn't tell. */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun wallpaperSeed(context: android.content.Context): UInt? = runCatching {
+    val wm = context.getSystemService(android.app.WallpaperManager::class.java)
+    val colors = wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+        ?: wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_LOCK)
+    colors?.seed()
+}.getOrNull()
+
 /**
  * The wallpaper's primary color as an `0xRRGGBB` seed, kept current through
  * [android.app.WallpaperManager.OnColorsChangedListener]. Null when disabled or unavailable.
@@ -381,17 +393,10 @@ private fun rememberWallpaperSeed(enabled: Boolean): UInt? {
             return@DisposableEffect onDispose { }
         }
         val wm = context.getSystemService(android.app.WallpaperManager::class.java)
-        fun read(colors: android.app.WallpaperColors?): UInt? =
-            colors?.primaryColor?.toArgb()?.let { (it.toLong() and 0xFF_FFFFL).toUInt() }
-        seed = runCatching {
-            read(
-                wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
-                    ?: wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_LOCK),
-            )
-        }.getOrNull()
+        seed = wallpaperSeed(context)
         val listener = android.app.WallpaperManager.OnColorsChangedListener { colors, which ->
             if (which and android.app.WallpaperManager.FLAG_SYSTEM != 0) {
-                read(colors)?.let { seed = it }
+                colors?.seed()?.let { seed = it }
             }
         }
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -399,6 +404,13 @@ private fun rememberWallpaperSeed(enabled: Boolean): UInt? {
         onDispose { runCatching { wm?.removeOnColorsChangedListener(listener) } }
     }
     return seed
+}
+
+/** Whether the system's accent says nothing about the wallpaper ([STOCK_SYSTEM_ACCENTS]). */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun systemAccentIsStock(context: android.content.Context): Boolean {
+    val accent = runCatching { context.getColor(android.R.color.system_accent1_500) }.getOrNull()
+    return accent == null || accent in STOCK_SYSTEM_ACCENTS
 }
 
 /**
@@ -412,44 +424,10 @@ private fun wallpaperScheme(
     error: Color,
     wallpaperSeed: UInt?,
 ): ColorScheme {
-    val systemAccent = runCatching { context.getColor(android.R.color.system_accent1_500) }.getOrNull()
-    val systemIsStock = systemAccent == null || systemAccent in STOCK_SYSTEM_ACCENTS
-    if (systemIsStock && wallpaperSeed != null) {
+    if (wallpaperSeed != null && systemAccentIsStock(context)) {
         return paletteFromSeed(wallpaperSeed, dark).toScheme(dark, error, paletteFromSeed(wallpaperSeed, !dark))
     }
     return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-}
-
-/** The colours of [appearance] in one mode, before what Glass, Hive and Pure black change. */
-private fun plainScheme(
-    appearance: Appearance,
-    dark: Boolean,
-    hiveAmoled: Boolean,
-    artworkSeed: UInt?,
-    /** The colours come from the wallpaper. */
-    wallpaper: Boolean,
-    wallpaperSeed: UInt?,
-    context: android.content.Context,
-): ColorScheme {
-    val hive = appearance.theme == "hive"
-    val error = when {
-        hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
-        else -> if (dark) Tokens.errorDark else Tokens.errorLight
-    }
-    return when {
-        hive -> hivePalette(dark, hiveAmoled).toScheme(dark, error, hivePalette(!dark, false))
-        appearance.theme == "graphite" -> if (dark) {
-            Tokens.graphiteSlate.toScheme(true, error, Tokens.graphitePaper)
-        } else {
-            Tokens.graphitePaper.toScheme(false, error, Tokens.graphiteSlate)
-        }
-        artworkSeed != null -> paletteFromSeed(artworkSeed, dark).toScheme(dark, error, paletteFromSeed(artworkSeed, !dark))
-        wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> wallpaperScheme(context, dark, error, wallpaperSeed)
-        else -> {
-            val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
-            if (dark) seed.dark.toScheme(true, error, seed.light) else seed.light.toScheme(false, error, seed.dark)
-        }
-    }
 }
 
 /** Applies true #000000 OLED black surfaces and deep contrast containers when in dark + AMOLED mode. */
@@ -464,6 +442,66 @@ private fun ColorScheme.toAmoledScheme(glass: Boolean): ColorScheme = copy(
     surfaceVariant = Color(0xFF12141A).copy(alpha = if (glass) 0.86f else 1f),
     outlineVariant = if (glass) Color.White.copy(alpha = 0.12f) else Color(0xFF22252E),
 )
+
+/** The artwork's color, for a look that takes it: only Bloom and Glass can, with "Media artwork color" on. */
+private fun Appearance.artworkSeed(playing: UInt?): UInt? =
+    playing.takeIf { theme != "graphite" && theme != "hive" && seed == "artwork" }
+
+/** Whether this look takes the wallpaper's colors: Graphite and Hive keep their own, and Android 12 brought them. */
+private fun Appearance.fromWallpaper(): Boolean =
+    theme != "graphite" && theme != "hive" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** The colors [appearance] picks, before Glass, Bloom's light cards and pure black make their changes. */
+private fun lookScheme(
+    context: android.content.Context,
+    appearance: Appearance,
+    dark: Boolean,
+    artworkSeed: UInt?,
+    wallpaperSeed: UInt?,
+): ColorScheme {
+    val hive = appearance.theme == "hive"
+    val error = when {
+        hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
+        else -> if (dark) Tokens.errorDark else Tokens.errorLight
+    }
+    return when {
+        hive -> hivePalette(dark, dark && appearance.amoled).toScheme(dark, error, hivePalette(!dark, false))
+        appearance.theme == "graphite" ->
+            if (dark) {
+                Tokens.graphiteSlate.toScheme(true, error, Tokens.graphitePaper)
+            } else {
+                Tokens.graphitePaper.toScheme(false, error, Tokens.graphiteSlate)
+            }
+        artworkSeed != null -> paletteFromSeed(artworkSeed, dark).toScheme(dark, error, paletteFromSeed(artworkSeed, !dark))
+        appearance.fromWallpaper() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            wallpaperScheme(context, dark, error, wallpaperSeed)
+        else -> {
+            val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
+            if (dark) seed.dark.toScheme(true, error, seed.light) else seed.light.toScheme(false, error, seed.dark)
+        }
+    }
+}
+
+/**
+ * The colors of [appearance] for what's drawn outside the app's own screens: the home-screen
+ * widgets. Glass stays solid there, since the wallpaper behind can be anything. [playing] is
+ * the color of the artwork that plays now.
+ */
+internal fun widgetScheme(context: android.content.Context, appearance: Appearance, dark: Boolean, playing: UInt?): ColorScheme {
+    val artwork = appearance.artworkSeed(playing)
+    val wallpaper = if (
+        artwork == null && appearance.fromWallpaper() &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && systemAccentIsStock(context)
+    ) {
+        wallpaperSeed(context)
+    } else {
+        null
+    }
+    val scheme = lookScheme(context, appearance, dark, artwork, wallpaper)
+    val blackSwatch = !appearance.dynamicColor && appearance.seed == "black"
+    val (black, _) = pureBlack(appearance.theme, dark, appearance.amoled, blackSwatch)
+    return if (black) scheme.toAmoledScheme(glass = false) else scheme
+}
 
 /** Shapes from the tokens: Glass and Bloom are smoothly rounded, Hive a little firmer, Graphite crisp. */
 private fun shapes(graphite: Boolean, glass: Boolean, hive: Boolean) = when {
@@ -543,13 +581,12 @@ fun NectarlinkTheme(
     val context = LocalContext.current
     // The settings alone pick the color source. Artwork applies only when the user turned
     // "Media artwork color" on; with nothing playing, it falls back to the wallpaper or preset.
-    val artworkSeed = if (!graphite && !hive && appearance.seed == "artwork") mediaSeedColor else null
-    val wallpaper = !graphite && !hive && appearance.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val wallpaperSeed = rememberWallpaperSeed(enabled = wallpaper && artworkSeed == null)
-    // Dark for true, light for false.
-    fun schemeIn(mode: Boolean) = plainScheme(appearance, dark = mode, hiveAmoled, artworkSeed, wallpaper, wallpaperSeed, context)
-    val baseScheme = remember(appearance.theme, appearance.seed, dark, hiveAmoled, artworkSeed, wallpaper, wallpaperSeed, context) {
-        schemeIn(dark)
+    val artworkSeed = appearance.artworkSeed(mediaSeedColor)
+    val wallpaperSeed = rememberWallpaperSeed(enabled = appearance.fromWallpaper() && artworkSeed == null)
+    val baseScheme = remember(
+        context, appearance.theme, appearance.seed, appearance.dynamicColor, appearance.amoled, dark, artworkSeed, wallpaperSeed,
+    ) {
+        lookScheme(context, appearance, dark, artworkSeed, wallpaperSeed)
     }
     val cardPalette = remember(appearance.homeCardSeed, dark) {
         homeCardColors(appearance.homeCardSeed, dark)
@@ -566,8 +603,14 @@ fun NectarlinkTheme(
         // Screens let the comb show through; the window paints the surface under it.
         if (combBehind) withAmoled.copy(background = Color.Transparent) else withAmoled
     }
-    val darkColors = if (dark) targetScheme else remember(appearance.theme, appearance.seed, artworkSeed, wallpaper, wallpaperSeed, context) {
-        schemeIn(true)
+    val darkColors = if (dark) {
+        targetScheme
+    } else {
+        remember(
+            context, appearance.theme, appearance.seed, appearance.dynamicColor, appearance.amoled, artworkSeed, wallpaperSeed,
+        ) {
+            lookScheme(context, appearance, dark = true, artworkSeed, wallpaperSeed)
+        }
     }
     val reducedMotion = rememberReducedMotion()
     val powerSaver = rememberPowerSaver()
