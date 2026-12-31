@@ -75,6 +75,7 @@ Item {
             Preferences.streamPcAudioToPhone = false
             micIs("off", "pixel")
             PhoneMic.asked = []
+            PhoneMic.cableMissing = false
             handoff.micFeature = ({ state: "available" })
             MediaList.playOnPhoneState = "off"
             MediaList.playOnPhoneName = "Pixel"
@@ -380,6 +381,30 @@ Item {
             compare(handoff.prompt, "")
             mouseClick(t)
             compare(PhoneMic.asked, ["start pixel"], "started for this one, which takes its place")
+        }
+
+        // VB-CABLE was chosen and is away: nothing hears the phone.
+        function test_mic_says_when_no_app_can_hear_it() {
+            const why = "VB-CABLE isn't available, so apps can't hear the phone."
+            const t = mic()
+            PhoneMic.cableMissing = true
+            tryCompare(t, "available", false)
+            compare(handoff.micReason, why)
+
+            // Started on the phone, or gone since.
+            micIs("asking", "pixel")
+            compare(handoff.prompt, "Tap Start on Pixel.")
+            micIs("live", "pixel")
+            tryCompare(t, "available", true)
+            compare(handoff.prompt, why)
+            compare(t.Accessible.description, why)
+
+            PhoneMic.cableMissing = false
+            compare(handoff.prompt, "")
+            compare(t.Accessible.description, "Using Pixel's microphone")
+            micIs("live", "galaxy")
+            PhoneMic.cableMissing = true
+            compare(handoff.prompt, "", "another phone's is said on its own Home")
         }
 
         function test_mic_says_why_it_cant_be_used_data() {

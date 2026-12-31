@@ -309,8 +309,8 @@ fn endpoints(flow: EDataFlow, role: ERole, unnamed: &str) -> Vec<nectarlink_core
 /// `CPolicyConfigClient` and `IPolicyConfig`: what Windows' own sound settings use
 /// to change the default device. There's no public API for it; this interface
 /// has stayed the same since Windows 7, and audio switchers like EarTrumpet use it.
-const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
-const IID_POLICY_CONFIG: GUID = GUID::from_u128(0xf8679f50_850a_41cf_9c72_430f290290c8);
+pub(super) const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+pub(super) const IID_POLICY_CONFIG: GUID = GUID::from_u128(0xf8679f50_850a_41cf_9c72_430f290290c8);
 /// `IPolicyConfig::SetDefaultEndpoint`'s place in its vtable: after `IUnknown`'s
 /// three methods and ten of its own.
 const SET_DEFAULT_ENDPOINT_SLOT: usize = 13;
@@ -319,10 +319,11 @@ const RELEASE_SLOT: usize = 2;
 /// Makes `id`, an active output device, the default output for apps and system
 /// sounds (console and multimedia), as choosing it in Windows' sound settings does.
 pub fn set_default_output_device(id: &str) -> Result<(), String> {
-    use windows::{
-        Win32::Media::Audio::eMultimedia,
-        core::{HRESULT, HSTRING, IUnknown, Interface},
-    };
+    set_default_roles(id, &[eConsole, windows::Win32::Media::Audio::eMultimedia])
+}
+
+pub(super) fn set_default_roles(id: &str, roles: &[ERole]) -> Result<(), String> {
+    use windows::core::{HRESULT, HSTRING, IUnknown, Interface};
     type SetDefaultEndpoint = unsafe extern "system" fn(*mut std::ffi::c_void, PCWSTR, ERole) -> HRESULT;
     type Release = unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;
     if id.trim().is_empty() || id.chars().any(char::is_control) {
@@ -342,7 +343,7 @@ pub fn set_default_output_device(id: &str) -> Result<(), String> {
         let set: SetDefaultEndpoint = std::mem::transmute(*vtable.add(SET_DEFAULT_ENDPOINT_SLOT));
         let release: Release = std::mem::transmute(*vtable.add(RELEASE_SLOT));
         let mut result = Ok(());
-        for role in [eConsole, eMultimedia] {
+        for &role in roles {
             if let Err(e) = set(policy, PCWSTR(wide.as_ptr()), role).ok() {
                 result = Err(e.to_string());
             }
