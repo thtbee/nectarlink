@@ -22,10 +22,15 @@
 //! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. A value
 //! that opens something sensitive ([`BY_HAND_KEYS`]) is left to the user. What's
 //! left is applied over the current settings; nothing else changes.
+//!
+//! An unknown key is one of a newer version. It's kept ([`Settings::import_later`]), goes
+//! into a file exported here, and is imported like any other once a version knows it
+//! ([`take_kept`]). What a newer version left in this PC's own settings file
+//! ([`Settings::newer`]) is never exported: it may be one of the [`EXCLUDED_KEYS`] there.
 
 use serde_json::{Map, Value};
 
-use super::Settings;
+use super::{Settings, Unknown, within_limits};
 
 /// The file format this build writes and reads. A file from a newer one is
 /// refused whole: its keys may mean something else.
@@ -276,6 +281,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("communityPromptDue", "state"),
     ("enterSendsAsked", "state"),
     ("hiveInviteDismissed", "state"),
+    ("importLater", "state"),
     ("incognitoUntil", "state"),
     ("mouseStaysHere", "state"),
     ("pauseMediaOnCall", "follows callMedia"),
@@ -494,6 +500,9 @@ pub fn export(settings: &Settings, version: &str) -> String {
     for key in EXPORTED_KEYS {
         out.insert((*key).to_owned(), portable(key, saved.get(*key).cloned().unwrap_or(Value::Null)));
     }
+    for (key, value) in settings.import_later.iter().filter(|(key, _)| !is_known(key)) {
+        out.insert(key.clone(), value.clone());
+    }
     let file = serde_json::json!({
         "format": FORMAT,
         "app": "NectarLink",
@@ -520,8 +529,10 @@ pub enum ImportError {
 /// Why one key of a file was skipped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Skip {
-    /// Not a setting this build knows.
+    /// Not a setting this build knows, nor one it can keep.
     Unknown,
+    /// A setting of a newer version, kept for it ([`Settings::import_later`]).
+    Later,
     /// A setting a settings file never holds ([`EXCLUDED_KEYS`]).
     Excluded,
     /// The wrong type, or a value the setting doesn't take.
@@ -621,6 +632,9 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
 
     let base = settings_object(current);
     let mut skipped: Vec<(String, Skip)> = Vec::new();
+    // From this file and from ones before it. What's known by now isn't kept any longer.
+    let mut later = current.import_later.clone();
+    later.retain(|key, _| !is_known(key));
     // Each key alone over the current settings first: its type.
     let mut candidates: Vec<(&String, &Value)> = Vec::new();
     for (key, value) in incoming {
@@ -629,6 +643,7 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
             continue;
         }
         if !is_exported(key) {
+            later.insert(key.clone(), value.clone());
             skipped.push((key.clone(), Skip::Unknown));
             continue;
         }
@@ -645,7 +660,7 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
     // ones: each must be kept as given and taken by the app as it is. One
     // that isn't is skipped, with the keys coupled to it, until the rest
     // agree.
-    let (settings, applied) = loop {
+    let (mut settings, applied) = loop {
         let mut merged = base.clone();
         for (key, value) in &candidates {
             set_key(&mut merged, key, value);
@@ -690,6 +705,12 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         skipped.extend(off.iter().map(|(key, _)| ((*key).clone(), Skip::Invalid)));
         candidates = fine;
     };
+    settings.import_later = within_limits(later);
+    for (key, why) in &mut skipped {
+        if *why == Skip::Unknown && settings.import_later.contains_key(key.as_str()) {
+            *why = Skip::Later;
+        }
+    }
     let now = settings_object(&settings);
     let changed = applied.iter().filter(|(key, _)| base.get(key.as_str()) != now.get(key.as_str())).count();
     let mut applied: Vec<String> = applied.into_iter().map(|(key, _)| key.clone()).collect();
@@ -697,6 +718,24 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
     skipped.sort_by(|a, b| a.0.cmp(&b.0));
     let shortened = shortened(current, &settings);
     Ok(Imported { settings, applied, changed, skipped, shortened })
+}
+
+fn is_known(key: &str) -> bool {
+    is_exported(key) || is_excluded(key)
+}
+
+/// `settings` with what was kept of imported files that this version knows, checked as when
+/// a file is imported.
+pub(super) fn take_kept(settings: Settings) -> Settings {
+    if !settings.import_later.keys().any(|key| is_known(key)) {
+        return settings;
+    }
+    let file =
+        serde_json::json!({ "format": FORMAT, "app": "NectarLink", "settings": &settings.import_later });
+    match import(&file.to_string(), &settings) {
+        Ok(imported) => imported.settings,
+        Err(_) => settings,
+    }
 }
 
 /// Sets `key` to `value` in a settings object; `null` leaves it to its

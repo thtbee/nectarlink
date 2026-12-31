@@ -2911,6 +2911,9 @@ impl qobject::Preferences {
             ring_sound: p.ring_sound.clone(),
             clear_photo_thumbnails_on_disconnect: p.clear_photo_thumbnails_on_disconnect,
             iphone_photos_as_jpeg: p.iphone_photos_as_jpeg,
+            // Kept in the file; saving from here leaves them alone.
+            import_later: Default::default(),
+            newer: Default::default(),
         }
     }
 

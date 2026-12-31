@@ -252,7 +252,7 @@ An update can change the database so that older versions can't use it. The PC ap
 
 **On Windows, for 14 days after an update**, use **Settings › Updates › Go back**. A new version that fails to start three times goes back by itself. Both work from the first update after 0.1.9.
 
-**To 0.1.9 or later** there's nothing to do by hand otherwise: install the older version. If it can use the newer database, it does, and nothing is lost. Otherwise it goes back to its copy and says so. What changed since the update isn't there then, and what was waiting to be sent is paused under **Waiting to send**, so nothing goes out twice. A device you unpaired and a switch you turned off since stay that way. The newer database stays in the data folder for 30 days as `nectarlink.db.newer-<number>`.
+**To 0.1.9 or later** there's nothing to do by hand otherwise: install the older version. If it can use the newer database, it does. Settings it doesn't know stay in its settings file and are back once you update again; new options inside a rule, a list or a device's settings can be lost. Otherwise it goes back to its copy and says so. What changed since the update isn't there then, and what was waiting to be sent is paused under **Waiting to send**, so nothing goes out twice. A device you unpaired and a switch you turned off since stay that way. The newer database stays in the data folder for 30 days as `nectarlink.db.newer-<number>`.
 
 **To 0.1.8 or 0.1.7**, by hand. If another PC uses a [virtual monitor](pc-to-pc.md#as-a-monitor) of this one, first turn off **Turn off the extra monitor when it isn't used** in **Settings › Screen**: these versions can't turn it on again. Going back to 0.1.7, first, if you use these:
 

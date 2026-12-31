@@ -244,6 +244,9 @@ struct AppEntry {
     /// The devices that sent its notifications. Versions before 0.1.9 didn't keep them.
     #[serde(skip_serializing_if = "Option::is_none")]
     phones: Option<Vec<String>>,
+    /// What a newer version keeps for it.
+    #[serde(flatten)]
+    newer: crate::settings::Unknown,
 }
 
 impl Default for AppEntry {
@@ -254,6 +257,7 @@ impl Default for AppEntry {
             expanded: false,
             own_popups: false,
             phones: None,
+            newer: Default::default(),
         }
     }
 }
@@ -486,6 +490,10 @@ fn join_history(newer: Vec<HistoryEntry>, older: Vec<HistoryEntry>) -> Vec<Histo
 fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
     state.history_enabled = rules.history;
     for (app, entry) in rules.apps {
+        let newer = crate::settings::within_limits(entry.newer);
+        if !newer.is_empty() {
+            state.newer_app_fields.insert(app.clone(), newer);
+        }
         match entry.phones {
             // A bad ID is skipped.
             Some(phones) => state
@@ -633,6 +641,7 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
     keys.extend(state.app_rules.keys());
     keys.extend(state.expanded_apps.iter());
     keys.extend(state.own_popup_apps.iter());
+    keys.extend(state.newer_app_fields.keys());
     let apps = keys
         .into_iter()
         .map(|app| {
@@ -651,6 +660,7 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
                         .app_senders
                         .get(app)
                         .map(|senders| senders.iter().map(ToString::to_string).collect()),
+                    newer: state.newer_app_fields.get(app).cloned().unwrap_or_default(),
                 },
             )
         })
@@ -1231,14 +1241,19 @@ mod tests {
     #[test]
     fn newer_rules_are_quiet_and_survive_other_edits() {
         let dir = tempfile::tempdir().unwrap();
-        let raw = serde_json::json!({"history":false,"apps":{"a":{"rule":"future"},"b":{"rule":"quiet"}}});
+        let raw = serde_json::json!({"history":false,"apps":{
+            "a":{"rule":"future"},"b":{"rule":"quiet","ring_tone":"bell"}}});
         state_file::write_json(&dir.path().join(RULES_FILE), &raw).unwrap();
         let (mut state, _) = started(dir.path(), &seal(dir.path(), 1), false);
         assert!(!state.history_enabled);
         assert_eq!(state.app_rule("a"), AppRule::Quiet);
         assert_eq!(state.app_rule("b"), AppRule::Quiet);
         state.set_app_rule("b", AppRule::Show);
-        assert_eq!(snapshot(&state).0.apps["a"].rule, "future");
+        let saved = serde_json::to_value(snapshot(&state).0).unwrap();
+        assert_eq!(saved["apps"]["a"]["rule"], "future");
+        assert_eq!(saved["apps"]["b"]["ring_tone"], "bell", "what a newer version keeps for an app");
+        state.forget_app("b");
+        assert!(!snapshot(&state).0.apps.contains_key("b"));
     }
 
     #[test]

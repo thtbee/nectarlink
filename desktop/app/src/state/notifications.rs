@@ -272,6 +272,7 @@ impl AppState {
     /// a new app, shown normally.
     pub fn forget_app(&mut self, app: &str) -> Changes {
         self.newer_app_rules.remove(app);
+        self.newer_app_fields.remove(app);
         self.app_senders.remove(app);
         let named = self.app_names.remove(app).is_some();
         let rule = self.app_rules.remove(app);

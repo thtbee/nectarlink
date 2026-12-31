@@ -24,9 +24,9 @@ use crate::{
 static FILES: crate::worker::Worker = crate::worker::Worker::new("settings-file");
 
 /// What checking a file found, for Settings: `{ ok, error,
-/// applied, changed, skipped, excluded, byHand, shortened }`, `skipped` the keys
-/// left out, in name order, `byHand` those left to the user, and `shortened` what's then kept for less time
-/// than now, as `{ key, days }`.
+/// applied, changed, skipped, later, excluded, byHand, shortened }`, `skipped` the keys
+/// left out, in name order, `later` those kept for a newer version, `byHand` those left to the user, and
+/// `shortened` what's then kept for less time than now, as `{ key, days }`.
 fn report(result: &Result<transfer::Imported, String>) -> QString {
     let value = match result {
         Ok(imported) => serde_json::json!({
@@ -34,7 +34,8 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "error": "",
             "applied": imported.applied.len(),
             "changed": imported.changed,
-            "skipped": keys(imported, |why| why != Skip::ByHand),
+            "skipped": keys(imported, |why| !matches!(why, Skip::ByHand | Skip::Later)),
+            "later": keys(imported, |why| why == Skip::Later),
             "byHand": keys(imported, |why| why == Skip::ByHand),
             "excluded": imported.skipped.iter().filter(|(_, why)| *why == Skip::Excluded).count(),
             "shortened": imported
@@ -49,6 +50,7 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "applied": 0,
             "changed": 0,
             "skipped": [],
+            "later": [],
             "excluded": 0,
             "byHand": [],
             "shortened": [],
@@ -104,8 +106,14 @@ fn write_file(path: Option<&Path>, text: &str) -> bool {
 }
 
 impl qobject::Preferences {
+    /// The settings as they are, with what earlier files brought for a newer version.
+    fn settings_for_a_file(&self) -> Settings {
+        let import_later = crate::settings::planned(&crate::core_host::host().data_dir).import_later;
+        Settings { import_later, ..self.current_settings() }
+    }
+
     pub fn export_settings(&self, url: &QString) {
-        let text = transfer::export(&self.current_settings(), env!("CARGO_PKG_VERSION"));
+        let text = transfer::export(&self.settings_for_a_file(), env!("CARGO_PKG_VERSION"));
         let path = folder_from_url(url);
         FILES.run(move || {
             show_message(if write_file(path.as_deref(), &text) {
@@ -121,7 +129,7 @@ impl qobject::Preferences {
         FILES.run(move || {
             let text = read_file(path.as_deref());
             let _ = qt.queue(move |p| {
-                let found = report(&read_import(text, &p.current_settings()));
+                let found = report(&read_import(text, &p.settings_for_a_file()));
                 p.settings_file_checked(QString::from(&url), found);
             });
         });
@@ -133,7 +141,7 @@ impl qobject::Preferences {
             let text = read_file(path.as_deref());
             let _ = qt.queue(move |p| {
                 // Over the settings as they are now: some may have changed since it was picked.
-                let current = p.current_settings();
+                let current = p.settings_for_a_file();
                 match read_import(text, &current) {
                     Ok(imported) => {
                         p.apply_imported(&current, imported.settings);
@@ -175,6 +183,10 @@ impl qobject::Preferences {
         }
         if settings.phone_mic_auto_start != before.phone_mic_auto_start {
             crate::phone_mic::set_auto_start(settings.phone_mic_auto_start);
+        }
+        if settings.import_later != before.import_later {
+            let dir = &crate::core_host::host().data_dir;
+            crate::settings::save_import_later(dir, settings.import_later.clone());
         }
         self.as_mut().project_settings(settings);
         self.save();

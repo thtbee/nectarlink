@@ -2040,14 +2040,17 @@ Item {
             verify(findChild(page, "importSettingsButton"))
             Preferences.settingsImports = []
             Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 4, changed: 3,
-                skipped: ["obsPassword", "somethingNew"], excluded: 1 })
+                skipped: ["obsPassword", "not a name"], later: ["somethingNew"], excluded: 1 })
             page.askToImport("file:///C:/Users/me/NectarLink settings.json")
             const sheet = onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
             verify(sheet && sheet.opened, "it asks first")
             compare(findChild(sheet, "settingsImportDetail").text, "Settings it changes: 3. The rest stay as they are.")
             const skipped = findChild(sheet, "settingsImportSkipped")
             verify(skipped.visible)
-            compare(skipped.text, "Left out: obsPassword, somethingNew")
+            compare(skipped.text, "Left out: obsPassword, not a name")
+            const later = findChild(sheet, "settingsImportLater")
+            verify(later.visible)
+            compare(later.text, "Kept for a newer version: somethingNew")
             verify(!findChild(sheet, "settingsImportDeletes").visible, "nothing is kept for less time")
             compare(Preferences.settingsImports.length, 0, "nothing changes while it asks")
             const confirm = findChild(sheet, "settingsImportConfirm")
@@ -2064,6 +2067,14 @@ Item {
             compare(findChild(sheet, "settingsImportDetail").text, "This isn't a NectarLink settings file.")
             verify(!findChild(sheet, "settingsImportConfirm").visible)
             verify(!findChild(sheet, "settingsImportSkipped").visible)
+            verify(!findChild(sheet, "settingsImportLater").visible)
+            sheet.close()
+
+            // Only settings of a newer version: they can still be taken along.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 0, changed: 0,
+                skipped: [], later: ["somethingNew"], excluded: 0 })
+            page.askToImport("file:///C:/Users/me/newer.json")
+            verify(findChild(sheet, "settingsImportConfirm").visible)
             sheet.close()
 
             // What opens something sensitive is named as its row is, once, and left to the user.

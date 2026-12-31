@@ -72,6 +72,8 @@ pub struct AppState {
     pub history_whole: bool,
     pub app_rules: BTreeMap<String, AppRule>,
     pub newer_app_rules: BTreeMap<String, serde_json::Value>,
+    /// What else a newer version keeps for an app, which stays in the file.
+    pub newer_app_fields: BTreeMap<String, crate::settings::Unknown>,
     /// Apps whose notifications pop up as NectarLink's own (`crate::own_popups`).
     pub own_popup_apps: BTreeSet<String>,
     /// Of the apps with [`AppRule::NotWhenOpen`], those whose version for

@@ -1135,6 +1135,44 @@ pub struct Settings {
     /// Save an iPhone's HEIC photos as JPEG, which the iPhone makes of them.
     #[serde(default)]
     pub iphone_photos_as_jpeg: bool,
+    /// What an imported settings file had that this version doesn't know, for the first one
+    /// that does ([`transfer::take_kept`]).
+    #[serde(default, skip_serializing_if = "Unknown::is_empty")]
+    pub import_later: Unknown,
+    /// What a newer version saved and this one doesn't know: it stays in the file, for when
+    /// that version is back.
+    #[serde(flatten)]
+    pub newer: Unknown,
+}
+
+/// Settings by their key in the file.
+pub type Unknown = serde_json::Map<String, serde_json::Value>;
+
+/// The most settings of a newer version that are kept, and their size together as JSON, so
+/// a damaged file doesn't stay large for good.
+pub const MAX_UNKNOWN: usize = 200;
+pub const MAX_UNKNOWN_BYTES: usize = 64 * 1024;
+
+/// What's kept of `unknown`: names as settings have them, up to the limits.
+pub(crate) fn within_limits(unknown: Unknown) -> Unknown {
+    let is_name = |key: &str| {
+        key.len() <= 64
+            && key.starts_with(|c: char| c.is_ascii_lowercase())
+            && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    let mut room = MAX_UNKNOWN_BYTES;
+    unknown
+        .into_iter()
+        .filter(|(key, value)| {
+            let size = key.len() + value.to_string().len();
+            let fits = is_name(key) && size <= room;
+            if fits {
+                room -= size;
+            }
+            fits
+        })
+        .take(MAX_UNKNOWN)
+        .collect()
 }
 
 /// Settings layouts (#813).
@@ -1426,12 +1464,18 @@ impl Default for Settings {
             ring_sound: None,
             clear_photo_thumbnails_on_disconnect: false,
             iphone_photos_as_jpeg: false,
+            import_later: Unknown::new(),
+            newer: Unknown::new(),
         }
     }
 }
 
 impl Settings {
     pub fn sanitized(mut self) -> Self {
+        // One with a `_` is from an early version, not a newer one.
+        self.newer.retain(|key, _| !key.contains('_'));
+        self.newer = within_limits(self.newer);
+        self.import_later = within_limits(self.import_later);
         self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
         self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
         self.folder_sync_interval_secs =

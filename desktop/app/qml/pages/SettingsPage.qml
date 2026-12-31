@@ -1018,7 +1018,8 @@ Item {
             cardWidth: 420
             property string url: ""
             property var report: ({})
-            readonly property bool canImport: report.ok === true && report.changed > 0
+            readonly property bool canImport: report.ok === true
+                && (report.changed > 0 || (report.later || []).length > 0)
             function ask(url, report) {
                 sheet.url = url
                 sheet.report = report
@@ -1071,6 +1072,15 @@ Item {
                     role: "bodySmall"
                     muted: true
                     text: qsTr("Left out: %1").arg((sheet.report.skipped || []).join(", "))
+                }
+                Txt {
+                    objectName: "settingsImportLater"
+                    width: parent.width
+                    visible: sheet.report.ok === true && (sheet.report.later || []).length > 0
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("Kept for a newer version: %1").arg((sheet.report.later || []).join(", "))
                 }
                 Row {
                     anchors.right: parent.right
