@@ -21,6 +21,8 @@ missing.
   手柄按键可自由移动、缩放和隐藏
 - Games make the phone rumble
   游戏振动时手机也会振动
+- Set your PC's brightness from the phone
+  可在手机上调节电脑屏幕的亮度
 - Answer administrator prompts from the phone
   可在手机上回应 Windows 的管理员提示
 - The phone's screen and app windows come back by themselves
@@ -47,6 +49,8 @@ missing.
   从托盘图标清除手机通知
 - Your phone's notifications in the KDE widget
   在 KDE 小部件中查看和清除手机通知
+- Set up your phone as a microphone for Windows apps
+  可将手机设置为 Windows 应用的麦克风
 - The phone's microphone starts when an app opens it
   电脑应用打开麦克风时，手机麦克风自动启动
 - Skip in a track with the mouse wheel over the media tray icon
@@ -151,6 +155,8 @@ missing.
   另一台电脑的鼠标可到达 GNOME 和 KDE（Wayland）的所有显示器
 - NectarLink no longer holds up everything else on Linux
   Linux 桌面询问是否允许控制时，NectarLink 不再卡住
+- The phone's microphone waits when VB-CABLE goes away during a call
+  通话中 VB-CABLE 消失时，手机麦克风会等待它恢复
 - An update puts the new webcam in place without restarting the PC
   更新后无需重启电脑即可使用新的摄像头
 - A phone you start as the webcam by hand takes over
