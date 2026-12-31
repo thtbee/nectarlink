@@ -1142,6 +1142,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     if let Some(node) = host.node.get() {
         crate::replaced::move_kept(node);
     }
+    keep_apps_of_paired(host);
     // What the UI was given, so after a lag it gets only what it missed.
     let mut given = nectarlink_core::Resync::new();
     // What the app last saw of each device's link (see `dispatch`).
@@ -1181,6 +1182,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     changes |= s.set_send_queue(send_queue);
                     changes
                 });
+                // One of them may have been unpaired.
+                keep_apps_of_paired(host);
                 for event in links_missed {
                     dispatch(host, &mut links, &event, true);
                 }
@@ -1193,6 +1196,15 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             }
             Err(RecvError::Closed) => return,
         }
+    }
+}
+
+/// Apps of devices that aren't paired any more leave the notification settings. Not when the
+/// devices can't be read, which looks like there are none.
+fn keep_apps_of_paired(host: &CoreHost) {
+    if let Some(Ok(devices)) = host.node.get().map(|node| node.paired_devices()) {
+        let paired: Vec<_> = devices.iter().map(|d| d.id).collect();
+        host.hub.update(|s| s.keep_apps_of(&paired));
     }
 }
 

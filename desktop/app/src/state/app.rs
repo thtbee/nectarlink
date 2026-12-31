@@ -62,6 +62,14 @@ pub struct AppState {
     /// Apps that sent notifications (package → name), and the user's rules
     /// for those that aren't shown normally.
     pub app_names: BTreeMap<String, String>,
+    /// Which devices sent them. An app without an entry is from before this was kept.
+    pub app_senders: BTreeMap<String, BTreeSet<DeviceId>>,
+    /// When the icon of an app without an entry there was saved (Unix seconds).
+    pub old_app_icons: BTreeMap<String, i64>,
+    /// The devices that sent their whole notification list since the app started.
+    pub listed_devices: BTreeSet<DeviceId>,
+    /// `history` has all that was kept before the app started.
+    pub history_whole: bool,
     pub app_rules: BTreeMap<String, AppRule>,
     pub newer_app_rules: BTreeMap<String, serde_json::Value>,
     /// Apps whose notifications pop up as NectarLink's own (`crate::own_popups`).
