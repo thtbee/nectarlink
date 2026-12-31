@@ -10,9 +10,14 @@ use super::*;
 pub(super) const HIDDEN: &str = "hidden";
 /// Folders with downloaded files that the phone doesn't show any more ([`remove_gone`]).
 pub(super) const AWAY: &str = "away";
+/// Downloaded files that the phone doesn't list, or not as the same file. They stay here until it
+/// lists that very file again ([`goes`]).
+pub(super) const LEFT: &str = "left";
+/// The storage each folder was on when it was last read ([`refresh_folder`]).
+pub(super) const STORAGES: &str = "storages";
 
-/// The oldest go first.
-const MOST_KEPT: usize = 20_000;
+/// How many [`HIDDEN`] ones are remembered. The oldest go first.
+pub(super) const MOST_HIDDEN: usize = 20_000;
 
 /// A list of places on the phone, kept in a file.
 #[derive(Debug, Default)]
@@ -20,6 +25,10 @@ pub(super) struct Names {
     file: Option<PathBuf>,
     /// Oldest first.
     rels: Vec<String>,
+    /// The same, to look one up.
+    known: HashSet<String>,
+    /// How many are remembered.
+    most: Option<usize>,
 }
 
 /// Where the app keeps `what` it knows of `device`'s folder.
@@ -44,28 +53,33 @@ pub(super) fn read_json<T: serde::de::DeserializeOwned + Default>(file: &Path) -
 
 impl Names {
     pub(super) fn load(file: Option<PathBuf>) -> Self {
-        let rels = file.as_deref().map(read_json).unwrap_or_default();
-        Self { file, rels }
+        let rels: Vec<String> = file.as_deref().map(read_json).unwrap_or_default();
+        let known = rels.iter().cloned().collect();
+        Self { file, rels, known, most: None }
+    }
+
+    /// With the oldest forgotten when there are more than `most`.
+    pub(super) fn at_most(mut self, most: usize) -> Self {
+        self.most = Some(most);
+        self
     }
 
     pub(super) fn contains(&self, rel: &str) -> bool {
-        self.rels.iter().any(|name| name == rel)
-    }
-
-    /// Whether `rel` or a folder it's in is among them.
-    pub(super) fn covers(&self, rel: &str) -> bool {
-        self.rels.iter().any(|name| is_within(rel, name))
+        self.known.contains(rel)
     }
 
     /// Notes `more`. On the disk when this returns, so it's known whatever happens after.
     pub(super) fn add(&mut self, more: HashSet<String>) {
-        if more.is_empty() {
+        if more.iter().all(|rel| self.known.contains(rel)) {
             return;
         }
         self.rels.retain(|rel| !more.contains(rel));
+        self.known.extend(more.iter().cloned());
         self.rels.extend(more);
-        let over = self.rels.len().saturating_sub(MOST_KEPT);
-        self.rels.drain(..over);
+        let over = self.rels.len().saturating_sub(self.most.unwrap_or(usize::MAX));
+        for rel in self.rels.drain(..over) {
+            self.known.remove(&rel);
+        }
         self.save();
     }
 
@@ -75,9 +89,24 @@ impl Names {
         self.rels.retain(|rel| !gone(rel));
         let changed = self.rels.len() != before;
         if changed {
+            self.known = self.rels.iter().cloned().collect();
             self.save();
         }
         changed
+    }
+
+    /// `from`, with everything in it, is at `to` now.
+    pub(super) fn moved(&mut self, from: &str, to: &str) {
+        if !self.rels.iter().any(|rel| is_within(rel, from)) {
+            return;
+        }
+        for rel in &mut self.rels {
+            if is_within(rel, from) {
+                *rel = format!("{to}{}", &rel[from.len()..]);
+            }
+        }
+        self.known = self.rels.iter().cloned().collect();
+        self.save();
     }
 
     fn save(&self) {
@@ -107,10 +136,13 @@ mod tests {
         let mut again = Names::load(Some(file.clone()));
         assert!(again.contains("Trip/.nomedia") && again.contains("Notes/.obsidian/app.json"));
         assert!(!again.contains("Trip/.made-here"));
-        assert!(again.covers("Trip/.nomedia") && !again.covers("Trip/.nomedia2"));
+        again.moved("Trip", "Old/Trip");
+        assert!(again.contains("Old/Trip/.nomedia") && !again.contains("Trip/.nomedia"));
+        again.moved("Old/Trip", "Trip");
         assert!(again.forget(|rel| rel.starts_with("Notes")));
         assert!(!again.forget(|rel| rel.starts_with("Notes")));
-        assert!(!Names::load(Some(file.clone())).covers("Notes/.obsidian/app.json"));
+        assert!(!again.contains("Notes/.obsidian/app.json"));
+        assert!(!Names::load(Some(file.clone())).contains("Notes/.obsidian/app.json"));
 
         std::fs::write(&file, b"[\"Trip/.nom").unwrap();
         assert!(!Names::load(Some(file)).contains("Trip/.nomedia"), "a broken file says nothing");
@@ -118,10 +150,10 @@ mod tests {
 
     #[test]
     fn the_oldest_make_room() {
-        let mut left = Names::default();
+        let mut left = Names::default().at_most(MOST_HIDDEN);
         left.add(some(&[".first"]));
-        left.add((0..MOST_KEPT).map(|n| format!(".{n}")).collect());
+        left.add((0..MOST_HIDDEN).map(|n| format!(".{n}")).collect());
         assert!(!left.contains(".first") && left.contains(".0"));
-        assert_eq!(left.rels.len(), MOST_KEPT);
+        assert_eq!(left.rels.len(), MOST_HIDDEN);
     }
 }
