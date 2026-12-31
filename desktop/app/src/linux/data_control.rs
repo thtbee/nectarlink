@@ -3,7 +3,8 @@
 //! The clipboard through Wayland's `ext-data-control` protocol, which lets an
 //! app use it without focus: a normal Wayland client only sees the clipboard
 //! while one of its windows has focus. Compositors that offer it include KDE
-//! Plasma and those built on wlroots; GNOME doesn't.
+//! Plasma and those built on wlroots; GNOME doesn't, and there [`x11_clipboard`]
+//! stands in for it behind the same functions.
 
 #![allow(unsafe_code)]
 
@@ -12,6 +13,7 @@ use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use super::x11_clipboard;
 use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_registry::WlRegistry;
 use wayland_client::protocol::wl_seat::WlSeat;
@@ -202,12 +204,16 @@ pub fn start(on_change: fn()) -> bool {
     })
 }
 
+/// Whether the clipboard can be used without focus.
 pub fn active() -> bool {
-    ACTIVE.is_active()
+    ACTIVE.is_active() || x11_clipboard::active().is_some()
 }
 
 /// The current clipboard's types, one per line; empty when it holds nothing.
 pub fn targets() -> Option<String> {
+    if let Some(x11) = x11_clipboard::active() {
+        return Some(x11.targets());
+    }
     let shared = ACTIVE.get()?;
     let selection = shared.selection();
     Some(selection.current.as_ref().map(|o| o.mimes.join("\n")).unwrap_or_default())
@@ -215,6 +221,9 @@ pub fn targets() -> Option<String> {
 
 /// The clipboard's contents as `mime`.
 pub fn read(mime: &str) -> Option<Vec<u8>> {
+    if let Some(x11) = x11_clipboard::active() {
+        return x11.read(mime);
+    }
     let shared = ACTIVE.get()?;
     let (reader, writer) = std::io::pipe().ok()?;
     {
@@ -276,6 +285,9 @@ pub fn write(contents: Vec<(String, Vec<u8>)>) -> bool {
 
 /// [`write`], giving a mark of this copy for [`clear_if_owned`].
 pub fn write_owned(contents: Vec<(String, Vec<u8>)>) -> Option<u64> {
+    if let Some(x11) = x11_clipboard::active() {
+        return x11.write(contents);
+    }
     let shared = ACTIVE.get()?;
     let source = shared.manager.create_data_source(&shared.queue, ());
     for (mime, _) in &contents {
@@ -296,6 +308,9 @@ pub fn write_owned(contents: Vec<(String, Vec<u8>)>) -> Option<u64> {
 /// Empties the clipboard if it's still our copy that `mark` ([`write_owned`])
 /// stands for: nothing was copied since, by anyone.
 pub fn clear_if_owned(mark: u64) -> bool {
+    if let Some(x11) = x11_clipboard::active() {
+        return x11.clear_if_owned(mark);
+    }
     let Some(shared) = ACTIVE.get() else {
         return false;
     };
