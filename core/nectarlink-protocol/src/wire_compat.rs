@@ -877,7 +877,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeviceKind, PowerLevel, ScreenRect, ScreenCorners, ScreenShape, DeviceInfo, Hello, HelloUpdate, Ping,
         Battery, Ring, RingStopped, PermAsk, ErrorBody, StreamHeader, Empty, PairRequest, PairAccept, PairCommit,
         PairNonce, PairReveal, PairConfirmed, LiveSegment, LivePoint, NotificationLive, NotificationChatMessage,
-        NotificationConversation, NotificationAction, Notification, NotifySnapshot, ChatMessage, ChatEdit,
+        NotificationConversation, NotificationAction, LockScreen, Notification, NotifySnapshot, ChatMessage, ChatEdit,
         ChatDelete, NotifyHide, NotifyHold, NotifyKey, NotifyAction, NotifyActionChat, MediaPlayer, MediaState,
         MediaCommand,
         WatchFile, MediaFileRead, MediaFileMeta, MediaWatch, PcPower, PcWakeInfo, WakeRelay, AudioPcmFrame,

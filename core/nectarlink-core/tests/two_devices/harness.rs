@@ -1640,6 +1640,7 @@ pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notificatio
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: icon.then(|| vec![0x89, b'P', b'N', b'G', 1, 2, 3]),
         image: None,
         live: None,

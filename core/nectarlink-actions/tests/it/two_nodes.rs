@@ -435,6 +435,7 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,

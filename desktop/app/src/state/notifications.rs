@@ -222,6 +222,26 @@ impl AppState {
         })
     }
 
+    /// Keeps which notifications made a sound or popped up on the phone ([`Self::alerted`]).
+    pub(super) fn note_alerted(&mut self, event: &NodeEvent) {
+        match event {
+            NodeEvent::NotificationPosted { device, notification } if !notification.silent => {
+                self.alerted.insert((*device, notification.key.clone()));
+            }
+            NodeEvent::NotificationsReset { device, items } => {
+                self.alerted.extend(items.iter().filter(|n| !n.silent).map(|n| (*device, n.key.clone())));
+            }
+            _ => {}
+        }
+        let there = &self.notifications;
+        self.alerted.retain(|(d, key)| there.iter().any(|n| n.device == *d && n.notification.key == *key));
+    }
+
+    /// Whether `n` made a sound or popped up on the phone, if not with its last update.
+    pub fn has_alerted(&self, n: &NotificationView) -> bool {
+        !n.notification.silent || self.alerted.contains(&(n.device, n.notification.key.clone()))
+    }
+
     /// Records a user-initiated dismissal so the feed can offer Undo.
     pub fn record_dismissed(&mut self, views: Vec<NotificationView>, label: String) -> Changes {
         if views.is_empty() {

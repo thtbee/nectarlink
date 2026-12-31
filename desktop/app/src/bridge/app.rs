@@ -110,6 +110,9 @@ pub mod qobject {
         /// The tray menu asked to clear every phone's notifications (#1885): the
         /// Notifications page asks, and takes this back.
         #[qproperty(bool, clear_notifications_asked)]
+        /// "<device>|<key>" of a notification to answer (a desktop widget's Reply): the
+        /// Notifications page opens its reply field, and takes this back.
+        #[qproperty(QString, reply_asked)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
@@ -604,6 +607,7 @@ pub struct AppControllerRust {
     selected_device_id: QString,
     pending_dial: QString,
     clear_notifications_asked: bool,
+    reply_asked: QString,
     command_palette_open: bool,
     command_palette_open_ms: f64,
     guide_doc_open: bool,

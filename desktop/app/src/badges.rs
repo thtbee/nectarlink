@@ -861,6 +861,7 @@ mod tests {
                 silent: false,
                 ongoing,
                 sounded: false,
+                lock_screen: Default::default(),
                 icon: None,
                 image: None,
                 live: None,
