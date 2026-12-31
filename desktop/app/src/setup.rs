@@ -9,6 +9,11 @@
 //! administrator rights and `/S /PROGRESS=<file>`, which installs into
 //! Program Files and writes each step to the file, so the window can follow.
 //!
+//! **Only for me** (#901) needs no administrator: the window runs setup.exe with its own rights
+//! and `/ONLYME`, which installs into `%LOCALAPPDATA%\Programs\Nectarlink`
+//! (`nectarlink_update::win::scope`). From one kind to the other, the new copy is installed first
+//! and the old one then removed, without this user's data. Both use the same data folder.
+//!
 //! Removing (Windows Settings > Apps) runs the installed app with `--remove`.
 //! A program can't delete its own folder, so it first copies itself to a
 //! temporary folder (as `Nectarlink Uninstall.exe`) and carries on from
@@ -35,6 +40,7 @@ pub const SETUP_ARG: &str = "--setup";
 pub const REMOVE_ARG: &str = "--remove";
 pub const INSTALLER_ARG: &str = "--installer";
 pub const INSTALLED_ARG: &str = "--installed";
+pub const EVERYONE_ARG: &str = "--everyone";
 
 /// Where the Android app is downloaded (the done screen's QR code and link).
 pub const ANDROID_URL: &str = "https://github.com/thtbee/nectarlink/releases/latest";
@@ -53,8 +59,9 @@ const DETACHED_PROCESS: u32 = 0x0000_0008;
 /// What the window is for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// Installing from `installer` (the setup .exe the user ran).
-    Install { installer: PathBuf },
+    /// Installing from `installer` (the setup .exe the user ran). `everyone`: opened by a copy
+    /// that's only this account's, for what needs one for everyone.
+    Install { installer: PathBuf, everyone: bool },
     /// Removing the copy in `installed`.
     Remove { installed: PathBuf },
 }
@@ -82,6 +89,47 @@ pub fn installed() -> Option<Installed> {
     None
 }
 
+/// The copy that's only this account's.
+#[cfg(windows)]
+pub fn installed_for_me() -> Option<Installed> {
+    use windows::Win32::System::Registry::HKEY_CURRENT_USER;
+    let dir = crate::platform::scope::mine()?;
+    let version =
+        crate::platform::reg_string(HKEY_CURRENT_USER, UNINSTALL_KEY, "DisplayVersion").unwrap_or_default();
+    dir.join(APP_EXE).is_file().then_some(Installed { dir, version })
+}
+
+#[cfg(not(windows))]
+pub fn installed_for_me() -> Option<Installed> {
+    None
+}
+
+/// Whom setup installs for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Who {
+    Everyone,
+    /// This account, without an administrator.
+    OnlyMe,
+}
+
+/// What the window starts with: what's there is updated as it is.
+pub fn first_choice(for_everyone: bool, for_me: bool, asked_for_everyone: bool) -> Who {
+    if for_me && !for_everyone && !asked_for_everyone { Who::OnlyMe } else { Who::Everyone }
+}
+
+/// Whether the window offers [`Who::OnlyMe`]. Not in a window with an administrator's rights, which may
+/// be another account's.
+pub fn can_choose_who() -> bool {
+    #[cfg(windows)]
+    {
+        !crate::platform::elevated::has_more_rights_than_the_user()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 /// How this install relates to the copy already on the PC.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -90,6 +138,29 @@ pub enum Kind {
     Reinstall,
     /// The PC has a newer version than this installer.
     Older,
+    /// It takes the place of a copy of the other kind ([`Who`]).
+    Move,
+}
+
+/// How installing for `who` relates to the copies that are there, and the version of the one it's
+/// about.
+pub fn kind_for<'a>(
+    who: Who,
+    for_everyone: Option<&'a str>,
+    for_me: Option<&'a str>,
+    this: &str,
+) -> (Kind, Option<&'a str>) {
+    let (chosen, other) = match who {
+        Who::Everyone => (for_everyone, for_me),
+        Who::OnlyMe => (for_me, for_everyone),
+    };
+    match (chosen, kind(other, this)) {
+        (Some(_), _) => (kind(chosen, this), chosen),
+        // The data is newer than this version too.
+        (None, Kind::Older) => (Kind::Older, other),
+        (None, Kind::Fresh) => (Kind::Fresh, None),
+        (None, _) => (Kind::Move, other),
+    }
 }
 
 pub fn kind(installed: Option<&str>, this: &str) -> Kind {
@@ -212,7 +283,10 @@ pub enum Outcome {
 /// asked to (#102).
 #[cfg(windows)]
 pub fn has_desktop_shortcut() -> bool {
-    crate::platform::shortcut::public_desktop_dir().is_some_and(|dir| dir.join("NectarLink.lnk").is_file())
+    use crate::platform::shortcut::{desktop_dir, public_desktop_dir};
+    // A copy that's only this account's has it on the account's own desktop.
+    let own = installed_for_me().and_then(|_| desktop_dir());
+    [public_desktop_dir(), own].into_iter().flatten().any(|dir| dir.join("NectarLink.lnk").is_file())
 }
 
 #[cfg(not(windows))]
@@ -220,10 +294,77 @@ pub fn has_desktop_shortcut() -> bool {
     false
 }
 
+/// Installs from `installer` for `who`, and then removes this account's copy of the other kind. Its
+/// data stays: both kinds use the same.
+#[cfg(windows)]
+pub fn install_for(
+    who: Who,
+    installer: &Path,
+    desktop_shortcut: bool,
+    placement: Option<&Placement>,
+    mut on_event: impl FnMut(Event),
+) -> Outcome {
+    if who == Who::Everyone {
+        let outcome = install(installer, desktop_shortcut, placement, on_event);
+        if outcome == Outcome::Done
+            && let Some(mine) = installed_for_me()
+        {
+            remove_own_copy(&mine.dir);
+        }
+        return outcome;
+    }
+    // Both there already: this one is updated, and the other isn't touched.
+    let leaving = if installed_for_me().is_none() { installed() } else { None };
+    let progress = progress_file("install");
+    let params = own_install_params(desktop_shortcut, &progress);
+    let limit = Duration::from_secs(600);
+    let outcome = run_tracked(installer, &params, &progress, limit, true, Rights::Own, &mut on_event);
+    let Some(everyones) = leaving.filter(|_| outcome == Outcome::Done) else { return outcome };
+    let removed = run_uninstaller(&everyones.dir, false, &mut on_event);
+    if removed != Outcome::Done && installed().is_some() {
+        // It's still there, so nothing changes.
+        if let Some(mine) = installed_for_me() {
+            remove_own_copy(&mine.dir);
+        }
+        return removed;
+    }
+    Outcome::Done
+}
+
+#[cfg(not(windows))]
+pub fn install_for(
+    _who: Who,
+    installer: &Path,
+    desktop_shortcut: bool,
+    placement: Option<&Placement>,
+    on_event: impl FnMut(Event),
+) -> Outcome {
+    install(installer, desktop_shortcut, placement, on_event)
+}
+
+/// Removes the copy in `dir` that's only this account's, because another one takes its place.
+#[cfg(windows)]
+fn remove_own_copy(dir: &Path) {
+    let progress = progress_file("move");
+    let params = format!("/S /MOVED /PROGRESS={}", progress.display());
+    let limit = Duration::from_secs(120);
+    let outcome =
+        run_tracked(&dir.join("uninstall.exe"), &params, &progress, limit, false, Rights::Own, |_| {});
+    if outcome != Outcome::Done {
+        tracing::warn!(?outcome, "this account's own copy couldn't be removed");
+    }
+}
+
+/// The installer's switches for one account. `/PROGRESS=` last, as in [`install_params`].
+#[cfg(any(windows, test))]
+fn own_install_params(desktop_shortcut: bool, progress: &Path) -> String {
+    format!("/S /ONLYME /DESKTOP={} /PROGRESS={}", u8::from(desktop_shortcut), progress.display())
+}
+
 /// Installs from `installer` with administrator rights, reporting each step:
 /// into Program Files, or where `placement` says.
 #[cfg(windows)]
-pub fn install(
+fn install(
     installer: &Path,
     desktop_shortcut: bool,
     placement: Option<&Placement>,
@@ -238,7 +379,8 @@ pub fn install(
     };
     let progress = progress_file("install");
     let params = install_params(desktop_shortcut, rechecked.as_ref(), &progress);
-    run_tracked(installer, &params, &progress, Duration::from_secs(600), true, on_event)
+    let limit = Duration::from_secs(600);
+    run_tracked(installer, &params, &progress, limit, true, Rights::Administrator, on_event)
 }
 
 /// The installer's switches. NSIS takes `/D=` last and unquoted, spaces and all.
@@ -260,7 +402,7 @@ fn install_params(desktop_shortcut: bool, placement: Option<&Placement>, progres
 /// The app installs from a disk image on macOS and as a package on Linux, not
 /// through this setup.
 #[cfg(not(windows))]
-pub fn install(
+fn install(
     installer: &Path,
     _desktop_shortcut: bool,
     _placement: Option<&Placement>,
@@ -269,10 +411,44 @@ pub fn install(
     Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", installer.display()))
 }
 
-/// Removes the copy in `installed` with administrator rights, then this
-/// user's data.
+/// Removes the copy in `installed`, with administrator rights unless it's only this account's,
+/// then this user's data. That stays while another copy uses it.
 #[cfg(windows)]
 pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
+    let keeps_data = other_copy_stays(installed);
+    let outcome = run_uninstaller(installed, is_mine(installed), &mut on_event);
+    if outcome == Outcome::Done && !keeps_data {
+        crate::remove_user_entries();
+        remove_user_data();
+    }
+    outcome
+}
+
+/// Whether the copy in `dir` is only this account's.
+#[cfg(windows)]
+pub fn is_mine(dir: &Path) -> bool {
+    let lower = |path: &Path| path.to_string_lossy().trim_end_matches('\\').to_lowercase();
+    installed_for_me().is_some_and(|mine| lower(&mine.dir) == lower(dir))
+}
+
+/// Whether this account still has a copy of the other kind once the one in `dir` is gone.
+#[cfg(windows)]
+pub fn other_copy_stays(dir: &Path) -> bool {
+    if is_mine(dir) { installed().is_some() } else { installed_for_me().is_some() }
+}
+
+#[cfg(not(windows))]
+pub fn is_mine(_dir: &Path) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub fn other_copy_stays(_dir: &Path) -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn run_uninstaller(installed: &Path, mine: bool, mut on_event: impl FnMut(Event)) -> Outcome {
     let uninstaller = installed.join("uninstall.exe");
     if !uninstaller.is_file() {
         return Outcome::Failed(tr!(
@@ -284,13 +460,8 @@ pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     let params = format!("/S /PROGRESS={}", progress.display());
     // The uninstaller hands over to a copy of itself and exits at once, so
     // only the progress file says when it's finished.
-    let outcome =
-        run_tracked(&uninstaller, &params, &progress, Duration::from_secs(300), false, &mut on_event);
-    if outcome == Outcome::Done {
-        crate::remove_user_entries();
-        remove_user_data();
-    }
-    outcome
+    let rights = if mine { Rights::Own } else { Rights::Administrator };
+    run_tracked(&uninstaller, &params, &progress, Duration::from_secs(300), false, rights, &mut on_event)
 }
 
 /// Removes this user's settings, pairings, history and caches. Received
@@ -383,7 +554,17 @@ pub fn ask_older_copy_to_quit() -> bool {
     }
 }
 
-/// Runs `program` elevated with `params` and follows `progress` until it
+/// Which rights [`run_tracked`] gives a program.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Rights {
+    /// After Windows' administrator prompt.
+    Administrator,
+    /// This window's own.
+    Own,
+}
+
+/// Runs `program` with `rights` and `params` and follows `progress` until it
 /// reports done or an error. With `wait_for_exit`, the process ending also
 /// ends the run (its exit code decides when the file says nothing).
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -393,6 +574,7 @@ fn run_tracked(
     progress: &Path,
     limit: Duration,
     wait_for_exit: bool,
+    rights: Rights,
     mut on_event: impl FnMut(Event),
 ) -> Outcome {
     if let Err(e) = start_progress(progress) {
@@ -403,7 +585,7 @@ fn run_tracked(
     // something runs in it.
     #[cfg(windows)]
     let _ = std::env::set_current_dir(std::env::temp_dir());
-    let process = match crate::platform::elevated::start(program, params) {
+    let process = match start_with(rights, program, params) {
         Ok(process) => process,
         Err(crate::platform::elevated::Error::Declined) => return Outcome::Declined,
         Err(crate::platform::elevated::Error::Other(e)) => {
@@ -456,6 +638,29 @@ fn run_tracked(
         }
         std::thread::sleep(Duration::from_millis(120));
     }
+}
+
+#[cfg(windows)]
+fn start_with(
+    rights: Rights,
+    program: &Path,
+    params: &str,
+) -> Result<crate::platform::elevated::Process, crate::platform::elevated::Error> {
+    use crate::platform::elevated;
+    match rights {
+        Rights::Administrator => elevated::start(program, params),
+        Rights::Own => elevated::start_directly(program, params),
+    }
+}
+
+/// Elsewhere nothing is installed this way.
+#[cfg(not(windows))]
+fn start_with(
+    _rights: Rights,
+    program: &Path,
+    params: &str,
+) -> Result<crate::platform::elevated::Process, crate::platform::elevated::Error> {
+    crate::platform::elevated::start(program, params)
 }
 
 /// Lines added to the progress file since the last call.
@@ -657,6 +862,41 @@ mod tests {
             r"/S /DESKTOP=0 /ADMINONLY=0 /PROGRESS=C:\Users\O'Brien\p.txt /D=D:\My Apps\Nectarlink",
             "nothing is looked for after the apostrophe"
         );
+    }
+
+    #[test]
+    fn one_account_installs_without_a_folder_or_an_administrators_switches() {
+        let progress = Path::new(r"C:\Users\O'Brien\p.txt");
+        assert_eq!(
+            own_install_params(true, progress),
+            r"/S /ONLYME /DESKTOP=1 /PROGRESS=C:\Users\O'Brien\p.txt"
+        );
+        let setup = include_str!("../../installer/nectarlink.nsi");
+        assert!(setup.contains(r#"${GetOptions} $R0 "/ONLYME" "#), "setup knows the switch");
+        assert!(setup.contains(r#"${un.GetOptions} $R0 "/MOVED" "#));
+    }
+
+    #[test]
+    fn whats_installed_is_updated_as_it_is() {
+        assert_eq!(first_choice(false, false, false), Who::Everyone);
+        assert_eq!(first_choice(true, false, false), Who::Everyone);
+        assert_eq!(first_choice(false, true, false), Who::OnlyMe);
+        assert_eq!(first_choice(true, true, false), Who::Everyone);
+        assert_eq!(first_choice(false, true, true), Who::Everyone, "asked for in the app");
+    }
+
+    #[test]
+    fn choosing_the_other_kind_is_a_move() {
+        let everyones = |who| kind_for(who, Some("0.1.9"), None, "0.1.10");
+        assert_eq!(everyones(Who::Everyone), (Kind::Update, Some("0.1.9")));
+        assert_eq!(everyones(Who::OnlyMe), (Kind::Move, Some("0.1.9")));
+        let mine = |who, this| kind_for(who, None, Some("0.1.9"), this);
+        assert_eq!(mine(Who::OnlyMe, "0.1.9"), (Kind::Reinstall, Some("0.1.9")));
+        assert_eq!(mine(Who::Everyone, "0.1.9"), (Kind::Move, Some("0.1.9")));
+        assert_eq!(mine(Who::Everyone, "0.1.8"), (Kind::Older, Some("0.1.9")), "the data is newer");
+        assert_eq!(kind_for(Who::OnlyMe, None, None, "0.1.9"), (Kind::Fresh, None));
+        let both = kind_for(Who::OnlyMe, Some("0.1.10"), Some("0.1.9"), "0.1.10");
+        assert_eq!(both, (Kind::Update, Some("0.1.9")));
     }
 
     #[test]

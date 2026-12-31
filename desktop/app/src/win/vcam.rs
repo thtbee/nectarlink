@@ -286,6 +286,10 @@ pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>
 /// Runs `nectarlink-desktop.exe <arg>` elevated and waits up to a minute for
 /// its exit code: `None` when it didn't start or didn't end in time.
 fn elevated_exit_code(arg: &str) -> Option<u32> {
+    // Other programs of this account can change a copy that's only its own.
+    if super::scope::only_me() {
+        return None;
+    }
     let exe = std::env::current_exe().ok()?;
     let exe_h = HSTRING::from(exe.as_os_str());
     let params_h = HSTRING::from(arg);

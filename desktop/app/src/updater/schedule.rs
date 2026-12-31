@@ -483,7 +483,7 @@ pub(super) fn quiet() -> bool {
     // signed in but not in use doesn't count, or the two would wait for each
     // other for good. Its copy is asked to make way too, and comes back.
     #[cfg(windows)]
-    if crate::platform::programs::used_in_another_session(APP_EXE) {
+    if !only_me() && crate::platform::programs::used_in_another_session(APP_EXE) {
         return false;
     }
     quiet_here()

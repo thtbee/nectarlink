@@ -278,7 +278,8 @@ QtObject {
     }
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
-    function unlockNeedsProgramFiles() { return false }
+    property bool needsProgramFiles: false
+    function unlockNeedsProgramFiles() { return needsProgramFiles }
     property var secureDesktopEnabledFor: ({})
     property bool secureDesktopNeedsProtectedFolderForTest: false
     property var secureDesktopCalls: []

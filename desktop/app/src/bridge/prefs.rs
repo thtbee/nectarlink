@@ -1264,7 +1264,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
         nectarlink_core::threads::spawn("update-channel-shared", move || {
-            let shared = crate::updater::task_installs();
+            let shared = !crate::updater::only_me() && crate::updater::task_installs();
             let _ = qt.queue(move |p| p.set_update_channel_shared(shared));
         });
     }
