@@ -20,6 +20,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("font", "appearance"),
     ("text-drawing", "appearance"),
     ("reduce-motion", "appearance"),
+    #[cfg(target_os = "linux")]
+    ("system-title-bar", "appearance"),
     ("phone-picture", "appearance"),
     ("island-size", "general"),
     ("toolbar-layout", "screen"),
