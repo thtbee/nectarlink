@@ -201,7 +201,8 @@ internal class PadLayout(
      * How far in, in dp, the controls of a pad with this [unit] move for [cutout], on a screen [w]
      * dp wide whose shoulder buttons start at [top] and whose sticks lie at [cy]. A shallow one
      * misses everything; a deeper one would cover LT or RT in the corner, B on the right, or else
-     * the stick. Both sides move, so the hands stay alike and turning the phone changes nothing.
+     * the stick. Both sides move, so the hands stay alike. Turning the phone round changes nothing
+     * with a shallow one; a deep one beside B takes up to 20 dp more than beside the stick.
      */
     private fun roomFor(cutout: Rect, unit: Float, w: Float, top: Float, cy: Float): Float {
         if (cutout.isEmpty) return 0f

@@ -161,8 +161,16 @@ class PadArrangementTest {
         val place = moved[PadPart.DPAD].place!!
         assertEquals(PadPlace(PadEdge.LEFT, 90f, 273f), place)
         assertNear("wider", Offset(90f, 120f), layout(1000, 393, moved).bounds(PadPart.DPAD).center)
-        val turned = listOf(Rect(0f, 176f, 60f, 216f), Rect(813f, 176f, 873f, 216f)).map { layout(873, 393, moved, cutouts = listOf(it)).bounds(PadPart.DPAD) }
-        assertNear("turned round", turned[0].center, turned[1].center)
+        // Turned round with a usual camera, nothing moves. A deep one takes more on the right, where B is
+        // nearer the edge than a stick: there the usual pad goes 20 dp further in, and a moved part with it.
+        for ((deep, stickAt) in listOf(30f to listOf(112f, 112f), 60f to listOf(122f, 142f))) {
+            val turned = listOf(Rect(0f, 176f, deep, 216f), Rect(873f - deep, 176f, 873f, 216f))
+            for ((camera, x) in turned.zip(stickAt)) {
+                val l = layout(873, 393, moved, cutouts = listOf(camera))
+                assertNear("the usual stick, camera $camera", Offset(x, 225f), l.bounds(PadPart.LEFT_STICK).center)
+                assertNear("the moved d-pad, camera $camera", Offset(x - 22f, 120f), l.bounds(PadPart.DPAD).center)
+            }
+        }
     }
 
     @Test
