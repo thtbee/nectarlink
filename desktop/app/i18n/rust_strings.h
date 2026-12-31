@@ -548,6 +548,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "NectarLink is in the top bar"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through Windows Firewall"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through the firewall"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "NectarLink only opens the firewall to home networks, and this PC's address, %1, isn't on one. If you trust this network, open %2 port %3 for it in the firewall's settings."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink runs without your graphics card"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Needed to connect by USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput."), // desktop/app/src/linux/doctor.rs
@@ -621,6 +622,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "a minute ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "adb isn't running"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "an hour ago"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "fuse3 is installed, but Linux didn't let it open your phone's folder. That's usual in a container."), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "just now"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "macOS doesn't let NectarLink find devices on your network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Errors", "%1 items are already waiting, and %2 is the most. Cancel some, or wait."), // desktop/app/src/bridge/app/errors.rs
@@ -1254,6 +1256,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Closing NectarLink"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Copying files"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Couldn't start setup: %1"), // desktop/app/src/bridge/setup.rs
+    QT_TRANSLATE_NOOP("Setup", "NectarLink needs %1 MB of free space on drive %2, which has %3 MB. Free up some space and try again."), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Not enough space on the disk."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Removing files"), // desktop/app/src/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Setting up updates"), // desktop/app/src/setup.rs
