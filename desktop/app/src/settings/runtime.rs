@@ -769,6 +769,85 @@ pub fn normalize_hidden_apps(
         .collect()
 }
 
+/// Apps of one phone that open together (#1085).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AppGroup {
+    /// What a Deck tile names it by (`nectarlink_core::deck`'s IDs).
+    pub id: String,
+    /// The phone, by device ID.
+    pub device: String,
+    pub name: String,
+    /// App keys, in the order they open.
+    pub apps: Vec<String>,
+}
+
+/// Most apps in one group: as many windows as a phone runs for one PC.
+pub const MAX_GROUP_APPS: usize = 10;
+/// Most groups in all.
+pub const MAX_APP_GROUPS: usize = 100;
+/// Longest name of a group, in characters.
+const MAX_GROUP_NAME: usize = 40;
+
+/// A group's name as it may be kept: one line, not too long.
+fn group_name(name: &str) -> String {
+    let line: String = name.chars().filter(|c| !c.is_control()).collect();
+    line.trim().chars().take(MAX_GROUP_NAME).collect::<String>().trim_end().to_owned()
+}
+
+/// Groups as they may be kept: each ID once, with a phone, a name and apps.
+pub fn normalize_app_groups(groups: Vec<AppGroup>) -> Vec<AppGroup> {
+    let mut kept: Vec<AppGroup> = Vec::new();
+    for mut group in groups {
+        group.name = group_name(&group.name);
+        group.apps = normalize_app_keys(std::mem::take(&mut group.apps));
+        group.apps.retain(|key| nectarlink_core::is_app_key(key));
+        group.apps.truncate(MAX_GROUP_APPS);
+        let whole = nectarlink_core::deck::is_valid_deck_id(&group.id)
+            && !group.device.trim().is_empty()
+            && !group.name.is_empty()
+            && !group.apps.is_empty();
+        if whole && kept.len() < MAX_APP_GROUPS && !kept.iter().any(|g| g.id == group.id) {
+            kept.push(group);
+        }
+    }
+    kept
+}
+
+/// Every phone's groups of apps.
+pub fn app_groups_all() -> Vec<AppGroup> {
+    read_runtime(|s| s.app_groups.clone())
+}
+
+pub fn set_app_groups_all(groups: Vec<AppGroup>) {
+    change_runtime(|s| s.app_groups = groups);
+}
+
+/// The group called `id` by a Deck tile.
+pub fn app_group(id: &str) -> Option<AppGroup> {
+    read_runtime(|s| s.app_groups.iter().find(|g| g.id == id).cloned())
+}
+
+/// Saves a group: the one with its ID changes, any other is new and goes last.
+/// Whether it was kept.
+pub fn save_app_group(group: AppGroup) -> bool {
+    let Some(group) = normalize_app_groups(vec![group]).pop() else { return false };
+    change_runtime(|s| {
+        if let Some(old) = s.app_groups.iter_mut().find(|g| g.id == group.id) {
+            *old = group;
+            return true;
+        }
+        if s.app_groups.len() >= MAX_APP_GROUPS {
+            return false;
+        }
+        s.app_groups.push(group);
+        true
+    })
+}
+
+pub fn remove_app_group(id: &str) {
+    change_runtime(|s| s.app_groups.retain(|g| g.id != id));
+}
+
 /// A list of device IDs as it may be kept: no blanks, each once.
 pub fn normalize_device_list(devices: Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -1287,6 +1366,7 @@ impl Settings {
         set_shared_pinned_apps(self.shared_pinned_apps.clone());
         set_hidden_apps_all(self.hidden_apps.clone());
         set_shared_hidden_apps(self.shared_hidden_apps.clone());
+        set_app_groups_all(self.app_groups.clone());
         set_incognito_until(self.incognito_until);
         set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());

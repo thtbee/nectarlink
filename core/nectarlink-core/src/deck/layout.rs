@@ -54,7 +54,7 @@ impl DeckTileConfig {
             label: self.label.clone(),
             icon: self.icon.clone(),
             color: self.color.clone(),
-            kind: self.action.kind().into(),
+            kind: self.action.wire_kind().into(),
             needs_commands: self.action.kind() != deck_kinds::RUN_COMMAND
                 && self.action.requires_commands_toggle(),
             image: self.image.clone(),

@@ -36,6 +36,8 @@ pub enum Does {
     /// A macro or toggle with a command among its steps.
     RunsSteps,
     TypesText,
+    /// A group of a phone's apps, in windows on this PC.
+    OpensPhoneApps,
     /// A program or an address.
     Opens(String),
     /// Keys, like `Ctrl+Alt+K`.
@@ -87,6 +89,7 @@ pub fn does(action: &DeckAction) -> Vec<Does> {
     for step in flatten(action) {
         let does = match step {
             DeckAction::TypeText { .. } => Does::TypesText,
+            DeckAction::AppGroup { .. } => Does::OpensPhoneApps,
             DeckAction::LaunchApp { path } => Does::Opens(untrusted::spelled_out(path)),
             DeckAction::OpenUrl { url } => Does::Opens(untrusted::spelled_out(url)),
             DeckAction::Shortcut { key, mods } => {
@@ -113,6 +116,7 @@ pub fn details(tile: &DeckTile) -> Vec<(String, String)> {
             Does::RunsCommand => "Runs a command".to_owned(),
             Does::RunsSteps => "Runs steps that include a command".to_owned(),
             Does::TypesText => "Types text".to_owned(),
+            Does::OpensPhoneApps => "Opens apps from the phone".to_owned(),
             Does::Opens(what) => format!("Opens {what}"),
             Does::Presses(keys) => format!("Presses {keys}"),
         };
@@ -242,6 +246,10 @@ mod tests {
         let shown = |does: &str| ("Does".to_owned(), does.to_owned());
         assert_eq!(details(&typing)[1..], [shown("Opens C:\\a.exe"), shown("Types text")]);
         assert!(TileEffects::of(&typing.action).always_ask(), "what it types can be read by the agent");
+        assert_eq!(
+            details(&tile("Updates", DeckAction::AppGroup { group: "g-1".into() }))[1..],
+            [shown("Opens apps from the phone")]
+        );
         assert_eq!(
             details(&tile("Play\u{202E}", DeckAction::MediaPlayPause)),
             [("Tile".to_owned(), "Play".to_owned())],

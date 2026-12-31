@@ -78,6 +78,32 @@ Item {
             sheet.close()
         }
 
+        // A tile that opens a group of phone apps (#1085) is named after it.
+        function test_a_tile_can_open_an_app_group() {
+            const sheet = editor()
+            Preferences.groups = []
+            Preferences.pinsRevision++
+            deck.openAddTile()
+            sheet.selectKind("app_group")
+            const none = findChild(findChild(sheet, "deckGroupPicker"), "deckNoGroups")
+            tryCompare(none, "visible", true)
+            Preferences.groups = [{ id: "g1", device: "dev-1", name: "Updates", apps: ["com.a"] }]
+            Preferences.pinsRevision++
+            tryCompare(none, "visible", false)
+            const chip = findChild(findChild(sheet, "deckGroupPicker"), "deckAppGroup_g1")
+            verify(chip && chip.visible)
+            chip.clicked()
+            compare(sheet.paramValue, "g1")
+            compare(sheet.tileLabel, "Updates")
+            verify(chip.selected)
+            sheet.selectKind("macro")
+            sheet.addStep("app_group")
+            compare(sheet.macroSteps[0].kind, "app_group")
+            sheet.close()
+            Preferences.groups = []
+            Preferences.pinsRevision++
+        }
+
         function test_a_wait_is_kept_as_it_is_typed_and_held_to_ten_seconds() {
             const sheet = editor()
             sheet.actionKind = "macro"

@@ -213,6 +213,7 @@ const MONITOR_NOTICE_DURATION: Duration = Duration::from_secs(12);
 mod apps;
 mod audio;
 mod decode;
+mod groups;
 mod input;
 mod pc;
 mod record;
@@ -224,6 +225,7 @@ mod window;
 pub use apps::*;
 pub use audio::*;
 pub use decode::*;
+pub use groups::open_group;
 pub use input::*;
 #[cfg(all(test, windows))]
 pub(crate) use pc::first_choice_for_a_monitor;
@@ -892,8 +894,6 @@ pub fn on_event(event: &NodeEvent) {
         return;
     }
     keyboard_again(event);
-    match event {
-        NodeEvent::MirrorNotice { device, session, code } => {
     // What a phone takes can change with nothing else about it, such as this PC's
     // mouse as a mouse (#1856): its windows go by it.
     if let NodeEvent::Capabilities(matrix) = event
@@ -901,6 +901,8 @@ pub fn on_event(event: &NodeEvent) {
     {
         core_host::host().hub.changed(Changes::MIRROR);
     }
+    match event {
+        NodeEvent::MirrorNotice { device, session, code } => {
             // The phone moved away (#862); its stop, with no reason, follows.
             if code == nectarlink_core::proximity::NOTICE_PHONE_AWAY {
                 let window = Window { device: *device, session: *session };
