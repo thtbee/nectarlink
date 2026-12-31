@@ -43,8 +43,13 @@ Item {
                     "Your phone can reach this PC. A few features need you:", "a phone is connected already")
         }
 
+        function test_a_mac_that_keeps_it_from_the_network_isnt_all_well() {
+            compare(summary(["local-network", "fail"], ["network", "ok"]), "What keeps your phone from connecting:")
+        }
+
         function test_a_missing_driver_has_a_button() {
             compare(doctor.fixLabel("get-driver"), "Find the driver")
+            compare(doctor.fixLabel("local-network-settings"), "Open settings")
         }
     }
 }
