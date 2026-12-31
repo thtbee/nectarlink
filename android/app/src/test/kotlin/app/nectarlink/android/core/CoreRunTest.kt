@@ -55,7 +55,9 @@ class CoreRunTest {
 
     private val runs: CoreRuns = CoreRuns(scope, InputBacklog(), quit = { quit }, closeNode = { close(it) })
 
-    private fun close(node: NectarlinkNode) {
+    private suspend fun close(node: NectarlinkNode) {
+        // As shutting down a real one does: it ends here when it's cancelled.
+        yield()
         reachable += runs.node
         (node as Node).isClosed = true
         closed += node
