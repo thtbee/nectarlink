@@ -534,6 +534,14 @@ fn the_relauncher_doesnt_wait_for_a_copy_that_hangs() {
     assert!(Duration::from_secs(most) > quitting, "{most} s");
 }
 
+/// The updater ends a copy that doesn't make way for other files in time.
+#[cfg(windows)]
+#[test]
+fn a_recording_is_saved_before_the_updater_ends_the_app() {
+    let quitting = crate::mirror::SAVE_WAIT + crate::quit_watchdog::DEADLINE;
+    assert!(nectarlink_update::win::process::QUITS_WITHIN > quitting);
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn an_appimage_is_replaced_whole_or_not_at_all() {
