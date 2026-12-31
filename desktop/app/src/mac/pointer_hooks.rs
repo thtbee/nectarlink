@@ -491,10 +491,15 @@ pub(crate) struct Running(Arc<AtomicBool>);
 
 /// Starts listening to the mouse; `None` when macOS doesn't allow it.
 pub(crate) fn start_hooks() -> Option<Running> {
+    /// It's asked again every few seconds until macOS allows it: said once.
+    static SAID: AtomicBool = AtomicBool::new(false);
     if !input::accessibility_granted() {
-        tracing::info!("can't watch the mouse for a device beside this Mac: no permission");
+        if !SAID.swap(true, Ordering::Relaxed) {
+            tracing::info!("can't watch the mouse for a device beside this Mac: no permission");
+        }
         return None;
     }
+    SAID.store(false, Ordering::Relaxed);
     // In case it was left cut loose.
     CGAssociateMouseAndMouseCursorPosition(1);
     DOG_ROUND.store(now(), Ordering::Release);
