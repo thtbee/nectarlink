@@ -1195,6 +1195,12 @@
     <string name="widget_unlock_pc_named">Unlock %1$s</string>
     <string name="widget_unlock_asking">Unlocking %1$s… Confirm with your fingerprint when asked.</string>
     <string name="widget_unlock_offline">%1$s isn\'t connected, so it can\'t be unlocked now.</string>
+    <!-- Settings › Appearance: the widgets on the home screen, and what each shows. -->
+    <string name="widget_settings_title">Home screen widgets</string>
+    <string name="widget_settings_hint">Pick the colors and the actions of each widget.</string>
+    <string name="widget_look_app">Same as the app</string>
+    <string name="widget_actions_order">In this order, as many as fit the widget\'s size.</string>
+    <string name="widget_settings_empty">No NectarLink widgets yet. Touch and hold an empty spot on your home screen, then choose Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby</string>

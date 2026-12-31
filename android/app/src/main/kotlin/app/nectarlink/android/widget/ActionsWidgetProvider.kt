@@ -4,66 +4,51 @@ package app.nectarlink.android.widget
 
 import android.content.Context
 import android.os.Bundle
-import android.view.View
 import android.widget.RemoteViews
 import app.nectarlink.android.R
-import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
 
 /**
- * Quick actions: send the clipboard or files, ring the PC, or open its power
- * menu. A row at 4×1, a grid of tiles once it's two cells tall.
+ * Quick actions: send the clipboard or files, ring the PC, open its power
+ * menu, or whatever the user picks. A row at 4×1, a grid of tiles once it's
+ * two cells tall, as many as fit ([WidgetFit]).
  */
 class ActionsWidgetProvider : BloomWidget() {
 
-    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?): RemoteViews {
-        // 0 where the launcher doesn't say.
+    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?, config: WidgetConfig): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_actions)
+        val paint = WidgetPaint.of(context, config.look, state?.activeMediaColor)
+        paint.card(views)
+
         val width = Widgets.widthDp(options)
-        val layout = when {
-            Widgets.heightDp(options) >= GRID_MIN_HEIGHT_DP -> R.layout.widget_actions_grid
-            width in 1 until ROW_MIN_WIDTH_DP -> R.layout.widget_actions_narrow
-            else -> R.layout.widget_actions_row
-        }
-        val views = RemoteViews(context.packageName, layout)
-        if (layout == R.layout.widget_actions_narrow) {
-            views.setViewVisibility(R.id.act_power, if (width < THREE_MIN_WIDTH_DP) View.GONE else View.VISIBLE)
-        }
+        val height = Widgets.heightDp(options)
+        val standard = config.actions == null
+        val actions = WidgetFit.shown(config.actionsOf(WidgetKind.ACTIONS), width, height, standard)
+        val tiles = WidgetFit.tiles(actions.size, width, height, Widgets.fontScale(context), standard)
+
+        // Half the gap on every side of a tile, so it's the same from either side.
+        val half = Widgets.px(context, if (tiles.rows.size > 1) WidgetFit.GRID_GAP_DP else WidgetFit.ROW_GAP_DP) / 2
+        val edge = Widgets.px(context, EDGE_DP) - half
+        views.setViewPadding(R.id.act_rows, edge, edge, edge, edge)
+        views.removeAllViews(R.id.act_rows)
         val pc = Widgets.pcFor(context, id, state)
-        if (pc == null) {
-            // Nothing to act on yet: every tile opens the app to pair.
-            val open = Widgets.openApp(context)
-            for (tile in TILES) views.setOnClickPendingIntent(tile, open)
-            return views
+        var next = 0
+        for (count in tiles.rows) {
+            val row = RemoteViews(context.packageName, R.layout.widget_tile_row)
+            repeat(count) {
+                val tile = WidgetTiles.tile(
+                    context, id, actions[next], pc, paint,
+                    named = tiles.names, accent = next == 0, halfGap = half, halfGapDown = half,
+                )
+                row.addView(R.id.tile_row, tile)
+                next++
+            }
+            views.addView(R.id.act_rows, row)
         }
-        views.setOnClickPendingIntent(
-            R.id.act_clip,
-            Widgets.send(context, REQ_SEND_CLIP, SendActivity.sendClipboardIntent(context, pc.id), pc.id),
-        )
-        views.setOnClickPendingIntent(
-            R.id.act_files,
-            Widgets.send(context, REQ_SEND_FILES, SendActivity.sendFilesIntent(context, pc.id), pc.id),
-        )
-        // Ring needs the PC connected and dims while it isn't. The power
-        // menu opens either way: it offers Wake for a PC that's off.
-        views.fade(R.id.act_ring, if (pc.online) 1f else 0.38f)
-        views.setOnClickPendingIntent(
-            R.id.act_ring,
-            if (pc.online) Widgets.action(context, PcWidgetProvider.ACTION_RING_PC, pc.id) else Widgets.openApp(context),
-        )
-        views.setOnClickPendingIntent(R.id.act_power, Widgets.powerMenu(context, id, pc.id))
         return views
     }
 
     private companion object {
-        const val GRID_MIN_HEIGHT_DP = 120
-
-        /** Narrower than this, four tiles with words in a row are too small to tap. */
-        const val ROW_MIN_WIDTH_DP = 220
-
-        /** And narrower than this, three icons are. */
-        const val THREE_MIN_WIDTH_DP = 160
-        const val REQ_SEND_CLIP = 101
-        const val REQ_SEND_FILES = 105
-        val TILES = intArrayOf(R.id.act_clip, R.id.act_files, R.id.act_ring, R.id.act_power)
+        const val EDGE_DP = 8
     }
 }

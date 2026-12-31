@@ -308,6 +308,7 @@ internal enum class SettingRow(
     HOME_CARD_COLOR("app.homecard", sec(SettingsSection.APPEARANCE), R.string.settings_home_card_color),
     NOW_PLAYING("app.nowplaying", sec(SettingsSection.APPEARANCE), R.string.settings_show_now_playing),
     RESET_HOME("app.reset", sec(SettingsSection.APPEARANCE), R.string.settings_reset_home_all, R.string.settings_reset_home_all_hint),
+    WIDGETS("app.widgets", sec(SettingsSection.APPEARANCE), R.string.widget_settings_title, R.string.widget_settings_hint),
 
     // Storage and privacy
     NOTIFICATION_HISTORY("storage.notif", sec(SettingsSection.STORAGE), R.string.data_notifications_title, R.string.data_notifications_subtitle),

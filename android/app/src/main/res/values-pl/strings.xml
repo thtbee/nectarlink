@@ -1167,6 +1167,11 @@
     <string name="widget_unlock_pc_named">Odblokuj %1$s</string>
     <string name="widget_unlock_asking">Odblokowywanie %1$s… Potwierdź odciskiem palca, gdy pojawi się prośba.</string>
     <string name="widget_unlock_offline">%1$s nie jest połączony, więc nie można go teraz odblokować.</string>
+    <string name="widget_settings_title">Widżety na ekranie głównym</string>
+    <string name="widget_settings_hint">Wybierz kolory i działania każdego widżetu.</string>
+    <string name="widget_look_app">Jak w aplikacji</string>
+    <string name="widget_actions_order">W tej kolejności, tyle, ile zmieści się w widżecie.</string>
+    <string name="widget_settings_empty">Nie masz jeszcze widżetów NectarLink. Przytrzymaj puste miejsce na ekranie głównym, a potem wybierz Widżety.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wybudzaj, gdy komputer jest w pobliżu</string>

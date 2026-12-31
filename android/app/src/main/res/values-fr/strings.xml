@@ -2341,6 +2341,11 @@
     <string name="widget_unlock_asking">Déverrouillage de %1$s… Confirmez avec votre empreinte quand elle est demandée.</string>
     <string name="widget_unlock_description">Déverrouillez votre PC d\'un geste. Votre empreinte est demandée à chaque fois.</string>
     <string name="widget_unlock_offline">%1$s n\'est pas connecté, il ne peut donc pas être déverrouillé maintenant.</string>
+    <string name="widget_settings_title">Widgets de l\'écran d\'accueil</string>
+    <string name="widget_settings_hint">Choisissez les couleurs et les actions de chaque widget.</string>
+    <string name="widget_look_app">Comme l\'application</string>
+    <string name="widget_actions_order">Dans cet ordre, autant que le widget peut en contenir.</string>
+    <string name="widget_settings_empty">Aucun widget NectarLink pour l\'instant. Appuyez longuement sur un espace vide de l\'écran d\'accueil, puis choisissez Widgets.</string>
     <string name="widget_unlock_pc_named">Déverrouiller %1$s</string>
     <string name="settings_device_backup">Sauvegarde</string>
     <string name="backup_pc_toggle">Sauvegarder SMS et appels sur ce PC</string>

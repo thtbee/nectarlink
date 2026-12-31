@@ -1130,6 +1130,11 @@
 <string name="widget_unlock_pc_named">Mở khóa %1$s</string>
 <string name="widget_unlock_asking">Đang mở khóa %1$s… Xác nhận bằng vân tay khi được hỏi.</string>
 <string name="widget_unlock_offline">%1$s chưa kết nối nên không thể mở khóa lúc này.</string>
+    <string name="widget_settings_title">Tiện ích trên màn hình chính</string>
+    <string name="widget_settings_hint">Chọn màu và thao tác cho từng tiện ích.</string>
+    <string name="widget_look_app">Giống ứng dụng</string>
+    <string name="widget_actions_order">Theo thứ tự này, hiện nhiều nhất có thể trong kích thước tiện ích.</string>
+    <string name="widget_settings_empty">Chưa có tiện ích NectarLink nào. Chạm và giữ một chỗ trống trên màn hình chính, rồi chọn Tiện ích.</string>
 <!-- Companion Device Manager proximity wake -->
 <string name="companion_wake_title">Đánh thức khi PC ở gần</string>
 <string name="companion_wake_on">Đang bật</string>

@@ -1150,6 +1150,11 @@
     <string name="widget_unlock_pc_named">%1$s 잠금 해제</string>
     <string name="widget_unlock_asking">%1$s 잠금 해제 중… 요청되면 지문으로 확인하세요.</string>
     <string name="widget_unlock_offline">%1$s이(가) 연결되어 있지 않아 지금은 잠금을 해제할 수 없습니다.</string>
+    <string name="widget_settings_title">홈 화면 위젯</string>
+    <string name="widget_settings_hint">위젯마다 색상과 작업을 선택하세요.</string>
+    <string name="widget_look_app">앱과 동일</string>
+    <string name="widget_actions_order">이 순서대로 위젯 크기에 맞는 만큼 표시됩니다.</string>
+    <string name="widget_settings_empty">아직 NectarLink 위젯이 없습니다. 홈 화면의 빈 곳을 길게 누른 다음 위젯을 선택하세요.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PC가 근처에 있으면 깨우기</string>

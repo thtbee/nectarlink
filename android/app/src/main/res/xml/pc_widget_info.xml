@@ -4,6 +4,7 @@
 <!-- Glance. Redrawn on changes, never on a timer. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:configure="app.nectarlink.android.widget.WidgetSetupActivity"
     android:description="@string/widget_pc_description"
     android:initialLayout="@layout/widget_pc"
     android:previewLayout="@layout/widget_pc_preview"
@@ -16,4 +17,5 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     tools:targetApi="s" />

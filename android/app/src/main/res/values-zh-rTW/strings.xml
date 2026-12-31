@@ -1102,6 +1102,11 @@
     <string name="widget_unlock_pc_named">解鎖 %1$s</string>
     <string name="widget_unlock_asking">正在解鎖 %1$s… 出現提示時請驗證指紋。</string>
     <string name="widget_unlock_offline">%1$s 未連線，現在無法解鎖。</string>
+    <string name="widget_settings_title">主畫面小工具</string>
+    <string name="widget_settings_hint">為每個小工具選擇顏色和操作。</string>
+    <string name="widget_look_app">與應用程式相同</string>
+    <string name="widget_actions_order">依此順序顯示，小工具放得下多少就顯示多少。</string>
+    <string name="widget_settings_empty">還沒有 NectarLink 小工具。長按主畫面空白處，然後選擇「小工具」。</string>
     <string name="companion_wake_title">電腦在附近時喚醒</string>
     <string name="companion_wake_on">已開啟</string>
     <string name="companion_wake_off">在 Android 12+ 上，電腦進入藍牙範圍時手機會喚醒 NectarLink。</string>
