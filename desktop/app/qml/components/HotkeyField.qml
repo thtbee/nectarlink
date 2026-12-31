@@ -41,10 +41,15 @@ Row {
     }
 
     property string _refusal
-    readonly property string notOne: qsTr("That isn't a shortcut. Hold Ctrl and Alt, then press a letter.")
+    readonly property string notOne: onMac ? qsTr("That isn't a shortcut. Hold Command and Option, then press a letter.")
+        : qsTr("That isn't a shortcut. Hold Ctrl and Alt, then press a letter.")
     function neededElsewhere(keys) {
-        return qsTr("Apps already use %1 for typing or editing. Add Ctrl+Alt to it.").arg(keys)
+        return onMac ? qsTr("Apps already use %1 for typing or editing. Add Command and Option to it.").arg(Format.macKeys(keys))
+            : qsTr("Apps already use %1 for typing or editing. Add Ctrl+Alt to it.").arg(keys)
     }
+    // A Mac's box has its own signs for the keys; `value` stays as the parser reads it.
+    property bool onMac: Qt.platform.os === "osx"
+    readonly property string written: onMac ? Format.macKeys(value) : value
     on_RefusalChanged: {
         if (_refusal.length > 0 && typeof input.Accessible.announce === "function")
             input.Accessible.announce(_refusal)
@@ -68,7 +73,7 @@ Row {
             if (next !== value)
                 recorded(next)
         }
-        input.text = Qt.binding(() => field.value)
+        input.text = Qt.binding(() => field.written)
     }
 
     spacing: 6
@@ -108,7 +113,7 @@ Row {
             selectionColor: Theme.primaryContainer
             selectedTextColor: Theme.primaryContainerContent
             clip: true
-            text: field.value
+            text: field.written
             Accessible.name: field.label
             Accessible.description: field.problem || (noKey.visible ? noKey.text : "")
             // Pasted, cut, or typed with an input method.

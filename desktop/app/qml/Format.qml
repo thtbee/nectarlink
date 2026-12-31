@@ -88,7 +88,8 @@ QtObject {
         const key = parts.pop()
         const has = (names) => parts.some((part) => names.indexOf(part) >= 0)
         // Also as German, Spanish and French keyboards and texts name them.
-        return (has(["Alt"]) ? "\u2325" : "") + (has(["Shift", "Umschalt", "May\u00fas", "Maj"]) ? "\u21e7" : "")
+        // The Control key is what's written "Win" (comboOf).
+        return (has(["Win"]) ? "\u2303" : "") + (has(["Alt"]) ? "\u2325" : "") + (has(["Shift", "Umschalt", "May\u00fas", "Maj"]) ? "\u21e7" : "")
             + (has(["Ctrl", "Strg"]) ? "\u2318" : "") + key
     }
 
@@ -148,7 +149,9 @@ QtObject {
         const names = { ctrl: "Ctrl", control: "Ctrl", alt: "Alt", shift: "Shift", win: "Win", super: "Win", meta: "Win" }
         const held = {}
         let key = ""
-        for (const raw of spec.split("+")) {
+        // As a Mac writes them too (macKeys).
+        const written = spec.replace(/\u2303/g, "Win+").replace(/\u2325/g, "Alt+").replace(/\u21e7/g, "Shift+").replace(/\u2318/g, "Ctrl+")
+        for (const raw of written.split("+")) {
             const part = raw.trim()
             const mod = names[part.toLowerCase()]
             if (mod) {
