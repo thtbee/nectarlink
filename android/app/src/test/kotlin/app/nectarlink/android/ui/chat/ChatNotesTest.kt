@@ -487,6 +487,12 @@ class ChatNotesTest {
     }
 
     @Test
+    fun `half an emoji doesn't go into a note`() {
+        assertEquals("cut \uFFFD", noteText("cut \uD83D"))
+        assertEquals("", draftAfterSend("cut \uD83D", noteText("cut \uD83D")))
+    }
+
+    @Test
     fun `what was typed while a message was on its way stays`() {
         assertEquals("", draftAfterSend("hello ", "hello"))
         assertEquals("hello, and", draftAfterSend("hello, and", "hello"))

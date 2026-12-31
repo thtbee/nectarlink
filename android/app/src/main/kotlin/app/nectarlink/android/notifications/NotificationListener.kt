@@ -60,8 +60,9 @@ class NotificationListener : NotificationListenerService() {
             calls.forEach { reportCall(it, ranking) }
             // Calls that ended while Android had disconnected this.
             core.appCalls.keepOnly(calls.mapTo(HashSet()) { it.key })
-            val items = others.mapNotNull { readSafely(it, ranking, update = false) }
-            sent.addAll(items.map { it.key })
+            val items = others.mapNotNull { sbn ->
+                readSafely(sbn, ranking, update = false)?.also { sent.add(sbn.key) }
+            }
             core.notificationAccessChanged(true, items)
         }
     }
@@ -215,9 +216,8 @@ class NotificationListener : NotificationListenerService() {
                 activeNotifications.orEmpty()
                     .filterNot { core.appCalls.isAppCall(it) }
                     .filterNot { sbn -> swiped.holdsBack(sbn.key) { isDownload(sbn) } }
-                    .mapNotNull { readSafely(it, ranking, update = true) }
+                    .mapNotNull { sbn -> readSafely(sbn, ranking, update = true)?.also { sent.add(sbn.key) } }
             }.getOrDefault(emptyList())
-            sent.addAll(items.map { it.key })
             core.notificationsRefreshed(items)
         }
     }

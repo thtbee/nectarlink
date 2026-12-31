@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.files.OutgoingFiles
 import java.io.ByteArrayOutputStream
 import app.nectarlink.android.sms.PhoneSms
@@ -86,7 +87,7 @@ internal class NotificationReader(private val context: Context) {
             image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
             conversation = conversation,
-        )
+        ).whole()
     }
 
     private fun shouldMirror(sbn: StatusBarNotification, live: NotificationLive?): Boolean {
@@ -756,3 +757,22 @@ internal class NotificationReader(private val context: Context) {
         private const val WHEN_SLACK_MS = 60_000L
     }
 }
+
+/** All its text [whole]: one notification with half an emoji would keep the whole list from PCs. */
+private fun Mirrored.whole(): Mirrored = copy(
+    key = key.whole(),
+    app = app.whole(),
+    appName = appName.whole(),
+    title = title?.whole(),
+    text = text?.whole(),
+    sub = sub?.whole(),
+    actions = actions.map { it.copy(id = it.id.whole(), title = it.title.whole()) },
+    live = live?.let { it.copy(chip = it.chip?.whole()) },
+    conversation = conversation?.let { chat ->
+        chat.copy(
+            title = chat.title.whole(),
+            id = chat.id?.whole(),
+            messages = chat.messages.map { it.copy(sender = it.sender?.whole(), text = it.text.whole()) },
+        )
+    },
+)

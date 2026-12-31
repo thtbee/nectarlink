@@ -256,6 +256,20 @@ class PhoneClipboardTest {
                 syncPasswords = false,
             ),
         )
+        assertEquals(
+            "half an emoji",
+            PhoneClipboard.Read.Text("cut \uFFFD", "<b>cut \uFFFD</b>"),
+            PhoneClipboard.fromElevatedRead(
+                app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
+                    text = "cut \uD83D",
+                    html = "<b>cut \uD83D</b>",
+                    sensitive = false,
+                    own = false,
+                    timestampMs = 1_000L,
+                ),
+                syncPasswords = false,
+            ),
+        )
         val secret = app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip(
             text = "p@ss",
             html = null,

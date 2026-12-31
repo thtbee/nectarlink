@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.content.FileProvider
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.files.OutgoingFiles
 import java.io.File
 
@@ -172,7 +173,7 @@ object PhoneClipboard {
         if (clip.description.isSensitive()) {
             if (!syncPasswords(context)) return Read.Private
             val text = (0 until clip.itemCount).firstNotNullOfOrNull { clip.getItemAt(it).text?.toString() }
-            return text?.takeIf(String::isNotBlank)?.let { Read.Sensitive(it) } ?: Read.Empty
+            return text?.takeIf(String::isNotBlank)?.let { Read.Sensitive(it.whole()) } ?: Read.Empty
         }
         val resolver = context.contentResolver
         val descHasImage = (0 until clip.description.mimeTypeCount)
@@ -200,7 +201,7 @@ object PhoneClipboard {
         return when (val choice = selectClipItem(candidates, descHasImage, ::isRecentEcho)) {
             is ItemChoice.Text -> {
                 if (choice.coerced) {
-                    Read.Text(choice.text)
+                    Read.Text(choice.text.whole())
                 } else {
                     val item = clip.getItemAt(choice.index)
                     val cs = item.text
@@ -209,7 +210,7 @@ object PhoneClipboard {
                         ?: lastWrittenHtml.takeIf {
                             clip.description?.label == "host clipboard" && isRecentEcho(choice.text)
                         }
-                    Read.Text(choice.text, html)
+                    Read.Text(choice.text.whole(), html?.whole())
                 }
             }
             is ItemChoice.Image -> Read.Image(choice.uri)
@@ -296,8 +297,8 @@ object PhoneClipboard {
         is app.nectarlink.android.elevated.Elevated.ClipboardRead.Clip -> when {
             read.text.isBlank() -> Read.Empty
             read.sensitive && !syncPasswords -> Read.Private
-            read.sensitive -> Read.Sensitive(read.text)
-            else -> Read.Text(read.text, read.html?.takeIf(String::isNotBlank))
+            read.sensitive -> Read.Sensitive(read.text.whole())
+            else -> Read.Text(read.text.whole(), read.html?.takeIf(String::isNotBlank)?.whole())
         }
         app.nectarlink.android.elevated.Elevated.ClipboardRead.Empty,
         app.nectarlink.android.elevated.Elevated.ClipboardRead.Unavailable,

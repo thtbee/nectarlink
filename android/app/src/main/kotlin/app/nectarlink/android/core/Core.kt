@@ -1138,7 +1138,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun notificationRemoved(key: String) {
         // Posted again later, it goes after this.
         waitingPosts.settle(key)
-        enqueueNotificationOp { it.notificationRemoved(key) }
+        enqueueNotificationOp { it.notificationRemoved(key.whole()) }
     }
 
     fun notificationsRefreshed(showing: List<Notification>) {
