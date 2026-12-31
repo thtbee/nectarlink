@@ -63,6 +63,8 @@ const READ_BROKE_OFF: u32 = 1;
 const WRITE_PIECE: usize = 1024 * 1024;
 /// How long a save waits for the other device to come back, as a send does.
 const SAVE_WAITS_FOR: Duration = Duration::from_secs(10 * 60);
+/// The same for a download, which the app that asked for it waits for.
+const DOWNLOAD_WAITS_FOR: Duration = Duration::from_secs(60);
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
 const NOTE_MOVED_EVERY: Duration = Duration::from_secs(10);
 /// How long reading a file here before it's sent counts as moving ([`still_moving`]).

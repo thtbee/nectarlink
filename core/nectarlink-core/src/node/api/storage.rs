@@ -108,15 +108,16 @@ impl Node {
     }
 
     /// Copies the file `path` on a connected device into the local file `dest`,
-    /// which is there only when all of it arrived.
+    /// which is there only when all of it arrived. When the connection drops, it waits up
+    /// to a minute for the device and goes on where it was.
     pub async fn storage_download(
         &self,
         peer: DeviceId,
         path: impl Into<String>,
         dest: std::path::PathBuf,
     ) -> Result<crate::StorageReadMeta> {
-        let session = self.connected(&peer)?;
-        crate::storage::download(&self.shared, &session, path.into(), dest).await
+        self.connected(&peer)?;
+        crate::storage::download(&self.shared, peer, path.into(), dest).await
     }
 
     /// Starts copying the local file `source` to `path` on a connected phone in

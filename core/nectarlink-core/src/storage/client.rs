@@ -527,40 +527,27 @@ async fn run_save(
     }
 }
 
-/// Copies `path` from a connected device into the local file `dest`, in one
-/// stream. `dest` is there only once the whole file is; a file that changed on
-/// the other device meanwhile fails rather than being a bit of both versions.
+/// Copies `path` from a connected device into the local file `dest`, over connections that
+/// drop. `dest` changes only once the whole file is here; a file that changed on the other
+/// device meanwhile fails rather than being a bit of both versions.
 pub(crate) async fn download(
     shared: &Arc<Shared>,
-    session: &Arc<Session>,
+    peer: DeviceId,
     path: String,
     dest: PathBuf,
 ) -> Result<StorageReadMeta> {
-    let (meta, mut recv) = open_read_stream(shared, session, path.clone(), 0, None).await?;
     if let Some(parent) = dest.parent().filter(|p| !p.as_os_str().is_empty()) {
         tokio::fs::create_dir_all(parent).await?;
     }
-    let mut writer = PartWriter::new(tokio::fs::File::create(&dest).await?, PartFile::new(dest));
-    let mut got = 0u64;
-    while let Some(chunk) = recv.read_chunk(CHUNK_SIZE).await.map_err(|_| Error::Offline)? {
-        got += chunk.len() as u64;
-        if got > meta.length {
-            return Err(Error::Protocol("phone sent more bytes than length".into()));
-        }
-        writer.write_all(&chunk).await?;
-    }
-    if got != meta.length || meta.length != meta.size {
-        return Err(Error::Offline);
-    }
-    writer.flush_and_close().await?;
-    // Reading nothing of it tells its size and date now.
-    if let Ok((now, _)) = open_read_stream(shared, session, path, 0, Some(0)).await
-        && (now.size, now.modified) != (meta.size, meta.modified)
-    {
-        return Err(Error::Protocol("the file changed while it was copied".into()));
-    }
-    writer.part.disarm();
-    Ok(meta)
+    let partial = dest.with_file_name(save_part_name());
+    let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&partial).await?;
+    let mut part = PartFile::new(partial.clone());
+    let options = StorageFetchOptions::new(DOWNLOAD_WAITS_FOR);
+    let StorageFetched { version, .. } =
+        fetch_to(shared, peer, path, (file, partial.clone()), options).await?;
+    tokio::fs::rename(&partial, &dest).await?;
+    part.disarm();
+    Ok(StorageReadMeta { size: version.size, modified: version.modified, length: version.size })
 }
 
 /// Compares the file `path` on the other device with the local file `source`,
