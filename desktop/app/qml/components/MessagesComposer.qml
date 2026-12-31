@@ -118,7 +118,9 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
         contentHeight: input.contentHeight
-        clip: true
+        // Only text that scrolls is cut at the box: the hint's letters reach a little
+        // below a line of an empty box.
+        clip: contentHeight > height + 1
         boundsBehavior: Flickable.StopAtBounds
         FieldArea {
             id: input
