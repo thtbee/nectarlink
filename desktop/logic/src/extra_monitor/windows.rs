@@ -4,7 +4,8 @@
 //! path, as **Disconnect this display** in Windows' settings does.
 //!
 //! Every other monitor stays as it is: Windows gets back what it said of them a
-//! moment ago, and never `SDC_ALLOW_CHANGES`, without which it refuses what it
+//! moment ago, bit for bit, and if any of that can't be read for certain, nothing
+//! changes. It never gets `SDC_ALLOW_CHANGES`, without which it refuses what it
 //! would have to change them for. It's asked first whether it would do it.
 
 #![allow(unsafe_code)]
@@ -12,7 +13,8 @@
 use ::windows::Win32::{
     Devices::Display::{
         DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, DISPLAYCONFIG_DEVICE_INFO_HEADER, DISPLAYCONFIG_MODE_INFO,
-        DISPLAYCONFIG_MODE_INFO_0, DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE, DISPLAYCONFIG_PATH_INFO,
+        DISPLAYCONFIG_MODE_INFO_0, DISPLAYCONFIG_MODE_INFO_TYPE, DISPLAYCONFIG_MODE_INFO_TYPE_DESKTOP_IMAGE,
+        DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE, DISPLAYCONFIG_MODE_INFO_TYPE_TARGET, DISPLAYCONFIG_PATH_INFO,
         DISPLAYCONFIG_PIXELFORMAT_32BPP, DISPLAYCONFIG_RATIONAL, DISPLAYCONFIG_ROTATION,
         DISPLAYCONFIG_SCALING_PREFERRED, DISPLAYCONFIG_SCANLINE_ORDERING_UNSPECIFIED,
         DISPLAYCONFIG_SOURCE_MODE, DISPLAYCONFIG_TARGET_DEVICE_NAME, DisplayConfigGetDeviceInfo,
@@ -45,6 +47,8 @@ pub enum Refused {
     Copy,
     /// The others would have to move together.
     Between,
+    /// What Windows says of one of the monitors makes no sense, or more than one.
+    Unclear,
     /// Windows' own error.
     Windows(u32),
 }
@@ -144,68 +148,78 @@ fn mode_numbers(path: &DISPLAYCONFIG_PATH_INFO) -> (u32, u32) {
     unsafe { (path.sourceInfo.Anonymous.modeInfoIdx, path.targetInfo.Anonymous.modeInfoIdx) }
 }
 
-/// The modes `path` names: its source's, the picture's on its target, and its target's.
-fn modes_of(path: &DISPLAYCONFIG_PATH_INFO) -> [Option<usize>; 3] {
+/// The modes a path names, by their places in the list: its source's, the picture's on its
+/// target, and its target's.
+type Named = [Option<usize>; 3];
+
+/// What a path's two numbers name if each is two halves, as Windows 10 and later have it
+/// for who asks for virtual modes.
+fn as_halves(path: &DISPLAYCONFIG_PATH_INFO) -> Named {
     let (source, target) = mode_numbers(path);
-    if path.flags & VIRTUAL_MODE == 0 {
-        let named = |number: u32| (number != NO_MODE).then_some(number as usize);
-        return [named(source), None, named(target)];
-    }
-    let named = |half: u32| (half != NO_MODE_HALF).then_some(half as usize);
-    [named(source >> 16), named(target & NO_MODE_HALF), named(target >> 16)]
+    // The lower half of the first says which paths show the same.
+    [source >> 16, target & NO_MODE_HALF, target >> 16]
+        .map(|half| (half != NO_MODE_HALF).then_some(half as usize))
 }
 
-/// Has `path` name these modes instead.
-fn name_modes(path: &mut DISPLAYCONFIG_PATH_INFO, [from, picture, to]: [Option<usize>; 3]) {
-    let (source, target) = if path.flags & VIRTUAL_MODE == 0 {
-        let number = |mode: Option<usize>| mode.map_or(NO_MODE, |mode| mode as u32);
-        (number(from), number(to))
-    } else {
-        let half = |mode: Option<usize>| mode.map_or(NO_MODE_HALF, |mode| mode as u32 & NO_MODE_HALF);
-        // The lower half says which paths show the same: that stays.
-        let same = mode_numbers(path).0 & NO_MODE_HALF;
-        (half(from) << 16 | same, half(to) << 16 | half(picture))
-    };
-    path.sourceInfo.Anonymous.modeInfoIdx = source;
-    path.targetInfo.Anonymous.modeInfoIdx = target;
+/// ... and if each is a single one.
+fn as_wholes(path: &DISPLAYCONFIG_PATH_INFO) -> Named {
+    let (source, target) = mode_numbers(path);
+    let named = |number: u32| (number != NO_MODE).then_some(number as usize);
+    [named(source), None, named(target)]
 }
 
 impl Config {
-    /// Where the monitor at the end of `path` is.
-    fn area(&self, path: &DISPLAYCONFIG_PATH_INFO) -> Option<Area> {
-        let mode = self.modes.get(modes_of(path)[0]?)?;
-        if mode.infoType != DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE {
-            return None;
-        }
-        // SAFETY: the type says which of the union it is.
-        let DISPLAYCONFIG_SOURCE_MODE { width, height, position, .. } = unsafe { mode.Anonymous.sourceMode };
-        Some(Area { left: position.x, top: position.y, width, height })
+    /// Whether `path` would name only what's its own with that: a mode of its source, a
+    /// picture and a mode of its target, each in the list.
+    fn fits(&self, path: &DISPLAYCONFIG_PATH_INFO, named: &Named) -> bool {
+        let own = |mode: Option<usize>, kind: DISPLAYCONFIG_MODE_INFO_TYPE, of: (LUID, u32)| {
+            mode.is_none_or(|at| {
+                self.modes
+                    .get(at)
+                    .is_some_and(|mode| mode.infoType == kind && (mode.adapterId, mode.id) == of)
+            })
+        };
+        own(named[0], DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE, source(path))
+            && own(named[1], DISPLAYCONFIG_MODE_INFO_TYPE_DESKTOP_IMAGE, target(path))
+            && own(named[2], DISPLAYCONFIG_MODE_INFO_TYPE_TARGET, target(path))
     }
 
-    /// Only the paths that `stay`, each as it was, with the modes they name.
-    fn only(&self, stay: impl Fn(&DISPLAYCONFIG_PATH_INFO) -> bool) -> Config {
-        let mut only = Config { read_as: self.read_as, ..Config::default() };
-        let mut moved: Vec<Option<usize>> = vec![None; self.modes.len()];
-        for path in self.paths.iter().filter(|path| stay(path)) {
-            let mut path = *path;
-            let named = modes_of(&path).map(|mode| {
-                let mode = mode?;
-                let info = self.modes.get(mode)?;
-                Some(*moved[mode].get_or_insert_with(|| {
-                    only.modes.push(*info);
-                    only.modes.len() - 1
-                }))
-            });
-            name_modes(&mut path, named);
-            only.paths.push(path);
+    /// The modes `path` names. Microsoft's pages have a flag say whether its numbers are
+    /// two halves each, but drivers leave it out where they are. So it's what they name
+    /// that tells, and what makes sense in no way, or in two, isn't guessed at.
+    fn read(&self, path: &DISPLAYCONFIG_PATH_INFO) -> Result<Named, Refused> {
+        let (halves, wholes) = (as_halves(path), as_wholes(path));
+        match (self.fits(path, &halves), self.fits(path, &wholes)) {
+            (true, false) => Ok(halves),
+            (false, true) => Ok(wholes),
+            (true, true) if halves == wholes => Ok(halves),
+            _ => Err(Refused::Unclear),
         }
-        only
+    }
+
+    /// Where the monitor at the end of `path` is.
+    fn area(&self, path: &DISPLAYCONFIG_PATH_INFO) -> Result<Area, Refused> {
+        let mode = &self.modes[self.read(path)?[0].ok_or(Refused::Unclear)?];
+        // SAFETY: it's the mode of a source, which `read` saw to.
+        let DISPLAYCONFIG_SOURCE_MODE { width, height, position, .. } = unsafe { mode.Anonymous.sourceMode };
+        Ok(Area { left: position.x, top: position.y, width, height })
+    }
+
+    /// Only the paths that `stay`, with all the modes: nothing of what they say changes,
+    /// not even a place in the list.
+    fn only(&self, stay: impl Fn(&DISPLAYCONFIG_PATH_INFO) -> bool) -> Config {
+        Config { paths: self.paths.iter().copied().filter(stay).collect(), ..self.clone() }
+    }
+
+    /// Where the monitors on the desktop are, if that's certain of each.
+    fn areas(&self) -> Result<Vec<Area>, Refused> {
+        self.paths.iter().filter(|path| is_active(path)).map(|path| self.area(path)).collect()
     }
 
     /// What's left without the active path at `at`, and how its monitor was set up.
     fn without(&self, at: usize) -> Result<(Config, Setup), Refused> {
         let path = &self.paths[at];
-        let area = self.area(path).ok_or(Refused::NotThere)?;
+        let area = self.area(path)?;
         if area.is_main() {
             return Err(Refused::Main);
         }
@@ -213,8 +227,12 @@ impl Config {
             return Err(Refused::Copy);
         }
         let rest = self.only(|other| target(other) != target(path));
-        let areas: Option<Vec<Area>> = rest.paths.iter().map(|path| rest.area(path)).collect();
-        if !areas.is_some_and(|areas| !areas.is_empty() && hold_together(&areas)) {
+        let areas = rest.areas()?;
+        // From another graphics card it's a source of its own, in the same place.
+        if areas.iter().any(|other| other.overlaps(&area)) {
+            return Err(Refused::Copy);
+        }
+        if areas.is_empty() || !hold_together(&areas) {
             return Err(Refused::Between);
         }
         let rate = path.targetInfo.refreshRate;
@@ -228,17 +246,20 @@ impl Config {
         let mut config = self.only(is_active);
         let mut path = self.paths[at];
         path.flags = ACTIVE | (path.flags & VIRTUAL_MODE);
-        // It shows the same as no other.
+        // It shows the same as no other, and Windows picks how it's sent.
         path.sourceInfo.Anonymous.modeInfoIdx = NO_MODE;
+        path.targetInfo.Anonymous.modeInfoIdx = NO_MODE;
         path.targetInfo.scaling = DISPLAYCONFIG_SCALING_PREFERRED;
         path.targetInfo.scanLineOrdering = DISPLAYCONFIG_SCANLINE_ORDERING_UNSPECIFIED;
         path.targetInfo.refreshRate = DISPLAYCONFIG_RATIONAL::default();
-        let mut mode = None;
         if let Some(Setup { area, rotation, refresh: (pictures, seconds) }) = setup {
             path.targetInfo.rotation = DISPLAYCONFIG_ROTATION(rotation);
             path.targetInfo.refreshRate =
                 DISPLAYCONFIG_RATIONAL { Numerator: pictures, Denominator: seconds };
-            mode = Some(config.modes.len());
+            let mode = config.modes.len() as u32;
+            // Windows takes what a wrong guess would name for a mistake, and changes nothing.
+            path.sourceInfo.Anonymous.modeInfoIdx =
+                if self.has_wholes(&path) { mode } else { (mode << 16) | NO_MODE_HALF };
             config.modes.push(DISPLAYCONFIG_MODE_INFO {
                 infoType: DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE,
                 id: path.sourceInfo.id,
@@ -253,15 +274,27 @@ impl Config {
                 },
             });
         }
-        name_modes(&mut path, [mode, None, None]);
         config.paths.push(path);
         config
+    }
+
+    /// Whether a path like `path` has a single number for a mode: only if it isn't flagged,
+    /// and one on the desktop that isn't either has.
+    fn has_wholes(&self, path: &DISPLAYCONFIG_PATH_INFO) -> bool {
+        let alike = |other: &&DISPLAYCONFIG_PATH_INFO| is_active(other) && other.flags & VIRTUAL_MODE == 0;
+        path.flags & VIRTUAL_MODE == 0
+            && self.paths.iter().filter(alike).any(|other| !self.fits(other, &as_halves(other)))
     }
 
     /// A path to a connected monitor that `is_it`, from a source that shows nothing else.
     fn way_to(&self, is_it: impl Fn(&DISPLAYCONFIG_PATH_INFO) -> bool) -> Option<usize> {
         let is_free = |path: &DISPLAYCONFIG_PATH_INFO| {
             !self.paths.iter().any(|other| is_active(other) && source(other) == source(path))
+                // Windows takes one mode for each source.
+                && !self.modes.iter().any(|mode| {
+                    mode.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE
+                        && (mode.adapterId, mode.id) == source(path)
+                })
         };
         self.paths
             .iter()
@@ -282,10 +315,10 @@ impl Config {
     }
 }
 
-/// The monitors on the desktop by their device paths, and where each is.
-pub fn on_the_desktop() -> Result<Vec<(String, Area)>, Refused> {
+/// The monitors on the desktop by their device paths, and where each is, if that's certain.
+pub fn on_the_desktop() -> Result<Vec<(String, Option<Area>)>, Refused> {
     let config = query(QDC_ONLY_ACTIVE_PATHS)?;
-    Ok(config.paths.iter().filter_map(|path| Some((monitor_of(path), config.area(path)?))).collect())
+    Ok(config.paths.iter().map(|path| (monitor_of(path), config.area(path).ok())).collect())
 }
 
 /// Whether `monitor` is connected, whether or not it's on the desktop.
@@ -325,9 +358,7 @@ pub fn bring_back(monitor: &str, setup: Setup) -> Result<(), Refused> {
         return Ok(());
     }
     let at = config.way_to(|path| monitor_of(path) == monitor).ok_or(Refused::NotThere)?;
-    let others: Vec<Area> =
-        config.paths.iter().filter(|path| is_active(path)).filter_map(|path| config.area(path)).collect();
-    let setup = Setup { area: place_among(setup.area, &others), ..setup };
+    let setup = Setup { area: place_among(setup.area, &config.areas()?), ..setup };
     let mut result = Err(Refused::NotThere);
     // Its driver may have lost that refresh rate, or that size.
     for setup in [Some(setup), Some(Setup { refresh: (0, 0), ..setup }), None] {
@@ -364,7 +395,8 @@ mod tests {
     /// A mode of another type: only which one it is matters.
     fn other_mode(kind: i32, id: u32) -> DISPLAYCONFIG_MODE_INFO {
         let kind = ::windows::Win32::Devices::Display::DISPLAYCONFIG_MODE_INFO_TYPE(kind);
-        DISPLAYCONFIG_MODE_INFO { infoType: kind, id, ..Default::default() }
+        let adapter = if id == 256 { SOFT } else { GPU };
+        DISPLAYCONFIG_MODE_INFO { infoType: kind, id, adapterId: adapter, ..Default::default() }
     }
 
     fn path(adapter: LUID, from: u32, to: u32, flags: u32) -> DISPLAYCONFIG_PATH_INFO {
@@ -383,15 +415,21 @@ mod tests {
         Area { left, top, width, height }
     }
 
+    /// With these two numbers for its modes.
+    fn numbered(path: DISPLAYCONFIG_PATH_INFO, (from, to): (u32, u32)) -> DISPLAYCONFIG_PATH_INFO {
+        let mut path = path;
+        path.sourceInfo.Anonymous.modeInfoIdx = from;
+        path.targetInfo.Anonymous.modeInfoIdx = to;
+        path
+    }
+
     /// The virtual monitor on the left, listed between two real ones. One path of each
-    /// kind: with a number for its mode, and with two in one.
+    /// kind: halves without the flag, as on GitHub's Windows Server; halves with it, as
+    /// most are; and single numbers.
     fn desk() -> Config {
-        let mut main = path(GPU, 0, 10, ACTIVE | VIRTUAL_MODE);
-        let mut made = path(SOFT, 0, 256, ACTIVE | VIRTUAL_MODE);
-        let mut right = path(GPU, 1, 11, ACTIVE);
-        name_modes(&mut main, [Some(0), Some(1), Some(2)]);
-        name_modes(&mut made, [Some(3), None, Some(4)]);
-        name_modes(&mut right, [Some(6), None, Some(5)]);
+        let main = numbered(path(GPU, 0, 10, ACTIVE), (0x0000_ffff, 0x0002_0001));
+        let made = numbered(path(SOFT, 0, 256, ACTIVE | VIRTUAL_MODE), (0x0003_ffff, 0x0004_ffff));
+        let right = numbered(path(GPU, 1, 11, ACTIVE), (6, 5));
         Config {
             paths: vec![main, made, right],
             modes: vec![
@@ -407,26 +445,18 @@ mod tests {
         }
     }
 
-    /// All that Windows is told of each monitor.
-    fn told(config: &Config) -> Vec<String> {
-        let told = |path: &DISPLAYCONFIG_PATH_INFO| {
-            let modes = modes_of(path).map(|mode| mode.map(|at| config.modes[at]));
-            let kinds = modes.map(|mode| mode.map(|mode| (mode.infoType.0, mode.id)));
-            let same = if path.flags & VIRTUAL_MODE == 0 { 0 } else { mode_numbers(path).0 & NO_MODE_HALF };
-            let (from, to) = (path.sourceInfo, path.targetInfo);
-            format!(
-                "{:?} {:?} {} {same} {kinds:?} {:?} {:?} {:?} {:?} {:?}",
-                source(path),
-                target(path),
-                path.flags,
-                config.area(path),
-                to.rotation,
-                to.scaling,
-                to.refreshRate,
-                (from.statusFlags, to.statusFlags, to.outputTechnology)
-            )
+    /// All that Windows is told of each monitor: the path bit for bit, and what it names.
+    fn told(config: &Config) -> Vec<(Vec<u32>, Result<Named, Refused>, Result<Area, Refused>)> {
+        let bits = |path: &DISPLAYCONFIG_PATH_INFO| {
+            // SAFETY: a path is 18 plain numbers of 32 bits, with nothing between them.
+            unsafe { std::mem::transmute::<DISPLAYCONFIG_PATH_INFO, [u32; 18]>(*path) }.to_vec()
         };
-        config.paths.iter().map(told).collect()
+        config.paths.iter().map(|path| (bits(path), config.read(path), config.area(path))).collect()
+    }
+
+    /// The list of modes, by what each is of.
+    fn listed(config: &Config) -> Vec<(i32, LUID, u32)> {
+        config.modes.iter().map(|mode| (mode.infoType.0, mode.adapterId, mode.id)).collect()
     }
 
     #[test]
@@ -435,11 +465,67 @@ mod tests {
         let before = told(&desk);
         let (rest, setup) = desk.without(1).unwrap();
         assert_eq!(told(&rest), [before[0].clone(), before[2].clone()]);
-        assert_eq!(rest.modes.len(), 5, "its modes went with it");
+        assert_eq!(listed(&rest), listed(&desk), "each mode keeps its place");
         assert_eq!(rest.read_as, desk.read_as);
         let was = Setup { area: area(-1920, 0, 1920, 1080), rotation: 1, refresh: (144, 1) };
         assert_eq!(setup, was);
         assert_eq!(told(&desk), before);
+    }
+
+    /// 0x0001ffff without the flag, on GitHub's Windows Server: once read as mode 131071.
+    #[test]
+    fn a_path_is_read_by_what_its_numbers_name() {
+        let desk = desk();
+        let read = |at: usize| desk.read(&desk.paths[at]);
+        assert_eq!(read(0), Ok([Some(0), Some(1), Some(2)]), "halves without the flag");
+        assert_eq!(read(1), Ok([Some(3), None, Some(4)]), "halves with it");
+        assert_eq!(read(2), Ok([Some(6), None, Some(5)]), "single numbers");
+        // The runner's own list, and this laptop's.
+        let modes = vec![other_mode(2, 10), source_mode(GPU, 0, area(0, 0, 1024, 768)), other_mode(3, 10)];
+        let config = Config { modes, ..Config::default() };
+        for flags in [ACTIVE, ACTIVE | VIRTUAL_MODE] {
+            let of = |numbers| config.read(&numbered(path(GPU, 0, 10, flags), numbers));
+            assert_eq!(of((0x0001_ffff, 0x0000_ffff)), Ok([Some(1), None, Some(0)]));
+            assert_eq!(of((0x0001_ffff, 0x0000_0002)), Ok([Some(1), Some(2), Some(0)]));
+            assert_eq!(of((1, 0)), Ok([Some(1), None, Some(0)]));
+            assert_eq!(of((NO_MODE, NO_MODE)), Ok([None; 3]));
+        }
+    }
+
+    /// One monitor that can't be read for certain, ours or not, and all stay as they are.
+    #[test]
+    fn nothing_goes_or_comes_back_beside_a_path_that_makes_no_sense() {
+        let numbers = [
+            // Outside the list, in both ways.
+            (0x0009_ffff, 0x0004_ffff),
+            (131_071, 131_071),
+            // A target's mode for a source, and another monitor's.
+            (0x0002_ffff, 0x0004_ffff),
+            (0x0006_0000, 0x0005_0000),
+            // One half right, the other not, and one of each kind.
+            (0x0000_ffff, 0x0002_0009),
+            (0x0000_ffff, 2),
+            // No word of where it is.
+            (NO_MODE, NO_MODE),
+        ];
+        for bad in numbers {
+            for flags in [ACTIVE, ACTIVE | VIRTUAL_MODE] {
+                let mut desk = desk();
+                desk.paths[0] = numbered(path(GPU, 0, 10, flags), bad);
+                assert_eq!(desk.area(&desk.paths[0]), Err(Refused::Unclear), "{bad:x?} {flags}");
+                assert_eq!(desk.without(1).err(), Some(Refused::Unclear), "{bad:x?} {flags}");
+                // And so it is where that's asked before one comes back.
+                assert_eq!(desk.areas(), Err(Refused::Unclear));
+            }
+        }
+        let mut own = desk();
+        own.paths[1] = numbered(own.paths[1], (NO_MODE, NO_MODE));
+        assert_eq!(own.without(1).err(), Some(Refused::Unclear));
+        // Two modes of one source, each named by one way of reading it.
+        let twice =
+            vec![source_mode(GPU, 0, area(0, 0, 800, 600)), source_mode(GPU, 0, area(9, 9, 800, 600))];
+        let config = Config { modes: twice, ..Config::default() };
+        assert_eq!(config.read(&numbered(path(GPU, 0, 10, ACTIVE), (1, NO_MODE))), Err(Refused::Unclear));
     }
 
     #[test]
@@ -454,6 +540,10 @@ mod tests {
             ..copied.paths[1]
         });
         assert_eq!(refused(&copied, 1), Some(Refused::Copy));
+        // The same between two graphics cards.
+        let mut over = desk();
+        over.modes[6] = source_mode(GPU, 1, area(-1920, 0, 1920, 1080));
+        assert_eq!(refused(&over, 1), Some(Refused::Copy));
         // Between two others, which would have to move together.
         let mut between = desk();
         between.modes[6] = source_mode(GPU, 1, area(-3840, 0, 1920, 1080));
@@ -466,34 +556,44 @@ mod tests {
     #[test]
     fn a_monitor_comes_back_beside_the_others_as_they_are() {
         let (mut rest, setup) = desk().without(1).unwrap();
+        // Once it's gone, Windows doesn't list its modes either.
+        rest.modes.truncate(3);
+        rest.paths.truncate(1);
         let before = told(&rest);
-        // The paths there could be: from a source that's in use, and from two that aren't,
-        // one of them to a monitor that isn't connected.
-        rest.paths.push(path(GPU, 1, 256, VIRTUAL_MODE));
+        // The paths there could be: from a source that's in use, one to a monitor that
+        // isn't connected, one from a source that has a mode already, and a free one.
+        rest.paths.push(path(GPU, 0, 256, VIRTUAL_MODE));
         let mut gone = path(SOFT, 3, 256, VIRTUAL_MODE);
         gone.targetInfo.targetAvailable = false.into();
         rest.paths.push(gone);
+        rest.modes.push(source_mode(SOFT, 1, setup.area));
+        rest.paths.push(path(SOFT, 1, 256, VIRTUAL_MODE));
         rest.paths.push(path(SOFT, 2, 256, VIRTUAL_MODE));
         let at = rest.way_to(|path| path.targetInfo.id == 256).unwrap();
         assert_eq!(at, 4);
         assert_eq!(rest.way_to(|path| path.targetInfo.id == 12), None);
 
         let back = rest.with(at, Some(setup));
-        assert_eq!(told(&back)[..2], before[..]);
-        let made = back.paths[2];
-        assert_eq!((back.paths.len(), source(&made)), (3, (SOFT, 2)));
-        assert_eq!((made.flags, back.area(&made)), (ACTIVE | VIRTUAL_MODE, Some(setup.area)));
-        assert_eq!(modes_of(&made), [Some(5), None, None], "Windows picks how the driver sends it");
-        assert_eq!(mode_numbers(&made).0 & NO_MODE_HALF, NO_MODE_HALF, "a copy of none");
+        assert_eq!(told(&back)[..1], before[..]);
+        assert_eq!(listed(&back)[..4], listed(&rest)[..]);
+        let made = back.paths[1];
+        assert_eq!((back.paths.len(), source(&made)), (2, (SOFT, 2)));
+        assert_eq!((made.flags, back.area(&made)), (ACTIVE | VIRTUAL_MODE, Ok(setup.area)));
+        assert_eq!(back.read(&made), Ok([Some(4), None, None]), "Windows picks how the driver sends it");
+        assert_eq!(mode_numbers(&made), (0x0004_ffff, NO_MODE), "a copy of none");
         assert_eq!(made.targetInfo.refreshRate.Numerator, 144);
 
         let anyhow = rest.with(at, None);
-        assert_eq!((modes_of(&anyhow.paths[2]), anyhow.modes.len()), ([None; 3], rest.modes.len()));
-        assert_eq!(told(&anyhow)[..2], before[..]);
-        // Before Windows 10 named two modes in one number, and for drivers from then.
+        assert_eq!((mode_numbers(&anyhow.paths[1]), anyhow.modes.len()), ((NO_MODE, NO_MODE), 4));
+        assert_eq!(told(&anyhow)[..1], before[..]);
+        // Without the flag it's as those on the desktop have it: halves here, and a single
+        // number beside one that has that.
         rest.paths[at].flags = 0;
-        let old = rest.with(at, Some(setup));
-        assert_eq!((mode_numbers(&old.paths[2]), old.paths[2].flags), ((5, NO_MODE), ACTIVE));
+        let made = rest.with(at, Some(setup)).paths[1];
+        assert_eq!((mode_numbers(&made), made.flags), ((0x0004_ffff, NO_MODE), ACTIVE));
+        rest.paths[0] = numbered(rest.paths[0], (0, 2));
+        let made = rest.with(at, Some(setup)).paths[1];
+        assert_eq!((mode_numbers(&made), made.flags), ((4, NO_MODE), ACTIVE));
     }
 
     /// Asks only: nothing here may change the monitors of the PC it runs on.
@@ -501,18 +601,23 @@ mod tests {
     fn this_pcs_monitors_are_read_as_windows_has_them() {
         // A CI runner or a locked PC may have none.
         let Ok(monitors) = on_the_desktop() else { return };
+        let config = query(QDC_ONLY_ACTIVE_PATHS).unwrap();
+        // What to look at when a driver has yet another way.
+        assert!(config.areas().is_ok(), "{:x?} {:x?}", told(&config), listed(&config));
         for (monitor, area) in &monitors {
+            let area = area.expect("where a monitor is can be read");
             assert!(!monitor.is_empty() && area.width > 0 && area.height > 0);
             assert!(is_connected(monitor), "{monitor}");
             if area.is_main() {
                 assert!(matches!(can_go(monitor), Err(Refused::Main | Refused::NotThere)));
             }
         }
-        assert!(monitors.is_empty() || monitors.iter().any(|(_, area)| area.is_main()));
+        assert!(
+            monitors.is_empty() || monitors.iter().any(|(_, area)| area.is_some_and(|area| area.is_main()))
+        );
         assert!(!is_connected(r"\\?\DISPLAY#NOSUCH#1#{x}"));
         assert_eq!(can_go(r"\\?\DISPLAY#NOSUCH#1#{x}"), Err(Refused::NotThere));
         // As it was read, with nothing left out.
-        let config = query(QDC_ONLY_ACTIVE_PATHS).unwrap();
         assert_eq!(told(&config.only(is_active)), told(&config));
     }
 }
