@@ -643,6 +643,10 @@
     <string name="gamepad_partway_hint">Проведіть униз, щоб натиснути сильніше</string>
     <string name="gamepad_rumble">Вібрація з гри</string>
     <string name="gamepad_rumble_hint">Вібрує разом із грою</string>
+    <string name="gamepad_visibility">Видимість</string>
+    <string name="gamepad_visibility_faint">Слабка</string>
+    <string name="gamepad_visibility_medium">Середня</string>
+    <string name="gamepad_visibility_strong">Сильна</string>
     <string name="gamepad_leave">Вийти</string>
     <string name="gamepad_reconnects">Підключиться знову саме.</string>
     <string name="gamepad_intro">Великі пальці на стіках, вказівні зверху. Щоб натиснути стік, торкніться його двічі й утримуйте.</string>

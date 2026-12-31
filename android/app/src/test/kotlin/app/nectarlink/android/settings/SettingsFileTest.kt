@@ -298,10 +298,16 @@ class SettingsFileTest {
                 setting("screen.gamepadVibration") to false,
                 setting("screen.gamepadTriggersPartway") to true,
                 setting("screen.gamepadRumble") to false,
+                setting("screen.gamepadVisibility") to 54,
             ),
-            found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true, "screen.gamepadRumble" to false)).changes,
+            found(
+                file(
+                    "screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true,
+                    "screen.gamepadRumble" to false, "screen.gamepadVisibility" to 54,
+                ),
+            ).changes,
         )
-        assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVibration" to "no")).changes.isEmpty())
+        assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVisibility" to 1, "screen.gamepadVibration" to "no")).changes.isEmpty())
     }
 
     @Test

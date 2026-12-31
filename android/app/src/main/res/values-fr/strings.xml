@@ -597,6 +597,10 @@
     <string name="gamepad_partway_hint">Glissez vers le bas pour appuyer plus fort</string>
     <string name="gamepad_rumble">Vibrations du jeu</string>
     <string name="gamepad_rumble_hint">Vibre avec le jeu</string>
+    <string name="gamepad_visibility">Visibilité</string>
+    <string name="gamepad_visibility_faint">Faible</string>
+    <string name="gamepad_visibility_medium">Moyenne</string>
+    <string name="gamepad_visibility_strong">Forte</string>
     <string name="gamepad_leave">Quitter</string>
     <string name="gamepad_reconnects">La connexion revient toute seule.</string>
     <string name="gamepad_intro">Pouces sur les sticks, index en haut. Touchez un stick deux fois et maintenez pour cliquer.</string>

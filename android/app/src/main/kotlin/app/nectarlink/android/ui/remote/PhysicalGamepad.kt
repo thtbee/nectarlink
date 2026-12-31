@@ -72,11 +72,16 @@ internal data class GamepadOptions(
     val partway: Boolean = false,
     /** It vibrates as games on the PC ask the controller to (#741). */
     val rumble: Boolean = true,
+    /** How solid the pad is over the PC's picture, in percent, one of [VISIBILITIES]. */
+    val visibility: Int = 66,
     /** The line that says how to hold it was there until the first touch. */
     val introSeen: Boolean = false,
 ) {
     companion object {
         val SIZES = PadLayout.SIZES.map { (it * 100).roundToInt() }
+
+        /** Faint, medium and strong. */
+        val VISIBILITIES = listOf(54, 66, 82)
     }
 }
 
@@ -91,6 +96,7 @@ internal object GamepadPrefs {
     internal const val VIBRATION = "gamepad_vibration"
     internal const val PARTWAY = "gamepad_triggers_partway"
     internal const val RUMBLE = "gamepad_rumble"
+    internal const val VISIBILITY = "gamepad_visibility"
     private const val INTRO_SEEN = "gamepad_intro_seen"
 
     internal interface Store {
@@ -154,6 +160,7 @@ internal object GamepadPrefs {
             partway = store.getBoolean(PARTWAY, usual.partway),
             // Somebody who turned the buttons' vibration off before there was rumble gets none.
             rumble = store.getBoolean(RUMBLE, vibration),
+            visibility = store.getInt(VISIBILITY, usual.visibility).takeIf { it in GamepadOptions.VISIBILITIES } ?: usual.visibility,
             introSeen = store.getBoolean(INTRO_SEEN, usual.introSeen),
         )
     }
@@ -163,6 +170,7 @@ internal object GamepadPrefs {
         store.putBoolean(VIBRATION, options.vibration)
         store.putBoolean(PARTWAY, options.partway)
         store.putBoolean(RUMBLE, options.rumble)
+        store.putInt(VISIBILITY, options.visibility)
         store.putBoolean(INTRO_SEEN, options.introSeen)
     }
 

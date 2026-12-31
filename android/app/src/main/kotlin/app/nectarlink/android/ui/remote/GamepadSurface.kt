@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import app.nectarlink.android.ui.theme.LocalAppFonts
+import app.nectarlink.android.ui.theme.LocalDarkColors
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.flow.collectLatest
@@ -42,12 +43,12 @@ private const val MOTION_AT_MOST_MS = 400L
 
 /** Where a camera or a window's own bar takes a part of a screen of [size] pixels, for [PadLayout]. */
 @Composable
-internal fun rememberPadLayout(size: IntSize, scale: Float): PadLayout {
+internal fun rememberPadLayout(size: IntSize, scale: Float, overPicture: Boolean = false): PadLayout {
     val density = LocalDensity.current
     val topInset = WindowInsets.captionBar.getTop(density).toFloat()
     val cutouts = LocalView.current.cutouts()
-    return remember(size, density.density, scale, cutouts, topInset) {
-        PadLayout(size, density.density, scale, cutouts, topInset)
+    return remember(size, density.density, scale, cutouts, topInset, overPicture) {
+        PadLayout(size, density.density, scale, cutouts, topInset, overPicture)
     }
 }
 
@@ -65,6 +66,9 @@ private fun View.cutouts(): List<Rect> {
  * controls were hidden, and a finger that lands meanwhile would never be seen lifting.
  * While a game makes the phone vibrate ([rumbling]) a press has no click of its own: Android would
  * end the game's vibration for it.
+ *
+ * Over the PC's picture it's drawn see-through, as solid as [overPicture] says (0 to 1), and while
+ * it [letsThrough], touches go to the picture under it.
  */
 @Composable
 internal fun GamepadSurface(
@@ -79,6 +83,8 @@ internal fun GamepadSurface(
     vibration: Boolean = true,
     onFirstTouch: () -> Unit = {},
     rumbling: () -> Boolean = { false },
+    overPicture: Float? = null,
+    letsThrough: Boolean = false,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current.density
@@ -86,6 +92,7 @@ internal fun GamepadSurface(
     val reduced = LocalReducedMotion.current
     val fonts = LocalAppFonts.current
     val colors = MaterialTheme.colorScheme
+    val dark = LocalDarkColors.current
     val textMeasurer = rememberTextMeasurer(LABEL_CACHE)
     val latestOnTouch by rememberUpdatedState(onTouch)
     val latestOnFirstTouch by rememberUpdatedState(onFirstTouch)
@@ -97,8 +104,9 @@ internal fun GamepadSurface(
     // A new layout (the screen turned): fingers from before don't hold anything.
     val touches = remember(layout, partway) { PadTouches(layout, partway) }
     val motion = remember { PadMotion() }.also { it.reduced = reduced }
-    val painter = remember(layout, colors, graphite, fonts, textMeasurer) {
-        PadPainter(layout, PadColors.of(colors, graphite), graphite, fonts, density, textMeasurer, motion)
+    val painter = remember(layout, colors, dark, overPicture, graphite, fonts, textMeasurer) {
+        val look = if (overPicture != null) PadColors.overPicture(dark, overPicture) else PadColors.of(colors, graphite)
+        PadPainter(layout, look, graphite, fonts, density, textMeasurer, motion)
     }
     // Bumped when a finger lands or lifts, so a stick's well follows the thumb at once.
     var landings by remember { mutableIntStateOf(0) }
@@ -128,7 +136,7 @@ internal fun GamepadSurface(
             // A thumb that comes in from the side plays, it doesn't go back or show the bars.
             .systemGestureExclusion()
             .semantics { contentDescription = description }
-            .pointerInput(touches) {
+            .then(if (letsThrough) Modifier else Modifier.pointerInput(touches) {
                 latestOnTouch(PadSnapshot())
                 awaitPointerEventScope {
                     while (true) {
@@ -165,7 +173,7 @@ internal fun GamepadSurface(
                         }
                     }
                 }
-            },
+            }),
     ) {
         // Read so a landing thumb redraws, whatever it holds.
         @Suppress("UNUSED_VARIABLE") val count = landings
