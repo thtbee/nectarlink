@@ -61,7 +61,10 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
         DeckAction::VolumeDown => (String::new(), false, false, false, false, "−2%".into()),
         DeckAction::VolumeMute => (String::new(), false, false, false, false, tr!("Deck", "Speaker")),
         DeckAction::MicMute => (String::new(), false, false, false, false, tr!("Deck", "Microphone")),
-        DeckAction::LockPc => (String::new(), false, false, false, false, "Win + L".into()),
+        DeckAction::LockPc => {
+            let keys = if cfg!(target_os = "macos") { "Control + Command + Q" } else { "Win + L" };
+            (String::new(), false, false, false, false, keys.into())
+        }
         DeckAction::ScreenOff => (String::new(), false, false, false, false, String::new()),
         DeckAction::ShowDesktop => (String::new(), false, false, false, false, "Win + D".into()),
         DeckAction::SwitchWindow => (String::new(), false, false, false, false, tr!("Deck", "Alt + Tab")),
@@ -105,7 +108,9 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
         }
         DeckAction::RunCommand { command } => {
             let preview: String = command.chars().take(28).collect();
-            (command.clone(), false, false, false, false, format!("cmd · {preview}"))
+            // On a Mac, "cmd" is a key.
+            let shell = if cfg!(target_os = "macos") { "$" } else { "cmd ·" };
+            (command.clone(), false, false, false, false, format!("{shell} {preview}"))
         }
         DeckAction::AppGroup { group } => {
             let name = crate::settings::app_group(group)
