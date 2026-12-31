@@ -140,7 +140,7 @@ final class AppServices {
                 // A backup says so itself.
                 photosAskedFor: { if !backup.isActive { access.photosWereAskedFor() } },
                 mirrorAskedFor: { MirrorCenter.shared.requested($0) },
-                mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0) },
+                mirrorStopped: { await MirrorCenter.shared.stopRequested(by: $0, run: $1) },
                 wholePictureAskedFor: { pc in Task { @MainActor in MirrorCenter.shared.wholePictureRequested(by: pc) } },
                 captureAskedFor: { CaptureCenter.shared.asked($0) },
                 captureCancelled: { CaptureCenter.shared.cancelled(by: $0, id: $1) },

@@ -29,7 +29,13 @@ final class FakeScreen: ScreenSource {
         self.ended = ended
     }
 
-    func stop() async { stops += 1 }
+    /// While set, ending takes until a test clears it, as iOS takes a moment.
+    var endsSlowly = false
+
+    func stop() async {
+        stops += 1
+        while endsSlowly { try? await Task.sleep(for: .milliseconds(5)) }
+    }
     func end(_ how: ScreenEnd) { ended?(how) }
 }
 
@@ -207,6 +213,47 @@ struct MirrorCenterTests {
         #expect(center.phase == .idle)
         #expect(node.video.reasons.withLock { $0 } == [.stoppedByViewer])
         #expect(!node.noted.contains("stop \(pc)"))
+    }
+
+    @Test func aStopWithANumberLeavesWhatThePCAskedForSince() async throws {
+        center.requested(MirrorRequest(pc: pc, run: 6))
+        await center.stopRequested(by: pc, run: 5)
+        #expect(center.phase == .asked(MirrorRequest(pc: pc, run: 6)))
+        await center.accept()
+        #expect(isShowing)
+        await center.stopRequested(by: pc, run: 5)
+        #expect(isShowing)
+        await center.stopRequested(by: pc, run: 6)
+        #expect(center.phase == .idle)
+        // A lost connection has no number and ends whatever is on.
+        center.requested(MirrorRequest(pc: pc, run: 7))
+        await center.stopRequested(by: pc)
+        #expect(center.phase == .idle)
+    }
+
+    @Test func aRequestWhileTheLastOneEndsIsntLost() async throws {
+        center.requested(MirrorRequest(pc: pc, run: 5))
+        await center.accept()
+        screen.endsSlowly = true
+        let stopping = Task { await center.stopRequested(by: pc, run: 5) }
+        try await until("it ends") { screen.stops == 1 }
+        center.requested(MirrorRequest(pc: pc, run: 6))
+        screen.endsSlowly = false
+        await stopping.value
+        #expect(center.phase == .asked(MirrorRequest(pc: pc, run: 6)))
+        await center.stopRequested(by: pc, run: 6)
+
+        // Stopped here meanwhile, it gets that answer.
+        center.requested(MirrorRequest(pc: pc, run: 7))
+        await center.accept()
+        screen.endsSlowly = true
+        let ending = Task { await center.stop() }
+        try await until("it ends") { screen.stops == 2 }
+        center.requested(MirrorRequest(pc: pc, run: 8))
+        screen.endsSlowly = false
+        await ending.value
+        #expect(center.phase == .idle)
+        try await until("told of both") { node.noted.filter { $0 == "stop \(pc)" }.count == 2 }
     }
 
     @Test func whenIOSStopsItItSaysSoAndNothingStartsAgain() async throws {
