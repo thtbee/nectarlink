@@ -51,6 +51,8 @@ pub struct Edge {
     pub free: (i32, i32),
     /// The part of that where the mouse crosses ([`Edges::with_zones`]).
     pub crosses: (i32, i32),
+    /// ... and the part of it over a window or a taskbar.
+    pub crosses_in_use: (i32, i32),
     pub dpi: u32,
 }
 
@@ -214,6 +216,7 @@ impl Edges {
                 screen: monitors[m].bounds,
                 free,
                 crosses: free,
+                crosses_in_use: free,
                 dpi: monitors[m].dpi,
             })
             .collect();
@@ -225,7 +228,9 @@ impl Edges {
     /// With the part of each edge that crosses as `zone` has it for the device there.
     pub fn with_zones(mut self, zone: impl Fn(&DeviceId) -> EdgeZone) -> Self {
         for edge in &mut self.list {
-            edge.crosses = crossing_part(edge.free, zone(&edge.device), edge.dpi);
+            let zone = zone(&edge.device);
+            let part = |in_use| crossing_part(edge.free, zone, edge.dpi, in_use);
+            (edge.crosses, edge.crosses_in_use) = (part(false), part(edge.side.is_level()));
         }
         self
     }
@@ -260,13 +265,15 @@ impl Edges {
     /// cursor that can't go on over to another monitor past that edge
     /// ("Ease cursor movement between displays"), and no push would last. With
     /// no monitor further out the edge holds it by itself, and where the mouse
-    /// doesn't cross it's Windows' to decide: this is `None`.
-    pub fn held_at(&self, from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
+    /// doesn't cross it's Windows' to decide: this is `None`. `in_use`: the
+    /// mouse is over a window or a taskbar there.
+    pub fn held_at(&self, from: (i32, i32), x: i32, y: i32, in_use: bool) -> Option<(i32, i32)> {
+        let part = |edge: &Edge| if in_use { edge.crosses_in_use } else { edge.crosses };
         let edge = self.list.iter().find(|edge| {
             let (side, screen) = (edge.side, edge.screen);
             (screen.left..screen.right).contains(&from.0)
                 && (screen.top..screen.bottom).contains(&from.1)
-                && (edge.crosses.0..edge.crosses.1).contains(&side.along(x, y))
+                && (part(edge).0..part(edge).1).contains(&side.along(x, y))
                 && self.distance(edge, x, y) < 0
                 && self.screens.iter().any(|&other| side.reaches_past(screen, other))
         })?;

@@ -297,6 +297,7 @@ impl<O: Os> Flow<O> {
                 screen: nowhere,
                 free: (0, 0),
                 crosses: (0, 0),
+                crosses_in_use: (0, 0),
                 dpi: 96,
             },
             state: State::Watching,
@@ -656,11 +657,15 @@ impl<O: Os> Flow<O> {
             return;
         }
         let mut over = None;
+        let mut in_use = false;
         for (edge, watch) in self.edges.list.iter().zip(&mut self.watches) {
-            if watch.moved(x, y, ms, &facing(&self.os, &self.edges, edge, x, y)) {
+            let facing = facing(&self.os, &self.edges, edge, x, y);
+            in_use |= facing.here && facing.at_edge != AtEdge::Nothing;
+            if watch.moved(x, y, ms, &facing) {
                 over = over.or(Some((*edge, watch.pushed_ms())));
             }
         }
+        super::beside::edge_is_in_use(in_use);
         let Some((edge, pushed_ms)) = over else { return };
         if let Some(why) = self.os.has_the_mouse().or_else(|| self.os.looks_at_this_pc(edge.device)) {
             tracing::debug!(why, "the mouse stays: an app here has it");

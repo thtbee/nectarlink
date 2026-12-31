@@ -47,11 +47,20 @@ pub(crate) fn from_nearest_edge(x: i32, y: i32) -> i32 {
     with_edges(|edges| edges.nearest(x, y))
 }
 
+/// Whether a window or a taskbar is at the edge where the mouse is, as the flow
+/// saw it at the last move there. The hook asks for it and can't look itself: Explorer
+/// has to answer, and every move of the mouse waits for the hook.
+static IN_USE: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn edge_is_in_use(in_use: bool) {
+    IN_USE.store(in_use, Ordering::Release);
+}
+
 /// Where the cursor has to be held for this move to count as a push
 /// ([`Edges::held_at`]).
 #[cfg(windows)]
 pub(crate) fn held_at(from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
-    with_edges(|edges| edges.held_at(from, x, y))
+    with_edges(|edges| edges.held_at(from, x, y, IN_USE.load(Ordering::Acquire)))
 }
 
 /// Asks this thread's copy of the list, taken again when it's old.
@@ -209,8 +218,8 @@ fn refresh() {
 }
 
 /// The system doesn't say which monitor is which while it asks for permission
-/// (UAC), which it does for two minutes at most. After the lock screen
-/// [`screens_changed`] looks again.
+/// (UAC), which it does for two minutes at most: one could be another by then.
+/// After the lock screen [`screens_changed`] looks again.
 fn look_until_known() {
     static LOOKING: AtomicBool = AtomicBool::new(false);
     if LOOKING.swap(true, Ordering::AcqRel) {
