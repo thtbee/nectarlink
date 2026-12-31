@@ -226,6 +226,26 @@ fn only_what_is_here_leaves_unless_a_folder_goes_to_the_recycle_bin() {
 
 #[cfg(windows)]
 #[test]
+fn a_renamed_file_is_remembered_by_its_new_place() {
+    let content = |id| Content { id, size: 3, written: 5, changed: 0 };
+    let mut renamed = HashMap::new();
+    note_renamed(&mut renamed, "Docs/a.txt", "Docs/B.txt", Some(content(1)));
+    assert_eq!(renamed.get("docs/b.txt"), Some(&content(1)));
+    // Its folder is renamed before anybody looked at it.
+    note_renamed(&mut renamed, "Docs", "Old/Docs", None);
+    assert_eq!(renamed.get("old/docs/b.txt"), Some(&content(1)));
+    assert_eq!(renamed.len(), 1);
+    // One that was changed takes its name: nothing speaks for that one.
+    note_renamed(&mut renamed, "Old/Docs/changed.txt", "Old/Docs/b.txt", None);
+    assert!(renamed.is_empty());
+    // Another letter case is the same place.
+    note_renamed(&mut renamed, "a.txt", "A.txt", Some(content(2)));
+    note_renamed(&mut renamed, "A.txt", "a.TXT", Some(content(2)));
+    assert_eq!(renamed.get("a.txt"), Some(&content(2)));
+}
+
+#[cfg(windows)]
+#[test]
 fn a_removed_folder_covers_what_is_inside_it() {
     assert!(is_within("DCIM", "DCIM"));
     assert!(is_within("DCIM/Camera/a.jpg", "DCIM"));
@@ -494,7 +514,7 @@ fn what_leaves_is_noted_with_the_versions_shown_here() {
     std::fs::write(trip.join("Day 1").join("a.jpg"), b"jpg").unwrap();
     std::fs::write(trip.join("mine.txt"), b"never sent").unwrap();
     let version = PhoneVersion { size: 3, modified: 1_700_000_000_000 };
-    let known = Mutex::new(Known::default());
+    let known = Mutex::new(KnownHere::default());
     lock(&known).note("Trip/Day 1/a.jpg", version);
 
     let items = items_at(&known, &trip, "Trip", true).unwrap();
