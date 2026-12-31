@@ -30338,6 +30338,66 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>마우스를 해당 가장자리 밖으로 옮기면 휴대폰을 사용합니다. 돌아오려면 마우스를 다시 옮기거나 Control+Option+Esc를 누르세요. Elevated가 필요합니다.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>휴대폰에서 관리자 확인에 응답</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>이 휴대폰에서 Windows의 관리자 확인을 보고 예 또는 아니요를 탭하세요. 매번 지문이나 얼굴을 확인합니다.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>먼저 원격 마우스, 키보드 및 Deck을 켜세요.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>취소했습니다. 바뀐 것은 없습니다.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>예 또는 아니요로 묻는 관리자 계정이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>코드가 일치하지 않았습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>휴대폰을 연결하고 NectarLink를 연 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>이 휴대폰에는 최신 NectarLink, Android 11 이상, Android가 강력하다고 인정하는 지문이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>다른 것이 화면을 차지해 설정이 중단되었습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>페어링을 해제한 휴대폰이 아직 관리자 확인에 응답할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>제거하려면 Windows가 허용을 묻습니다.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>제거된 것이 없습니다. Windows에서 허용해야 합니다.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>이 휴대폰은 이 PC의 관리자 확인에도 응답할 수 있습니다. 이것도 끝나며 Windows가 허용을 묻습니다.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>이 휴대폰에서 Windows의 관리자 확인을 보고 예 또는 아니요로 응답하세요. 예로 응답할 때마다 지문이 필요합니다. 화면 공유가 꺼져 있어도 확인 창 뒤의 PC 화면이 휴대폰에 보입니다.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

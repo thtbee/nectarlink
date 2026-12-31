@@ -30994,6 +30994,66 @@ Voraussetzungen
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Beweg die Maus über diesen Rand, um das Telefon zu nutzen. Beweg sie zurück oder drücke Control+Option+Esc, um zurückzukehren. Braucht Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Administratoranfragen auf dem Handy beantworten</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Sieh die Administratoranfragen von Windows auf diesem Handy und tippe dort auf Ja oder Nein. Es fragt jedes Mal nach deinem Fingerabdruck oder Gesicht.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Schalte zuerst Remote-Maus, -Tastatur &amp; Deck ein.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Abgebrochen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Braucht ein Administratorkonto, das Ja-oder-Nein-Anfragen bekommt.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Der Code hat nicht gepasst. Versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Verbinde das Handy und öffne NectarLink darauf, dann versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Dieses Handy braucht das neueste NectarLink, Android 11 oder neuer und einen Fingerabdruck, den Android als stark einstuft.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>Die Einrichtung wurde beendet, weil etwas anderes den Bildschirm übernommen hat. Versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Entkoppelte Handys können noch Administratoranfragen beantworten</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows fragt nach der Erlaubnis, sie zu entfernen.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Es wurde nichts entfernt. Windows muss es erlauben.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Dieses Handy kann auch die Administratoranfragen dieses PCs beantworten. Das endet ebenfalls, und Windows fragt nach der Erlaubnis.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Sieh die Administratoranfragen von Windows auf diesem Handy und antworte dort mit Ja oder Nein. Jedes Ja braucht deinen Fingerabdruck. Das Handy sieht auch den Bildschirm des PCs hinter der Anfrage, selbst wenn die Bildschirmfreigabe aus ist.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

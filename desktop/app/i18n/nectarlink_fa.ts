@@ -28391,6 +28391,66 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. به Elevated نیاز دارد.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>پاسخ به درخواست‌های مدیر از گوشی</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>درخواست‌های مدیر ویندوز را در این گوشی ببینید و همان‌جا روی «بله» یا «نه» بزنید. هر بار اثر انگشت یا چهره شما را می‌خواهد.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>اول «ماوس، کیبورد و Deck از راه دور» را روشن کنید.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>لغو شد. چیزی تغییر نکرد.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>به حساب مدیری نیاز دارد که پرسش بله یا نه می‌گیرد.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>کد مطابقت نداشت. دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>گوشی را وصل کنید و NectarLink را در آن باز کنید، بعد دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>این گوشی به جدیدترین NectarLink، اندروید ۱۱ یا بالاتر و اثر انگشتی نیاز دارد که اندروید آن را قوی بداند.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>راه‌اندازی متوقف شد چون چیز دیگری صفحه را گرفت. دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>گوشی‌هایی که جفت‌شدنشان لغو شده هنوز می‌توانند به درخواست‌های مدیر پاسخ دهند</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>ویندوز برای حذف آن‌ها اجازه می‌خواهد.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>چیزی حذف نشد. ویندوز باید اجازه بدهد.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>این گوشی به درخواست‌های مدیر این کامپیوتر هم می‌تواند پاسخ دهد. آن هم تمام می‌شود و ویندوز اجازه می‌خواهد.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>درخواست‌های مدیر ویندوز را در این گوشی ببینید و همان‌جا «بله» یا «نه» بگویید. هر «بله» اثر انگشت شما را می‌خواهد. گوشی صفحهٔ کامپیوتر پشت درخواست را هم می‌بیند، حتی وقتی اشتراک‌گذاری صفحه خاموش است.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

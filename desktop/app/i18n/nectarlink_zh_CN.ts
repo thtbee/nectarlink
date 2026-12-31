@@ -30903,6 +30903,66 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>将鼠标移过那侧边缘，即可使用手机。移回鼠标或按 Control+Option+Esc 即可返回。需要 Elevated。</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>用手机回应管理员提示</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>在这部手机上查看 Windows 的管理员提示，并在手机上点按“是”或“否”。每次都需要你的指纹或面容。</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>请先开启“远程鼠标、键盘与 Deck”。</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>已取消，没有任何更改。</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>需要会收到“是”或“否”提示的管理员帐户。</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>代码不匹配，请重试。</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>连接手机并在手机上打开 NectarLink，然后重试。</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>这部手机需要最新版 NectarLink、Android 11 或更高版本，以及 Android 认定为强的指纹。</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>其他内容占用了屏幕，设置已停止。请重试。</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>已取消配对的手机仍能回应管理员提示</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>移除时 Windows 会请求许可。</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>没有移除任何内容。需要 Windows 允许。</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>这部手机还能回应这台电脑的管理员提示。这也会一并结束，Windows 会请求许可。</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>在这部手机上查看 Windows 的管理员提示，并在手机上回应“是”或“否”。每次选择“是”都需要你的指纹。即使屏幕共享已关闭，手机也会看到提示后面的电脑屏幕。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
