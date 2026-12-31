@@ -453,13 +453,17 @@ impl View {
     }
 
     /// The connection is gone, and with it what's known of its screens. `theirs` is
-    /// the one that was the monitor.
+    /// the one that was the monitor. One that says neither its name nor its kind isn't
+    /// saved, but it's still looked for as long as this window is open: its ID changes
+    /// when that PC restarts.
     fn lose_screens(&mut self, theirs: Option<TheirScreen>) {
+        let mut shown = None;
         if !self.system_picks {
             self.display = self.shown();
+            shown = self.display.and_then(|id| TheirScreen::of(&self.displays, id));
         }
         self.displays.clear();
-        self.look_for = theirs.or(self.look_for.take());
+        self.look_for = theirs.or(self.look_for.take()).or(shown);
         self.away = None;
         self.in_use = false;
         self.changing = false;
@@ -868,8 +872,9 @@ fn ask(device: DeviceId, within: Duration) {
                     }
                 }
                 tracing::warn!(peer = %device.short(), "the other PC's picture never came");
-                node.mirror_stop(device, MIRROR_SCREEN).await;
+                // Before the stop, which would end it without the reason.
                 end(device, Why::Other, Some(couldnt_show(device)));
+                node.mirror_stop(device, MIRROR_SCREEN).await;
             }
             Ok(PcViewAnswer::InUse) => taken(device),
             Ok(PcViewAnswer::ViewsThisPc) => end(device, Why::ViewsThisPc, None),
@@ -1118,8 +1123,10 @@ fn list_screens(device: DeviceId) {
             // Nothing can be shown without it, or nobody waits for that monitor any more.
             let over = patience.is_over(Instant::now(), SystemTime::now(), screen_is_on());
             if looks_on() && (over || unanswered >= LIST_AFTER.len() as u32 + LIST_TRIES) {
+                // Before the stop, which would end it without the reason.
+                end(device, Why::Other, Some(couldnt_show(device)));
                 node.mirror_stop(device, MIRROR_SCREEN).await;
-                return end(device, Why::Other, Some(couldnt_show(device)));
+                return;
             }
             unanswered += 1;
             match node.mirror_displays(device).await {
@@ -1563,6 +1570,32 @@ mod tests {
         let mut view = View { covered: true, ..chose(&laptop(0), 1) };
         assert!(view.take_list_of_what_shows(both()));
         assert!(view.covered);
+    }
+
+    /// A virtual machine's screen, of which Windows says neither name nor kind: nothing is
+    /// saved for it, and after a restart it has another ID.
+    #[test]
+    fn a_screen_that_says_nothing_of_itself_comes_back_too() {
+        let of = |id, width, primary| MirrorDisplay { width, ..display(id, primary) };
+        let shows = |id| View {
+            display: Some(id),
+            displays: vec![of(1, 1920, true), of(2, 1280, false)],
+            ..chose(&[], 0)
+        };
+        let mut view = shows(2);
+        assert!(view.loses_its_connection(true, None));
+        assert_eq!(view.next(Answer::Refused), Next::Ask);
+        assert_eq!(view.display, Some(2), "by its ID while nobody lists them");
+        assert_eq!(view.next(Answer::List(vec![of(11, 1920, true)])), Next::Wait);
+        assert_eq!(view.next(Answer::List(vec![of(11, 1920, true), of(12, 1280, false)])), Next::Ask);
+        assert_eq!(view.display, Some(12));
+        // What was saved says more, and a window looks for nothing.
+        let mut view = shows(2);
+        let saved = TheirScreen::of(&laptop(0), 3);
+        assert!(view.loses_its_connection(true, saved.clone()));
+        assert_eq!(view.look_for, saved);
+        let mut window = View { monitor: None, ..shows(2) };
+        assert!(!window.loses_its_connection(true, None) && window.look_for.is_none());
     }
 
     /// Its driver is turned off while it shows.
