@@ -27,6 +27,8 @@ pub enum Action {
     Right,
     /// The same at the top (#1450).
     Top,
+    /// Keeps the mouse on this PC, or lets it go over again.
+    Stay,
 }
 
 /// The keys of each, as Settings writes them (`"Ctrl+Alt+P"`); empty for none.
@@ -37,6 +39,7 @@ pub struct Keys {
     pub left: String,
     pub right: String,
     pub top: String,
+    pub stay: String,
 }
 
 impl Keys {
@@ -47,6 +50,7 @@ impl Keys {
             left: settings.beside_left_hotkey.clone(),
             right: settings.beside_right_hotkey.clone(),
             top: settings.beside_top_hotkey.clone(),
+            stay: settings.mouse_stays_hotkey.clone(),
         }
     }
 }
@@ -63,8 +67,10 @@ pub fn run(action: Action) {
         Action::Right => crate::bridge::prefs::toggle_beside("right"),
         #[cfg(windows)]
         Action::Top => crate::bridge::prefs::toggle_beside("top"),
+        #[cfg(windows)]
+        Action::Stay => crate::bridge::prefs::toggle_mouse_stays(),
         #[cfg(not(windows))]
-        Action::Switch | Action::Left | Action::Right | Action::Top => {}
+        Action::Switch | Action::Left | Action::Right | Action::Top | Action::Stay => {}
     }
 }
 
@@ -181,6 +187,29 @@ pub fn say_cant_go_over(error: &Error, too_old: bool, pc: bool) {
     say(match error {
         Error::Unsupported if too_old => {
             tr!("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge.")
+/// Whether the mouse stays on this PC now. A notification: the window is seldom open when
+/// the shortcut is pressed, and one takes the place of the last.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn tell_whether_it_stays(stays: bool) {
+    crate::platform::toast::show(whether_it_stays_toast(stays, &crate::settings::mouse_stays_keys()));
+}
+
+fn whether_it_stays_toast(stays: bool, keys: &str) -> crate::platform::toast::Toast {
+    let (title, body) = if !stays {
+        (tr!("Shortcuts", "The mouse can go over again"), String::new())
+    } else if keys.is_empty() {
+        let body = tr!(
+            "Shortcuts",
+            "Turn off Keep the mouse on this PC in Settings › Control to let it go over again."
+        );
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    } else {
+        let body = tr!("Shortcuts", "To let it go over again, press %1.", keys);
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    };
+    toast("stays".into(), title, body)
+}
+
         }
         Error::Unsupported if !pc => {
             tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")
@@ -260,10 +289,14 @@ fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> c
     let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
     crate::platform::toast::Toast {
         device: TOAST_GROUP.into(),
-        key: device.to_string(),
-        title: tr!("Shortcuts", "The mouse can't go over to %1 yet", name),
+        key,
+        title,
         body,
         attribution: "NectarLink".into(),
+    toast(device.to_string(), tr!("Shortcuts", "The mouse can't go over to %1 yet", name), body)
+}
+
+fn toast(key: String, title: String, body: String) -> crate::platform::toast::Toast {
         icon: None,
         image: None,
         actions: Vec::new(),
@@ -297,3 +330,14 @@ mod tests {
         assert_eq!(Keys::of(&Settings::default()), Keys::default());
     }
 }
+    /// The way back is always said.
+    #[test]
+    fn a_mouse_that_stays_says_how_it_goes_over_again() {
+        let toast = whether_it_stays_toast(true, "Ctrl+Alt+L");
+        assert!(toast.body.contains("Ctrl+Alt+L"), "{}", toast.body);
+        assert!(!whether_it_stays_toast(true, "").body.is_empty());
+        let over = whether_it_stays_toast(false, "Ctrl+Alt+L");
+        assert_ne!(over.title, toast.title);
+        assert_eq!((over.device, over.key), (toast.device, toast.key), "one takes the other's place");
+    }
+

@@ -286,6 +286,12 @@ pub fn pointer_screens() -> Vec<Screen> {
         .collect()
 }
 
+/// Where the cursor is, in the same pixels.
+pub fn pointer_at() -> Option<(i32, i32)> {
+    super::browser::use_physical_pixels();
+    super::pointer_hooks::cursor()
+}
+
 /// Puts the cursor on the pixel (`x`, `y`) of the virtual desktop, whatever
 /// screen a phone is viewing (D432).
 pub fn put_pointer_at(x: i32, y: i32) {

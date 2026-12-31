@@ -16,7 +16,7 @@ use super::{
 };
 use crate::pointer_flow::{
     self, Accents, Answer, AtEdge, Bounds, DragScroll, Edge, EdgeWatch, Edges, FacingEdge, Held, KeyAction,
-    LagLog, Lone, MacKeys, OnPhone, Paging, PcKey, Report, Side, Stroke, Typed, vk,
+    LagLog, Lone, MacKeys, OnPhone, Paging, PcKey, PcKeys, Report, Side, Stroke, Typed, vk,
 };
 
 /// Modifier keys held, as the hooks saw them (they're swallowed, so Windows'
@@ -180,6 +180,9 @@ pub(super) struct Flow<O: Os> {
     pub(super) to_pc: bool,
     /// That PC is a Mac, whose keys are the user's choice (Discussion #432).
     pub(super) to_mac: bool,
+    /// Which key this Mac's modifiers are on that PC, as it was when the mouse went over: a
+    /// new choice in between would leave one held.
+    pub(super) pc_keys: PcKeys,
     /// That PC takes keys by where they are on the keyboard (#1450). Asked
     /// each time too: it may have been updated.
     pub(super) by_position: bool,
@@ -305,6 +308,7 @@ impl<O: Os> Flow<O> {
             events,
             to_pc: false,
             to_mac: false,
+            pc_keys: PcKeys::default(),
             by_position: false,
             has_switcher: false,
             switching: false,
@@ -407,6 +411,10 @@ impl<O: Os> Flow<O> {
                     self.come_back(None, "a local drag began");
                     return;
                 }
+                // One pointer for both: the other's own mouse went home for this one.
+                if self.os.owner().guest() == Some(self.edge.device) {
+                    self.os.guest_leaves(self.edge.device);
+                }
                 let ((x, py), fraction) = (*at, *along);
                 let (pushed_ms, answered_ms) = (*pushed_ms, pointer_flow::ms_since(*since));
                 self.left_at = (x, py);
@@ -432,7 +440,13 @@ impl<O: Os> Flow<O> {
                     paging: Paging::default(),
                 };
                 // Asked once the hook sends releases here too, so none is missed.
-                self.mods = Mods::already_held(self.os.mods(), caps, self.os.right_alt_held());
+                self.pc_keys = if self.to_pc && !self.to_mac && self.os.has_mac_keys() {
+                    crate::settings::beside_pc_keys(&self.edge.device)
+                } else {
+                    PcKeys::default()
+                };
+                let altgr = self.pc_keys == PcKeys::default() && self.os.right_alt_held();
+                self.mods = Mods::already_held(self.pc_keys.mods(self.os.mods()), caps, altgr);
                 self.lone = Lone::default();
                 self.by_position = self.to_pc && takes_positions(self.edge.device);
                 self.has_switcher = self.to_pc && has_switcher(self.edge.device);
@@ -572,10 +586,11 @@ impl<O: Os> Flow<O> {
             (State::OnPhone { out, .. }, Event::BackButton) => {
                 let back = if self.to_pc {
                     // Back in a browser or Explorer.
-                    Out::Remote(nectarlink_core::RemoteInput::Key {
+                    let key = nectarlink_core::RemoteInput::Key {
                         key: nectarlink_core::remote_keys::LEFT.into(),
                         mods: vec![nectarlink_core::KeyMod::Alt],
-                    })
+                    };
+                    Out::Remote(key, Instant::now())
                 } else {
                     Out::Input(MirrorInput::Key { key: nectarlink_core::mirror_keys::BACK.into() })
                 };
@@ -595,6 +610,8 @@ impl<O: Os> Flow<O> {
             (State::Watching, Event::Switch) => self.go_over_from_here(),
             (State::OnPhone { .. }, Event::Switch) => self.come_back_from_shortcut("shortcut"),
             (State::OnPhone { .. }, Event::Wanted) => self.come_back_from_shortcut("a phone uses this PC"),
+            (State::OnPhone { .. }, Event::StayHere) => self.come_back_from_shortcut("it stays here now"),
+            (State::Entering { .. }, Event::StayHere) => self.come_back(None, "it stays here now"),
             // Pressed again before the phone answered: it stays.
             (State::Entering { .. }, Event::Switch) => self.come_back(None, "shortcut"),
             (State::OnPhone { out, .. }, Event::LockPhone) if !self.to_pc => {
@@ -729,6 +746,7 @@ impl<O: Os> Flow<O> {
     }
 
     fn key(&mut self, code: u16, scan: u16, extended: bool, down: bool) {
+        let (code, scan, extended) = self.pc_keys.there(code, scan, extended);
         let win_alone = self.mods.win_alone;
         let caps_repeats = code == vk::CAPITAL && down && self.mods.caps_down;
         self.mods.key(code, down);
@@ -760,7 +778,7 @@ impl<O: Os> Flow<O> {
         if matches!(code, vk::LWIN | vk::RWIN) && !self.os.win_is_home() {
             action = KeyAction::Ignore;
         }
-        if action == KeyAction::Ignore && alt && !ctrl && self.typed.is_some() && self.os.alt_types() {
+        if action == KeyAction::Ignore && alt && !ctrl && self.typed.is_some() && self.os.has_mac_keys() {
             action = KeyAction::Text;
         }
         if action != KeyAction::Text && !vk::is_modifier(code) {
@@ -790,7 +808,7 @@ impl<O: Os> Flow<O> {
             KeyAction::Ignore => None,
         };
         if let (Some(input), State::OnPhone { out, .. }) = (input, &self.state) {
-            let _ = out.send(Out::Input(input));
+            let _ = out.send(Out::Typed(input, Instant::now()));
         }
     }
 
@@ -799,14 +817,19 @@ impl<O: Os> Flow<O> {
     /// held, and letting go picks. Whether the key was for that.
     fn switch_windows(&mut self, code: u16, down: bool) -> bool {
         use nectarlink_core::{RemoteInput, TouchGesture, remote_keys};
-        if self.switching && !self.mods.ctrl {
+        let Held { ctrl, alt, shift, win } = self.mods.held();
+        // Which one Command is there.
+        let (command, other) = match self.pc_keys {
+            PcKeys::AsOnAMac => (ctrl, alt),
+            PcKeys::AsOnAPc => (alt, ctrl),
+        };
+        if self.switching && !command {
             self.close_switcher();
         }
-        if !down || vk::is_modifier(code) || self.to_mac || !self.os.ctrl_tab_switches() {
+        if !down || vk::is_modifier(code) || self.to_mac || !self.os.has_mac_keys() {
             return false;
         }
-        let Held { ctrl, alt, shift, win } = self.mods.held();
-        if code == vk::TAB && ctrl && !alt && !win {
+        if code == vk::TAB && command && !other && !win {
             self.has_switcher |= has_switcher(self.edge.device);
             if !self.has_switcher {
                 return false;
@@ -819,7 +842,7 @@ impl<O: Os> Flow<O> {
             return true;
         }
         // Control+Option+Esc still brings the mouse back.
-        if !self.switching || alt || win {
+        if !self.switching || other || win {
             return false;
         }
         // The PC holds Alt meanwhile: without Command, Esc closes the switcher and the
@@ -892,7 +915,7 @@ impl<O: Os> Flow<O> {
         let State::OnPhone { out, .. } = &self.state else { return false };
         let press = nectarlink_core::RemoteInput::Press { at, mods, altgr, caps: self.mods.caps };
         if press.is_valid() {
-            let _ = out.send(Out::Remote(press));
+            let _ = out.send(Out::Remote(press, Instant::now()));
         }
         true
     }
@@ -947,7 +970,7 @@ impl<O: Os> Flow<O> {
     fn send_remote(&self, input: nectarlink_core::RemoteInput) {
         let State::OnPhone { out, .. } = &self.state else { return };
         if input.is_valid() {
-            let _ = out.send(Out::Remote(input));
+            let _ = out.send(Out::Remote(input, Instant::now()));
         }
     }
 
@@ -1031,7 +1054,7 @@ impl<O: Os> Flow<O> {
             tracing::debug!(why, "the mouse stays");
             return self.os.say_it_stays(device, Stays::ShowsThisPc);
         }
-        if self.os.owner().has_guest() {
+        if self.os.owner().guest().is_some_and(|guest| guest != device) {
             return crate::beside_shortcuts::say_another_mouse_is_here();
         }
         let (at_x, at_y) = edge.nearest(x, y);
@@ -1057,9 +1080,13 @@ impl<O: Os> Flow<O> {
     /// a shortcut asked. Then why it couldn't is said too. `pushed_ms`: how long
     /// it pushed against the edge, when that's what asked.
     fn go_over(&mut self, edge: Edge, x: i32, y: i32, came_from: Option<(i32, i32)>, pushed_ms: Option<u32>) {
+        if self.os.stays_here() {
+            return self.watch_again(false);
+        }
         // Another computer's mouse is on this one: its moves aren't pushes, and
-        // this one's wait until it's gone.
-        if !self.os.owner().go_away() {
+        // this one's wait until it's gone. That computer itself can be gone to: it
+        // has its own mouse back then (`pointer_in::enter`).
+        if !self.os.owner().go_to(edge.device) {
             tracing::debug!("the mouse stays: another computer's is here");
             if pushed_ms.is_some() && self.os.owner().tell_of_guest() {
                 self.os.say_it_stays(edge.device, Stays::Guest);

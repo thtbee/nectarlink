@@ -260,8 +260,13 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("control", "Edge delay").on(WINDOWS | MAC).with_device(),
     row("control", "Keys on that Mac").on(WINDOWS).with_device(),
     row("control", "Drag with left button to scroll").on(WINDOWS | MAC).with_device(),
-    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS).with_device(),
-    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS).with_device(),
+    row("control", "Keys on that PC").on(MAC).with_device(),
+    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS | MAC).with_device(),
+    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS | MAC).with_device(),
+    row("control", "Keep the mouse on this PC")
+        .on(WINDOWS | MAC)
+        .with_device()
+        .english("local mode, lock mouse"),
     row("control", "Mouse and keyboard permission").on(MAC).english("Accessibility"),
     row("control", "OBS Studio").english("streaming, recording"),
     // ---- Lock, unlock and wake ----
@@ -352,6 +357,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: left").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
+    row("shortcuts", "Keep the mouse on this PC").on(WINDOWS).with_device(),
     row("shortcuts", "In the phone's screen and app windows").english("Logitech, mouse buttons"),
     row("shortcuts", "Back on the phone"),
     row("shortcuts", "Home on the phone"),

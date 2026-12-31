@@ -190,6 +190,7 @@ const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
 const CMD_QUIT: u32 = 3;
+    HOTKEY_STAY_ID,
 const CMD_OPEN_LINK: u32 = 4;
 const CMD_TAKE_PHOTO: u32 = 5;
 const CMD_SCAN_DOCUMENT: u32 = 6;

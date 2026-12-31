@@ -48,6 +48,8 @@ struct Here {
     /// Where it was last told the pointer is.
     last_told: Option<PointerAt>,
     at: Point,
+    /// When it last moved.
+    moved_at: Instant,
     /// The cursor may not be at `at`: it's put there before anything is pressed.
     adrift: bool,
     /// Bits: 1 left, 2 right, 4 middle.
@@ -132,9 +134,32 @@ fn let_go_when_ready() {
     });
 }
 
+/// How long this PC's own mouse may take to come home for the other's.
+const HOME_WITHIN: Duration = Duration::from_millis(500);
+
+/// Whether the mouse of `from` may come in. This PC's own comes home for it when it's on
+/// that very PC: whichever mouse is in the hand moves the one pointer (Discussion #432).
+/// Waits for that a moment, so not on a thread a connection runs on.
+pub(crate) fn let_in(from: DeviceId) -> bool {
+    if OWNER.let_in(from) {
+        return true;
+    }
+    if !crate::pointer_out::is_on(from) || !crate::pointer_out::asked_back() {
+        return false;
+    }
+    let since = Instant::now();
+    while since.elapsed() < HOME_WITHIN {
+        std::thread::sleep(Duration::from_millis(5));
+        if OWNER.let_in(from) {
+            return true;
+        }
+    }
+    false
+}
+
 /// The other PC's mouse comes in at `edge`, `along` (0 to 1) of the way along it.
 pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerScreen, String> {
-    if !OWNER.let_in(*from) {
+    if !let_in(*from) {
         return Err(nectarlink_core::POINTER_BUSY.into());
     }
     crate::remote::forget_caps(*from);
@@ -194,6 +219,7 @@ fn enter_with(
             told,
             last_told: None,
             at,
+            moved_at: Instant::now(),
             adrift: true,
             buttons: 0,
         });
@@ -231,6 +257,11 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     crate::remote::note_pointer_peer(*from);
+    if was_still(from, came)
+        && let Some(cursor) = cursor()
+    {
+        go_on_from(from, cursor);
+    }
     let inject = || {
         moved_with(
             from,
@@ -255,6 +286,45 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     let late = took().note(ms_since(came), Instant::now());
     if let Some(late) = late {
         slow_here(late);
+    }
+}
+
+/// Where the cursor is now, where the system says so at once.
+fn cursor() -> Option<(i32, i32)> {
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        platform::input::pointer_at()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        None
+    }
+}
+
+/// How long the other PC's mouse stands still before the cursor is looked at again. The
+/// last move is surely done by then.
+const STILL: Duration = Duration::from_millis(150);
+
+/// Whether a move that comes at `now` is the first after a pause.
+fn was_still(from: &DeviceId, now: Instant) -> bool {
+    let mut guard = here();
+    let Some(state) = guard.as_mut().filter(|s| s.from == *from) else { return false };
+    now.saturating_duration_since(std::mem::replace(&mut state.moved_at, now)) >= STILL
+}
+
+/// This PC's own mouse may have moved the cursor meanwhile: the other's goes on from there
+/// rather than jump back to where it left it (Discussion #432).
+fn go_on_from(from: &DeviceId, (x, y): (i32, i32)) {
+    let mut guard = here();
+    // Moved behind the secure desktop, the cursor is the one that's behind. A button that's
+    // held is still where it was pressed.
+    let Some(state) = guard.as_mut().filter(|s| s.from == *from && !s.adrift && s.buttons == 0) else {
+        return;
+    };
+    let put = state.desk.pixel(state.at);
+    // Placing it can round by a pixel.
+    if (x - put.0).abs() > 1 || (y - put.1).abs() > 1 {
+        state.at = state.desk.nearest(Point { x: x.into(), y: y.into() });
     }
 }
 
@@ -717,6 +787,38 @@ mod tests {
         looked(&peer, due, one(200, 100));
         follow(&peer, step(600, 0, 0));
         assert_eq!(at(&peer).unwrap().x, 600.0);
+        leave_with(&peer, |_| {});
+    }
+
+    /// Someone picks up this PC's own mouse, and then the other's again: one pointer.
+    #[test]
+    fn the_other_mouse_goes_on_from_where_this_ones_left_the_cursor() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0x18; 32]);
+        enter_with(&peer, PointerEdge::Left, 0.0, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
+            .unwrap();
+        let go = |moved| {
+            let mut landed = None;
+            moved_with(&peer, moved, |x, y| landed = Some((x, y)), |_, _| {}, |_, _| {}, |_| {});
+            landed
+        };
+        // Until it's placed the first time, the cursor says nothing.
+        go_on_from(&peer, (700, 400));
+        assert_eq!(go(step(100, 100, 0)), Some((100, 100)));
+        go_on_from(&peer, (101, 99));
+        assert_eq!(go(step(10, 0, 0)), Some((110, 100)), "where it was put, give or take a pixel");
+        go_on_from(&peer, (700, 400));
+        assert_eq!(go(step(10, 0, 0)), Some((710, 400)));
+        // Not in the middle of a drag.
+        go(step(0, 0, 1));
+        go_on_from(&peer, (300, 300));
+        assert_eq!(go(step(10, 0, 1)), Some((720, 400)));
+        // It's looked at only after a pause.
+        let now = Instant::now() + STILL * 2;
+        assert!(was_still(&peer, now));
+        assert!(!was_still(&peer, now + STILL / 2));
+        assert!(!was_still(&DeviceId([0x19; 32]), now + STILL * 9));
         leave_with(&peer, |_| {});
     }
 

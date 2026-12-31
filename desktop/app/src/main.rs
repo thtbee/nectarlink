@@ -135,6 +135,10 @@ mod pointer_out {
     }
 
     pub(crate) fn bring_back() {}
+
+    pub(crate) fn is_on(_: nectarlink_core::DeviceId) -> bool {
+        false
+    }
 }
 // The arithmetic builds and is tested everywhere; Linux has no hooks for it yet.
 #[cfg_attr(target_os = "linux", allow(dead_code))]

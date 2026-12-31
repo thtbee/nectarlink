@@ -656,6 +656,7 @@ QtObject {
             p.device === deviceId ? { device: p.device, monitor: p.monitor, side: p.side } : p))
     }
     property bool hideCursorOnPhone: true
+    property bool mouseStaysHere: false
     property string besideOptions: "{}"
     property int besidePreviewCalls: 0
     signal besideZonePreviewRequested(string device)
@@ -799,6 +800,7 @@ QtObject {
     property string besideLeftHotkey: ""
     property string besideRightHotkey: ""
     property string besideTopHotkey: ""
+    property string mouseStaysHotkey: ""
     property string lockPhoneHotkey: ""
     property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }

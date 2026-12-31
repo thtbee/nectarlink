@@ -20,7 +20,10 @@
 //! macOS gives the keys to nobody else while a password field is active, so the
 //! mouse stays on the Mac then. Gestures of more than two fingers stay the Mac's.
 //!
-//! The cursor is never hidden, so there's none to bring back. It's cut loose
+//! The cursor is never hidden, so there's none to bring back. It waits at the right
+//! edge of its display, all but out of sight ([`mac_tap::tucked`]), and letting go
+//! puts it where it left. After a crash or a hang it's still on the display, and the
+//! first move brings it into view. It's cut loose
 //! from the mouse (`CGAssociateMouseAndMouseCursorPosition`), which Apple only
 //! promises to the app in front: where it moves all the same it's put back.
 
@@ -163,6 +166,8 @@ static TAP_ROUND: AtomicU32 = AtomicU32::new(0);
 static DOG_ROUND: AtomicU32 = AtomicU32::new(0);
 /// Where the cursor stays while the mouse is away, as the bits of two `f64`s.
 static STAYS_AT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+/// Where it was as the mouse went over, the same way: where it's put when it's let go of.
+static LEFT_AT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
 /// It moved all the same this time.
 static STRAYED: AtomicBool = AtomicBool::new(false);
 /// Counts the times the mouse went over.
@@ -248,10 +253,29 @@ impl Drop for RunLoop {
     }
 }
 
+fn keep(point: &[AtomicU64; 2], (x, y): (f64, f64)) {
+    point[0].store(x.to_bits(), Ordering::Relaxed);
+    point[1].store(y.to_bits(), Ordering::Relaxed);
+}
+
+fn point(point: &[AtomicU64; 2]) -> CGPoint {
+    let [x, y] = [0, 1].map(|i| f64::from_bits(point[i].load(Ordering::Relaxed)));
+    CGPoint { x, y }
+}
+
 /// Lets go of the mouse and keyboard at once: whether they were held. The tap
 /// is dropped later, by the flow or the watchdog, since this may be inside it.
 fn let_go_now() -> bool {
     let held = HELD.swap(false, Ordering::AcqRel);
+    if held {
+        // From where it waited out of sight. The flow may have a better place for it.
+        let (left, waits) = (point(&LEFT_AT), point(&STAYS_AT));
+        if mac_tap::strayed((left.x, left.y), (waits.x, waits.y)) {
+            // The display may be gone.
+            let (x, y) = input::on_a_display(left.x, left.y);
+            CGWarpMouseCursorPosition(CGPoint { x, y });
+        }
+    }
     // Also when it wasn't: it costs nothing, and the cursor must never stay stuck.
     CGAssociateMouseAndMouseCursorPosition(1);
     held
@@ -402,9 +426,14 @@ unsafe extern "C" fn holding(_: *mut c_void, kind: u32, event: Ref, _: *mut c_vo
 
 /// Puts the cursor back where it stays, if this move took it along.
 fn hold_cursor(at: CGPoint) {
-    let [x, y] = [0, 1].map(|i| f64::from_bits(STAYS_AT[i].load(Ordering::Relaxed)));
-    if mac_tap::strayed((at.x, at.y), (x, y)) {
+    let (CGPoint { x, y }, left) = (point(&STAYS_AT), point(&LEFT_AT));
+    // An event from just before it was put there still has it where it left.
+    if mac_tap::strayed((at.x, at.y), (x, y)) && mac_tap::strayed((at.x, at.y), (left.x, left.y)) {
         CGWarpMouseCursorPosition(CGPoint { x, y });
+        if !has_the_mouse() {
+            // Let go of in this very moment.
+            CGWarpMouseCursorPosition(point(&LEFT_AT));
+        }
         if !STRAYED.swap(true, Ordering::Relaxed) {
             tracing::info!(
                 "macOS moves the cursor with the mouse on another device; it's put back each time"
@@ -885,11 +914,7 @@ impl Os for Mac {
     }
 
     /// Option types characters of its own, @ on a German Mac's L for one.
-    fn alt_types(&self) -> bool {
-        true
-    }
-
-    fn ctrl_tab_switches(&self) -> bool {
+    fn has_mac_keys(&self) -> bool {
         true
     }
 
@@ -900,6 +925,8 @@ impl Os for Mac {
 
     fn hold(&self, _: Bounds) -> Option<(i32, i32)> {
         let (x, y) = input::cursor_at()?;
+        let waits =
+            crate::settings::hide_cursor_on_phone().then(|| mac_tap::tucked(&screens(), (x, y))).flatten();
         // Both locked until it's held: the taps' thread can't end in between,
         // nor the watchdog take the new tap for one that was let go of.
         let run_loop = lock(&RUN_LOOP);
@@ -908,8 +935,8 @@ impl Os for Mac {
         *holding_tap = Some(Tap::new(HOLDS, events, holding, run_loop.as_ref()?)?);
         no_nap(true);
         WHEEL_REST.store(0, Ordering::Relaxed);
-        STAYS_AT[0].store(x.to_bits(), Ordering::Relaxed);
-        STAYS_AT[1].store(y.to_bits(), Ordering::Relaxed);
+        keep(&LEFT_AT, (x, y));
+        keep(&STAYS_AT, waits.unwrap_or((x, y)));
         STRAYED.store(false, Ordering::Relaxed);
         VISIT.fetch_add(1, Ordering::AcqRel);
         HELD.store(true, Ordering::Release);
@@ -922,6 +949,13 @@ impl Os for Mac {
             no_nap(false);
             return None;
         }
+        // Held already: letting go from here on puts it back.
+        if let Some((x, y)) = waits {
+            CGWarpMouseCursorPosition(CGPoint { x, y });
+            if !has_the_mouse() {
+                CGWarpMouseCursorPosition(point(&LEFT_AT));
+            }
+        }
         Some((x.floor() as i32, y.floor() as i32))
     }
 
@@ -933,9 +967,9 @@ impl Os for Mac {
     fn give_back(&self, (x, y): (i32, i32)) {
         // Let go of already, the user may have moved it since.
         if has_the_mouse() {
-            // The display it left from may be gone.
-            let (x, y) = input::on_a_display(f64::from(x), f64::from(y));
-            CGWarpMouseCursorPosition(CGPoint { x, y });
+            // Letting go puts it there. The display it left from may be gone.
+            keep(&LEFT_AT, input::on_a_display(f64::from(x), f64::from(y)));
+            CGWarpMouseCursorPosition(point(&LEFT_AT));
         }
         self.let_go();
     }
@@ -968,6 +1002,86 @@ mod tests {
         assert!(!has_the_mouse());
         drop_unused_tap();
         assert!(lock(&HOLDING).is_none());
+    }
+
+    /// Waits up to two seconds for the cursor to be near (`x`, `y`).
+    fn eventually_at((x, y): (f64, f64), what: &str) {
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            let now = input::cursor_at().expect("there's a cursor");
+            if !mac_tap::strayed(now, (x, y)) {
+                return;
+            }
+            assert!(Instant::now() < until, "{what}: at {now:?}, not {:?}", (x, y));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// The cursor waits out of sight and comes back every way there is; also when the app is
+    /// killed meanwhile: this test's own program, started again, holds the mouse and keyboard
+    /// as the app does. On CI only, and where macOS allows it: they're those of whoever runs it.
+    #[test]
+    fn nobody_is_left_without_a_cursor() {
+        use std::io::{BufRead, BufReader};
+        const HOLDS: &str = "NECTARLINK_TEST_HOLDS_THE_MOUSE";
+        const READY: &str = "NL-HELD";
+        let anywhere = Bounds { left: 0, top: 0, right: 0, bottom: 0 };
+        if std::env::var_os(HOLDS).is_some() {
+            start_hooks().expect("the taps are in");
+            os().hold(anywhere).expect("it's held");
+            std::thread::sleep(Duration::from_millis(500));
+            println!("{READY}");
+            // Killed long before.
+            std::thread::sleep(Duration::from_secs(30));
+            return;
+        }
+        if std::env::var_os("CI").is_none() || !input::accessibility_granted() {
+            println!("not on CI, or not allowed there: not checked");
+            return;
+        }
+        let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+        let put = |(x, y): (f64, f64)| {
+            CGWarpMouseCursorPosition(CGPoint { x, y });
+            eventually_at((x, y), "put there");
+        };
+        let main = screens()[0];
+        let left = (f64::from(main.left + 5), f64::from(main.top + 300));
+        let waits = mac_tap::tucked(&screens(), left).expect("one display");
+        let hooks = start_hooks().expect("the taps are in");
+        put(left);
+        os().hold(anywhere).expect("it's held");
+        eventually_at(waits, "out of sight");
+        // The way every emergency goes.
+        assert!(let_go_now());
+        eventually_at(left, "let go of");
+        os().let_go();
+        // And the flow's own.
+        os().hold(anywhere).expect("it's held");
+        eventually_at(waits, "out of sight");
+        os().give_back((main.left, main.top + 400));
+        eventually_at((f64::from(main.left), f64::from(main.top + 400)), "given back");
+        assert!(!has_the_mouse());
+        stop_hooks(hooks);
+
+        put(left);
+        let (_, module) = module_path!().split_once("::").expect("the crate's name first");
+        let mut app = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg(format!("{module}::nobody_is_left_without_a_cursor"))
+            .args(["--exact", "--nocapture"])
+            .env(HOLDS, "1")
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let said = BufReader::new(app.stdout.take().unwrap());
+        let held = said.lines().map_while(Result::ok).any(|line| line.contains(READY));
+        let there = input::cursor_at();
+        app.kill().unwrap();
+        app.wait().unwrap();
+        assert!(held && there.is_some_and(|at| !mac_tap::strayed(at, waits)), "it held them: {there:?}");
+        // Still on the display, and it goes where it's moved.
+        eventually_at(waits, "where it waited");
+        input::put_pointer_at(main.left + 200, main.top + 200);
+        eventually_at((f64::from(main.left + 200), f64::from(main.top + 200)), "moved");
     }
 
     #[test]

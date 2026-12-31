@@ -39,6 +39,7 @@ SettingsSection {
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
     }
 
+            { setting: "mouseStaysHotkey", name: qsTranslate("SettingsPage", "Keep the mouse on this PC"), off: noGlobal || !besidePhone },
     // The same for one that works in the phone's windows, with what those have already.
     function exceptInWindows(setting) {
         return except(setting).concat([
