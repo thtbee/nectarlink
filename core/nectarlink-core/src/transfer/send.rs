@@ -1220,6 +1220,9 @@ pub(crate) async fn deliver_queued_files(
             let mut t = transfer;
             t.state = TransferState::Cancelled;
             shared.emit(NodeEvent::Transfer(t));
+        } else {
+            // It can have run out while it was paused.
+            shared.tell_queued_send(&item.id);
         }
         shared.unregister_transfer(&item.id);
         return;

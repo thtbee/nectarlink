@@ -121,3 +121,28 @@ async fn a_send_that_began_anew_is_cancelled_by_its_name_over_there() {
     assert!(node.shared.is_transfer_cancelled(PEER, "anew"), "and it doesn't come back here");
     node.shutdown().await;
 }
+
+/// One that ran out while it was paused says so when it's resumed, instead of waiting for nothing.
+#[tokio::test]
+async fn a_paused_send_that_ran_out_says_so_once_resumed() {
+    let dir = tempfile::tempdir().unwrap();
+    let node = node(&dir).await;
+    queue(&node, "old", b"0123456789");
+    let mut events = node.events();
+    let mut next = || {
+        std::iter::from_fn(|| events.try_recv().ok()).find_map(|event| match event {
+            NodeEvent::Transfer(t) if t.id == "old" => Some(t.state),
+            _ => None,
+        })
+    };
+    node.pause_transfer("old");
+    assert_eq!(next(), Some(TransferState::Paused));
+    node.shared.expire_queue(crate::now_unix_ms() + 30 * 24 * 60 * 60 * 1000).unwrap();
+    node.resume_transfer("old");
+    assert!(matches!(next(), Some(TransferState::Failed(_))));
+
+    // Tried again, it isn't paused any more.
+    assert!(node.retry_queue_item("old").unwrap());
+    assert!(!node.shared.store.is_send_paused("old").unwrap());
+    node.shutdown().await;
+}
