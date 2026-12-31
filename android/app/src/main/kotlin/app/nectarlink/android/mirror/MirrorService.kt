@@ -994,10 +994,12 @@ class MirrorService : Service() {
 
         /**
          * Whether another PC has the phone's screen or sound now, or another phone its screen, which
-         * it keeps. The phone then says who, and the PC of [request] stops waiting.
+         * it keeps. The phone then says who, and the PC of [request] stops waiting. For what Android's
+         * own capture is about to share: there's one of those at a time, so even the sound alone
+         * would end what the other phone sees.
          */
         internal fun busyForAnother(context: Context, request: MirrorRequest): Boolean {
-            val phone = seenByPhone(request)
+            val phone = PhoneScreenShare.state.value.shown?.name
             val taken = if (phone != null) {
                 context.getString(R.string.mirror_already_shared, phone)
             } else {
@@ -1008,7 +1010,10 @@ class MirrorService : Service() {
             return true
         }
 
-        /** The phone or tablet that sees the screen [request] is for: one device sees it at a time. */
+        /**
+         * The phone or tablet that sees the screen [request] is for: one device sees it at a time.
+         * The sound alone goes beside it through the helper, which needs no capture of Android's.
+         */
         private fun seenByPhone(request: MirrorRequest): String? =
             PhoneScreenShare.state.value.shown?.name.takeIf { !request.soundOnly }
 
