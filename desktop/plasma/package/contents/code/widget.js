@@ -92,6 +92,11 @@ function low(device) {
     return level(device) >= 0 && level(device) <= 20 && !charging(device)
 }
 
+// Whether the phone has notifications to clear. NectarLink before 0.1.9 doesn't say.
+function clearable(device) {
+    return !!device && device.online === true && device.clearable === true
+}
+
 function sameDay(a, b) {
     return a.toDateString() === b.toDateString()
 }
