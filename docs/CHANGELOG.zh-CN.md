@@ -29,6 +29,8 @@ missing.
   将手机屏幕固定到任务栏
 - Use a laptop as one more monitor for your PC
   把笔记本电脑用作 PC 的另一台显示器
+- See and use one of your phones on another phone or tablet
+  在一部手机或平板上查看并使用你的另一部手机
 - Several devices around your monitors
   显示器周围可以放置多台设备
 - A Mac's mouse and keyboard can go over to a PC or phone beside it

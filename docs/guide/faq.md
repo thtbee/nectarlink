@@ -56,7 +56,7 @@ Android 13 and newer block sideloaded APKs (apps installed outside an app store)
 
 ### How do I hide the small NectarLink button that floats on my phone's screen?
 
-That button is Android's accessibility shortcut, not something NectarLink asks for. Since Android 12, Android may add it for any accessibility service you turn on, and Assist doesn't need it. To hide it, open **NectarLink: control from your PC** in Android's **Accessibility** settings (on a Samsung phone, under **Installed apps**) and turn off **NectarLink: control from your PC shortcut**. Leave **Use NectarLink: control from your PC** on, and Assist keeps working. On Android 14 and newer, you can also drag the button to **Remove** at the bottom of the screen.
+That button is Android's accessibility shortcut, not something NectarLink asks for. Since Android 12, Android may add it for any accessibility service you turn on, and Assist doesn't need it. To hide it, open **NectarLink: control from your devices** in Android's **Accessibility** settings (on a Samsung phone, under **Installed apps**) and turn off **NectarLink: control from your devices shortcut**. Leave **Use NectarLink: control from your devices** on, and Assist keeps working. On Android 14 and newer, you can also drag the button to **Remove** at the bottom of the screen.
 
 ### Do I have to re-pair Wireless Debugging (`Elevated`) every time I reboot my phone?
 

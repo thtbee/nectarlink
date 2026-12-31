@@ -163,6 +163,8 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 **Use your phone from the PC**
 - **Screen mirroring** at up to 120 frames a second with the phone's sound,
   screenshots and recording.
+- **See screen**: one of your phones or tablets shows and uses the screen of
+  another one, after a tap on Allow there each time.
 - **Apps**: open any phone app in a window of its own on the PC, with its own
   taskbar icon, running beside whatever the phone shows.
 - **Type on the phone** with the PC keyboard, without mirroring.

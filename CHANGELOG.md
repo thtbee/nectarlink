@@ -44,6 +44,10 @@ with **+**.
   virtual screen for it. On Windows that needs a virtual display driver, which isn't part of NectarLink. Thanks to
   [@herman925](https://github.com/herman925) for trying it early
   ([#1808](https://github.com/thtbee/nectarlink/issues/1808)).
+- **See and use one of your phones on another phone or tablet.** Tap **See screen** on its Home card. Someone taps
+  **Allow** on that phone each time, it always says who sees it, and locking it ends it. To touch it, it needs Assist
+  or Elevated. Only on the same network, and both need this version. The button **Control** for another phone or
+  tablet is now called **Touchpad** ([#1775](https://github.com/thtbee/nectarlink/issues/1775)).
 - **Several devices around your monitors.** Drag phones and PCs to the edge of the monitor they sit at, on a page
   that shows your monitors, and the mouse goes over to each. A device waits when its monitor is unplugged and comes
   back with it. Drag the ends of the part of the edge where the mouse crosses, and leave out a monitor you don't
