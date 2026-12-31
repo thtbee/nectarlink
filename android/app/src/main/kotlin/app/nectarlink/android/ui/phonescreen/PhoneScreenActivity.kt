@@ -55,7 +55,7 @@ class PhoneScreenActivity : ComponentActivity() {
         val session = look.session ?: PhoneScreenSession(
             scope = look.viewModelScope,
             overs = core.phoneScreenOver.filter { it.first == device.id }.map { it.second },
-            askThere = { core.phoneScreenAsk(device.id, longSide()) },
+            askThere = { wanted -> core.phoneScreenAsk(device.id, longSide(), wanted) },
             leaveThere = { core.phoneScreenLeave(device.id) },
             takesTouch = { core.phoneTakes(device.id).touch },
         ).also {

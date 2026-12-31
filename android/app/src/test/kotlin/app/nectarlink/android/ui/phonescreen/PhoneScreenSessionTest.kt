@@ -20,12 +20,16 @@ class PhoneScreenSessionTest {
     private var asks = 0
     private var leaves = 0
     private var takes = true
+    private var goesOut = true
+    private var stillWanted: () -> Boolean = { false }
     private var answer: suspend () -> PhoneScreenEnd? = { null }
 
     private fun TestScope.session() = PhoneScreenSession(
         scope = backgroundScope,
         overs = overs,
-        askThere = {
+        askThere = { wanted ->
+            stillWanted = wanted
+            if (goesOut) wanted()
             asks++
             answer()
         },
@@ -87,6 +91,34 @@ class PhoneScreenSessionTest {
         session.leave()
         session.ask()
         assertEquals(true, session.usable.value)
+    }
+
+    @Test
+    fun aQuestionIsWantedUntilItsLeft() = runTest(UnconfinedTestDispatcher()) {
+        val session = session()
+        session.ask()
+        val first = stillWanted
+        assertEquals(true, first())
+        session.leave()
+        assertEquals(false, first())
+        session.ask()
+        assertEquals("the older one stays left", false, first())
+        assertEquals(true, stillWanted())
+    }
+
+    /** The question before is taken back while the next one waits for its turn. */
+    @Test
+    fun whatEndsBeforeItGoesOutIsAnOlderOnes() = runTest(UnconfinedTestDispatcher()) {
+        val session = session()
+        session.ask()
+        session.leave()
+        goesOut = false
+        session.ask()
+        overs.emit(PhoneScreenEnd.LEFT)
+        assertEquals(State.Asking, session.state.value)
+        stillWanted()
+        overs.emit(PhoneScreenEnd.STOPPED)
+        assertEquals(State.Over(PhoneScreenEnd.STOPPED), session.state.value)
     }
 
     @Test

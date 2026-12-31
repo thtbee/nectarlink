@@ -3836,17 +3836,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _phoneScreenTouchBlocked = MutableStateFlow<String?>(null)
     val phoneScreenTouchBlocked: StateFlow<String?> = _phoneScreenTouchBlocked.asStateFlow()
 
-    /** The last leave on its way: a new question waits for it, or it would be taken for that one's. */
-    @Volatile private var phoneScreenLeaving: Job? = null
+    private val screenAsks = ScreenAsks(scope)
 
     /**
      * Asks [id], a paired phone or tablet, for its screen. Null once someone is asked there:
      * [phoneScreenOver] says how it ends, and the picture comes as a PC's does ([pcMirrorPackets]).
-     * Otherwise why nobody is asked.
+     * Otherwise why nobody is asked. [wanted]: whether someone here still waits for it. A question
+     * that was left before it went out is taken back.
      */
-    suspend fun phoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
-        phoneScreenLeaving?.join()
+    suspend fun phoneScreenAsk(id: String, maxSize: Int, wanted: () -> Boolean): app.nectarlink.core.PhoneScreenEnd? {
         startJob?.join()
+        return screenAsks.ask(wanted, ask = { sendPhoneScreenAsk(id, maxSize) }, leave = { leavePhoneScreen(id) })
+    }
+
+    private suspend fun sendPhoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
         _phoneScreenTouchBlocked.value = null
         clearPcMirrorVideo(id)
         val node = node ?: return app.nectarlink.core.PhoneScreenEnd.LOST
@@ -3862,11 +3865,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Stops looking at [id]'s screen, or waiting for it. */
-    fun phoneScreenLeave(id: String) {
-        phoneScreenLeaving = scope.launch(Dispatchers.IO) {
-            runCatching { node?.phoneScreenLeave(id) }
-            clearPcMirrorVideo(id)
-        }
+    fun phoneScreenLeave(id: String) = screenAsks.leave { leavePhoneScreen(id) }
+
+    private suspend fun leavePhoneScreen(id: String) {
+        runCatching { node?.phoneScreenLeave(id) }
+        clearPcMirrorVideo(id)
     }
 
     /** A finger, a key or text for the phone shown here, in order with everything else sent to it. */
