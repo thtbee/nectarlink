@@ -48,6 +48,7 @@ import app.nectarlink.core.countHealth
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -152,13 +153,31 @@ class ConnectionService : LifecycleService() {
                 }
             }
             launch {
-                core.state.map { it.ringingPeer to it.ringingFrom }.distinctUntilChanged().collect { (peer, from) ->
+                var shown: ShownRing? = null
+                combine(
+                    core.state.map { it.ringingPeer to it.ringingFrom }.distinctUntilChanged(),
+                    core.ringSource,
+                ) { ringing, source -> ringing to source }.collectLatest { (ringing, source) ->
+                    val (peer, from) = ringing
                     val manager = getSystemService(NotificationManager::class.java)
-                    if (peer != null) {
-                        manager?.notify(RINGING_ID, ringingNotification(from.orEmpty()))
-                        if (getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true) showRingScreen()
-                    } else {
+                    if (peer == null) {
+                        shown = null
                         manager?.cancel(RINGING_ID)
+                        return@collectLatest
+                    }
+                    // Who makes the sound is known a moment later; a new source replaces this wait.
+                    if (source == null) delay(RING_SOURCE_MS)
+                    val before = shown
+                    val next = ShownRing(peer, from.orEmpty(), source?.channel)
+                    if (next == before) return@collectLatest
+                    shown = next
+                    // At the time limit only the sound ends.
+                    val quieted = before?.channel != null && next.channel == null
+                    manager?.notify(RINGING_ID, ringingNotification(next.from, next.channel, alertOnce = quieted))
+                    if (before?.copy(channel = next.channel) != next &&
+                        getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true
+                    ) {
+                        showRingScreen()
                     }
                 }
             }
@@ -517,7 +536,11 @@ class ConnectionService : LifecycleService() {
         runCatching { startActivity(RingActivity.intent(this)) }
     }
 
-    private fun ringingNotification(from: String): Notification {
+    /** The ringing notification as it was last posted. */
+    private data class ShownRing(val peer: String, val from: String, val channel: String?)
+
+    /** With a [channel] that rings ([app.nectarlink.android.core.SystemRing]), Android repeats its sound until the notification goes. */
+    private fun ringingNotification(from: String, channel: String?, alertOnce: Boolean): Notification {
         val open = PendingIntent.getActivity(
             this, RINGING_ID, RingActivity.intent(this), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -526,7 +549,7 @@ class ConnectionService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = if (from.isEmpty()) getString(R.string.ringing_title_unknown) else getString(R.string.ringing_title, from)
-        return NotificationCompat.Builder(this, CHANNEL_RINGING)
+        return NotificationCompat.Builder(this, channel ?: CHANNEL_RINGING)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentIntent(open)
@@ -538,7 +561,9 @@ class ConnectionService : LifecycleService() {
             .setOngoing(true)
             .addAction(0, getString(R.string.action_stop_ringing), stop)
             .setDeleteIntent(stop)
+            .setOnlyAlertOnce(alertOnce)
             .build()
+            .apply { if (channel != null) flags = flags or Notification.FLAG_INSISTENT }
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
@@ -589,6 +614,8 @@ class ConnectionService : LifecycleService() {
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
         /** Sent by the Elevated shell helper when the phone closes NectarLink in the background (#1165). */
         internal const val ACTION_WATCHDOG_WAKE = AppWatchdog.ACTION_WAKE
+        /** How long the ringing notification waits to hear who makes the sound. */
+        private const val RING_SOURCE_MS = 300L
         private const val USB_IDLE_GRACE_MS = 5_000L
         /** How long a PC that dropped has to come back before the notification says it's gone. */
         internal const val DROP_GRACE_MS = 8_000L
