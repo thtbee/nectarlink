@@ -367,6 +367,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("storage", "Delete chat notes after"),
     row("storage", "Cached messages").words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Photo thumbnails").words(noop!("SettingsSearch", "clear cache, free up space")),
+    row("storage", "Phone files opened on this PC")
+        .on(WINDOWS)
+        .words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Transfer history"),
     row("storage", "Clear photo thumbnails when disconnected"),
     row("storage", "Clear all local history and caches")

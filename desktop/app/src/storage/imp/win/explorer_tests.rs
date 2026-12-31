@@ -358,7 +358,8 @@ impl Pc {
         while quiet.elapsed() < quiet_for {
             let busy = !root.deletes.is_empty()
                 || !lock(&root.removing).is_empty()
-                || !lock(&root.uploads).active.is_empty();
+                || !lock(&root.uploads).active.is_empty()
+                || lock(&root.tending).is_running();
             if busy {
                 quiet = Instant::now();
             }
@@ -551,6 +552,7 @@ fn what_people_do_with_the_phones_folder() {
     moves(&mut pc);
     photos(&mut pc);
     at_once(&mut pc);
+    space(&mut pc);
 
     let Pc { registered, two, failed, .. } = pc;
     let (status, said) = run(powershell(CLEAR_BIN).env(WITH, &base));
@@ -985,6 +987,52 @@ fn photos(pc: &mut Pc) {
     pc.done(Does::ShellRecycles, "a.jpg");
     pc.phone_has(".trashed-1800000000-a.jpg=a b.jpg=b");
     pc.is_here("b.jpg~1");
+}
+
+/// Explorer's "Free up space" and "Always keep on this device", which only note what was picked,
+/// and the button in Settings.
+fn space(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::{CF_PIN_STATE_PINNED, CF_PIN_STATE_UNPINNED};
+
+    pc.case("free up space", MIXED);
+    pc.opens(&["Sub"], &["a.txt", "cloud.txt", "Sub/b.txt"]);
+    pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt~6 a.txt=a cloud.txt=cloud");
+    let open = std::fs::File::open(pc.at("cloud.txt")).unwrap();
+    for rel in ["", "a.txt", "cloud.txt", "Sub", "Sub/b.txt", "Sub/cloud.txt"] {
+        space::set_pin(&pc.at(rel), CF_PIN_STATE_UNPINNED);
+    }
+    // One that's open stays.
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt=cloud");
+    pc.settle(Duration::from_secs(1));
+    drop(open);
+    pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    // Opened again, they stay like any other.
+    pc.opens(&[], &["a.txt", "Sub/cloud.txt"]);
+    pc.settle(Duration::from_secs(2));
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+
+    pc.case("always keep", MIXED);
+    space::set_pin(&pc.at(""), CF_PIN_STATE_PINNED);
+    pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    pc.on_phone("a.txt", "edited");
+    pc.on_phone("new.txt", "new");
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    let kept = "Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=edited cloud.txt=cloud new.txt=new";
+    pc.is_here(kept);
+    let folder = pc.at("");
+
+    pc.case("free up space in Settings", &[("a.txt", "a"), ("edited.txt", "old"), ("mine.txt", "m")]);
+    pc.opens(&[], &["a.txt", "edited.txt"]);
+    pc.on_phone("edited.txt", "edited");
+    let (files, bytes) = copies_here();
+    pc.check("there's something to free", if files >= 2 && bytes >= 4 { "yes" } else { "no" }, "yes");
+    pc.check("all of it", if free_copies() { "went" } else { "some stays" }, "some stays");
+    // The phone had another version of that one: it's shown now.
+    pc.is_here("a.txt~1 edited.txt~6 mine.txt~1");
+    pc.check("the rest", if free_copies() { "went" } else { "some stays" }, "went");
+    pc.check("left", &format!("{:?}", copies_here()), "(0, 0)");
+    pc.phone_has("a.txt=a edited.txt=edited mine.txt=m");
+    pc.check("what's kept", &words(&folder, true), kept);
 }
 
 /// What programs do faster than the phone answers.
