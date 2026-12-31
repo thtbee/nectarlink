@@ -204,7 +204,8 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/camera`: Ask the phone for a photo or scan (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
    - `GET /v1/widget` and `POST /v1/widget`: What a desktop widget shows, and its buttons.
-5. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
+5. NectarLink asks you before a tool sends a text, places a call, opens a link on a device, presses a Deck tile or sends a file from a folder you haven't chosen. Choose the folders, and see what tools did, in **Settings › AI agents**.
+6. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
 
 #### Your phone in a panel or widget
 
@@ -249,7 +250,7 @@ For a newer one, use `--upgrade` in place of `--install`.
 
 The panel shows a phone that fills up with its battery, and the percentage. The phone is faint while it isn't connected. Click it for every paired device, with its connection and battery, or when it was last seen, and **Ring**, **Send clipboard** and **Send files…**.
 
-Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Or copy files, click the widget and press **Ctrl+V**. With several devices, keep the pointer on the one they're for: they go to the device under it, or to the one whose button you reached with **Tab**. Otherwise they go to the device you picked in the widget's settings, and with none picked nothing is sent. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8.
+Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Or copy files, click the widget and press **Ctrl+V**. With several devices, keep the pointer on the one they're for: they go to the device under it, or to the one whose button you reached with **Tab**. Otherwise they go to the device you picked in the widget's settings, and with none picked nothing is sent. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8. The first time you send from a folder, NectarLink asks you: **Always from this folder** sends the next ones from there right away.
 
 Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. **Clear notifications** is off too: turn it on for a button that clears all of a phone's notifications, on the phone as well. It asks first, and needs NectarLink 0.1.9. For two phones, add the widget twice and pick one in each.
 
