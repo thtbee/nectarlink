@@ -5,11 +5,11 @@
 
 Windows asks "Do you want to allow this app to make changes?" on a desktop of
 its own, which an app running as the user can neither see nor click. With this
-service, off by default, a phone the user let in shows that prompt and clicks
-**Yes** or **No** on it.
+service, off by default, a phone the user let in shows that prompt, and its owner
+answers **Yes** or **No** to it. Each **Yes** takes the owner's finger.
 
 The NectarLink app on the PC is **not trusted** here. Any program of the same
-user could take its place, and a program that could click **Yes** by itself
+user could take its place, and a program that could press **Yes** by itself
 would make the prompt worthless. So the two ends are:
 
 - a **helper** that runs as SYSTEM, only while such a prompt is up, and
@@ -21,11 +21,12 @@ ends the session. It can't read, change, forge, repeat or reorder them.
 ## 1. Capability and permission
 
 `input.secure_desktop` is offered by a phone with Android 11 or later and a
-biometric Android counts as strong, and by a Windows PC while a phone that may
+fingerprint Android counts as strong, and by a Windows PC while a phone that may
 control it (`remote_input`) is enrolled for the signed-in account.
 
 Not covered, and refused by the helper: the lock screen, the Ctrl+Alt+Del
-screen, prompts that want a password, PIN or Windows Hello, and typed text.
+screen, and prompts that want a password, PIN or Windows Hello. A phone can press
+**Yes** or **No** and nothing else: no pointer, no keys, no text.
 
 `sd.*` messages go between a phone and a PC only, and never over Bluetooth.
 
@@ -34,7 +35,7 @@ screen, prompts that want a password, PIN or Windows Hello, and typed text.
 | Type | Direction | Body |
 |---|---|---|
 | `sd.enroll.start` | PC → phone | `session` (16 bytes), `host_key` (32) |
-| `sd.enroll.phone` | phone → PC | `session`, `phone_key` (32), `share` (32) |
+| `sd.enroll.phone` | phone → PC | `session`, `phone_key` (32), `answer_key` (65), `share` (32) |
 | `sd.enroll.host` | PC → phone | `session`, `share`, `confirm` (32), `sig` (64) |
 | `sd.enroll.done` | phone → PC | `session`, `confirm`, `sig` |
 | `sd.enroll.end` | either | `session`, `reason` |
@@ -50,20 +51,25 @@ screen, prompts that want a password, PIN or Windows Hello, and typed text.
 2. The setup step shows a random six-digit code on a desktop only SYSTEM and
    administrators can open, and sends `sd.enroll.start`. If anything else takes
    the screen, the code is dropped.
-3. The user types the code on the phone. Both sides run CPace over Ristretto255
-   with it, bound to the session and to both devices' keys. The code itself
-   never crosses the network.
-4. The setup step takes one share for each code, and only from the phone it was
+3. The phone says that the PC asks. Any paired Windows PC can, so nothing else
+   happens until the owner opens the code box there.
+4. The user types the code on the phone, which makes a new P-256 key in its
+   keystore (the **answer key**). The key never leaves the secure hardware, needs a
+   strong biometric for every single use, and is gone once a fingerprint is added.
+5. Both sides run CPace over Ristretto255 with the code, bound to the session, to
+   both devices' keys and to the answer key. The code itself never crosses the
+   network, and a relay that swaps the answer key makes the check fail.
+6. The setup step takes one share for each code, and only from the phone it was
    started for. It shows at most three codes for each approval.
-5. The phone checks the PC's confirmation and signature, keeps `host_key`, and
-   answers. Only then does the setup step write the phone's key to a part of the
-   registry only administrators can change, and add the task that starts the
-   helper.
+7. The phone checks the PC's confirmation and signature, keeps `host_key`, and
+   answers. Only then does the setup step write the phone's key and its answer key
+   to a part of the registry only administrators can change, and add the task that
+   starts the helper.
 
 The phone takes a new `sd.enroll.start` only after a code that didn't match, at
 most three times. Cancelling, a timeout or any other start makes it wait, from
-30 seconds up to an hour, before that PC can ask again. While the code is asked
-for, the phone stops showing its screen on that PC, and nothing can be typed
+30 seconds up to an hour, before that PC can ask again. While the code box is
+open, the phone stops showing its screen on that PC, and nothing can be typed
 with USB or wireless debugging on.
 
 ## 4. A prompt
@@ -80,25 +86,44 @@ with USB or wireless debugging on.
 3. Records are numbered without gaps. One that's missing ends the session.
 4. The helper sends `Frame` (a JPEG of the main screen), `Tick` at least every
    500 ms, and `Closed`. The phone shows nothing until a first record decrypts.
-5. The phone sends `Grant` naming a frame at most 5 seconds old, then `Input`
-   (`Tap`, and the other kinds in `SdInput`), `Ping` and `Close`. Input that
-   answers a record older than 1.5 seconds is dropped.
-6. Before each picture and each input the helper checks again that the same
-   prompt is up on an unlocked session.
+5. The phone sends `Yes`, `No`, `Ping` or `Close`. `Yes` and `No` name the newest
+   record the phone had: one that answers a record older than 1.5 seconds is
+   dropped. The first answer that counts is the only one, and ends the session.
+6. `Yes` carries an ECDSA P-256 signature (SHA-256, DER) by the answer key over
 
-A `Tap` carries its place and the click together, so a click can't arrive
-without its move.
+   `"nectarlink-sd-v1-answer" 0x00 | version (1) | session_id | nonce_h | host_key | phone_key | SHA-256 of the handshake | "yes"`
+
+   `nonce_h` is the PC's random number for this prompt. The helper checks the
+   signature with the answer key it took together with the code. Without a good one
+   it presses nothing and ends the session. `No` needs no signature.
+7. The helper looks for the prompt's **Yes** and **No** itself, by what Windows
+   calls them, in the one `consent.exe` it's bound to, and presses the one that was
+   answered. If it can't find exactly these two, it doesn't start, and the phone
+   keeps its plain notice.
+8. Before each picture and before it presses a button the helper checks again that
+   the same prompt is up on an unlocked session.
 
 ## 5. On the phone
 
-- `Grant` needs the owner's fingerprint or face, for every prompt. Android asks
-  for it, and the phone's PIN isn't taken instead.
-- While a prompt or the code is up, the phone takes no taps, keys or pointer from
-  any other device (`mirror.input`, `pointer.*`, `remote.input` are answered with
-  `DENIED`). Lifting a finger or a mouse button that was down
-  still goes through.
-- After 1.5 seconds without a record the picture counts as old, and the owner has
-  to allow it again.
+- **Yes** and **No** are the phone's own buttons. The picture is only to look at, so
+  it's always clear which of the two a finger is asked for.
+- The finger comes after **Yes** and lets one signature through. A face isn't
+  taken: it counts as soon as the owner looks at the phone, and the confirm button
+  after it can be pressed by a computer with debugging access (adb). Where Android
+  can't tell a face from a finger, the phone asks its fingerprint sensor alone.
+- No other app's window may lie over the prompt or the code box.
+- While a prompt or the open code box is up, the phone takes no taps, keys or
+  pointer from any other device (`mirror.input`, `pointer.*`, `remote.input` are
+  answered with `DENIED`). Lifting a finger or a mouse button that was down still
+  goes through. A PC that only asks for the code changes nothing.
+- After 1.5 seconds without a record the picture counts as old, and no answer is
+  sent until it's live again.
+- One prompt at a time: a second PC's is answered with `busy`.
+
+**What's left:** a program with debugging access to the phone can press buttons and
+show things there, but it has no finger. It could open the question for its own
+prompt, or show the owner a false picture, and hope for a touch. The owner has to
+touch the sensor for it.
 
 ## 6. Older versions
 
