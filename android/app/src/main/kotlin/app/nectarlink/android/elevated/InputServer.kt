@@ -1656,6 +1656,15 @@ object InputServer {
         }
     }
 
+    /** A line back to the app, on the connection that asked. */
+    private fun reply(line: String) {
+        val out = controlOut ?: return
+        synchronized(out) {
+            out.write(line + "\n")
+            out.flush()
+        }
+    }
+
     /** Records a diagnostic line to both stderr and the app's info log (#1509). */
     internal fun diag(message: String) {
         val clean = message.replace('\n', ' ').replace('\r', ' ').trim().take(MAX_DIAG_CHARS)
@@ -3209,15 +3218,6 @@ object InputServer {
                 if (viewerWatch == null) reply(VIEWER_PLAYS)
             }
             handle(line)
-        }
-
-        /** A line back to the app, on the connection that asked. */
-        private fun reply(line: String) {
-            val out = controlOut ?: return
-            synchronized(out) {
-                out.write(line + "\n")
-                out.flush()
-            }
         }
 
         private fun eventKind(event: InputEvent): String = when (event) {
