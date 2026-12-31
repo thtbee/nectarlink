@@ -279,6 +279,8 @@ pub mod qobject {
         #[qproperty(bool, phones_folder_is_default)]
         /// The folder chosen for them can't be used, so they're in `~/Nectarlink` for now.
         #[qproperty(bool, phones_folder_unavailable)]
+        /// What's missing on this PC for a phone to show there, if something is.
+        #[qproperty(QString, phones_folder_needs)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Chat notes on this PC are deleted after this many days (`0`: off,
@@ -1093,6 +1095,7 @@ pub struct PreferencesRust {
     phones_pick: u64,
     phones_folder_is_default: bool,
     phones_folder_unavailable: bool,
+    phones_folder_needs: QString,
     timeline_retention_days: i32,
     chat_retention_days: i32,
     start_empty: QString,
@@ -2159,15 +2162,17 @@ impl qobject::Preferences {
     /// Shows where the phones' folders are now.
     fn show_phones_folder(mut self: Pin<&mut Self>) {
         #[cfg(target_os = "linux")]
-        let (dir, unavailable) = (
+        let (dir, unavailable, needs) = (
             crate::platform::storage::phones_folder().unwrap_or_default(),
             crate::platform::storage::phones_folder_passed_over(),
+            crate::platform::storage::needs_fuse().unwrap_or_default(),
         );
         #[cfg(not(target_os = "linux"))]
-        let (dir, unavailable) = (PathBuf::new(), false);
+        let (dir, unavailable, needs) = (PathBuf::new(), false, String::new());
         self.as_mut().set_phones_folder(QString::from(&dir.to_string_lossy().into_owned()));
         self.as_mut().set_phones_folder_is_default(crate::settings::phones_folder().is_none());
         self.as_mut().set_phones_folder_unavailable(unavailable);
+        self.as_mut().set_phones_folder_needs(QString::from(&needs));
     }
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {

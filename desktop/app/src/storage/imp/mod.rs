@@ -477,9 +477,17 @@ pub fn open_in_explorer(device: DeviceId) -> Result<(), String> {
     }
 }
 
+fn not_there() -> String {
+    crate::i18n::tr!("Storage", "The phone's folder isn't available")
+}
+
 fn open_folder(device: DeviceId) -> Result<(), String> {
-    let path = sync_root_path_for(device)
-        .ok_or_else(|| crate::i18n::tr!("Storage", "The phone's folder isn't available"))?;
+    // An empty folder says nothing about why the phone isn't in it.
+    #[cfg(target_os = "linux")]
+    if !platform::storage::mount_again(device) {
+        return Err(platform::storage::needs_fuse().unwrap_or_else(not_there));
+    }
+    let path = sync_root_path_for(device).ok_or_else(not_there)?;
     if !path.exists() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     }
