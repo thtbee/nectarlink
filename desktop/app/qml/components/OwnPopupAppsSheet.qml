@@ -30,8 +30,11 @@ Sheet {
         }
         Txt {
             width: parent.width
+            objectName: "ownPopupsWait"
             text: sheet.apps.length > 0
-                ? qsTr("They wait while the PC is locked or on Do Not Disturb, and while an app is full screen.")
+                ? (OwnPopups.tellsFullScreen
+                    ? qsTr("They wait while the PC is locked or on Do Not Disturb, and while an app is full screen.")
+                    : qsTr("They wait while the PC is locked or on Do Not Disturb. A full-screen app covers them: you hear the sound, and they show afterwards."))
                 : qsTr("An app is listed here once it has sent a notification.")
             role: "bodySmall"
             muted: true

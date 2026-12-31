@@ -267,6 +267,19 @@ fn hyprctl(args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Whether the window in front is full screen.
+pub(crate) fn front_is_full_screen() -> bool {
+    hyprctl(&["-j", "activewindow"]).is_some_and(|window| is_full_screen(&window))
+}
+
+/// `fullscreen` in `hyprctl -j activewindow`: 0 not, 1 maximized, 2 full screen, 3 both, and
+/// yes or no before Hyprland 0.42.
+fn is_full_screen(window_json: &str) -> bool {
+    let window: Value = serde_json::from_str(window_json).unwrap_or_default();
+    let state = &window["fullscreen"];
+    state.as_i64().map_or_else(|| state.as_bool() == Some(true), |state| state >= 2)
+}
+
 /// The `(major, minor)` of Hyprland's version, from `hyprctl -j version`
 /// (its `tag`, such as `v0.54.2`, or `version` where there's one).
 pub(crate) fn parse_version(version_json: &str) -> Option<(u32, u32)> {
@@ -572,6 +585,18 @@ mod tests {
         assert_eq!(find_client(injected, "T", 5), None);
         assert!(is_address("0x55aa02"));
         assert!(!is_address("55aa02") && !is_address("0x") && !is_address("0xzz"));
+    }
+
+    #[test]
+    fn a_maximized_window_isnt_a_full_screen_one() {
+        for (state, full) in
+            [("0", false), ("1", false), ("2", true), ("3", true), ("true", true), ("false", false)]
+        {
+            let window = format!(r#"{{"address":"0x1","class":"mpv","fullscreen":{state}}}"#);
+            assert_eq!(is_full_screen(&window), full, "{state}");
+        }
+        // No window at all.
+        assert!(!is_full_screen("{}") && !is_full_screen(""));
     }
 
     #[test]

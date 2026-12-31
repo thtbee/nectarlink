@@ -17,6 +17,17 @@ Item {
         transientParent: null
     }
 
+    // A window whose pictures the desktop takes as the test says.
+    QtObject {
+        id: covered
+        property int asked: 0
+        signal frameSwapped()
+        function update() { asked += 1 }
+    }
+    SeenFrames { id: sight; window: covered }
+
+    Component { id: appsSheet; OwnPopupAppsSheet {} }
+
     function popup(id, more) {
         return Object.assign({
             id: String(id), title: "Title " + id, text: "Paid 12.00 at the bakery", source: "Bank · Pixel 9",
@@ -65,6 +76,48 @@ Item {
             tryVerify(() => win.visible)
             tryVerify(() => OwnPopups.calls.length === 1, 4000)
             compare(OwnPopups.calls[0], ["timeUp", "1"])
+        }
+
+        function test_a_covered_windows_time_stands_still() {
+            covered.asked = 0
+            sight.active = true
+            tryVerify(() => covered.asked > 0)
+            verify(!sight.seen)
+            covered.frameSwapped()
+            wait(400)
+            verify(!sight.seen, "one picture is the last before it was covered, or a slow desktop's")
+            // Each picture it asks for is taken.
+            const take = () => covered.frameSwapped()
+            covered.askedChanged.connect(take)
+            tryVerify(() => sight.seen, 3000)
+            covered.askedChanged.disconnect(take)
+            tryVerify(() => !sight.seen, 3000)
+            sight.active = false
+        }
+
+        function test_this_window_is_seen_by_its_own_pictures() {
+            root.show([root.popup(1)])
+            tryVerify(() => win.visible)
+            sight.window = win
+            sight.active = true
+            tryVerify(() => sight.seen, 3000)
+            sight.active = false
+            verify(!sight.seen)
+            sight.window = covered
+        }
+
+        function test_the_app_picker_says_what_holds_here() {
+            const apps = NotificationList.apps
+            NotificationList.apps = JSON.stringify([{ app: "com.bank", name: "Bank", icon: "", rule: "show" }])
+            const sheet = createTemporaryObject(appsSheet, root)
+            sheet.open()
+            tryVerify(() => findChild(sheet, "ownPopupsWait") !== null)
+            const says = findChild(sheet, "ownPopupsWait")
+            verify(says.text.indexOf("covers") < 0)
+            OwnPopups.tellsFullScreen = false
+            verify(says.text.indexOf("covers") > 0)
+            sheet.close()
+            NotificationList.apps = apps
         }
 
         function test_until_closed_they_stay() {

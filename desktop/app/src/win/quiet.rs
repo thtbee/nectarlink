@@ -57,3 +57,8 @@ fn focus_assist() -> Option<u32> {
 pub fn full_screen() -> bool {
     super::tray::is_fullscreen_app_active() || super::island_aware::main_monitor_is_covered()
 }
+
+/// Windows tells.
+pub fn tells_full_screen() -> bool {
+    true
+}
