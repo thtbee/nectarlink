@@ -818,6 +818,86 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Windows notes for each app when it last let go of the camera: 0 while it has
+; it open. $1: 1 when an app of anyone signed in does. One that crashed can
+; stay at 0; then it counts as open, which only means a restart.
+!define CAMERA_USE_KEY "Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam"
+!macro LookForCameraUse KEY
+  StrCpy $R4 0
+  ${Do}
+    ClearErrors
+    EnumRegKey $R5 HKU "${KEY}" $R4
+    ${If} ${Errors}
+    ${OrIf} $R5 == ""
+      ${Break}
+    ${EndIf}
+    ; HKEY_USERS, RRF_RT_REG_QWORD.
+    System::Call 'advapi32::RegGetValueW(p 0x80000003, w "${KEY}\$R5", w "LastUsedTimeStop", i 0x48, p 0, *l .r2, *i 8) i .r3'
+    ${If} $3 == 0
+    ${AndIf} $2 == 0
+      StrCpy $1 1
+      ${Break}
+    ${EndIf}
+    IntOp $R4 $R4 + 1
+  ${Loop}
+!macroend
+
+Function CameraInUse
+  StrCpy $1 0
+  StrCpy $R3 0
+  ${Do}
+    ClearErrors
+    EnumRegKey $R6 HKU "" $R3
+    ${If} ${Errors}
+    ${OrIf} $R6 == ""
+      ${Break}
+    ${EndIf}
+    !insertmacro LookForCameraUse "$R6\${CAMERA_USE_KEY}"
+    ${If} $1 == 0
+      ; Apps that didn't come from the Store, by their path.
+      !insertmacro LookForCameraUse "$R6\${CAMERA_USE_KEY}\NonPackaged"
+    ${EndIf}
+    ${If} $1 != 0
+      ${Break}
+    ${EndIf}
+    IntOp $R3 $R3 + 1
+  ${Loop}
+FunctionEnd
+
+; Windows' camera service keeps the webcam's old DLL loaded for as long as it
+; runs, so apps would get the old camera until the next restart. With the new
+; files in place it's stopped, so it lets go of it: Windows starts it again by
+; itself when an app opens a camera. Never while one has a camera open, which
+; may be another one in a call.
+Function LetCameraServiceGo
+  FindFirst $R3 $R4 "$INSTDIR\nectarlink_vcam.dll.*.old"
+  FindClose $R3
+  ${If} $R4 == ""
+    Return
+  ${EndIf}
+  Call CameraInUse
+  ${If} $1 != 0
+    !insertmacro UpdateLog "a camera is in use; the webcam is updated at the next restart"
+    Return
+  ${EndIf}
+  nsExec::Exec '"$SYSDIR\sc.exe" stop FrameServer'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\sc.exe" stop FrameServerMonitor'
+  Pop $0
+  ; It takes a moment to end. What's still held after 5 seconds goes at the
+  ; next restart.
+  StrCpy $R5 0
+  ${Do}
+    Delete "$INSTDIR\nectarlink_vcam.dll.*.old"
+    ${IfNot} ${FileExists} "$INSTDIR\nectarlink_vcam.dll.*.old"
+    ${OrIf} $R5 >= 20
+      ${Break}
+    ${EndIf}
+    Sleep 250
+    IntOp $R5 $R5 + 1
+  ${Loop}
+FunctionEnd
+
 ; Setup stops here, with a whole version in place: says why, and opens that
 ; when it was asked to open the new one.
 !define FAILED_CHECK "the folder didn't pass its check"
@@ -1361,6 +1441,8 @@ Section "Install"
   ${EndIf}
   ; Windows' camera service and LogonUI may still have the old webcam and
   ; sign-in DLLs loaded.
+  !insertmacro DeleteSetAside ""
+  Call LetCameraServiceGo
   !insertmacro DeleteSetAside "/REBOOTOK"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
