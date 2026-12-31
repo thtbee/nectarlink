@@ -78,6 +78,7 @@ QtObject {
     property bool mediaTray: false
     property bool mediaTrayKeep: false
     property string mediaTrayHover: "flyout"
+    property string mediaTrayWheel: "none"
     property string mediaTrayLeftClick: "play_pause"
     property string mediaTrayDoubleClick: "play_pause"
     property string mediaTrayMiddleClick: "next"

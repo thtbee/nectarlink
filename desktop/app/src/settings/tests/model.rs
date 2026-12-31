@@ -167,6 +167,7 @@ fn round_trips_and_defaults() {
         media_tray: true,
         media_tray_keep: true,
         media_tray_hover: "off".into(),
+        media_tray_wheel: "skip".into(),
         media_tray_left_click: "player_app".into(),
         media_tray_double_click: "flyout".into(),
         media_tray_middle_click: "previous".into(),
@@ -1078,6 +1079,8 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
         // As before the media icon's clicks and hover were settings (#1100, #1241):
         // one click never waits for a second one.
         ("mediaTrayHover", json!("flyout"), Some("bogus"), json!("off")),
+        // It did nothing before it was a setting (#1854).
+        ("mediaTrayWheel", json!("none"), Some("bogus"), json!("skip")),
         ("mediaTrayLeftClick", json!("play_pause"), Some("bogus"), json!("player_app")),
         ("mediaTrayDoubleClick", json!("play_pause"), Some(""), json!("flyout")),
         ("mediaTrayMiddleClick", json!("next"), Some("bogus"), json!("play_pause")),

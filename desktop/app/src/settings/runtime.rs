@@ -1309,6 +1309,7 @@ impl Settings {
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
         set_media_tray_hover(&self.media_tray_hover);
+        set_media_tray_wheel(&self.media_tray_wheel);
         set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);

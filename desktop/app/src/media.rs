@@ -594,8 +594,18 @@ const SKIP_END_MARGIN_MS: u64 = 1000;
 /// Skips back or forward in what plays (#1830), by the length set for it.
 /// Nothing happens where the player can't, or doesn't say where it is.
 pub fn skip_current(forward: bool) {
+    skip_steps(if forward { 1 } else { -1 });
+}
+
+/// Skips `steps` lengths at once, back when it's below zero: the wheel over the
+/// media tray icon (#1854).
+pub fn skip_steps(steps: i32) {
+    if steps == 0 {
+        return;
+    }
+    let forward = steps > 0;
     let Some(PlayerView { device, player, at, .. }) = current_player() else { return };
-    let by = u64::from(crate::settings::skip_seconds()) * 1000;
+    let by = u64::from(crate::settings::skip_seconds()) * 1000 * u64::from(steps.unsigned_abs());
     let to = {
         let mut skipped = lock(&SKIPPED);
         let last = skipped.as_ref().filter(|s| {
@@ -616,14 +626,52 @@ pub fn skip_current(forward: bool) {
         to
     };
     choose(device, &player.id);
-    if device == LOCAL_DEVICE {
-        nectarlink_core::threads::spawn("media-command", move || {
-            Live.run_local(&player.id, MediaAction::Seek, Some(to));
-        });
-    } else {
-        // A player that can't after all: nothing happens, and nothing is said.
-        send(device, player.id, MediaAction::Seek, Some(to), false);
+    seek_soon(device, player.id, to);
+}
+
+/// A place to go to in a player.
+type Seek = (DeviceId, String, u64);
+
+/// The newest skip that hasn't gone yet, and whether a thread sends them.
+static SEEKS: Mutex<(Option<Seek>, bool)> = Mutex::new((None, false));
+
+/// How long a skip is left alone before the next one goes.
+const SEEK_EVERY: Duration = Duration::from_millis(150);
+
+/// Goes to `to` in a player. The first skip goes at once. A wheel turns faster
+/// than a player follows, so of those that come right after it only the newest
+/// goes, and one thread sends them all: an older one can't come in last.
+fn seek_soon(device: DeviceId, player: String, to: u64) {
+    let sending = {
+        let mut seeks = lock(&SEEKS);
+        seeks.0 = Some((device, player, to));
+        std::mem::replace(&mut seeks.1, true)
+    };
+    if sending {
+        return;
     }
+    let worker = nectarlink_core::threads::spawn("media-seek", || {
+        while let Some((device, player, to)) = next_seek(&SEEKS) {
+            if device == LOCAL_DEVICE {
+                Live.run_local(&player, MediaAction::Seek, Some(to));
+            } else {
+                // A player that can't after all: nothing happens, and nothing is said.
+                send(device, player, MediaAction::Seek, Some(to), false);
+            }
+            std::thread::sleep(SEEK_EVERY);
+        }
+    });
+    if worker.is_none() {
+        lock(&SEEKS).1 = false;
+    }
+}
+
+/// The skip to send now. With none left, the thread that asks is done.
+fn next_seek(seeks: &Mutex<(Option<Seek>, bool)>) -> Option<Seek> {
+    let mut seeks = lock(seeks);
+    let next = seeks.0.take();
+    seeks.1 = next.is_some();
+    next
 }
 
 /// Where a skip of `by` ms takes `player`, which was at `from` ms `since` ago:
@@ -1198,6 +1246,18 @@ mod tests {
         fixed.actions.retain(|a| a != "seek");
         assert_eq!(skip_to(&fixed, 60_000, since, 10_000, true), None);
         assert_eq!(skip_to(&fixed, 60_000, since, 10_000, false), None);
+    }
+
+    #[test]
+    fn of_skips_that_come_together_only_the_newest_goes() {
+        let seeks = Mutex::new((None, true));
+        for to in [10_000, 20_000, 30_000] {
+            lock(&seeks).0 = Some((LOCAL_DEVICE, "podcast".to_owned(), to));
+        }
+        assert_eq!(next_seek(&seeks), Some((LOCAL_DEVICE, "podcast".to_owned(), 30_000)));
+        assert!(lock(&seeks).1, "the thread goes on: another may come while it sends");
+        assert_eq!(next_seek(&seeks), None);
+        assert!(!lock(&seeks).1, "the next skip starts a thread again");
     }
 
     /// Stand-in players for Play one at a time: this PC's pauses take

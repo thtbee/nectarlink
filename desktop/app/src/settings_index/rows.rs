@@ -213,6 +213,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("sound", "Plain Now playing").english("album art, cover"),
     row("sound", "Player order").on(PC),
     row("sound", "Now playing layout"),
+    row("sound", "Skip by").english("seek, rewind, fast forward, seconds"),
     row("sound", "Active player at bottom"),
     row("sound", "Show Open app button"),
     row("sound", "Stream PC audio to phone")
@@ -301,12 +302,15 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("general", "Tray double-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle double-click").from("TrayClickRows").on(PC),
-    row("general", "Skip by").from("TrayClickRows").on(PC).english("seek, rewind, fast forward, seconds"),
     row("general", "Tray hover").on(WINDOWS).english("tooltip, Now playing"),
     row("general", "Tray mouse wheel").on(WINDOWS).english("scroll, volume"),
     row("general", "Media tray icon").from("MediaTrayRows").on(PC).english("Now playing, music"),
     row("general", "Keep it when nothing plays").from("MediaTrayRows").on(PC),
     row("general", "Media icon hover").from("MediaTrayRows").on(WINDOWS).english("tooltip, Now playing"),
+    row("general", "Media icon mouse wheel")
+        .from("MediaTrayRows")
+        .on(PC)
+        .english("scroll, seek, rewind, fast forward"),
     row("general", "Media icon left-click").from("TrayClickRows").on(PC),
     row("general", "Media icon double-click").from("TrayClickRows").on(PC),
     row("general", "Media icon middle-click").from("TrayClickRows").on(PC),
