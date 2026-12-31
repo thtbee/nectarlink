@@ -407,6 +407,12 @@ FunctionEnd
   ${If} $HeardAsk == 1
     StrCpy $R2 225
   ${EndIf}
+  !insertmacro WaitForAppUpTo $R2
+!macroend
+
+; The same for so many turns, of about a quarter of a second each.
+!macro WaitForAppUpTo TURNS
+  StrCpy $R2 ${TURNS}
   StrCpy $R0 0
   ${Do}
     nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
@@ -1665,6 +1671,11 @@ Section "Uninstall"
   ${If} $AdminOnly == 1
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --uninstall'
+    ; It gives up on its helper after 30 seconds, but that goes on: taking a very full
+    ; phone's folder out of File Explorer takes longer. While it runs, the app's files could
+    ; only be noted for the next restart, under names a new install has again by then.
+    ; About two minutes: the removal window waits five in all, and clears what's left.
+    !insertmacro WaitForAppUpTo 480
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
