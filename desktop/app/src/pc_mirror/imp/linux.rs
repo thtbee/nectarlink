@@ -1050,6 +1050,17 @@ impl Drop for WaylandScreenCaster {
     }
 }
 
+/// Has the log's latest lines written to the disk: a PC that hangs loses what
+/// only the system's cache has.
+#[cfg(target_os = "linux")]
+fn write_log_out() {
+    if let Some(log) = nectarlink_core::diag::ring::active_files().first()
+        && let Ok(file) = std::fs::File::open(log)
+    {
+        let _ = file.sync_data();
+    }
+}
+
 /// How long a capture that was asked to end may take before it's killed.
 #[cfg(target_os = "linux")]
 const ENDS_WITHIN: Duration = Duration::from_millis(1500);
@@ -1101,7 +1112,41 @@ impl WaylandScreenCaster {
 
     /// Ends the running pipeline.
     fn end(&mut self) {
-        end_pipeline(&mut self.child, self.gamescope);
+        if !self.gamescope {
+            end_pipeline(&mut self.child, false);
+            return;
+        }
+        // Gamescope or the whole PC has hung or crashed around here: the last
+        // of these lines on the disk says how far this got.
+        tracing::info!(
+            state = ?self.mode,
+            pictures = self.latest_at().is_some(),
+            secs = self.started.elapsed().as_secs(),
+            "ending the capture of Gamescope's screen"
+        );
+        write_log_out();
+        let asked = Instant::now();
+        let how = end_pipeline(&mut self.child, true);
+        tracing::info!(
+            state = ?how,
+            elapsed_ms = asked.elapsed().as_millis() as u64,
+            "the capture of Gamescope's screen ended"
+        );
+        write_log_out();
+    }
+
+    /// Notes the start of a capture of Gamescope's screen, after it.
+    fn note_start(&self) {
+        if self.gamescope {
+            tracing::info!(
+                state = ?self.mode,
+                width = self.size.0,
+                height = self.size.1,
+                asked_for_picture = self.first_picture.is_some(),
+                "started a capture of Gamescope's screen"
+            );
+            write_log_out();
+        }
     }
 
     /// Starts gst-launch reading the portal's stream and writing
@@ -1209,7 +1254,7 @@ impl WaylandScreenCaster {
         let gamescope = portal.draws_pointer();
         let first_picture = gamescope.then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, ask_size, mode)?;
-        Ok(Self {
+        let caster = Self {
             target,
             started: Instant::now(),
             child,
@@ -1219,7 +1264,9 @@ impl WaylandScreenCaster {
             mode,
             first_picture,
             gamescope,
-        })
+        };
+        caster.note_start();
+        Ok(caster)
     }
 
     pub(super) fn recover(
@@ -1247,6 +1294,7 @@ impl WaylandScreenCaster {
         self.latest_frame = latest_frame;
         self.started = Instant::now();
         self.mode = next;
+        self.note_start();
         Ok(false)
     }
 

@@ -489,7 +489,10 @@ pub(crate) fn survive_x11_loss(display: *mut std::ffi::c_void) {
     type ExitHandler = unsafe extern "C" fn(*mut c_void, *mut c_void);
     type SetExitHandler = unsafe extern "C" fn(*mut c_void, ExitHandler, *mut c_void);
     unsafe extern "C" fn lost(_display: *mut c_void, _data: *mut c_void) {
-        X11_LOST.store(true, std::sync::atomic::Ordering::Release);
+        if !X11_LOST.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            // In Steam's Game Mode: Gamescope ended or crashed.
+            tracing::info!("an X server this app was connected to is gone");
+        }
     }
     // SAFETY: looks a function up in the system's libX11, which stays loaded,
     // by the signature in Xlib.h, for a display the caller has just opened.
