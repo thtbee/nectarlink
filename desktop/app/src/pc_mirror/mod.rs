@@ -41,6 +41,8 @@ mod imp {
 
     pub fn stop_for(_peer: &DeviceId) {}
 
+    pub fn stop_run(_peer: &DeviceId, _run: u64) {}
+
     pub fn stop_screen_for(_peer: &DeviceId) {}
 
     pub fn stop_camera_for(_peer: &DeviceId) {}

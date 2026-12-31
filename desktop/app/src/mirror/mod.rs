@@ -504,12 +504,10 @@ pub fn start(device: DeviceId) {
             );
         });
         core_host::host().hub.changed(Changes::MIRROR);
-        let Some(node) = core_host::node() else { return };
-        core_host::spawn(async move {
-            node.mirror_stop(device, MIRROR_SCREEN).await;
-            tokio::time::sleep(RESTART_FALLBACK).await;
-            finish_restart(window);
-        });
+        if let Some(node) = core_host::node() {
+            let run = node.mirror_run(device, MIRROR_SCREEN);
+            stop_then_ask(node, window, run);
+        }
         return;
     }
     if keyboard_device() == Some(device) {
@@ -685,6 +683,28 @@ fn next_attempt(window: Window) -> u64 {
     *n
 }
 
+/// The number each window's mirroring was asked for with, where the phone goes by numbers: what's
+/// stopped later is that one, not one asked for since.
+static RUNS: Mutex<Option<HashMap<Window, u64>>> = Mutex::new(None);
+
+/// Numbers what `window` is asked for next. Before anything is sent, so a stop from now on
+/// is for this one, also when it's quicker than the request.
+fn number(node: &nectarlink_core::Node, window: Window) -> Option<u64> {
+    let run = node.mirror_new_run(window.device, window.session);
+    let mut runs = RUNS.lock().unwrap_or_else(|e| e.into_inner());
+    let runs = runs.get_or_insert_with(HashMap::new);
+    match run {
+        Some(run) => runs.insert(window, run),
+        None => runs.remove(&window),
+    };
+    run
+}
+
+/// The number `window` was last asked for with, if it had one.
+fn run_of(window: &Window) -> Option<u64> {
+    RUNS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|runs| runs.get(window)).copied()
+}
+
 fn is_latest_attempt(window: Window, attempt: u64) -> bool {
     ATTEMPTS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|a| a.get(&window)) == Some(&attempt)
 }
@@ -715,6 +735,8 @@ fn request(window: Window, mut options: MirrorStart) {
     };
     let app = options.app.is_some();
     let desktop = options.shows_desktop();
+    let run = number(&node, window);
+    options.run = run;
     core_host::spawn(async move {
         // The phone's sound session ends before its screen is asked for (#893).
         if let Some(stop) = sound_stop {
@@ -763,7 +785,7 @@ fn request(window: Window, mut options: MirrorStart) {
                 && state(|s| s.windows.get(&window).is_some_and(|w| w.phase == Phase::Asking));
             if stuck {
                 tracing::warn!(session = window.session, "an app window never started on the phone");
-                node.mirror_stop(window.device, window.session).await;
+                node.mirror_stop_run(window.device, window.session, run).await;
                 set_phase(window, Phase::Ended(Some(didnt_open(desktop))));
                 state(|s| s.window_ended(&window.device));
             }
@@ -879,8 +901,9 @@ pub fn stop(window: Window) {
     ffi::video_clear(&window.key());
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
+    let run = run_of(&window);
     core_host::spawn(async move {
-        node.mirror_stop(window.device, window.session).await;
+        node.mirror_stop_run(window.device, window.session, run).await;
         // After the stop, so a screen window's sound is gone before the app
         // windows ask for it again.
         follow_app_windows(window.device);
@@ -1163,6 +1186,10 @@ pub fn on_event(event: &NodeEvent) {
                 }
             }
             let lost = state(|s| s.lost.remove(&window));
+            // With numbers it starts over once the phone says that the old one is closed.
+            if is_restarting(&window) && numbers(device) {
+                return;
+            }
             if finish_restart(window) {
                 return;
             }

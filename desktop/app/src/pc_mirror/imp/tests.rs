@@ -1065,6 +1065,7 @@ fn only_the_current_viewer_lists_the_wayland_grant() {
         window: None,
         camera: false,
         monitor: false,
+        run: None,
         video_ready: false,
         input_portal: None,
         wayland: Some(WaylandSelection::default()),
@@ -1809,6 +1810,7 @@ fn says_why_a_phones_input_is_not_applied() {
             window: None,
             camera: false,
             monitor: false,
+            run: None,
             video_ready: true,
             #[cfg(windows)]
             area: None,
