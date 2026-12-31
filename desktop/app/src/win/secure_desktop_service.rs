@@ -2913,12 +2913,6 @@ pub mod relay {
         }
     }
 
-    pub fn stop_all() {
-        if let Some(active) = lock(&ACTIVE).as_ref() {
-            active.stop.store(true, Ordering::Release);
-        }
-    }
-
     /// Opens the helper's pipe once it's there, and only if its server is
     /// SYSTEM's in this session.
     fn open_helper_pipe(session_id: u32, stop: &AtomicBool) -> Option<OwnedHandle> {
