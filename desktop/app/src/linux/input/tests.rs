@@ -169,16 +169,23 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     .unwrap();
 }
 
-/// A portal that notes in a file that it was asked for a session, and says no.
-struct RefusingPortal(std::path::PathBuf);
+/// A portal that notes in a file that it was asked for a session. It says no, or
+/// nothing at all, as while the desktop's question is open.
+struct RefusingPortal {
+    asked: std::path::PathBuf,
+    answers: bool,
+}
 
 #[zbus::interface(name = "org.freedesktop.portal.RemoteDesktop")]
 impl RefusingPortal {
-    fn create_session(
+    async fn create_session(
         &self,
         _options: HashMap<String, zbus::OwnedVariant>,
     ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
-        std::fs::write(&self.0, "").unwrap();
+        std::fs::write(&self.asked, "").unwrap();
+        if !self.answers {
+            std::future::pending::<()>().await;
+        }
         Err(zbus::fdo::Error::Failed("no session in this test".into()))
     }
 }
@@ -190,9 +197,19 @@ echo "$*" >> "${0%/*}/log"
 [ "$1" != mousemove ] || [ -e "${0%/*}/moves" ]
 "#;
 
-/// The environment decides which way input goes, so that part runs in a process of its own.
 #[test]
 fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
+    run_on_wayland("a_wayland_desktop_without_control", true);
+}
+
+#[test]
+fn an_open_question_of_the_desktops_holds_nothing_up() {
+    run_on_wayland("a_wayland_desktop_that_asks", false);
+}
+
+/// Runs the ignored test `name` on a Wayland desktop whose portal `answers`, or doesn't. The
+/// environment decides which way input goes, so it runs in a process of its own.
+fn run_on_wayland(name: &str, answers: bool) {
     use std::os::unix::fs::PermissionsExt;
 
     if uinput_writable() {
@@ -202,8 +219,10 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
     let Some(bus) = super::super::test_bus::TestBus::start() else { return };
     let dir = tempfile::tempdir().unwrap();
     let _portal = bus.open(|b| {
-        b.name("org.freedesktop.portal.Desktop")
-            .serve_at("/org/freedesktop/portal/desktop", RefusingPortal(dir.path().join("asked")))
+        b.name("org.freedesktop.portal.Desktop").serve_at(
+            "/org/freedesktop/portal/desktop",
+            RefusingPortal { asked: dir.path().join("asked"), answers },
+        )
     });
     let ydotool = dir.path().join("ydotool");
     std::fs::write(&ydotool, FAKE_YDOTOOL).unwrap();
@@ -214,7 +233,7 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
     let (_, module) = module_path!().split_once("::").unwrap();
     let ran = Command::new(std::env::current_exe().unwrap())
         .args(["--ignored", "--exact", "--nocapture"])
-        .arg(format!("{module}::a_wayland_desktop_without_control"))
+        .arg(format!("{module}::{name}"))
         .env("NECTARLINK_TEST_WAYLAND", dir.path())
         .env("WAYLAND_DISPLAY", "wayland-test")
         .env("XDG_CURRENT_DESKTOP", "sway")
@@ -290,6 +309,27 @@ fn a_wayland_desktop_without_control() {
     assert_eq!(pointer_screens().len(), 1);
     std::fs::remove_file(dir.join("socket")).unwrap();
     assert!(pointer_screens().is_empty());
+}
+
+#[test]
+#[ignore = "an_open_question_of_the_desktops_holds_nothing_up runs it"]
+fn a_wayland_desktop_that_asks() {
+    use std::time::{Duration, Instant};
+
+    let Some(dir) = std::env::var_os("NECTARLINK_TEST_WAYLAND").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let started = Instant::now();
+    move_relative(5.0, 5.0);
+    assert!(dir.join("asked").exists());
+    assert!(started.elapsed() < Duration::from_secs(20), "it waited for the answer");
+    // What comes while the question is open doesn't wait at all.
+    let started = Instant::now();
+    move_relative(5.0, 5.0);
+    mouse_button(MouseButton::Left, ButtonAction::Click);
+    assert!(held_key("ctrl").is_none());
+    assert!(started.elapsed() < Duration::from_secs(1), "it waited behind the question");
+    assert!(!dir.join("log").exists(), "nothing goes another way, which would ask again");
 }
 
 #[test]
