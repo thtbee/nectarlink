@@ -680,17 +680,11 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Call { device, call } => match call.state.as_str() {
             // Not forgotten when the phone disconnects: it may come back while it still rings.
-            "ringing" => {
-                if rung(|r| r.rings(device, call, Instant::now())) {
-                    fire_trigger(TRIGGER_CALL_RINGING, device);
-                }
+            "ringing" if rung(|r| r.rings(device, call, Instant::now())) => {
+                fire_trigger(TRIGGER_CALL_RINGING, device);
             }
             "active" => rung(|r| r.answered(device, call, Instant::now())),
-            "ended" => {
-                if rung(|r| r.ended(device, &call.id)) {
-                    fire_trigger(TRIGGER_CALL_ENDED, device);
-                }
-            }
+            "ended" if rung(|r| r.ended(device, &call.id)) => fire_trigger(TRIGGER_CALL_ENDED, device),
             _ => {}
         },
         NodeEvent::DeviceRemoved(device) => {
