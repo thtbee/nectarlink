@@ -74,6 +74,7 @@ use windows::{
                 FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES,
                 FILE_WRITE_DATA, FileDispositionInfo, FindClose, FindFirstFileW, GetFileInformationByHandle,
                 OPEN_EXISTING, ReadDirectoryChangesW, SetFileInformationByHandle, WIN32_FIND_DATAW,
+                WRITE_DAC,
             },
         },
     },
@@ -3796,22 +3797,38 @@ enum Marked {
 /// sent again and nothing takes it for a copy of the phone's.
 #[cfg(windows)]
 fn mark_sent(path: &Path, before: FileStamp, version: Option<PhoneVersion>) -> Marked {
-    let Ok(handle) = open_placeholder(path, false) else {
+    let placeholder = placeholder_state(path).is_some_and(is_placeholder);
+    let opened = if placeholder { open_unwritten(path) } else { open_placeholder(path, false).ok() };
+    let Some(handle) = opened else {
         return match file_stamp(path) {
             Some(now) if now != before => Marked::ChangedSince,
             _ => Marked::No,
         };
     };
-    let marked = mark_open_file_sent(handle, path, before, version);
+    let marked = mark_open_file_sent(handle, placeholder, before, version);
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
     marked
 }
 
+/// Opens a placeholder to mark it as sent, only while no program has it open to write to it. None
+/// can until this is closed, which is a moment later.
+///
+/// Every write is in the drive's journal once the program that wrote has closed the file. So a file
+/// opened like this and at the same place in the journal as before it was sent has no change that
+/// didn't go out, and gets none before it's marked. Only a write through a memory map can get into
+/// the journal a few seconds later.
+#[cfg(windows)]
+fn open_unwritten(path: &Path) -> Option<HANDLE> {
+    let access = FILE_READ_DATA.0 | FILE_WRITE_ATTRIBUTES.0 | WRITE_DAC.0;
+    open_file(path, access, FILE_SHARE_READ | FILE_SHARE_DELETE)
+}
+
+/// `placeholder`: whether it's one already, and then opened with [`open_unwritten`].
 #[cfg(windows)]
 fn mark_open_file_sent(
     handle: HANDLE,
-    path: &Path,
+    placeholder: bool,
     before: FileStamp,
     version: Option<PhoneVersion>,
 ) -> Marked {
@@ -3824,7 +3841,7 @@ fn mark_open_file_sent(
     // journal, so a save that lands in between counts as one.
     let mut usn = before.usn;
     let identity = identity_of(version);
-    if !placeholder_state(path).is_some_and(is_placeholder) {
+    if !placeholder {
         // SAFETY: handle is open with write access; identity and usn are valid for the call.
         let converted = unsafe {
             CfConvertToPlaceholder(
@@ -3853,12 +3870,19 @@ fn mark_open_file_sent(
             identity.len() as u32,
             None,
             CF_UPDATE_FLAG_MARK_IN_SYNC,
-            Some(&mut usn),
+            // For a file that was a placeholder before, Windows seems to refuse any number, and one
+            // edited in place went to the phone again every two seconds. Nobody can write to it
+            // now ([`open_unwritten`]), and it was at this place just before.
+            (!placeholder).then_some(std::ptr::from_mut(&mut usn)),
             None,
         )
     };
     match set {
         Ok(()) => Marked::Yes,
+        Err(error) if placeholder => {
+            tracing::debug!(%error, "Windows wouldn't mark a sent file as in sync");
+            Marked::No
+        }
         Err(_) if stamp_of(handle).is_some_and(|now| now.same_content(before) && now.usn == usn) => {
             Marked::No
         }
