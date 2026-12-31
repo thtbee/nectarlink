@@ -30,10 +30,18 @@ import kotlinx.coroutines.withTimeoutOrNull
  * off, USB only and the last PC.
  */
 internal object ComeBack {
-    /** Sets the alarm, or takes it away where it has no place. An alarm that's set stays as it is. */
+    /** Whether this process set the alarm. */
+    @Volatile internal var setHere = false
+
+    /**
+     * Sets the alarm, or takes it away where it has no place. One that this process set stays as it
+     * is. One from before is set anew: after Force stop its [PendingIntent] can still be there
+     * without it.
+     */
+    @Synchronized
     fun sync(context: Context) {
         if (!wanted(Preferences.canReconnectInBackground(context), BackgroundAccess.isUnrestricted(context))) return cancel(context)
-        if (pending(context, PendingIntent.FLAG_NO_CREATE) != null) return
+        if (setHere && pending(context, PendingIntent.FLAG_NO_CREATE) != null) return
         val alarm = pending(context, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
         runCatching {
             context.getSystemService(AlarmManager::class.java)?.setInexactRepeating(
@@ -42,13 +50,16 @@ internal object ComeBack {
                 AlarmManager.INTERVAL_FIFTEEN_MINUTES,
                 alarm,
             )
+            setHere = true
         }.onFailure {
             alarm.cancel()
             Log.w(TAG, "can't set the alarm that brings the connection back", it)
         }
     }
 
+    @Synchronized
     fun cancel(context: Context) {
+        setHere = false
         val alarm = pending(context, PendingIntent.FLAG_NO_CREATE) ?: return
         runCatching { context.getSystemService(AlarmManager::class.java)?.cancel(alarm) }
         alarm.cancel()

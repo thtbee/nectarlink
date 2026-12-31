@@ -4,7 +4,9 @@ package app.nectarlink.android.service
 
 import android.app.AlarmManager
 import android.app.Application
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.PowerManager
 import app.nectarlink.android.ui.Preferences
 import org.junit.Assert.assertEquals
@@ -46,6 +48,28 @@ class ComeBackTest {
         ComeBack.cancel(context)
         assertTrue(alarms().isEmpty())
         // And it can be set again.
+        ComeBack.sync(context)
+        assertEquals(1, alarms().size)
+    }
+
+    @Test
+    fun `after Force stop it is set again`() {
+        ComeBack.sync(context)
+        // The alarm goes, what it would have sent can stay, and a new process starts.
+        val left = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, ComeBackReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+        context.getSystemService(AlarmManager::class.java).cancel(left)
+        ComeBack.setHere = false
+        assertTrue(alarms().isEmpty())
+
+        ComeBack.sync(context)
+        assertEquals(1, alarms().size)
+        // One that's still there is replaced, not doubled.
+        ComeBack.setHere = false
         ComeBack.sync(context)
         assertEquals(1, alarms().size)
     }
