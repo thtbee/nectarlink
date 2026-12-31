@@ -105,10 +105,10 @@ internal object FingerCheck {
                 override fun onAuthenticationSucceeded(result: FingerprintManagerCompat.AuthenticationResult) =
                     onAnswer(result.cryptoObject?.signature)
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     // Such as too many tries: nothing else would say it. Not when it was closed.
                     if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_CANCELED &&
-                        errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED && !errString.isNullOrBlank()
+                        errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED && errString.isNotBlank()
                     ) {
                         Toast.makeText(context, errString, Toast.LENGTH_LONG).show()
                     }
