@@ -284,9 +284,15 @@ jobs:
         if: ${{ !cancelled() }}
         # It takes eight, and up to fifteen more when a step before failed and it builds first.
         timeout-minutes: 25
+        shell: bash
         env:
           NECTARLINK_TEST_SYNC_ROOT: "1"
-        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
+        run: |
+          set -euo pipefail
+          cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder 2>&1 | tee "$RUNNER_TEMP/explorer.log"
+          # A renamed test would match nothing and pass quietly.
+          grep -q "test result: ok. 1 passed" "$RUNNER_TEMP/explorer.log" ||
+            { echo "::error::expected the test in File Explorer to run"; exit 1; }
       # The release jobs check their builds have none of it; this shows the check finds it.
       - name: The debug build has the dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe

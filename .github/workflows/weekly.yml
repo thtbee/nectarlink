@@ -66,7 +66,12 @@ jobs:
       # 200 chats of 200 messages: listed, opened and posted to, sealed and not.
       - name: Sealed chats benchmark
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: cargo test --locked --release -p nectarlink-core --features perf-tests --lib bench_sealed_chats -- --ignored --nocapture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --release -p nectarlink-core --features perf-tests --lib bench_sealed_chats -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/chats.log"
+          grep -q "test result: ok. 1 passed" "$RUNNER_TEMP/chats.log" ||
+            { echo "::error::expected the sealed chats benchmark to run"; exit 1; }
       # Runs even when a scale limit failed, so the numbers are there to compare.
       - name: Transfer benchmarks
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
