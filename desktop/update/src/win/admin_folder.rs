@@ -28,7 +28,7 @@ use windows::{
     core::HSTRING,
 };
 
-use super::install_dir::{admin_only, security};
+use super::permissions::{admin_only, security};
 
 /// Owned by Administrators; SYSTEM and Administrators get full control of
 /// the folder and everything made in it, and nothing is inherited from the

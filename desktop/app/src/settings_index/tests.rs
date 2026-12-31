@@ -25,6 +25,8 @@ fn english(_: &str, text: &str) -> String {
 const NOT_LISTED: &[&str] = &[
     // The version, which changes.
     "NectarLink %1",
+    // Only for a while after an update, with the version in it. "Last update" is right above.
+    "Go back to %1",
     // Notes about this system rather than settings.
     "No global shortcuts on macOS yet.",
     // Only in Arabic and Persian.

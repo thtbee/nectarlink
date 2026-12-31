@@ -2667,8 +2667,8 @@ dependencies = [
  "nectarlink-adb",
  "nectarlink-core",
  "nectarlink-desktop-logic",
- "nectarlink-feed-signature",
  "nectarlink-protocol",
+ "nectarlink-update",
  "nectarlink-vcam",
  "percent-encoding",
  "pkg-config",
@@ -2794,6 +2794,20 @@ version = "0.1.8"
 dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
+]
+
+[[package]]
+name = "nectarlink-update"
+version = "1.0.0"
+dependencies = [
+ "libc",
+ "nectarlink-feed-signature",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tracing",
+ "windows 0.101.0",
 ]
 
 [[package]]

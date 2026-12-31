@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Signed update feeds.
 //!
-//! Each channel's feed (`desktop/app/src/feed.rs`) lists the files of the
+//! Each channel's feed (`desktop/update/src/feed.rs`) lists the files of the
 //! newest build with their SHA-256, so whoever can change the feed decides
 //! what the apps install. The release workflows therefore also publish the
 //! feed signed, as `<channel>.sig.json` beside it:

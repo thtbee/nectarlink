@@ -42,7 +42,7 @@ use windows::{
     core::{HSTRING, PCWSTR, PWSTR},
 };
 
-use super::install_dir::{Ace, sid_string};
+use super::permissions::{Ace, sid_string};
 
 /// The key, under `HKEY_LOCAL_MACHINE`.
 pub const KEY: &str = r"Software\Nectarlink\UpdateOff";
@@ -168,7 +168,7 @@ pub fn state() -> State {
 /// Records this account's choice on this PC: `off` adds its marker (once),
 /// on deletes its own. Fails when [`KEY`] isn't there or isn't trusted.
 pub fn set_mine(off: bool) -> std::io::Result<()> {
-    let sid = super::unlock::current_user_sid().ok_or_else(|| std::io::Error::other("no account"))?;
+    let sid = super::current_user_sid().ok_or_else(|| std::io::Error::other("no account"))?;
     set_at(HKEY_LOCAL_MACHINE, KEY, &sid, off)
 }
 
@@ -193,7 +193,7 @@ pub fn set_up() -> Result<(), String> {
 /// Whether an account other than this one keeps updates from installing by
 /// themselves here.
 pub fn another_account_off() -> bool {
-    let Some(me) = super::unlock::current_user_sid() else { return false };
+    let Some(me) = super::current_user_sid() else { return false };
     Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some_and(|key| has_others(&read_markers(&key), &me))
 }
 
@@ -523,7 +523,7 @@ mod tests {
     }
 
     fn me() -> String {
-        crate::platform::unlock::current_user_sid().expect("an account")
+        crate::win::current_user_sid().expect("an account")
     }
 
     /// A key under HKCU for one test, deleted afterwards.

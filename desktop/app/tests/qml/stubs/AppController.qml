@@ -5,6 +5,8 @@ import QtQuick
 
 // Stands in for the Rust AppController in QML tests.
 QtObject {
+    property string status: "ready"
+    property string error: ""
     property string currentPage: "home"
     property bool clearNotificationsAsked: false
     property string highlightTarget: ""

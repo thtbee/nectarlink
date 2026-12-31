@@ -210,6 +210,7 @@ fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
         if answered && available().is_none() {
             clear_leftovers();
         }
+        tidy();
     }
     remind();
     if !installs_itself() {
@@ -225,10 +226,12 @@ fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
         at_a_quiet_moment(quiet, download, || match install_with_task(false) {
             Ok(()) => {}
             Err(NotInstalled::NotNow) => tracing::info!("the automatic update waits for another time"),
-            Err(NotInstalled::Failed(e)) => {
-                tracing::warn!(error = e, "the automatic update didn't start");
-                // This copy never closed, so no start says it.
-                if attempt::failed_again(&core_host::host().data_dir) {
+            Err(e) => {
+                tracing::warn!(error = ?e, "the automatic update didn't start");
+                // This copy never closed, so no start says it. The user's own click does.
+                if attempt::failed_again(&core_host::host().data_dir)
+                    && !crate::bridge::updater::installing_now()
+                {
                     announce_update_failed(false);
                 }
             }
@@ -355,7 +358,7 @@ pub fn check_now(told: bool) -> Option<String> {
             if new {
                 announce(&update);
             }
-            Some(tr!("Updater", "NectarLink %1 is available.", update.title()))
+            Some(tr!("Updater", "NectarLink %1 is available.", title(&update)))
         }
         Ok(None) => {
             nothing_newer();
@@ -422,7 +425,7 @@ fn tell(update: &Update, pops_up: bool) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),
         key: AVAILABLE_TOAST_KEY.into(),
-        title: tr!("Updater", "NectarLink %1 is available", update.title()),
+        title: tr!("Updater", "NectarLink %1 is available", title(update)),
         body: tr!("Updater", "Update now, or later from Settings."),
         attribution: "NectarLink".into(),
         icon: None,
@@ -476,7 +479,7 @@ pub(super) fn quiet() -> bool {
     quiet_here()
 }
 
-/// [`quiet`], for this account only: while the update task runs, that counts as another one.
+/// [`quiet`], for this account only.
 pub(super) fn quiet_here() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let locked = crate::platform::session_locked();
@@ -508,17 +511,13 @@ pub(crate) fn in_use(active: impl FnOnce() -> bool) -> bool {
     active()
 }
 
-/// Whether the installer registered [`TASK`] on this PC.
+/// Whether setup registered [`TASK`] on this PC, with an updater that starts. Windows says it
+/// started the task even when it can't start the program.
 #[cfg(windows)]
 pub(super) fn task_registered() -> bool {
-    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return false };
-    std::process::Command::new(windows.join(r"System32\schtasks.exe"))
-        .args(["/Query", "/TN", TASK])
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    use nectarlink_update::installed::{in_use, works};
+    nectarlink_update::tasks::exists(TASK)
+        && install_dir().and_then(|dir| in_use(&dir)).is_some_and(|updater| works(&updater))
 }
 
 #[cfg(not(windows))]
