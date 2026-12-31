@@ -292,6 +292,7 @@ impl Node {
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
             pens: Mutex::new(Default::default()),
+            secure_desktop: crate::secure_desktop::State::default(),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
             linux_unlock_activity: crate::linux_unlock::Activity::default(),

@@ -28,6 +28,46 @@ impl Node {
         crate::remote::input(&self.shared, &session, input).await
     }
 
+    /// Phone side: arms the live consent-prompt session after the user tapped
+    /// Allow control, with a `Grant` naming the newest picture. `Denied` when
+    /// there's no live picture yet.
+    pub async fn arm_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
+        crate::secure_desktop::arm(&self.shared, pc, session_id).await
+    }
+
+    /// Phone side: sends one encrypted pointer or key action on an armed
+    /// session. `Denied` when not armed or the picture went stale.
+    pub async fn send_secure_desktop_input(
+        &self,
+        pc: DeviceId,
+        session_id: [u8; 16],
+        input: crate::SdInput,
+    ) -> Result<()> {
+        crate::secure_desktop::send_input(&self.shared, pc, session_id, input).await
+    }
+
+    /// Phone side: stops the active secure-desktop session with `pc`.
+    pub async fn stop_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
+        crate::secure_desktop::stop(&self.shared, pc, session_id).await
+    }
+
+    /// Phone side: the user typed the code `pc` shows. `Denied` when it isn't
+    /// six digits, `NotFound` when `pc` isn't asking.
+    pub async fn submit_secure_desktop_code(&self, pc: DeviceId, code: String) -> Result<()> {
+        crate::secure_desktop::submit_code(&self.shared, pc, &code).await
+    }
+
+    /// Phone side: the user cancelled the enrollment code dialog for `pc`.
+    pub async fn cancel_secure_desktop_enroll(&self, pc: DeviceId) -> Result<()> {
+        crate::secure_desktop::cancel_enroll(&self.shared, pc).await
+    }
+
+    /// PC side: relays one `sd.*` message from the SYSTEM helper or the
+    /// elevated setup step to `peer`, unread. Only PC-to-phone types pass.
+    pub async fn relay_secure_desktop(&self, peer: DeviceId, env: Envelope) -> Result<()> {
+        crate::secure_desktop::relay_to_phone(&self.shared, peer, env).await
+    }
+
     /// Sends relative pointer motion `(dx, dy)` in a QUIC datagram (never on
     /// the control stream).
     pub async fn remote_move(&self, peer: DeviceId, dx: f32, dy: f32) -> Result<()> {

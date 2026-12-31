@@ -298,6 +298,13 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
+     * Phone control of Windows' administrator prompts. Phone: has a strong biometric, so it can
+     * ask who is holding it. PC: a phone was let in with the code. Sent by phone/android,
+     * pc/windows.
+     */
+    const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
      * device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
      */
@@ -984,6 +991,7 @@ object CapabilityIds {
         INPUT_INJECT,
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
+        INPUT_SECURE_DESKTOP,
         LINK_OPEN,
         LINK_REST,
         MEDIA_CONTROL,

@@ -235,6 +235,24 @@ pub mod types {
     pub const WALLPAPER_WATCH: &str = "wallpaper.watch";
     /// A phone's home-screen wallpaper, or why it doesn't send it.
     pub const WALLPAPER_IMAGE: &str = "wallpaper.image";
+    /// PC to phone: a UAC consent prompt is up (`SdHostHello`), signed by the SYSTEM helper.
+    pub const SD_HELLO: &str = "sd.hello";
+    /// Phone to PC: joins that session (`SdPhoneHello`), signed by the enrolled phone.
+    pub const SD_JOIN: &str = "sd.join";
+    /// Either way: one end-to-end encrypted record (`SdPacket`).
+    pub const SD_PACKET: &str = "sd.packet";
+    /// Either way: the session is over (`SdEnd`).
+    pub const SD_END: &str = "sd.end";
+    /// PC to phone: the elevated setup step asks the phone to show a code (`SdEnrollStart`).
+    pub const SD_ENROLL_START: &str = "sd.enroll.start";
+    /// Phone to PC: the phone's half of the code-based exchange (`SdEnrollPhone`).
+    pub const SD_ENROLL_PHONE: &str = "sd.enroll.phone";
+    /// PC to phone: the setup step's half and confirmation (`SdEnrollHost`).
+    pub const SD_ENROLL_HOST: &str = "sd.enroll.host";
+    /// Phone to PC: the phone pinned the host key and confirms (`SdEnrollDone`).
+    pub const SD_ENROLL_DONE: &str = "sd.enroll.done";
+    /// Either way: enrollment stopped or failed (`SdEnrollEnd`).
+    pub const SD_ENROLL_END: &str = "sd.enroll.end";
 }
 
 /// What kind of device this is.

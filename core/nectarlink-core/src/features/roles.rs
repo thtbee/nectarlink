@@ -33,6 +33,8 @@ const PC_TO_PHONE: &[&str] = &[
     types::PC_OUTPUTS,
     "unlock.",
     "wifi.",
+    // A Windows PC's administrator prompt, shown on the phone.
+    "sd.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -47,6 +49,12 @@ const PHONE_TO_PC: &[&str] = &[
     types::DECK_IMAGE,
     types::ADB_PROVE,
     types::WIFI_OFFER,
+    types::SD_JOIN,
+    types::SD_PACKET,
+    types::SD_END,
+    types::SD_ENROLL_PHONE,
+    types::SD_ENROLL_DONE,
+    types::SD_ENROLL_END,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -118,6 +126,9 @@ mod tests {
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
             types::WIFI_OFFER,
+            types::SD_HELLO,
+            types::SD_PACKET,
+            types::SD_ENROLL_START,
         ] {
             assert!(takes_message(PHONE, PC, t), "{t} from a PC");
             assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");
