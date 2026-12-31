@@ -561,6 +561,10 @@ pub(crate) struct Shared {
     pub(crate) clipboard_expiry: Arc<Notify>,
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
+    /// Paused sends, which let the ones after them go ([`LaneTurn`]).
+    queue_aside: Mutex<std::collections::HashSet<String>>,
+    /// The lanes whose next turn is for sends that were paused and go on, with how many.
+    queue_going_on: Mutex<HashMap<(DeviceId, crate::store::QueueLane), usize>>,
     /// The devices whose waiting notes are being sent now, and whether to look for more
     /// once that's done (`crate::chat::send_waiting`).
     pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
