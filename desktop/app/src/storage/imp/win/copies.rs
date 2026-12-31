@@ -26,7 +26,8 @@ const COPIES: &str = "copies";
 /// A copy of the phone's file, as it was when it became a normal one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Downloaded {
-    id: u64,
+    /// `None` for one that couldn't be looked at, being open in a program.
+    id: Option<u64>,
     size: u64,
     written: u64,
     /// The phone's version it shows: size and date.
@@ -64,10 +65,12 @@ pub(super) struct LetGo {
     pub(super) unsent: usize,
     /// Copies of the phone's, normal files now.
     pub(super) copies: usize,
+    /// It couldn't be noted what they are, so some are still as they were.
+    pub(super) stopped: bool,
 }
 
 /// Has a folder nobody opened count as read, with only what's here in it.
-fn dont_ask(path: &Path) {
+pub(super) fn dont_ask(path: &Path) {
     let Ok(handle) = open_placeholder(path, true) else { return };
     // SAFETY: handle is open with write access; nothing else is passed.
     let done = unsafe {
@@ -91,15 +94,18 @@ fn dont_ask(path: &Path) {
 
 /// Makes every downloaded file in the folder at `root_path` a normal one, and notes for `device`
 /// what it was. Nothing may be connected to the folder any more.
-pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path) -> LetGo {
+///
+/// It's noted first: a normal file nobody knows of would be sent to the phone later as a new one,
+/// also if it was deleted there. So this stops where it can't be noted, unless the folder goes
+/// `whatever` comes of it.
+pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path, whatever: bool) -> LetGo {
     let file = device.and_then(|device| file_for(COPIES, device));
     // What an earlier time left and isn't the phone's copy again yet.
     let found = file.as_deref().map(read_json).unwrap_or_default();
-    let mut letting = Letting { file, found, gone: LetGo::default(), unsaved: 0 };
+    let mut letting =
+        Letting { file, found, gone: LetGo::default(), whatever, ready: Vec::new(), unsaved: false };
     letting.folder(root_path, "");
-    if letting.unsaved > 0 {
-        letting.save();
-    }
+    letting.make_normal();
     letting.gone
 }
 
@@ -107,22 +113,54 @@ struct Letting {
     file: Option<PathBuf>,
     found: Copies,
     gone: LetGo,
-    unsaved: usize,
+    whatever: bool,
+    /// Those to make normal once they're noted, with their size and date.
+    ready: Vec<(PathBuf, (u64, u64))>,
+    unsaved: bool,
+}
+
+/// A file's size and date, also of one a program lets nobody else open.
+fn look_of(path: &Path) -> Option<(u64, u64)> {
+    file_stamp(path).map(|stamp| (stamp.size, stamp.written)).or_else(|| {
+        let data = std::fs::symlink_metadata(path).ok()?;
+        Some((data.len(), std::os::windows::fs::MetadataExt::last_write_time(&data)))
+    })
 }
 
 impl Letting {
-    fn save(&mut self) {
-        self.unsaved = 0;
-        let Some(file) = &self.file else { return };
-        if let Err(error) = write_json(file, &self.found) {
+    /// Writes down what was found since the last time, and then makes those files normal ones.
+    fn make_normal(&mut self) {
+        if self.gone.stopped {
+            return;
+        }
+        if std::mem::take(&mut self.unsaved)
+            && let Some(file) = &self.file
+            && let Err(error) = write_json(file, &self.found)
+        {
             tracing::warn!(%error, "can't note which files left here are the phone's");
+            if !self.whatever {
+                self.gone.stopped = true;
+                return;
+            }
+        }
+        for (path, before) in std::mem::take(&mut self.ready) {
+            if let Err(error) = revert_placeholder(&path, false) {
+                // Windows gets to it when the folder is unregistered.
+                tracing::warn!(%error, "couldn't make a downloaded file a normal one");
+            }
+            // Changed since, it isn't what was noted.
+            if look_of(&path) == Some(before) {
+                self.gone.copies += 1;
+            } else {
+                self.gone.unsent += 1;
+            }
         }
     }
 
     fn folder(&mut self, path: &Path, rel: &str) {
         if space::pin_at(path) == space::Pin::Keep {
             self.found.kept_folders.insert(rel.to_owned());
-            self.unsaved += 1;
+            self.unsaved = true;
         }
         // One nobody opened: Windows would delete it with what a program put there since, and
         // nobody answers for the phone now.
@@ -133,58 +171,43 @@ impl Letting {
             return;
         }
         for child in std::fs::read_dir(path).into_iter().flatten().flatten() {
+            if self.gone.stopped {
+                return;
+            }
             let (path, name) = (child.path(), child.file_name().to_string_lossy().into_owned());
             let rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
             if child.file_type().is_ok_and(|kind| kind.is_dir()) {
                 if local_state(&path) == LocalState::Mirror {
                     self.found.folders.insert(rel.clone());
-                    self.unsaved += 1;
+                    self.unsaved = true;
                 }
                 self.folder(&path, &rel);
             } else {
-                self.file(&path, rel);
+                self.file(path, rel);
             }
-            // Cut off, the rest is noted at the next start, and nothing of this is lost.
-            if self.unsaved >= 500 {
-                self.save();
+            if self.ready.len() >= 500 {
+                self.make_normal();
             }
         }
     }
 
-    fn file(&mut self, path: &Path, rel: String) {
+    fn file(&mut self, path: PathBuf, rel: String) {
         // Before anything else: a change that's saved from here on doesn't pass for the phone's.
-        let (Some(id), Some(before)) = (file_id(path), file_stamp(path)) else {
-            self.gone.unsent += usize::from(local_state(path) != LocalState::Mirror);
-            return;
-        };
-        if local_state(path) != LocalState::Mirror {
+        let (id, before) = (file_id(&path), look_of(&path));
+        if local_state(&path) != LocalState::Mirror {
             // One left from an earlier time is no news.
-            if self.found.unchanged(&rel, path, before).is_none() {
-                self.gone.unsent += 1;
-            }
+            let known = file_stamp(&path).is_some_and(|now| self.found.unchanged(&rel, &path, now).is_some());
+            self.gone.unsent += usize::from(!known);
             return;
         }
-        if file_data_at(path) != FileData::Here {
-            return;
-        }
-        let shown =
-            PhoneVersion { size: before.size, modified: filetime_ticks_to_unix_ms(before.written as i64) };
-        let version = shown_version(path, shown);
-        let kept = space::pin_at(path) == space::Pin::Keep;
-        if let Err(error) = revert_placeholder(path, false) {
-            // Windows gets to it when the folder is unregistered.
-            tracing::warn!(%error, "couldn't make a downloaded file a normal one");
-        }
-        if !file_stamp(path).is_some_and(|now| now.same_content(before)) {
-            self.gone.unsent += 1;
-            return;
-        }
-        self.gone.copies += 1;
-        if let Some(version) = version {
-            let (size, written, version) = (before.size, before.written, (version.size, version.modified));
-            self.found.files.insert(rel, Downloaded { id, size, written, version, kept });
-            self.unsaved += 1;
-        }
+        let Some((size, written)) = before.filter(|_| file_data_at(&path) == FileData::Here) else { return };
+        let shown = PhoneVersion { size, modified: filetime_ticks_to_unix_ms(written as i64) };
+        let version = shown_version(&path, shown).unwrap_or(shown);
+        let kept = space::pin_at(&path) == space::Pin::Keep;
+        let version = (version.size, version.modified);
+        self.found.files.insert(rel, Downloaded { id, size, written, version, kept });
+        self.unsaved = true;
+        self.ready.push((path, (size, written)));
     }
 }
 
@@ -283,7 +306,8 @@ impl Downloaded {
     }
 
     fn is(&self, path: &Path, now: FileStamp) -> bool {
-        self.size == now.size && self.written == now.written && file_id(path) == Some(self.id)
+        let same_file = self.id.is_none() || file_id(path) == self.id;
+        same_file && self.size == now.size && self.written == now.written
     }
 }
 
@@ -320,12 +344,24 @@ pub(super) fn forget(root: &ActiveRoot, rel: &str) {
 }
 
 /// Keeps a copy of a downloaded file outside the phone's folder, as a normal file: the phone has
-/// another file by its name now, and this may be the last. Whether it's there.
-pub(super) fn set_aside(root: &ActiveRoot, rel: &str, path: &Path) -> std::io::Result<PathBuf> {
+/// another file by its name now, and this may be the last. Where it is, or `None` if the same was
+/// there before. Like files that are kept here, it leaves room on the drive.
+pub(super) fn set_aside(root: &ActiveRoot, rel: &str, path: &Path) -> std::io::Result<Option<PathBuf>> {
     let folder = root.root_path.file_name().unwrap_or_default().to_string_lossy();
-    let base = root.root_path.with_file_name(format!("{folder} (earlier files)"));
-    let to = local_path(&base, rel);
-    let into = to.parent().unwrap_or(&base);
+    let base = format!("{folder} (earlier files)");
+    // A phone can be called that.
+    if owners::Owners::load().has(&base) {
+        return Err(std::io::Error::other("its place is a phone's folder"));
+    }
+    let to = local_path(&root.root_path.with_file_name(base), rel);
+    let into = to.parent().unwrap_or(&to);
+    if is_beside(&to, path)? {
+        return Ok(None);
+    }
+    let _turn = space::DOWNLOADS.blocking_lock();
+    if !space::room_for_copy(&root.root_path, std::fs::metadata(path)?.len()) {
+        return Err(std::io::ErrorKind::StorageFull.into());
+    }
     std::fs::create_dir_all(into)?;
     let name = to.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let part = into.join(format!(".nectarlink-{:016x}.part", rand_part()));
@@ -341,7 +377,41 @@ pub(super) fn set_aside(root: &ActiveRoot, rel: &str, path: &Path) -> std::io::R
     if copied.is_err() {
         let _ = std::fs::remove_file(&part);
     }
-    copied
+    copied.map(Some)
+}
+
+/// Whether what's in the file at `path` is at `to` already, or beside it under a name with a number.
+fn is_beside(to: &Path, path: &Path) -> std::io::Result<bool> {
+    let size = std::fs::metadata(path)?.len();
+    let stem = to.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+    let Some(into) = to.parent() else { return Ok(false) };
+    for child in std::fs::read_dir(into).into_iter().flatten().flatten() {
+        let named = child.file_name().to_string_lossy().to_lowercase().starts_with(&stem);
+        let alike = named && child.metadata().is_ok_and(|data| data.is_file() && data.len() == size);
+        if alike && same_bytes(&child.path(), path)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn same_bytes(a: &Path, b: &Path) -> std::io::Result<bool> {
+    use std::io::Read as _;
+    let (mut a, mut b) = (std::fs::File::open(a)?, std::fs::File::open(b)?);
+    let (mut in_a, mut in_b) = (Vec::new(), Vec::new());
+    loop {
+        const PART: u64 = 1 << 20;
+        in_a.clear();
+        in_b.clear();
+        (&mut a).take(PART).read_to_end(&mut in_a)?;
+        (&mut b).take(PART).read_to_end(&mut in_b)?;
+        if in_a != in_b {
+            return Ok(false);
+        }
+        if in_a.is_empty() {
+            return Ok(true);
+        }
+    }
 }
 
 /// So that two at once don't share a file.
@@ -363,7 +433,7 @@ mod tests {
         let stamp = file_stamp(&path).unwrap();
         let mut copies = Copies::default();
         let copy = Downloaded {
-            id: file_id(&path).unwrap(),
+            id: file_id(&path),
             size: stamp.size,
             written: stamp.written,
             version: (5, 1000),
@@ -383,5 +453,19 @@ mod tests {
         assert!(copies.unchanged("DCIM/a.jpg", &path, file_stamp(&path).unwrap()).is_none());
         std::fs::write(&moved, b"edited here").unwrap();
         assert!(copies.unchanged("DCIM/a.jpg", &moved, file_stamp(&moved).unwrap()).is_none());
+    }
+
+    #[test]
+    fn whats_kept_outside_is_there_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, into) = (dir.path().join("a.jpg"), dir.path().join("earlier"));
+        std::fs::write(&path, b"photo").unwrap();
+        let to = into.join("a.jpg");
+        assert!(!is_beside(&to, &path).unwrap(), "no folder yet");
+        std::fs::create_dir(&into).unwrap();
+        std::fs::write(&to, b"other").unwrap();
+        assert!(!is_beside(&to, &path).unwrap(), "as long, and another");
+        std::fs::write(into.join("a (1).jpg"), b"photo").unwrap();
+        assert!(is_beside(&to, &path).unwrap());
     }
 }

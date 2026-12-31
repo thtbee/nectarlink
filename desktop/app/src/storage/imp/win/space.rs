@@ -30,7 +30,7 @@ const LAST_AGAIN: Duration = Duration::from_secs(60 * 60);
 const ROOM_LEFT_GB: u64 = 10;
 
 /// One download at a time for all phones, so that each sees the room the last one left.
-static DOWNLOADS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(super) static DOWNLOADS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// It was said that there's no room, and there hasn't been since.
 static TOLD_NO_ROOM: AtomicBool = AtomicBool::new(false);
@@ -475,7 +475,7 @@ fn free_file(root: &ActiveRoot, rel: &str, there: Option<PhoneVersion>) -> Freed
 #[derive(Default)]
 struct ToKeep {
     /// Folders nobody read yet.
-    unread: Vec<PathBuf>,
+    unread: Vec<String>,
     /// Files with their size.
     files: Vec<(PathBuf, String, u64)>,
 }
@@ -488,7 +488,7 @@ fn to_keep(root: &ActiveRoot) -> ToKeep {
         }
         if data.is_dir() {
             if !fully_listed(path) {
-                found.unread.push(path.to_owned());
+                found.unread.push(rel.to_owned());
             }
         } else if data.len() > 0 && file_data_at(path) == FileData::OnPhone {
             found.files.push((path.to_owned(), rel.to_owned(), data.len()));
@@ -538,16 +538,16 @@ async fn keep_missing(root: &Arc<ActiveRoot>) -> bool {
             if !may_download(root) {
                 return true;
             }
-            let read = tokio::task::spawn_blocking(move || {
-                // Listing it has Windows ask for what's in it.
-                let children = std::fs::read_dir(&folder)?;
-                pin_new(children.flatten().map(|child| child.path()));
-                std::io::Result::Ok(fully_listed(&folder))
-            });
+            let path = local_path(&root.root_path, &folder);
             // One that can't be read would be found again each time.
-            if !matches!(read.await, Ok(Ok(true))) {
+            if !read_unopened(root, &folder).await {
                 return true;
             }
+            let _ = tokio::task::spawn_blocking(move || {
+                let children = std::fs::read_dir(path).into_iter().flatten().flatten();
+                pin_new(children.map(|child| child.path()));
+            })
+            .await;
         }
     }
 }
@@ -611,6 +611,12 @@ async fn has_room(root: &ActiveRoot, size: u64) -> bool {
         tell_no_room(&root.name);
     }
     enough
+}
+
+/// Whether a copy of `size` bytes in `folder` leaves enough free. Like a download, it waits for its
+/// turn, which the caller holds ([`DOWNLOADS`]).
+pub(super) fn room_for_copy(folder: &Path, size: u64) -> bool {
+    free_on(folder).is_none_or(|free| fits(free, size))
 }
 
 fn fits(free: u64, size: u64) -> bool {

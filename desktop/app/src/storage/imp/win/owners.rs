@@ -41,6 +41,11 @@ impl Owners {
         written.is_ok()
     }
 
+    /// Whether it's known whose `folder` is.
+    pub(super) fn has(&self, folder: &str) -> bool {
+        self.0.contains_key(&folder.to_lowercase())
+    }
+
     fn is_owned(&self, folder: &str, device: &str) -> bool {
         self.0.get(&folder.to_lowercase()).is_some_and(|owner| owner == device)
     }
@@ -121,6 +126,44 @@ pub(super) fn settle(device: DeviceId, wanted: &str, base: &Path) -> Result<Path
     Ok(path)
 }
 
+/// The folder called `folder` in `base` and how many files in it never reached a phone, if a version
+/// before 0.1.9 left it: that one only left those, and noted no owner. Once for each folder.
+pub(super) fn old_unsent(folder: &str, base: &Path) -> Option<(PathBuf, usize)> {
+    let told = core_host::try_data_dir()?.join("phone-folders").join("told.json");
+    let is_registered = |path: &Path| {
+        let mut roots = registered_roots().into_iter();
+        roots.any(|(_, root)| relative_path_under_root(path, &root).is_some_and(|rel| rel.is_empty()))
+    };
+    let path = base.join(folder);
+    if is_registered(&path) {
+        return None;
+    }
+    let found = old_unsent_in(&Owners::load(), &mut Names::load(Some(told)), folder, &path)?;
+    Some((path, found))
+}
+
+fn old_unsent_in(owners: &Owners, told: &mut Names, folder: &str, path: &Path) -> Option<usize> {
+    if owners.has(folder) || told.contains(folder) || !path.is_dir() {
+        return None;
+    }
+    let mut unsent = 0;
+    let mut folders = vec![path.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for child in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if child.file_type().is_ok_and(|kind| kind.is_dir()) {
+                folders.push(child.path());
+            } else if !stays_here(&child.file_name().to_string_lossy()) {
+                unsent += 1;
+            }
+        }
+    }
+    if unsent == 0 {
+        return None;
+    }
+    told.add(HashSet::from([folder.to_owned()]));
+    Some(unsent)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,5 +197,25 @@ mod tests {
         assert_eq!(owners.choose(partners, "Pixel", base), Some(base.join("Pixel")), "nothing in it");
         std::fs::write(base.join("Pixel").join("a.txt"), b"?").unwrap();
         assert_ne!(owners.choose(partners, "Pixel", base), Some(base.join("Pixel")));
+    }
+
+    #[test]
+    fn what_an_older_version_left_is_told_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Pixel");
+        let told_file = dir.path().join("told.json");
+        let look = |owners: &Owners| {
+            old_unsent_in(owners, &mut Names::load(Some(told_file.clone())), "Pixel", &path)
+        };
+        let nobody = Owners::default();
+        assert_eq!(look(&nobody), None, "no such folder");
+        std::fs::create_dir_all(path.join("Notes")).unwrap();
+        assert_eq!(look(&nobody), None, "nothing in it");
+        std::fs::write(path.join("Notes").join("a.txt"), b"never sent").unwrap();
+        std::fs::write(path.join("b.txt"), b"never sent").unwrap();
+        let known = Owners(BTreeMap::from([("pixel".to_owned(), DeviceId([1; 32]).to_string())]));
+        assert_eq!(look(&known), None, "this version's own");
+        assert_eq!(look(&nobody), Some(2));
+        assert_eq!(look(&nobody), None, "said before");
     }
 }
