@@ -107,6 +107,8 @@ struct DirCache {
     dirs: HashMap<String, (Instant, Arc<Vec<StorageEntry>>)>,
     /// Which versions of the phone's files were read and saved here. Kept when listings go.
     versions: Arc<Mutex<Versions>>,
+    /// The phone they're of.
+    device: Option<DeviceId>,
 }
 
 impl DirCache {
@@ -132,6 +134,9 @@ impl DirCache {
 
     fn invalidate(&mut self, rel_path: &str) {
         let trimmed = rel_path.trim_matches('/');
+        if let Some(device) = self.device {
+            crate::storage::listing_changed(device, trimmed);
+        }
         if trimmed.is_empty() {
             self.dirs.clear();
             return;
@@ -343,7 +348,8 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let expected_auth = format_basic_auth(&auth_user, &auth_pass);
         let stop = Arc::new(AtomicBool::new(false));
         let versions = versions_of(*device);
-        let dir_cache = Arc::new(Mutex::new(DirCache { versions, ..DirCache::default() }));
+        let dir_cache =
+            Arc::new(Mutex::new(DirCache { versions, device: Some(*device), ..DirCache::default() }));
         let mounted = Arc::new(MountedDevice {
             device: *device,
             device_name: name.clone(),

@@ -22,7 +22,8 @@ use nectarlink_core::{DeviceId, Error, Node, StorageEntry};
 use tokio::sync::{Notify, Semaphore, SemaphorePermit};
 
 use super::{
-    Known, PhoneVersion, find_named, in_trash, is_trash_name, numbered, parent_of, phone_version, shows_here,
+    Known, PhoneVersion, find_named, in_trash, is_trash_name, list_now, numbered, parent_of, phone_version,
+    shows_here,
 };
 
 /// What the phone is asked at once to delete here: it turns away what's more than eight
@@ -250,7 +251,7 @@ async fn remove_folder_among(
     for _ in 0..3 {
         let listed = {
             let _slot = deletes.slot().await;
-            match node.storage_list_folder(device, rel).await {
+            match list_now(node, device, rel).await {
                 Ok(listed) => listed,
                 Err(Error::NotFound) => return Ok(true),
                 Err(e) => return Err(e),
@@ -370,7 +371,7 @@ pub(super) async fn phone_has_only(
     let (failure, inside) = (&failed, &inside);
     let only = each(folders, |rel| async move {
         let _slot = deletes.slot().await;
-        match node.storage_list_folder(device, rel).await {
+        match list_now(node, device, rel).await {
             Ok(there) => {
                 let here = inside.get(rel).map_or(&[][..], Vec::as_slice);
                 there.complete && all_shown(&there.entries, here)

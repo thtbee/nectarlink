@@ -17,7 +17,9 @@ pub(crate) use deleting::remove_folder;
 #[cfg(windows)]
 use deleting::*;
 mod saving;
+mod waiting;
 pub(crate) use saving::*;
+pub(crate) use waiting::*;
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
