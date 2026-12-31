@@ -317,6 +317,7 @@ pub(crate) struct Current {
     fetching: Mutex<HashMap<DeviceId, u64>>,
     /// This PC's audio outputs with their volumes, for the phones that look (#1731).
     pub(crate) outputs: Arc<watched::State<outputs::Outputs>>,
+    /// This PC's screens with their brightness, for the phones that look.
     pub(crate) backlights: Arc<watched::State<backlights::Backlights>>,
 }
 

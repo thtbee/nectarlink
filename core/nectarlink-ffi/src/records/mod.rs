@@ -238,6 +238,8 @@ pub enum Event {
         id: String,
         outputs: Vec<PcOutput>,
     },
+    /// The screens of a paired PC this phone looks at (`watch_pc_backlights`),
+    /// each with its brightness (phones only).
     PcBacklights {
         id: String,
         backlights: Vec<PcBacklight>,

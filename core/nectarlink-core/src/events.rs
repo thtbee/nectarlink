@@ -375,6 +375,8 @@ pub enum NodeEvent {
         device: DeviceId,
         outputs: Vec<crate::PcOutput>,
     },
+    /// The screens of a paired PC this phone looks at, each with its brightness
+    /// ([`Node::watch_pc_backlights`](crate::Node::watch_pc_backlights)).
     PcBacklights {
         device: DeviceId,
         backlights: Vec<crate::PcBacklight>,

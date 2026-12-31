@@ -452,14 +452,19 @@ impl From<core::PcOutput> for PcOutput {
     }
 }
 
+/// One of a paired PC's screens with its brightness.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcBacklight {
     pub id: String,
+    /// Empty when the PC doesn't know it.
     pub name: String,
+    /// A laptop's own screen.
     pub built_in: bool,
+    /// `0..=100`.
     pub brightness: u8,
 }
 
+/// Never prints the screen's name or system ID (protocol v0 §11).
 impl std::fmt::Debug for PcBacklight {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PcBacklight")
