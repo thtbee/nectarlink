@@ -102,6 +102,8 @@ pub fn report(window: super::Window, verdict: Verdict) {
     if window.session != MIRROR_SCREEN
         || !matches!(crate::settings::mirror_quality(), Quality::Adaptive(_))
         || super::on_relay(&window.device)
+        // Another step starts the stream again, which an iPhone's user would have to allow.
+        || super::is_iphone(&window.device)
         // A monitor keeps its own pixels: another step would only start it over.
         || super::pc::is_monitor(&window)
         // Another size would split the recording.

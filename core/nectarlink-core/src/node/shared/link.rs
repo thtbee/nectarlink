@@ -64,6 +64,17 @@ impl Shared {
         self.local.read().unwrap_or_else(|e| e.into_inner()).capabilities()
     }
 
+    /// What this device offers `peer` right now. That a lock screen waits for a phone only
+    /// concerns one that may unlock this device: any other would learn from it when its user
+    /// is away.
+    pub(crate) fn capabilities_for(&self, peer: &DeviceId) -> Vec<String> {
+        let mut caps = self.local_capabilities();
+        if !self.toggle_on(peer, crate::unlock::TOGGLE) {
+            caps.retain(|cap| cap != crate::linux_unlock::FROM_PHONE);
+        }
+        caps
+    }
+
     /// Whether this device offers `cap` right now (checked per message, so it
     /// doesn't build the list).
     pub fn we_offer(&self, cap: &str) -> bool {
@@ -283,19 +294,25 @@ impl Shared {
     /// Whether `conn` may stay, on the network as it is now. Waits for that to be read.
     pub(crate) async fn is_connection_allowed(&self, conn: &Connection) -> bool {
         self.local_nets.settled().await;
-        if let Some(allowed) = self.connection_allowed_by(conn, None) {
+        let peer = crate::device_id(&conn.remote_id());
+        if let Some(allowed) = self.connection_allowed_by(peer, conn, None) {
             return allowed;
         }
         // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
         // this router, and on a Mac nothing reports joining a new network.
         let live = self.local_nets.within(crate::usb_net::LIVE_FRESH).await;
-        self.connection_allowed_by(conn, Some(&live.gateways)).unwrap_or(false)
+        self.connection_allowed_by(peer, conn, Some(&live.gateways)).unwrap_or(false)
     }
 
     /// [`Self::is_connection_allowed`] by the networks as last read, for right after that
     /// was asked.
     pub(crate) fn is_connection_still_allowed(&self, conn: &Connection) -> bool {
-        self.connection_allowed_by(conn, Some(&self.local_nets.recent().gateways)).unwrap_or(false)
+        self.is_connection_of_still_allowed(crate::device_id(&conn.remote_id()), conn)
+    }
+
+    /// The same for a connection of `peer` with a key that isn't its own: its share sheet's.
+    pub(crate) fn is_connection_of_still_allowed(&self, peer: DeviceId, conn: &Connection) -> bool {
+        self.connection_allowed_by(peer, conn, Some(&self.local_nets.recent().gateways)).unwrap_or(false)
     }
 
     /// Closes the sessions this device doesn't allow any more: at once where that's
@@ -306,7 +323,7 @@ impl Shared {
                 tracing::info!(peer = %session.peer.short(), why, "closing a session that isn't allowed any more");
                 session.close(CLOSE_NORMAL, reason);
             };
-            if self.connection_allowed_by(&session.conn, None) == Some(false) {
+            if self.connection_allowed_by(session.peer, &session.conn, None) == Some(false) {
                 close(&session);
                 continue;
             }
@@ -319,22 +336,22 @@ impl Shared {
         }
     }
 
-    /// Whether `conn` is allowed with `gateways` as this device's routers. `None` when it
-    /// depends on them and they weren't given.
+    /// Whether `conn`, one of `peer`'s, is allowed with `gateways` as this device's routers.
+    /// `None` when it depends on them and they weren't given.
     fn connection_allowed_by(
         &self,
+        peer: DeviceId,
         conn: &Connection,
         gateways: Option<&[crate::session::Gateway]>,
     ) -> Option<bool> {
         if self.usb_only() {
-            return Some(self.runs_on_cable(conn));
+            return Some(self.runs_on_cable_of(&peer, conn));
         }
         if self.away_mode() || self.is_usb_connection(conn) {
             return Some(true);
         }
         // Any direct LAN (or USB) path will do: a connection often reports its
         // relay path first while the direct one comes up.
-        let peer = crate::device_id(&conn.remote_id());
         let direct: Vec<SocketAddr> = conn
             .paths()
             .iter()

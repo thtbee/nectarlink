@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">إعدادات VPN</string>
     <string name="network_permission_off">لا يسمح هذا الهاتف لـ NectarLink باستخدام الشبكة. في معلومات التطبيق، افتح الأذونات واسمح بـ Network.</string>
     <string name="pair_failed_not_pairing">الجهاز الآخر غير جاهز للإقران. افتح شاشة الإقران عليه، ثم حاول مرة أخرى.</string>
+    <string name="pair_failed_too_old">إصدار NectarLink على الجهاز الآخر قديم جدًا. حدّثه هناك، ثم أعد الإقران.</string>
     <string name="pair_failed_other">تعذّر الإقران. افتح شاشة الإقران على الكمبيوتر وحاول مرة أخرى.</string>
     <string name="your_pc">جهاز الكمبيوتر الخاص بك</string>
     <string name="camera_permission_needed">يحتاج NectarLink إلى الكاميرا لمسح رمز الإقران. لا يُسجَّل أي شيء.</string>

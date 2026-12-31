@@ -7,14 +7,14 @@ use nectarlink_core::{NoteState, QueueStatus, TimelineKind, TimelineQuery};
 use super::*;
 
 /// The notes in `dev`'s chat with `peer`, oldest first: the text and how far it got.
-fn notes(dev: &TestDevice, peer: DeviceId) -> Vec<(String, NoteState)> {
+pub(super) fn notes(dev: &TestDevice, peer: DeviceId) -> Vec<(String, NoteState)> {
     let query =
         TimelineQuery { kind: Some(TimelineKind::Message), device: Some(peer), ..TimelineQuery::default() };
     let page = dev.node.timeline_page(&query).unwrap();
     page.entries.into_iter().rev().map(|e| (e.detail.clone(), e.note_state())).collect()
 }
 
-fn texts(dev: &TestDevice, peer: DeviceId) -> Vec<String> {
+pub(super) fn texts(dev: &TestDevice, peer: DeviceId) -> Vec<String> {
     notes(dev, peer).into_iter().map(|(text, _)| text).collect()
 }
 
@@ -23,7 +23,7 @@ fn all(notes: &[(String, NoteState)], state: NoteState) -> bool {
 }
 
 /// How many notes `dev` was told came in, of the events so far.
-fn told(dev: &mut TestDevice) -> usize {
+pub(super) fn told(dev: &mut TestDevice) -> usize {
     use tokio::sync::broadcast::error::TryRecvError;
     let mut count = 0;
     loop {

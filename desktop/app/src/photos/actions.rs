@@ -18,6 +18,7 @@ pub fn delete_items(ids: Vec<String>) {
     let Some(node) = core_host::node() else { return };
     // A phone from Google Play asks before anything goes (photos.delete.ask).
     let asks = node.peer_offers(device, nectarlink_protocol::messages::photos::DELETE_ASKS);
+    let iphone = is_iphone(device);
     core_host::spawn(async move {
         match node.photos_delete(device, ids.clone()).await {
             Ok(count) if count as usize >= asked => {
@@ -26,6 +27,7 @@ pub fn delete_items(ids: Vec<String>) {
                 remove_trashed_from_gallery(device, &ids);
             }
             Ok(0) if asks => show_message(tr!("Photos", "Confirm on your phone to move them to the trash.")),
+            Ok(0) if iphone => show_message(tr!("Photos", "The iPhone kept them.")),
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
@@ -34,7 +36,7 @@ pub fn delete_items(ids: Vec<String>) {
             Err(Error::Denied) => {
                 show_message(tr!("Photos", "The phone doesn't share photos or files with this PC."))
             }
-            Err(e) => show_message(describe(&e)),
+            Err(e) => show_message(crate::bridge::app::describe_for(device, &e)),
         }
         reload_quiet();
     });
@@ -51,8 +53,21 @@ fn remove_trashed_from_gallery(phone: DeviceId, ids: &[String]) {
 }
 
 /// Saves to the chosen folder, the remembered folder, or the receive folder.
+/// An iPhone's HEIC photos come as JPEG when Settings says so.
 pub fn save_items(ids: Vec<String>, folder: Option<PathBuf>) {
-    download_items(ids, folder, None, 0);
+    download_items(ids, folder, None, 0, crate::settings::iphone_photos_as_jpeg());
+}
+
+/// [`save_items`], with an iPhone's HEIC photos as JPEG this time.
+pub fn save_items_as_jpeg(ids: Vec<String>, folder: Option<PathBuf>) {
+    download_items(ids, folder, None, 0, true);
+}
+
+/// Whether `device` is an iPhone or iPad, which makes a JPEG of the same size
+/// of a HEIC photo when asked. Android phones only make a smaller one to show.
+pub(super) fn is_iphone(device: DeviceId) -> bool {
+    core_host::try_host()
+        .is_some_and(|host| host.hub.read(|s| s.devices.iter().any(|d| d.id == device && d.is_iphone())))
 }
 
 /// Saves a single photo viewed with a rotation (`quarter_turns` clockwise 90°
@@ -62,7 +77,8 @@ pub fn save_rotated(id: String, folder: Option<PathBuf>, quarter_turns: i32) {
     if id.is_empty() {
         return;
     }
-    download_items(vec![id], folder, None, crate::photo_exif::normalize_quarter_turns(quarter_turns));
+    let turns = crate::photo_exif::normalize_quarter_turns(quarter_turns);
+    download_items(vec![id], folder, None, turns, crate::settings::iphone_photos_as_jpeg());
 }
 
 /// Saves to the save folder, then moves the originals to the phone's trash.
@@ -71,11 +87,13 @@ pub fn save_rotated(id: String, folder: Option<PathBuf>, quarter_turns: i32) {
 pub fn move_items(ids: Vec<String>, phone: DeviceId, quarter_turns: i32) -> bool {
     let Some(node) = core_host::node() else { return false };
     if let Some(why) = why_not_move(|cap| node.peer_offers(phone, cap)) {
-        show_message(why);
+        // The reasons are about Android's settings.
+        show_message(if is_iphone(phone) { tr!("Photos", "The iPhone kept them.") } else { why });
         return false;
     }
     let turns = if ids.len() == 1 { crate::photo_exif::normalize_quarter_turns(quarter_turns) } else { 0 };
-    download_items(ids, None, Some(phone), turns)
+    // Moved as they are: the originals go to the phone's trash afterwards.
+    download_items(ids, None, Some(phone), turns, false)
 }
 
 /// Why a phone that offers these can't have its photos moved, said before anything is
@@ -116,6 +134,8 @@ pub(super) struct GalleryDownload {
     pub(super) moving: bool,
     pub(super) saved_paths: Vec<PathBuf>,
     pub(super) rotation_quarter_turns: u8,
+    /// HEIC photos come as JPEG, from an iPhone.
+    pub(super) as_jpeg: bool,
 }
 
 impl GalleryDownload {
@@ -140,6 +160,8 @@ impl GalleryDownload {
             "completed": self.completed,
             "total": self.ids.len(),
             "moving": self.moving,
+            // The phone fell asleep: it goes on once its app is open again.
+            "waiting": false,
             "queued": self.ids.len() - self.processed - self.next_batch().len(),
             "done": false,
         })
@@ -173,6 +195,7 @@ fn download_items(
     folder: Option<PathBuf>,
     move_from: Option<DeviceId>,
     rotation_quarter_turns: u8,
+    as_jpeg: bool,
 ) -> bool {
     if ids.len() > GALLERY_SELECTION_LIMIT {
         show_message(tr!("Photos", "Select at most %1 items at once.", GALLERY_SELECTION_LIMIT));
@@ -200,6 +223,7 @@ fn download_items(
             moving: move_from.is_some(),
             saved_paths: Vec::new(),
             rotation_quarter_turns: rotation_quarter_turns % 4,
+            as_jpeg: as_jpeg && is_iphone(phone),
         };
         s.finished_download = None;
         s.download = Some(job.progress(""));
@@ -217,6 +241,9 @@ pub(super) fn request_gallery_batch(job: GalleryDownload) {
     core_host::spawn(async move {
         let dest = job.destination_folder();
         let result = match core_host::node() {
+            Some(node) if job.as_jpeg => {
+                node.fetch_photos_as_jpeg_to(job.phone, job.next_batch().to_vec(), dest).await
+            }
             Some(node) => node.fetch_photos_to(job.phone, job.next_batch().to_vec(), dest).await,
             None => Err(Error::Offline),
         };
@@ -226,9 +253,58 @@ pub(super) fn request_gallery_batch(job: GalleryDownload) {
                 gallery_changed();
                 asked(id, Intent::GallerySave(job));
             }
+            Err(Error::Offline | Error::Timeout) if crate::sleepers::sleeps(&job.phone) => {
+                hold_gallery_download(job)
+            }
             Err(_) => stop_gallery_download(&job),
         }
     });
+}
+
+/// How long after a phone was gone it's looked for again: it may have come
+/// back before its save was put aside.
+const HOLD_LOOK_AGAIN: Duration = Duration::from_secs(3);
+
+/// Puts a save aside until its phone is awake: an iPhone sleeps the moment its
+/// app is left, and what's saved so far stays saved.
+pub(super) fn hold_gallery_download(job: GalleryDownload) {
+    let phone = job.phone;
+    gallery_state(|s| put_aside(s, job));
+    gallery_changed();
+    core_host::spawn(async move {
+        tokio::time::sleep(HOLD_LOOK_AGAIN).await;
+        if is_online(phone) {
+            resume_held_download(phone);
+        }
+    });
+}
+
+pub(super) fn put_aside(s: &mut GalleryState, job: GalleryDownload) {
+    let mut progress = job.progress("");
+    progress["waiting"] = json!(true);
+    s.download = Some(progress);
+    s.held = Some(job);
+}
+
+/// Goes on with the save that waited for `phone`, which is awake now.
+pub(super) fn resume_held_download(phone: DeviceId) {
+    if let Some(job) = gallery_state(|s| s.held.take_if(|job| job.phone == phone)) {
+        request_gallery_batch(job);
+    }
+}
+
+/// Stops the save that waits for its phone, keeping what's saved.
+pub fn cancel_held_download() {
+    if let Some(job) = gallery_state(|s| s.held.take()) {
+        stop_gallery_download(&job);
+    }
+}
+
+pub(super) fn is_online(device: DeviceId) -> bool {
+    core_host::try_host().is_some_and(|host| {
+        host.hub
+            .read(|s| s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. })))
+    })
 }
 
 pub(super) fn stop_gallery_download(job: &GalleryDownload) {

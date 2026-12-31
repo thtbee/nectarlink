@@ -187,14 +187,14 @@ Item {
             const text = findChild(video, "videoProblemText")
             const retry = findChild(video, "videoRetry"), other = findChild(video, "videoElsewhere")
             const seen = {}
-            for (const problem of ["offline", "network", "away", "denied", "busy", "missing", "changed", "card", "decoder", "hevc", "format"]) {
+            for (const problem of ["offline", "network", "away", "denied", "busy", "missing", "changed", "unread", "card", "decoder", "hevc", "format"]) {
                 VideoPlayer.phase = "failed"
                 VideoPlayer.problem = problem
                 verify(text.text.length > 0 && !seen[text.text], problem)
                 seen[text.text] = true
                 verify(!(retry.visible && other.visible))
                 compare(problem === "missing", !retry.visible && !other.visible, problem)
-                compare(["offline", "network", "away", "denied", "busy", "changed", "card"].indexOf(problem) >= 0, retry.visible, problem)
+                compare(["offline", "network", "away", "denied", "busy", "changed", "unread", "card"].indexOf(problem) >= 0, retry.visible, problem)
             }
             VideoPlayer.problem = "offline"
             VideoPlayer.asked = []

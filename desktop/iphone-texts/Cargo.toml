@@ -1,0 +1,21 @@
+[package]
+name = "nectarlink-iphone-texts"
+description = "An iPhone's texts, contacts and recent calls over classic Bluetooth, without system code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# The pretend iPhone, for the tests of what uses this crate.
+fake = []
+
+[dependencies]
+blake3.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

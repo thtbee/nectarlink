@@ -106,6 +106,8 @@ impl Changes {
     pub const WIFI_SHARE: Changes = Changes(1 << 42);
     /// NectarLink's own pop-ups for phone notifications (kept by crate::own_popups).
     pub const OWN_POPUPS: Changes = Changes(1 << 43);
+    /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
+    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 44);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

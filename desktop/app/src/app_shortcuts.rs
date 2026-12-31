@@ -778,6 +778,9 @@ mod tests {
                 can_wake: false,
                 reconnect: true,
                 removed_by_peer: false,
+                sleeps: false,
+                asleep: false,
+                too_old: false,
             })
         };
         let mut s = AppState::default();

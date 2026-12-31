@@ -52,6 +52,7 @@
     <string name="pair_open_vpn">VPN 설정</string>
     <string name="network_permission_off">이 휴대폰에서 NectarLink의 네트워크 사용이 허용되지 않았습니다. 앱 정보에서 권한을 열고 Network를 허용하세요.</string>
     <string name="pair_failed_not_pairing">상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</string>
+    <string name="pair_failed_too_old">상대 기기의 NectarLink가 너무 오래되었습니다. 그 기기에서 업데이트한 다음 다시 페어링하세요.</string>
     <string name="pair_failed_other">페어링할 수 없습니다. PC에서 페어링 화면을 열고 다시 시도하세요.</string>
     <string name="your_pc">내 PC</string>
     <string name="camera_permission_needed">페어링 코드를 스캔하려면 NectarLink에 카메라 권한이 필요합니다. 아무것도 녹화되지 않습니다.</string>

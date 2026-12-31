@@ -467,6 +467,9 @@ fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlit
     conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [account_key(stale)])?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(stale)])?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(stale)])?;
+    super::doorbell::forget(conn, stale)?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [computer_key(stale)])?;
     conn.execute("DELETE FROM peers WHERE id = ?1", [stale.as_bytes().as_slice()])?;
     // What the app keeps for the device is still under its old identity.

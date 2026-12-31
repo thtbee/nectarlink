@@ -465,7 +465,7 @@ impl qobject::Mirror {
                 // Read outside the hub: it reads the hub itself.
                 let hdc = crate::hdc::controls(&window);
                 let mouse = takes_mouse(window.device);
-                let (control, input_blocked, can_screen_off, key_mapping, name, online) = hub.read(|s| {
+                let (control, input_blocked, can_screen_off, key_mapping, name, online, iphone) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -492,6 +492,7 @@ impl qobject::Mirror {
                         key_mapping,
                         s.name_of(&window.device).unwrap_or_default(),
                         online,
+                        s.device(&window.device).is_some_and(|d| d.is_iphone()),
                     )
                 });
                 let can_stay_awake = mirror::can_stay_awake(&window);
@@ -545,6 +546,8 @@ impl qobject::Mirror {
                     "keyMapping": control && key_mapping,
                     "mouse": control && mouse && !hdc,
                     "inputBlocked": input_blocked && !hdc,
+                    // Its screen can only be watched, and its user picks it each time.
+                    "iphone": iphone,
                     "hdc": hdc,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {

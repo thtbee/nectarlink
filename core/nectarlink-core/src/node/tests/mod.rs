@@ -3,6 +3,7 @@
 use super::*;
 
 mod network_change_tests;
+mod new_socket_tests;
 
 #[cfg(test)]
 mod clipboard_expiry_tests;
@@ -19,13 +20,25 @@ mod mdns_reading_tests;
 mod socket_rebind_tests;
 
 #[cfg(test)]
+mod bonjour_tests;
+
+#[cfg(test)]
 mod seen_on_lan_tests;
 
 #[cfg(test)]
 mod dial_step_tests;
 
 #[cfg(test)]
+mod asleep_tests;
+
+#[cfg(test)]
+mod doorbell_tests;
+
+#[cfg(test)]
 mod wake_tests;
+
+#[cfg(test)]
+mod send_helper_tests;
 
 /// An incoming transfer whose receive attempt has ended still ends its row
 /// on Cancel, whatever the sender knows of it (#1055).

@@ -52,6 +52,9 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-player-order", "sound"),
     ("own-name", "devices"),
     ("pin-to-sidebar", "devices"),
+    #[cfg(not(target_os = "macos"))]
+    ("iphone-bluetooth", "devices"),
+    ("iphone-doorbell", "devices"),
     ("share-wifi", "devices"),
     #[cfg(any(windows, target_os = "macos"))]
     ("beside-this-pc", "control"),

@@ -7,6 +7,7 @@
 //! `docs/architecture/core-api.md` for the design.
 
 mod actions;
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 mod adb_proof;
 pub mod backup;
 pub mod beacon;
@@ -27,6 +28,9 @@ pub mod diag;
 mod diag_ask;
 #[cfg(target_os = "linux")]
 pub mod direct_network;
+pub mod doorbell;
+// Without the adb feature, what only a PC's side uses is left over.
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 pub(crate) mod elevated_usb;
 mod error;
 mod events;
@@ -34,6 +38,8 @@ pub mod features;
 pub mod handoff;
 mod identity;
 pub mod input_drops;
+pub mod iphone_bridge;
+pub mod iphone_texts;
 mod link_test;
 pub mod linux_unlock;
 pub mod localsend;
@@ -59,6 +65,7 @@ pub mod remote;
 mod resync;
 mod ring;
 pub mod secure_desktop;
+pub mod send_helper;
 mod session;
 mod sms;
 pub mod state_file;
@@ -76,6 +83,7 @@ mod traffic;
 mod transfer;
 mod typed_late;
 pub mod unlock;
+#[cfg_attr(not(feature = "adb"), allow(dead_code, unused_imports))]
 pub mod usb;
 mod usb_net;
 pub mod wallpaper;
@@ -146,8 +154,10 @@ pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{
     ASKS_FIRST, AppManageError, AppManageRefusal, CONNECTION_LOST as MIRROR_CONNECTION_LOST, MirrorEndReason,
-    MirrorSend, MirrorSink, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE, PcViewAnswer,
+    MirrorSend, MirrorSink, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE, PC_SCREEN_TOGGLE,
+    PHONE_ASLEEP as MIRROR_PHONE_ASLEEP, PcViewAnswer,
 };
+#[cfg(feature = "adb")]
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
     start_server as start_adb_server,
@@ -166,12 +176,13 @@ pub use nectarlink_protocol::{
         MirrorResize, MirrorRotate, MirrorStart, MirrorWindow, Notification, NotificationAction,
         NotificationChatMessage, NotificationConversation, NotificationLive, PcAudioSet, PcRadioSet,
         PcWakeInfo, PhoneApp, PhoneAppIcon, PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum,
-        PhotoItem, PhotoNew as Photo, PhotoThumb, PointerAt, PointerEdge, PointerMove, PointerScreen,
-        PowerLevel, ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread,
-        StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-        StorageReadMeta, StorageRename, StorageSpace, StorageThumb, StorageThumbData, StorageVersion,
-        StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile,
-        WebcamConfig, WebcamPicture, WebcamStart, app_key, app_manage,
+        PhotoBackupState, PhotoBackupStep, PhotoItem, PhotoItems, PhotoNew as Photo, PhotoThumb, PointerAt,
+        PointerEdge, PointerMove, PointerScreen, PowerLevel, ScreenCorners, ScreenRect, ScreenShape,
+        SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged, StorageDelete, StorageEntries,
+        StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename, StorageSpace,
+        StorageThumb, StorageThumbData, StorageVersion, StorageWriteAccept, StorageWriteDone,
+        StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart,
+        app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_APP as CALLS_AUDIO_APP, AUDIO_RATE as CALLS_AUDIO_RATE,
             AUDIO_TEST as CALLS_AUDIO_TEST, CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL,
@@ -223,8 +234,8 @@ pub use nectarlink_protocol::{
             POINTER_EDGES as MIRROR_POINTER_EDGES, POINTER_MOTION as MIRROR_POINTER_MOTION,
             RESIZE_DPI as MIRROR_RESIZE_DPI, RESUME as MIRROR_RESUME, SCREEN as MIRROR_SCREEN,
             SCREEN_PICKUP as MIRROR_SCREEN_PICKUP, SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI,
-            VIEW as MIRROR_VIEW, VIEW_PHONE as MIRROR_VIEW_PHONE, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY,
-            VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
+            VIEW as MIRROR_VIEW, VIEW_ASK as MIRROR_VIEW_ASK, VIEW_PHONE as MIRROR_VIEW_PHONE,
+            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -260,7 +271,9 @@ pub use nectarlink_protocol::{
     },
     pairing::PairingUri,
 };
-pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
+pub use node::{
+    DataRetentionCounts, LanAnnouncement, Node, PeerDiagnostics, PeerPermissions, VISIT_BYTES, Visit,
+};
 pub use notifications::{
     CHAT_ID as NOTIFY_CHAT_ID, NotificationError, NotificationShown, SAME_PICTURES as NOTIFY_SAME_PICTURES,
     SHOW as NOTIFY_SHOW,
@@ -320,10 +333,9 @@ pub use transfer::{
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use typed_late::TOO_LATE as TYPED_TOO_LATE;
-pub use usb::{
-    AdbLook, AdbPairing, AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner,
-    ProvedAdb, USB_PORT_COUNT,
-};
+#[cfg(feature = "adb")]
+pub use usb::{AdbLook, AdbPairing, AdbPhone, DEFAULT_ADB_ADDR, ForwardOwner, ProvedAdb};
+pub use usb::{AdbProbeAnswer, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
 pub use wifi_share::{
@@ -386,6 +398,7 @@ pub fn add_ui_check_phone(data_dir: &std::path::Path) -> Result<DeviceId> {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     store::Store::open(data_dir)?.upsert_peer(&id, &info, now_unix())?;
     Ok(id)

@@ -54,6 +54,7 @@ async fn connections_to_an_announced_relay(away: bool) -> usize {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.lan_discovery = false;
@@ -278,6 +279,7 @@ fn dial_signals() -> DialSignals {
         wake: Default::default(),
         own_change: Default::default(),
         reconnect_on: Default::default(),
+        give_up_dial: Default::default(),
         by_pairing: Default::default(),
     }
 }
@@ -372,6 +374,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
     config.localsend_port = 0;
@@ -386,6 +389,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
             wake: signals.wake.clone(),
             own_change: signals.own_change.clone(),
             reconnect_on: signals.reconnect_on.clone(),
+            give_up_dial: Default::default(),
             by_pairing: signals.by_pairing.clone(),
             cancel: node.shared.cancel.child_token(),
         },
@@ -480,6 +484,7 @@ async fn a_new_session_is_said_even_when_its_link_reads_the_same() {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.localsend_port = 0;
@@ -518,6 +523,7 @@ async fn refresh_dials_devices_that_are_away_now_unless_their_reconnect_is_off()
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
     config.lan_discovery = false;
@@ -531,6 +537,7 @@ async fn refresh_dials_devices_that_are_away_now_unless_their_reconnect_is_off()
             wake: Default::default(),
             own_change: Default::default(),
             reconnect_on: reconnect_on.clone(),
+            give_up_dial: Default::default(),
             by_pairing: Default::default(),
             cancel: node.shared.cancel.child_token(),
         };

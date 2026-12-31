@@ -391,11 +391,15 @@ mod tests {
 
     #[test]
     fn real_files() {
-        for (bytes, codec) in [
-            (clip!("portrait-h264.mp4"), Codec::H264),
-            (clip!("portrait-hevc.mp4"), Codec::Hevc),
-            (clip!("hlg-hevc.mp4"), Codec::Hevc),
-            (clip!("pq-hevc.mp4"), Codec::Hevc),
+        for (bytes, codec, sounds) in [
+            (clip!("portrait-h264.mp4"), Codec::H264, 48),
+            (clip!("portrait-hevc.mp4"), Codec::Hevc, 48),
+            (clip!("hlg-hevc.mp4"), Codec::Hevc, 48),
+            (clip!("pq-hevc.mp4"), Codec::Hevc, 48),
+            // As an iPhone writes them: QuickTime files whose AAC is described in a box of its
+            // own, with spatial audio after it that nothing but Apple's players takes.
+            (clip!("iphone-h264.mov"), Codec::H264, 49),
+            (clip!("iphone-hlg.mov"), Codec::Hevc, 49),
         ] {
             let tracks = tracks(&mut { bytes }).unwrap();
             assert!((900_000..=1_100_000).contains(&tracks.duration_us));
@@ -420,7 +424,7 @@ mod tests {
             }
 
             let sound = tracks.sound.unwrap();
-            assert_eq!((sound.samples.len(), sound.channels(), tracks.other_sound), (48, 2, false));
+            assert_eq!((sound.samples.len(), sound.channels(), tracks.other_sound), (sounds, 2, false));
             assert!(sound.samples.is_sorted_by_key(|sample| sample.at_us));
             // The encoder's run-up is cut off by the edit list.
             assert!((-60_000..=0).contains(&sound.samples[0].at_us), "{:?}", sound.samples[0]);
@@ -531,7 +535,7 @@ mod tests {
 
     #[test]
     fn cut_or_garbled_files_never_panic() {
-        for whole in [clip!("portrait-h264.mp4"), clip!("hlg-hevc.mp4")] {
+        for whole in [clip!("portrait-h264.mp4"), clip!("hlg-hevc.mp4"), clip!("iphone-h264.mov")] {
             let index = whole.windows(4).position(|four| four == b"moov").unwrap();
             for end in (0..index).step_by(97).chain(index..whole.len()) {
                 let _ = tracks(&mut &whole[..end]);

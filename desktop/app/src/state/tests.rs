@@ -19,13 +19,41 @@ fn paired(n: u8, at: i64) -> PairedDevice {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         paired_at: at,
         link: LinkState::Offline { last_seen: None },
         can_wake: false,
         reconnect: true,
         removed_by_peer: false,
+        sleeps: false,
+        asleep: false,
+        too_old: false,
     }
+}
+
+/// The core says a phone fell asleep before it says that it's gone, so its
+/// card never shows a plain "Offline" in between.
+#[test]
+fn a_phone_that_sleeps_is_asleep_until_its_back_or_gone_for_good() {
+    let mut s = AppState::default();
+    let mut iphone = paired(1, 10);
+    iphone.info.os = "ios".into();
+    iphone.sleeps = true;
+    iphone.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+    let id = iphone.id;
+    s.set_devices(vec![iphone, paired(2, 20)]);
+    let now = |s: &AppState| s.device(&id).map(|d| (d.sleeps, d.asleep)).unwrap();
+    assert!(s.device(&id).unwrap().is_iphone() && !s.device(&DeviceId([2; 32])).unwrap().is_iphone());
+    assert_eq!(now(&s), (true, false));
+
+    let changed = s.apply(&NodeEvent::AsleepChanged { device: id, asleep: true });
+    assert!(changed.intersects(Changes::DEVICES));
+    s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: Some(1) } });
+    assert_eq!(now(&s), (true, true));
+    // Half a day later it's plain offline, and it still sleeps.
+    s.apply(&NodeEvent::AsleepChanged { device: id, asleep: false });
+    assert_eq!(now(&s), (true, false));
 }
 
 #[test]
@@ -283,6 +311,7 @@ fn pairing_flow() {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let code = PairingEvent::SasCode { peer, code: "123456".into(), device: phone.clone(), asked: false };
     assert_eq!(s.apply(&NodeEvent::Pairing(code)), Changes::PAIRING);

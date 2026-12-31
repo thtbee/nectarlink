@@ -32,6 +32,26 @@ SettingsSection {
             onOpenPermissions: page.showSection("permissions")
         }
 
+        // Only an iPhone takes its photos as HEIC and makes a JPEG as large of one.
+        Card {
+            objectName: "iphonePhotosCard"
+            width: parent.width
+            visible: settingsLogic.devices.some(d => d.os === Iphone.os && !Iphone.out(AppController.capsRevision >= 0
+                ? AppController.featureState(d.id, "files.recent_photos") : null))
+            ListRow {
+                width: parent.width
+                iconPath: Icons.photo
+                title: qsTranslate("SettingsPage", "Save iPhone photos as JPEG")
+                description: qsTranslate("SettingsPage", "An iPhone takes photos as HEIC, which many Windows apps don't open. The iPhone makes a JPEG of the same size when you save one here. Moving keeps the original.")
+                Toggle {
+                    objectName: "iphonePhotosAsJpeg"
+                    label: qsTranslate("SettingsPage", "Save iPhone photos as JPEG")
+                    checked: Preferences.iphonePhotosAsJpeg
+                    onToggled: (on) => Preferences.iphonePhotosAsJpeg = on
+                }
+            }
+        }
+
         // Photo backup: every album, by year and month, never deleting.
         Card {
             width: parent.width

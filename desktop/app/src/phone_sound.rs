@@ -570,6 +570,7 @@ mod tests {
                     accent: None,
                     screen: None,
                     install_id: None,
+                    app: None,
                 },
                 paired_at: 0,
                 link: LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 },
@@ -577,6 +578,8 @@ mod tests {
                 power: PowerLevel::Basic,
                 reconnect: true,
                 removed_by_peer: false,
+                sleeps: false,
+                asleep: false,
                 proximity: None,
             });
             state.matrices.insert(

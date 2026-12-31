@@ -71,6 +71,8 @@ pub struct View {
     pub drag_ready: String,
     pub save_folder: String,
     pub download: Value,
+    /// The phone's user chose which photos it shares.
+    pub limited: bool,
 }
 
 #[derive(Debug, Default)]
@@ -82,6 +84,8 @@ pub(super) struct GalleryState {
     pub(super) items: Vec<PhotoItem>,
     pub(super) more: bool,
     pub(super) loading_older: bool,
+    /// The phone's user chose which photos it shares: there are more.
+    pub(super) limited: bool,
     pub(super) thumbs: HashMap<String, PathBuf>,
     pub(super) failed_thumbs: HashSet<String>,
     pub(super) full_files: HashMap<String, PathBuf>,
@@ -108,6 +112,8 @@ pub(super) struct GalleryState {
     pub(super) clipboard_ready: Option<GalleryClipboard>,
     pub(super) save_folder: Option<PathBuf>,
     pub(super) download: Option<Value>,
+    /// A save that waits for its phone, which fell asleep in the middle.
+    pub(super) held: Option<GalleryDownload>,
     /// Destination folder and saved paths for a finished download card (#1342),
     /// kept until the user closes the card or starts another save.
     pub(super) finished_download: Option<(PathBuf, Vec<PathBuf>)>,
@@ -133,6 +139,16 @@ pub(super) fn gallery_changed() {
 /// The phone whose photos the gallery shows.
 pub(crate) fn gallery_device() -> Option<DeviceId> {
     gallery_state(|s| s.device)
+}
+
+/// Android's IDs say what an item is, an iPhone's don't: its videos have a length.
+pub(super) fn is_video(item: &PhotoItem) -> bool {
+    item.duration.is_some() || item.id.starts_with("video:")
+}
+
+/// Whether `id` in the gallery is a video.
+pub(crate) fn gallery_has_video(id: &str) -> bool {
+    id.starts_with("video:") || gallery_state(|s| s.items.iter().any(|item| item.id == id && is_video(item)))
 }
 
 /// The whole gallery as rows, for a page showing nothing yet.
@@ -197,6 +213,7 @@ pub fn view_since(shown: &[ItemRow]) -> View {
             loading_older: s.loading_older,
             saving: s.saving || s.has_active_download(),
             download: s.download.clone().unwrap_or(Value::Null),
+            limited: s.limited,
             busy_item: s.busy_item.clone().unwrap_or_default(),
             drag_ready: s.drag_wanted.clone().filter(|id| drag_source(s, id).is_some()).unwrap_or_default(),
             save_folder,
@@ -324,7 +341,7 @@ fn item_row(s: &GalleryState, item: &PhotoItem, prev_date: i64) -> ItemRow {
         width: item.width,
         height: item.height,
         duration: item.duration.unwrap_or(0),
-        is_video: item.duration.is_some() || item.id.starts_with("video:"),
+        is_video: is_video(item),
         album: item.album.clone().unwrap_or_default(),
         thumb: s.thumbs.get(&item.id).map(|p| crate::icons::file_url(p)).unwrap_or_default(),
         full_url: full_url_of(s, &item.id),
@@ -364,12 +381,14 @@ pub fn open_device(device: DeviceId) {
         if !same {
             let download = s.download.take();
             let finished_download = s.finished_download.take();
+            let held = s.held.take();
             let save_folder = s.save_folder.take();
             let in_flight_thumbs = s.in_flight_thumbs;
             let active_thumb_rpcs = s.active_thumb_rpcs;
             *s = GalleryState {
                 device: Some(device),
                 download,
+                held,
                 finished_download,
                 save_folder,
                 generation: s.generation + 1,
@@ -461,6 +480,7 @@ fn load_albums() {
         if !applied {
             return;
         }
+        remember_seen(device);
         gallery_changed();
         // Queue missing cover thumbnails at lower priority than visible grid tiles.
         for cover in covers {
@@ -483,17 +503,23 @@ fn load_items(before: Option<(i64, String)>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let first_page = before.is_none();
-        let result = list(&node, device, album, before, PAGE).await;
+        let result = list_page(&node, device, album, before, PAGE).await;
         if let Ok(ref page) = result {
-            populate_disk_thumbs(device, page.iter().map(|i| i.id.clone()));
+            populate_disk_thumbs(device, page.items.iter().map(|i| i.id.clone()));
         }
+        // Asleep before anything was loaded: what was here last time.
+        let seen = match &result {
+            Err(e) if first_page && Status::of(e) == Status::Offline => seen_before(device),
+            _ => None,
+        };
         gallery_state(|s| {
             s.loading_older = false;
             if s.device != Some(device) || s.generation != generation {
                 return;
             }
             match result {
-                Ok(page) => {
+                Ok(PhotoItems { items: page, limited }) => {
+                    s.limited = limited;
                     let full = page.len() as u32 >= PAGE;
                     if first_page {
                         // A refresh: keep the older pages already loaded
@@ -518,9 +544,15 @@ fn load_items(before: Option<(i64, String)>) {
                 Err(e) => {
                     tracing::debug!(error = %e, "can't list photos");
                     s.status = Status::of(&e);
+                    if let Some(seen) = seen
+                        && s.items.is_empty()
+                    {
+                        seen.show(s);
+                    }
                 }
             }
         });
+        remember_seen(device);
         gallery_changed();
     });
 }

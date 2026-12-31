@@ -362,6 +362,7 @@ pub enum FfiNotSent {
     ExpiredRequest,
     ExpiredDay,
     ExpiredWeek,
+    ExpiredTwoWeeks,
     Failed,
 }
 
@@ -386,6 +387,7 @@ impl From<core::NotSent> for FfiNotSent {
             core::NotSent::ExpiredRequest => FfiNotSent::ExpiredRequest,
             core::NotSent::ExpiredDay => FfiNotSent::ExpiredDay,
             core::NotSent::ExpiredWeek => FfiNotSent::ExpiredWeek,
+            core::NotSent::ExpiredTwoWeeks => FfiNotSent::ExpiredTwoWeeks,
             core::NotSent::Failed => FfiNotSent::Failed,
         }
     }

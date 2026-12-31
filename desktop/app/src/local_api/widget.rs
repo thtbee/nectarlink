@@ -688,12 +688,16 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: 1,
             link: LinkState::Offline { last_seen: Some(1_730_000_000) },
             can_wake: false,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
+            too_old: false,
         }));
         let offline = devices_json(&s);
         assert_eq!(
@@ -785,12 +789,16 @@ mod tests {
                 accent: None,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: 1,
             link: LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 },
             can_wake: false,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
+            too_old: false,
         }));
         let features = [SHOWS, ACTS].map(|id| (id, FeatureState::Available)).into_iter().collect();
         s.matrices.insert(id, CapabilityMatrix { device: id, features });

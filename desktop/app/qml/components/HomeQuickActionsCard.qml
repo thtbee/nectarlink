@@ -12,10 +12,10 @@ HomeCardFrame {
     required property AppsSheet appsSheet
     required property HomeClipboardSheet clipboardSheet
 
-    readonly property var chosen: arrange.itemsOf("quickActions")
+    readonly property var chosen: arrange.itemsOf("quickActions").filter(i => !arrange.itemAbsent(i))
     // Large adds the tiles' corner actions as tiles of their own.
     readonly property var shownItems: size !== "l" ? chosen
-        : chosen.concat(["openApp", "sendFolder"].filter(i => chosen.indexOf(i) < 0))
+        : chosen.concat(["openApp", "sendFolder"].filter(i => chosen.indexOf(i) < 0 && !arrange.itemAbsent(i)))
     // As many 150 px tiles as fit, at least two.
     readonly property int tileColumns: Math.max(2, Math.min(shownItems.length,
         Math.floor((width - padding * 2 + 12) / (150 + 12))))

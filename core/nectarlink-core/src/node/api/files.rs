@@ -228,12 +228,8 @@ impl Node {
     /// Marks any `Waiting` queue items whose TTL has elapsed as `Expired` and
     /// returns the number of items expired.
     pub fn expire_stale_queue_items(&self) -> Result<u32> {
-        let expired = self.shared.store.expire_stale_queue_items(crate::now_unix_ms())?;
-        let count = u32::try_from(expired).unwrap_or(u32::MAX);
-        if count > 0 {
-            self.shared.emit(NodeEvent::QueueChanged);
-        }
-        Ok(count)
+        let expired = self.shared.expire_queue(crate::now_unix_ms())?;
+        Ok(u32::try_from(expired).unwrap_or(u32::MAX))
     }
 
     /// Returns the number of wake-up ticks executed by the background send-queue coordinator.

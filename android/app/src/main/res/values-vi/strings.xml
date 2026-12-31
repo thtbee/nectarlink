@@ -47,6 +47,7 @@
     <string name="pair_open_vpn">Cài đặt VPN</string>
     <string name="network_permission_off">Điện thoại này không cho NectarLink dùng mạng. Trong Thông tin ứng dụng, mở Quyền rồi cho phép Network.</string>
 <string name="pair_failed_not_pairing">Thiết bị kia chưa sẵn sàng ghép nối. Hãy mở màn hình ghép nối trên thiết bị đó rồi thử lại.</string>
+<string name="pair_failed_too_old">NectarLink trên thiết bị kia quá cũ. Hãy cập nhật ở đó rồi ghép nối lại.</string>
 <string name="pair_failed_other">Không ghép nối được. Hãy mở màn hình ghép nối trên PC rồi thử lại.</string>
 <string name="your_pc">PC của bạn</string>
 <string name="camera_permission_needed">NectarLink cần camera để quét mã ghép nối. Không có gì được ghi lại.</string>

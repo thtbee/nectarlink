@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">VPN設定</string>
     <string name="network_permission_off">このスマートフォンではNectarLinkのネットワーク使用が許可されていません。アプリ情報で「権限」を開き、「Network」を許可してください。</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
+    <string name="pair_failed_too_old">相手のデバイスのNectarLinkが古すぎます。相手側で更新してから、もう一度ペアリングしてください。</string>
     <string name="pair_failed_other">ペアリングできませんでした。PCでペアリング画面を開いて、もう一度お試しください。</string>
     <string name="your_pc">お使いのPC</string>
     <string name="camera_permission_needed">NectarLinkでペアリングコードを読み取るにはカメラが必要です。記録されるものはありません。</string>

@@ -64,6 +64,8 @@ Rectangle {
             role: "body"
             muted: true
             text: overlay.returning ? qsTranslate("Mirror", "The connection to %1 was lost.").arg(win.deviceName)
+                  : win.phase === "asking" && win.info.iphone === true
+                  ? qsTranslate("MirrorWindow", "In NectarLink on %1, choose to share the screen.").arg(win.deviceName)
                   : win.phase === "asking" && !win.info.app
                   ? (overlay.elevated ? qsTranslate("MediaHandoffToggles", "Tap the notification on %1")
                                       : qsTranslate("MirrorWindow", "Tap the notification on %1, then choose to share the entire screen.")).arg(win.deviceName)

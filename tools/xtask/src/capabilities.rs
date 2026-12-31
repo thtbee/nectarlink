@@ -2,8 +2,9 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! `capabilities`: the capability IDs devices announce, from
 //! `docs/protocol/capabilities.json`, the single list of them. It writes one
-//! constant per ID for the core (`core/nectarlink-protocol/src/capabilities.rs`)
-//! and for the Android app (`android/.../core/CapabilityIds.kt`).
+//! constant per ID for the core (`core/nectarlink-protocol/src/capabilities.rs`),
+//! for the Android app (`android/.../core/CapabilityIds.kt`) and for the iPhone
+//! app (`ios/Packages/NectarlinkShared/.../CapabilityID.swift`).
 //!
 //! Before writing, the list is held against what the apps pin: every ID the
 //! core announces for each kind of device (`features/tests.rs`), the desktop
@@ -12,7 +13,7 @@
 //! doesn't give to that kind of device, or the other way round, fails. Which
 //! features need each ID is checked by the core's own tests.
 //!
-//! `--check` fails when either generated file is out of date.
+//! `--check` fails when a generated file is out of date.
 
 use std::{collections::BTreeSet, fs, path::Path};
 
@@ -22,6 +23,7 @@ use serde_json::{Map, Value};
 const SOURCE: &str = "docs/protocol/capabilities.json";
 const RUST_OUT: &str = "core/nectarlink-protocol/src/capabilities.rs";
 const KOTLIN_OUT: &str = "android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds.kt";
+const SWIFT_OUT: &str = "ios/Packages/NectarlinkShared/Sources/NectarlinkShared/CapabilityID.swift";
 
 const CORE_PINS: &str = "core/nectarlink-core/src/features/tests.rs";
 const DESKTOP_PINS: &str = "desktop/app/src/core_host.rs";
@@ -29,7 +31,7 @@ const ANDROID_PINS: &str = "android/app/src/test/kotlin/app/nectarlink/android/c
 const DAEMON: &str = "core/nectarlink-cli/src/daemon/mod.rs";
 
 /// Who sends an ID, in the order the list gives them.
-const SENDERS: [&str; 5] = ["phone/android", "pc/windows", "pc/linux", "pc/macos", "server"];
+const SENDERS: [&str; 6] = ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos", "server"];
 const PHONE: &str = "phone/android";
 const SERVER: &str = "server";
 /// The side of a pair a feature asks an ID of (`Requirement` in the core).
@@ -42,7 +44,11 @@ pub fn run(check: bool) -> Result<()> {
     let registry = Registry::parse(&read(&root, SOURCE)?).with_context(|| format!("in {SOURCE}"))?;
     let pins = Pins::read(&root)?;
     registry.matches(&pins)?;
-    let outputs = [(RUST_OUT, render_rust(&registry)), (KOTLIN_OUT, render_kotlin(&registry))];
+    let outputs = [
+        (RUST_OUT, render_rust(&registry)),
+        (KOTLIN_OUT, render_kotlin(&registry)),
+        (SWIFT_OUT, render_swift(&registry)),
+    ];
 
     let mut stale = Vec::new();
     for (path, content) in outputs {
@@ -52,6 +58,9 @@ pub fn run(check: bool) -> Result<()> {
                 stale.push(path);
             }
         } else {
+            if let Some(dir) = out.parent() {
+                fs::create_dir_all(dir)?;
+            }
             fs::write(&out, content).with_context(|| format!("writing {path}"))?;
             println!("wrote {path}");
         }
@@ -98,6 +107,7 @@ impl Registry {
         let list = top.get("capabilities").and_then(Value::as_array).context("missing \"capabilities\"")?;
         let mut caps: Vec<Capability> = Vec::new();
         let mut names = BTreeSet::new();
+        let mut swift_names = BTreeSet::new();
         for entry in list {
             let cap = Capability::parse(entry)?;
             if let Some(last) = caps.last()
@@ -108,6 +118,10 @@ impl Registry {
             let name = const_name(&cap.id);
             if !names.insert(name.clone()) {
                 bail!("{:?}: another ID also makes the constant {name}", cap.id);
+            }
+            let name = swift_name(&cap.id);
+            if !swift_names.insert(name.clone()) {
+                bail!("{:?}: another ID also makes the Swift constant {name}", cap.id);
             }
             caps.push(cap);
         }
@@ -258,6 +272,18 @@ fn const_name(id: &str) -> String {
     id.to_ascii_uppercase().replace(['.', '-'], "_")
 }
 
+/// The Swift constant an ID becomes: `pc.power.screen-off` -> `pcPowerScreenOff`.
+fn swift_name(id: &str) -> String {
+    let mut words = id.split(['.', '-', '_']);
+    let mut name = words.next().unwrap_or_default().to_owned();
+    for word in words {
+        let mut chars = word.chars();
+        name.extend(chars.next().map(|c| c.to_ascii_uppercase()));
+        name.extend(chars);
+    }
+    name
+}
+
 fn sentence(doc: &str) -> String {
     if doc.ends_with(['.', '!', '?']) { doc.to_owned() } else { format!("{doc}.") }
 }
@@ -336,6 +362,29 @@ fn render_kotlin(registry: &Registry) -> String {
         out.push_str(&format!("        {},\n", const_name(&cap.id)));
     }
     out.push_str("    )\n}\n");
+    out
+}
+
+fn render_swift(registry: &Registry) -> String {
+    let mut out = String::from(
+        "// SPDX-License-Identifier: GPL-3.0-or-later\n\
+         // Generated by `cargo xtask capabilities` from docs/protocol/capabilities.json. Do not edit.\n\
+         \n\
+         /// The capability IDs a device may announce in `hello.caps` and\n\
+         /// `hello.update` (docs/protocol/capabilities.md), one constant per ID.\n\
+         public enum CapabilityID {\n",
+    );
+    for cap in &registry.caps {
+        for line in wrap(&cap.comment(), COMMENT_WIDTH - 4) {
+            out.push_str(&format!("    /// {line}\n"));
+        }
+        out.push_str(&format!("    public static let {} = {:?}\n\n", swift_name(&cap.id), cap.id));
+    }
+    out.push_str("    /// Every ID above, sorted.\n    public static let all: [String] = [\n");
+    for cap in &registry.caps {
+        out.push_str(&format!("        {},\n", swift_name(&cap.id)));
+    }
+    out.push_str("    ]\n}\n");
     out
 }
 
@@ -536,10 +585,13 @@ mod tests {
         assert_eq!(const_name("pc.power.screen-off"), "PC_POWER_SCREEN_OFF");
         assert_eq!(const_name("recorder"), "RECORDER");
         assert_eq!(const_name("toggles.pc_active.opt_in"), "TOGGLES_PC_ACTIVE_OPT_IN");
+        assert_eq!(swift_name("pc.power.screen-off"), "pcPowerScreenOff");
+        assert_eq!(swift_name("recorder"), "recorder");
+        assert_eq!(swift_name("toggles.pc_active.opt_in"), "togglesPcActiveOptIn");
     }
 
     #[test]
-    fn renders_rust_and_kotlin() {
+    fn renders_rust_kotlin_and_swift() {
         let r = registry(&format!(
             r#"{PING}, {{"id": "files.browse", "doc": "Lets a phone browse its files", "sent_by": [],
                 "needed_by": ["remote.pc_files: desktop"]}}"#
@@ -559,6 +611,12 @@ mod tests {
         assert!(kotlin.contains("    /** Answers `ping`. Sent by phone/android, server. */\n    const val CORE_PING = \"core.ping\"\n"));
         assert!(kotlin.ends_with(
             "    val ALL: List<String> = listOf(\n        CORE_PING,\n        FILES_BROWSE,\n    )\n}\n"
+        ));
+        let swift = render_swift(&r);
+        assert!(swift.starts_with("// SPDX-License-Identifier: GPL-3.0-or-later\n"));
+        assert!(swift.contains("    /// Answers `ping`. Sent by phone/android, server.\n    public static let corePing = \"core.ping\"\n"));
+        assert!(swift.ends_with(
+            "    public static let all: [String] = [\n        corePing,\n        filesBrowse,\n    ]\n}\n"
         ));
     }
 

@@ -32,6 +32,7 @@ mod chat;
 mod chat_notes;
 mod chat_seal;
 mod copies;
+mod doorbell;
 mod not_sent;
 mod peers;
 mod queue;
@@ -48,6 +49,7 @@ use chat_seal::*;
 use copies::*;
 pub use copies::{DataFit, RestoredStorage, TRIAL_FOLDER};
 pub(crate) use copies::{copy_database, data_fit};
+pub(crate) use doorbell::Heard;
 pub use not_sent::NotSent;
 pub(crate) use peers::*;
 pub use queue::*;
@@ -377,6 +379,12 @@ impl Store {
             peers: Mutex::default(),
             timeline_retention: Mutex::default(),
         })
+    }
+
+    /// Moves everything written into the database file itself and empties its log, once
+    /// whatever is being written is done.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.with(|c| c.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())))
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {

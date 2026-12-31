@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">Налаштування VPN</string>
     <string name="network_permission_off">Телефон не дозволяє NectarLink користуватися мережею. На екрані «Про застосунок» відкрийте «Дозволи» і дозвольте Network.</string>
     <string name="pair_failed_not_pairing">Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</string>
+    <string name="pair_failed_too_old">NectarLink на іншому пристрої застарий. Оновіть його там і спаруйте ще раз.</string>
     <string name="pair_failed_other">Не вдалося спарити. Відкрийте екран спарювання на ПК і спробуйте ще раз.</string>
     <string name="your_pc">ваш ПК</string>
     <string name="camera_permission_needed">NectarLink потребує камеру, щоб відсканувати код спарювання. Нічого не записується.</string>

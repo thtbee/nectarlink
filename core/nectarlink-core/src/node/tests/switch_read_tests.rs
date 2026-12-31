@@ -15,6 +15,7 @@ fn info(name: &str, kind: DeviceKind, os: &str) -> DeviceInfo {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     }
 }
 

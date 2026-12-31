@@ -1,0 +1,1244 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Lock my PC with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lock my PC with ${applicationName}",
+              "Lock ${pc} with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "اقفل الكمبيوتر عبر ${applicationName}",
+              "اقفل ${pc} عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sperre meinen PC mit ${applicationName}",
+              "Sperre ${pc} mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Bloquea mi PC con ${applicationName}",
+              "Bloquea ${pc} con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} قفل کن",
+              "${pc} را با ${applicationName} قفل کن"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Verrouille mon PC avec ${applicationName}",
+              "Verrouille ${pc} avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kunci PC saya dengan ${applicationName}",
+              "Kunci ${pc} dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でPCをロック",
+              "${applicationName}で${pc}をロック"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 내 PC 잠그기",
+              "${applicationName}로 ${pc} 잠그기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zablokuj mój komputer przez ${applicationName}",
+              "Zablokuj ${pc} przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Bloqueie meu PC com o ${applicationName}",
+              "Bloqueie ${pc} com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Заблокируй мой ПК через ${applicationName}",
+              "Заблокируй ${pc} через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile bilgisayarımı kilitle",
+              "${applicationName} ile ${pc} kilitle"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Заблокуй мій ПК через ${applicationName}",
+              "Заблокуй ${pc} через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Khóa PC của tôi bằng ${applicationName}",
+              "Khóa ${pc} bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}锁定我的电脑",
+              "用${applicationName}锁定${pc}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}鎖定我的電腦",
+              "用${applicationName}鎖定${pc}"
+            ]
+          }
+        }
+      }
+    },
+    "Open a link on my PC with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open a link on my PC with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "افتح رابطًا على الكمبيوتر عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne einen Link mit ${applicationName} auf meinem PC"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abre un enlace en mi PC con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "لینکی را با ${applicationName} روی کامپیوترم باز کن"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvre un lien sur mon PC avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Buka tautan di PC saya dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でPCのリンクを開く"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 내 PC에서 링크 열기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Otwórz link na moim komputerze przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abra um link no meu PC com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Открой ссылку на моём ПК через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile bilgisayarımda bağlantı aç"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Відкрий посилання на моєму ПК через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mở liên kết trên PC của tôi bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}在我的电脑上打开链接"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}在我的電腦上打開連結"
+            ]
+          }
+        }
+      }
+    },
+    "Press ${tile} with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Press ${tile} with ${applicationName}",
+              "Press a Deck tile with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "اضغط على ${tile} عبر ${applicationName}",
+              "اضغط على مربّع في Deck عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Drücke ${tile} mit ${applicationName}",
+              "Drücke eine Deck-Kachel mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pulsa ${tile} con ${applicationName}",
+              "Pulsa un botón de Deck con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${tile} را با ${applicationName} بزن",
+              "یک کاشی Deck را با ${applicationName} بزن"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Appuie sur ${tile} avec ${applicationName}",
+              "Appuie sur une touche du Deck avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tekan ${tile} dengan ${applicationName}",
+              "Tekan ubin Deck dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で${tile}を押す",
+              "${applicationName}でDeckのタイルを押す"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 ${tile} 누르기",
+              "${applicationName}로 Deck 타일 누르기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Naciśnij ${tile} przez ${applicationName}",
+              "Naciśnij kafelek z Deck przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pressione ${tile} com o ${applicationName}",
+              "Pressione um botão do Deck com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Нажми ${tile} через ${applicationName}",
+              "Нажми плитку Deck через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile ${tile} öğesine bas",
+              "${applicationName} ile bir Deck kutucuğuna bas"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Натисни ${tile} через ${applicationName}",
+              "Натисни плитку Deck через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhấn ${tile} bằng ${applicationName}",
+              "Nhấn một ô Deck bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}按下${tile}",
+              "用${applicationName}按下Deck按键"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}按下${tile}",
+              "用${applicationName}按下 Deck 按鍵"
+            ]
+          }
+        }
+      }
+    },
+    "Ring my PC with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ring my PC with ${applicationName}",
+              "Find my PC with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "اجعل الكمبيوتر يرنّ عبر ${applicationName}",
+              "اعثر على الكمبيوتر عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lass meinen PC mit ${applicationName} klingeln",
+              "Finde meinen PC mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Haz sonar mi PC con ${applicationName}",
+              "Busca mi PC con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} به صدا دربیاور",
+              "کامپیوترم را با ${applicationName} پیدا کن"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Fais sonner mon PC avec ${applicationName}",
+              "Trouve mon PC avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Bunyikan PC saya dengan ${applicationName}",
+              "Temukan PC saya dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でPCを鳴らす",
+              "${applicationName}でPCを探す"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 내 PC 울리기",
+              "${applicationName}로 내 PC 찾기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zadzwoń na mój komputer przez ${applicationName}",
+              "Znajdź mój komputer przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Faça meu PC tocar com o ${applicationName}",
+              "Encontre meu PC com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Позвони на мой ПК через ${applicationName}",
+              "Найди мой ПК через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile bilgisayarımı çaldır",
+              "${applicationName} ile bilgisayarımı bul"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Подзвони на мій ПК через ${applicationName}",
+              "Знайди мій ПК через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Đổ chuông PC của tôi bằng ${applicationName}",
+              "Tìm PC của tôi bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}让我的电脑响铃",
+              "用${applicationName}查找我的电脑"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}讓我的電腦響鈴",
+              "用${applicationName}尋找我的電腦"
+            ]
+          }
+        }
+      }
+    },
+    "Send files with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Send files with ${applicationName}",
+              "Send files to my PC with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "أرسل ملفات عبر ${applicationName}",
+              "أرسل ملفات إلى الكمبيوتر عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sende Dateien mit ${applicationName}",
+              "Sende Dateien mit ${applicationName} an meinen PC"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envía archivos con ${applicationName}",
+              "Envía archivos a mi PC con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "با ${applicationName} فایل بفرست",
+              "با ${applicationName} به کامپیوترم فایل بفرست"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envoie des fichiers avec ${applicationName}",
+              "Envoie des fichiers à mon PC avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kirim berkas dengan ${applicationName}",
+              "Kirim berkas ke PC saya dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でファイルを送信",
+              "${applicationName}でPCにファイルを送信"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 파일 보내기",
+              "${applicationName}로 내 PC에 파일 보내기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wyślij pliki przez ${applicationName}",
+              "Wyślij pliki na mój komputer przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envie arquivos com o ${applicationName}",
+              "Envie arquivos para o meu PC com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Отправь файлы через ${applicationName}",
+              "Отправь файлы на мой ПК через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile dosya gönder",
+              "${applicationName} ile bilgisayarıma dosya gönder"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Надішли файли через ${applicationName}",
+              "Надішли файли на мій ПК через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Gửi tệp bằng ${applicationName}",
+              "Gửi tệp tới PC của tôi bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}发送文件",
+              "用${applicationName}发送文件到我的电脑"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}傳送檔案",
+              "用${applicationName}傳送檔案到我的電腦"
+            ]
+          }
+        }
+      }
+    },
+    "Send my clipboard with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Send my clipboard with ${applicationName}",
+              "Send clipboard to my PC with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "أرسل الحافظة عبر ${applicationName}",
+              "أرسل الحافظة إلى الكمبيوتر عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sende meine Zwischenablage mit ${applicationName}",
+              "Sende die Zwischenablage mit ${applicationName} an meinen PC"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envía mi portapapeles con ${applicationName}",
+              "Envía el portapapeles a mi PC con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کلیپ‌بوردم را با ${applicationName} بفرست",
+              "کلیپ‌بورد را با ${applicationName} به کامپیوترم بفرست"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envoie mon presse-papiers avec ${applicationName}",
+              "Envoie le presse-papiers à mon PC avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kirim papan klip saya dengan ${applicationName}",
+              "Kirim papan klip ke PC saya dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でクリップボードを送信",
+              "${applicationName}でPCにクリップボードを送信"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 클립보드 보내기",
+              "${applicationName}로 내 PC에 클립보드 보내기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wyślij mój schowek przez ${applicationName}",
+              "Wyślij schowek na mój komputer przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envie minha área de transferência com o ${applicationName}",
+              "Envie a área de transferência para o meu PC com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Отправь буфер обмена через ${applicationName}",
+              "Отправь буфер обмена на мой ПК через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile panomu gönder",
+              "${applicationName} ile panoyu bilgisayarıma gönder"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Надішли буфер обміну через ${applicationName}",
+              "Надішли буфер обміну на мій ПК через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Gửi bảng nhớ tạm bằng ${applicationName}",
+              "Gửi bảng nhớ tạm tới PC của tôi bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}发送剪贴板",
+              "用${applicationName}发送剪贴板到我的电脑"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}傳送剪貼簿",
+              "用${applicationName}傳送剪貼簿到我的電腦"
+            ]
+          }
+        }
+      }
+    },
+    "Send text with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Send text with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "أرسل نصًا عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sende Text mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envía texto con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "با ${applicationName} متن بفرست"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envoie du texte avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kirim teks dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でテキストを送信"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 텍스트 보내기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wyślij tekst przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Envie texto com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Отправь текст через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile metin gönder"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Надішли текст через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Gửi văn bản bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}发送文本"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}傳送文字"
+            ]
+          }
+        }
+      }
+    },
+    "Wake my PC with ${applicationName}" : {
+      "comment" : "What someone says to Siri.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wake my PC with ${applicationName}",
+              "Wake ${pc} with ${applicationName}"
+            ]
+          }
+        },
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "أيقظ الكمبيوتر عبر ${applicationName}",
+              "أيقظ ${pc} عبر ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wecke meinen PC mit ${applicationName} auf",
+              "Wecke ${pc} mit ${applicationName} auf"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Activa mi PC con ${applicationName}",
+              "Activa ${pc} con ${applicationName}"
+            ]
+          }
+        },
+        "fa" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "کامپیوترم را با ${applicationName} بیدار کن",
+              "${pc} را با ${applicationName} بیدار کن"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Réveille mon PC avec ${applicationName}",
+              "Réveille ${pc} avec ${applicationName}"
+            ]
+          }
+        },
+        "id" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Bangunkan PC saya dengan ${applicationName}",
+              "Bangunkan ${pc} dengan ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でPCを起動",
+              "${applicationName}で${pc}を起動"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 내 PC 깨우기",
+              "${applicationName}로 ${pc} 깨우기"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wybudź mój komputer przez ${applicationName}",
+              "Wybudź ${pc} przez ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Acorde meu PC com o ${applicationName}",
+              "Acorde ${pc} com o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Разбуди мой ПК через ${applicationName}",
+              "Разбуди ${pc} через ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile bilgisayarımı uyandır",
+              "${applicationName} ile ${pc} uyandır"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Пробуди мій ПК через ${applicationName}",
+              "Пробуди ${pc} через ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Đánh thức PC của tôi bằng ${applicationName}",
+              "Đánh thức ${pc} bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}唤醒我的电脑",
+              "用${applicationName}唤醒${pc}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}喚醒我的電腦",
+              "用${applicationName}喚醒${pc}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

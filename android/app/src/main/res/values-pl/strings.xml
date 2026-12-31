@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">Ustawienia VPN</string>
     <string name="network_permission_off">Ten telefon nie pozwala NectarLink korzystać z sieci. W informacjach o aplikacji otwórz Uprawnienia i zezwól na „Network”.</string>
     <string name="pair_failed_not_pairing">Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</string>
+    <string name="pair_failed_too_old">NectarLink na drugim urządzeniu jest za stary. Zaktualizuj go tam i sparuj ponownie.</string>
     <string name="pair_failed_other">Nie udało się sparować. Otwórz ekran parowania na komputerze i spróbuj ponownie.</string>
     <string name="your_pc">Twój komputer</string>
     <string name="camera_permission_needed">NectarLink potrzebuje dostępu do aparatu, aby zeskanować kod parowania. Nic nie jest nagrywane.</string>

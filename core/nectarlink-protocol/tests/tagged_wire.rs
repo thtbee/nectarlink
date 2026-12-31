@@ -105,6 +105,7 @@ fn device() -> DeviceInfo {
             cutout_path: None,
         }),
         install_id: Some("0123456789abcdef0123456789abcdef".into()),
+        app: None,
     }
 }
 

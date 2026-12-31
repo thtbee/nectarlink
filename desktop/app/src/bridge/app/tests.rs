@@ -247,6 +247,8 @@ fn list_models_keep_every_role_qml_reads() {
                 "screen",
                 "reconnect",
                 "removedByPeer",
+                "asleep",
+                "sleeps",
                 "proximity",
                 "proximityReason",
                 "notifyHeldAway",
@@ -290,6 +292,7 @@ fn list_models_keep_every_role_qml_reads() {
                 "canNext",
                 "canPrevious",
                 "canSeek",
+                "volumeSteps",
             ],
         ),
         (

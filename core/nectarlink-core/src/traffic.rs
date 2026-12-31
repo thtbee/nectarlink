@@ -67,6 +67,7 @@ const FULL_STATE: &[&str] = &[
     types::WALLPAPER_IMAGE,
     types::HELLO_UPDATE,
     types::EVENT_BATTERY,
+    types::BRIDGE_STATE,
     types::DECK_LAYOUT,
     types::DECK_STATE,
     proximity::STATE,

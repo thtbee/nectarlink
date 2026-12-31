@@ -478,7 +478,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                 if shared_arc.usb_only()
                     && session.goes_along()
                     && paths.iter().any(|p| p.is_selected())
-                    && !shared_arc.runs_on_cable(&session.conn)
+                    && !shared_arc.runs_on_cable_of(&session.peer, &session.conn)
                 {
                     session.close(CLOSE_NORMAL, crate::node::USB_ONLY);
                     continue;

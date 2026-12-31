@@ -1,6 +1,7 @@
 use crate::{
     guardian,
     socket::{Mode, Sockets},
+    heard::Heard,
     updater, Discoverer, Peer,
 };
 use acto::{AcTokioRuntime, ActoCell, ActoInput, ActoRef};
@@ -36,7 +37,7 @@ const ANNOUNCE_TTL_SECS: u32 = 120;
 pub enum MdnsMsg {
     QueryV4,
     QueryV6,
-    Response(BTreeMap<String, Peer>),
+    Response(Heard),
     Timeout(usize),
     SizeUpdate(usize),
     Update(guardian::Input),
@@ -138,7 +139,10 @@ pub async fn sender(
             if let ActoInput::Message(msg) = ctx.recv().await {
                 match msg {
                     MdnsMsg::Response(resp) => {
-                        response_count += resp.len() as u32;
+                        // NectarLink patch: only the swarm's own members count. A phone
+                        // whose system answers every query would use up the answers of
+                        // each round, and those waiting for their turn would stay silent.
+                        response_count += resp.swarm.len() as u32;
                         updater.send(updater::Input::Peers(resp));
                         if response_count >= cutoff {
                             timeout.abort();

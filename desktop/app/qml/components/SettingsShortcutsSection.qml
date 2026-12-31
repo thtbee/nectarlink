@@ -479,7 +479,9 @@ SettingsSection {
                                 : page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
-                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : ""
+                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : asleepNote
+                            reasonMuted: asleepNote.length > 0
+                            readonly property string asleepNote: ruleEditor.sleepNote(autoRuleDelegate.rule.trigger || "", autoRuleDelegate.rule.device || "")
                             Row {
                                 spacing: 8
                                 Button {

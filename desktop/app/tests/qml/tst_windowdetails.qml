@@ -76,7 +76,7 @@ Item {
             MediaList.append({
                 deviceId: "phone-1", playerId: "music", app: "Music", title: "Golden Hour Drive", artist: "Lumen Coast", art: "",
                 playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
-                canSeek: true, duration: 196000, position: 1000, positionAt: 0
+                canSeek: true, volumeSteps: false, duration: 196000, position: 1000, positionAt: 0
             })
             MediaList.revision += 1
             const page = createTemporaryObject(homeComponent, root)

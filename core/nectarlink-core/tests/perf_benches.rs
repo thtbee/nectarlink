@@ -567,6 +567,7 @@ fn node_config(dir: &TempDir) -> NodeConfig {
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.1.0-perf",
     );

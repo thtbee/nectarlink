@@ -325,7 +325,8 @@ internal fun queueReason(why: FfiNotSent): String = when (why) {
     FfiNotSent.NoAnswer -> stringResource(R.string.error_timed_out)
     FfiNotSent.ExpiredRequest -> stringResource(R.string.queue_label_camera_expiry)
     FfiNotSent.ExpiredDay -> stringResource(R.string.queue_label_day_expiry)
-    FfiNotSent.ExpiredWeek -> stringResource(R.string.queue_label_week_expiry)
+    // An iPhone gets two.
+    FfiNotSent.ExpiredWeek, FfiNotSent.ExpiredTwoWeeks -> stringResource(R.string.queue_label_week_expiry)
     is FfiNotSent.FileGone -> stringResource(R.string.queue_label_deleted, why.name)
     is FfiNotSent.FileChanged -> stringResource(R.string.queue_label_modified, why.name)
     is FfiNotSent.FileUnreadable -> stringResource(R.string.queue_label_read, why.name)
