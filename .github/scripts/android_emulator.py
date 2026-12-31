@@ -12,6 +12,8 @@ The steps, each a step of the workflow, on one emulator that stays on between th
     pair          the app pairs with the command-line node by comparing codes, and
                   finds it again after either side restarts
     files         a file each way, between the two that `pair` left connected
+    killed        Android closes the app in the background: it comes back by itself and
+                  the same PC reaches it again
     device-tests  the tests in android/app/src/androidTest
 
 EMULATOR_FILES is a folder with new.apk, old.apk (0.1.7, signed again with the key
@@ -531,6 +533,28 @@ def files():
     stays_up(5)
 
 
+def killed():
+    pc = test_pc()
+    phone = wait_for("the phone is connected", 60, pc.online)
+    shell("input keyevent HOME")
+    time.sleep(5)
+    before = app_pid()
+    check(before, "the app runs in the background")
+    shell(f"am kill {APP}")
+    time.sleep(3)
+    if app_pid() == before:
+        # `am kill` leaves an app with a foreground service alone. Short of memory, Android
+        # doesn't, and ends it like this.
+        print("`am kill` left it running, as it has a foreground service: ending its process", flush=True)
+        shell(f"su 0 kill -9 {before}")
+    # Nothing opens the app here.
+    wait_for("Android starts it again by itself", 120, lambda: (now := app_pid()) and now != before)
+    # The PC may not have noticed that it was gone, so being listed as connected says nothing yet.
+    pc.send(phone, new_file("after-kill.pdf", 300_000), 180)
+    wait_for("the PC sees the same phone again", 60, lambda: pc.online() == phone)
+    stays_up(15)
+
+
 def device_tests():
     sources = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "androidTest"
     expected = sum(len(re.findall(r"^\s*@Test\b", f.read_text(encoding="utf-8"), re.MULTILINE)) for f in sources.rglob("*.kt"))
@@ -558,6 +582,7 @@ STEPS = {
     "update": update,
     "pair": pairing,
     "files": files,
+    "killed": killed,
     "device-tests": device_tests,
 }
 
