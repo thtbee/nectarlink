@@ -18,8 +18,8 @@ use nectarlink_update::download_tries::Tries;
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
-/// The same for one from the second place, which comes after GitHub's.
-const SECOND_ATTEMPTS: u32 = 3;
+/// Tries at our own place as long as nothing at all has come from it.
+const OWN_SILENT: u32 = 1;
 
 /// Waits between tries; the last one repeats.
 const BACKOFF: [Duration; 5] = [
@@ -32,7 +32,7 @@ const BACKOFF: [Duration; 5] = [
 
 /// How long a download waits for an answer.
 const ANSWERS_WITHIN: Duration = Duration::from_secs(60);
-/// The same for one from GitHub that the second place has too, until something has
+/// The same for one from GitHub that our own place has too, until something has
 /// come: where GitHub is blocked, nothing ever does.
 const FIRST_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
 
@@ -87,7 +87,7 @@ fn wget_get_args(ua: &str, url: &str) -> Vec<String> {
     ]
 }
 
-/// [`curl_get_args`] for the second place: a redirect isn't followed, so its
+/// [`curl_get_args`] for our own place: a redirect isn't followed, so its
 /// status is the answer, and it gives up soon.
 fn curl_direct_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
     let mut args = curl_get_args(max_size, ua, url);
@@ -98,7 +98,7 @@ fn curl_direct_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
     args
 }
 
-/// [`wget_get_args`] for the second place.
+/// [`wget_get_args`] for our own place.
 fn wget_direct_args(ua: &str, url: &str) -> Vec<String> {
     let mut args = wget_get_args(ua, url);
     let at = args.len() - 2;
@@ -382,7 +382,12 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     get_by(&curl_get_args(&max_size, &ua, url), &wget_get_args(&ua, url), url, limit)
 }
 
-/// Fetches an `https://` URL from the second place: a redirect is an error like
+/// [`get`] for a check somebody waits for. Only Windows' update task has those.
+pub fn get_soon(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    get(url, limit)
+}
+
+/// Fetches an `https://` URL from our own place: a redirect is an error like
 /// any answer but 200, and it gives up soon.
 pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     let (ua, max_size) = (user_agent(), (limit.saturating_add(1)).to_string());
@@ -470,7 +475,19 @@ fn get_by(curl_args: &[String], wget_args: &[String], url: &str, limit: usize) -
     if !status.success() {
         return Err(format!("wget failed with status {status}"));
     }
+    if left_https(&stderr_text) {
+        return Err("only https".into());
+    }
     Ok(body)
+}
+
+/// Whether a redirect in `wget -S` output led off https. wget has no option against that:
+/// `--https-only` is for the links in pages. What came over such a way isn't taken.
+fn left_https(headers: &str) -> bool {
+    headers.lines().filter_map(|line| line.trim().split_once(':')).any(|(name, to)| {
+        let to = to.trim().to_ascii_lowercase();
+        name.eq_ignore_ascii_case("location") && to.contains("://") && !to.starts_with("https://")
+    })
 }
 
 /// Sends `body` as JSON to an `https://` URL with `headers` (name, value)
@@ -523,6 +540,7 @@ pub use nectarlink_update::http::Fresh;
 #[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
 pub const HTTP: nectarlink_update::http::Http = nectarlink_update::http::Http {
     get_fresh,
+    get_soon,
     get_direct,
     download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
     download_first: |url, file, limit, silent, go_on, progress| {
@@ -639,7 +657,7 @@ pub fn download(
     download_by(false, None, url, file, limit, go_on, progress)
 }
 
-/// [`download`] of a file that's at the second place too. As long as nothing has
+/// [`download`] of a file that's at our own place too. As long as nothing has
 /// come, each try hears sooner that the place can't be reached, and it's `silent`
 /// tries at most.
 pub fn download_first(
@@ -653,8 +671,8 @@ pub fn download_first(
     download_by(false, Some(silent), url, file, limit, go_on, progress)
 }
 
-/// [`download`] from the second place: never through a redirect, and it gives
-/// up sooner, as it's tried after GitHub.
+/// [`download`] from our own place: never through a redirect, and with one try as
+/// long as nothing comes, as GitHub has the file too.
 pub fn download_direct(
     url: &str,
     file: &Path,
@@ -662,7 +680,7 @@ pub fn download_direct(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(true, None, url, file, limit, go_on, progress)
+    download_by(true, Some(OWN_SILENT), url, file, limit, go_on, progress)
 }
 
 fn download_by(
@@ -679,7 +697,7 @@ fn download_by(
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let started = Instant::now();
-    let mut tries = Tries::new(if direct { SECOND_ATTEMPTS } else { ATTEMPTS }, silent);
+    let mut tries = Tries::new(ATTEMPTS, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
         let answers_within = if tries.soon() { FIRST_ANSWERS_WITHIN } else { ANSWERS_WITHIN };
@@ -980,7 +998,20 @@ mod tests {
     }
 
     #[test]
-    fn the_second_places_redirects_arent_followed() {
+    fn an_answer_that_came_through_a_redirect_off_https_isnt_taken() {
+        let answer = |to: &str| format!("  HTTP/1.1 301 Moved\n  Location: {to}\n  HTTP/1.1 200 OK\n");
+        for to in
+            ["https://github.com/an-owner/nectarlink/x", "/an-owner/nectarlink/x", "HTTPS://example.com"]
+        {
+            assert!(!left_https(&answer(to)), "{to}");
+        }
+        for to in ["http://github.com/x", "HTTP://github.com/x", "ftp://example.com/x"] {
+            assert!(left_https(&answer(to)), "{to}");
+        }
+    }
+
+    #[test]
+    fn our_own_places_redirects_arent_followed() {
         let url = "https://example.com/feed.json";
         let feed = curl_direct_args("1025", "NectarLink/0.1", url);
         let file = curl_download_args(true, "NectarLink/0.1", 5, url);

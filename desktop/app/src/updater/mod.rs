@@ -19,8 +19,8 @@
 //!
 //! The app downloads the installer first, as the user, showing progress and
 //! resuming after a dropped connection ([`stage`]), into a shared folder:
-//! from GitHub, or from the second place when GitHub doesn't give it
-//! (`nectarlink_update::second_place`). With automatic updates on it does that as soon as an
+//! from the project's own address, or from GitHub when that doesn't give it
+//! (`nectarlink_update::own_place`). With automatic updates on it does that as soon as an
 //! update is found ([`stage_ahead`]), so a quiet moment, when the PC may be
 //! about to sleep and its network with it, only has to install.
 //! The task takes that file only when it matches the release's sums, which
@@ -57,7 +57,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_update::{feed, second_place};
+use nectarlink_update::{feed, own_place};
 
 use crate::{
     core_host,
@@ -171,9 +171,10 @@ pub fn read_feed(channel: Channel, again: &mut feed::Again) -> Result<Option<fee
     feed::fetch(channel, http::HTTP, again)
 }
 
-/// The newest build for this install's channel, if it's newer than this one.
-fn latest() -> Result<Option<Update>, String> {
-    let mut again = feed::Again::default();
+/// The newest build for this install's channel, if it's newer than this one. `asked`: by the user,
+/// or because something heard of a new one, so both places are.
+fn latest(asked: bool) -> Result<Option<Update>, String> {
+    let mut again = if asked { feed::Again::both() } else { feed::Again::default() };
     let fetch = |channel| {
         let found = read_feed(channel, &mut again)?;
         if let Some(found) = &found {
