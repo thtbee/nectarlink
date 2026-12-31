@@ -225,9 +225,13 @@ fn is_another_persons(t: &SmsThread, number: &str, name: &str) -> bool {
 }
 
 /// [`conversation_with`] one person called `name` ("" when that's not known).
-pub(super) fn conversation_with_person(threads: &[SmsThread], number: &str, name: &str) -> Option<String> {
+pub(super) fn conversation_with_person<'a>(
+    threads: impl IntoIterator<Item = &'a SmsThread>,
+    number: &str,
+    name: &str,
+) -> Option<String> {
     let may_be: Vec<SmsThread> = threads
-        .iter()
+        .into_iter()
         .filter(|t| t.addresses.len() == 1 && same_number(&t.addresses[0], number))
         .filter(|t| !is_another_persons(t, number, name))
         .cloned()
@@ -237,8 +241,11 @@ pub(super) fn conversation_with_person(threads: &[SmsThread], number: &str, name
 
 /// The conversation with exactly `people`. Of several (a number without its country fits
 /// two), the one with the numbers as written, else none: guessing would text a stranger.
-pub(super) fn conversation_with(threads: &[SmsThread], people: &[String]) -> Option<String> {
-    let found: Vec<&SmsThread> = threads.iter().filter(|t| same_people(&t.addresses, people)).collect();
+pub(super) fn conversation_with<'a>(
+    threads: impl IntoIterator<Item = &'a SmsThread>,
+    people: &[String],
+) -> Option<String> {
+    let found: Vec<&SmsThread> = threads.into_iter().filter(|t| same_people(&t.addresses, people)).collect();
     match found[..] {
         [] => None,
         [one] => Some(one.id.clone()),
@@ -258,6 +265,16 @@ pub fn reload() {
     if state(|s| s.thread.is_some()) {
         load_messages(None);
     }
+}
+
+/// [`reload`], with every conversation listed, not only the first of them: the user asked, or
+/// the phone was away.
+pub fn refresh() {
+    refresh_threads();
+    if state(|s| s.thread.is_some()) {
+        load_messages(None);
+    }
+    search_again();
 }
 
 /// Closes the open conversation (for writing a new one).
@@ -346,7 +363,7 @@ pub fn on_event(event: &NodeEvent) {
         {
             // A SIM may have gone from it, or come.
             state(|s| s.sims_loaded = false);
-            READS.run(reload);
+            READS.run(refresh);
         }
         // Its texts were allowed, there or here.
         NodeEvent::Capabilities(matrix)
@@ -432,6 +449,8 @@ impl State {
     /// Leaves the open conversation, or the new message: its texts are kept for when it's
     /// opened again, with those sent from here that the phone doesn't list; its picture isn't.
     pub(super) fn leave_thread(&mut self) {
+        self.leave_window();
+        self.at = None;
         let messages = std::mem::take(&mut self.messages);
         if let Some(left) = self.thread.take().filter(|t| !t.starts_with("chat:")) {
             remember_recent(self, left, messages);
@@ -459,6 +478,14 @@ impl State {
         still
     }
 
+    /// The conversation with those waited for, if it's known.
+    pub(super) fn wanted_thread(&self) -> Option<String> {
+        match self.wanted.as_deref()? {
+            [number] => conversation_with_person(self.known_threads(), number, &self.wanted_name),
+            to => conversation_with(self.known_threads(), to),
+        }
+    }
+
     /// Offers the page the conversation waited for, when it's listed. It never opens here:
     /// only the page knows, at that moment, whether something is being written.
     pub(super) fn settle_awaited(&mut self) -> Settled {
@@ -473,11 +500,7 @@ impl State {
             n.thread = Some(thread.clone());
             return Settled::Shown;
         }
-        let sent = || match self.wanted.as_deref()? {
-            [number] => conversation_with_person(&self.threads, number, &self.wanted_name),
-            to => conversation_with(&self.threads, to),
-        };
-        let Some(thread) = noted.or_else(sent) else { return Settled::Nothing };
+        let Some(thread) = noted.or_else(|| self.wanted_thread()) else { return Settled::Nothing };
         if self.arrived.as_ref().is_some_and(|a| a.thread == thread) {
             return Settled::Nothing;
         }

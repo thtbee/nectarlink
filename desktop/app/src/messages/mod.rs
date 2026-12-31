@@ -19,7 +19,7 @@ use std::{
 
 use nectarlink_core::{
     CallSims, ChatMessageRecord, ChatThreadRecord, DeviceId, Error, LinkState, NodeEvent, SmsAttachment,
-    SmsMessage, SmsPart, SmsThread,
+    SmsFound, SmsMessage, SmsPart, SmsPlace, SmsThread,
 };
 use serde_json::{Value, json};
 
@@ -42,7 +42,9 @@ mod actions;
 mod attachments;
 mod events;
 mod json;
+mod older;
 mod same_texts;
+mod search;
 mod state;
 mod threads;
 mod view;
@@ -51,8 +53,10 @@ pub use actions::*;
 pub use attachments::*;
 pub use events::*;
 pub use json::*;
+pub use older::*;
 pub(crate) use same_texts::compare_chats;
 use same_texts::{chats_of, forget_same_texts, left_chat, texts_of, without_texts};
+pub use search::*;
 pub use state::*;
 pub use threads::*;
 pub use view::*;

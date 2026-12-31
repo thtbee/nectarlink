@@ -270,5 +270,195 @@ Item {
             field.text = ""
             compare(page.shownThreads.length, 40)
         }
+
+        function asks(name) { return Messages.asked.filter(a => a[0] === name).length }
+
+        function foundRow(id, thread, extra) {
+            return Object.assign({
+                id: id, thread: thread, title: "Person " + thread.substring(1), group: false, photo: "",
+                text: "tea at five", date: 5000, outgoing: false
+            }, extra || {})
+        }
+
+        function endSearch() {
+            root.find(page, "threadSearch").text = ""
+            Messages.found = "[]"
+            Messages.searchState = ""
+            Messages.moreFound = false
+            Messages.moreThreads = false
+            Messages.loadingThreads = false
+            Messages.newerHidden = false
+            Messages.focusMessage = ""
+            Messages.aside = ""
+            Messages.appFilter = ""
+            Messages.asked = []
+        }
+
+        // The list goes on past the phone's latest ones: asked for near the end, once at a time.
+        function test_older_conversations_are_asked_for_near_the_end() {
+            endSearch()
+            const list = root.find(page, "threadList")
+            Messages.moreThreads = true
+            wait(50)
+            compare(asks("loadOlderThreads"), 0, "not at the top")
+            list.contentY = 900
+            compare(asks("loadOlderThreads"), 0)
+            list.contentY = list.contentHeight - list.height - 100
+            tryVerify(() => asks("loadOlderThreads") > 0)
+            Messages.loadingThreads = true
+            Messages.asked = []
+            list.contentY -= 20
+            wait(30)
+            compare(asks("loadOlderThreads"), 0, "not while a page is on its way")
+            // More of them: the list stays where it is.
+            const y = list.contentY
+            Messages.threads = JSON.stringify(root.threadRows(80, 80))
+            wait(50)
+            compare(list.count, 80)
+            compare(list.contentY, y)
+            endSearch()
+        }
+
+        function test_a_list_that_doesnt_fill_the_view_goes_on() {
+            endSearch()
+            Messages.threads = JSON.stringify(root.threadRows(3, 3))
+            Messages.moreThreads = true
+            tryVerify(() => asks("loadOlderThreads") > 0)
+            endSearch()
+        }
+
+        // The phone looks for it, once typing pauses and from two letters on.
+        function test_all_messages_are_searched_once_typing_pauses() {
+            endSearch()
+            const field = root.find(page, "threadSearch")
+            field.text = "t"
+            wait(400)
+            compare(Messages.lastAsk("search"), "t", "ends what was looked for before")
+            Messages.asked = []
+            field.text = "te"
+            field.text = "tea"
+            compare(asks("search"), 0)
+            tryVerify(() => asks("search") > 0)
+            compare(asks("search"), 1)
+            compare(Messages.lastAsk("search"), "tea")
+            field.text = ""
+            compare(Messages.lastAsk("search"), "", "cleared at once")
+            endSearch()
+        }
+
+        function test_found_messages_stand_under_the_conversations_and_open_there() {
+            endSearch()
+            const list = root.find(page, "threadList")
+            const field = root.find(page, "threadSearch")
+            field.text = "person 7"
+            Messages.searchState = "searching"
+            Messages.found = JSON.stringify([foundRow("sms:9", "t7"), foundRow("mms:4", "t30", { outgoing: true })])
+            Messages.searchState = "done"
+            wait(50)
+            compare(list.count, 1)
+            const title = root.find(page, "foundTitle")
+            verify(title && title.visible)
+            const section = list.footerItem
+            verify(section.y >= 72, "under the conversation that matches")
+            compare(section.found.length, 2)
+            const rows = section.children.filter(c => c.message !== undefined)
+            compare(rows.length, 2)
+            compare(rows[0].words, "tea at five")
+            compare(rows[1].words, "You: tea at five")
+            verify(rows[1].Accessible.name.indexOf("Person 30") === 0)
+
+            mouseClick(rows[1])
+            compare(Messages.lastAsk("openFound"), "mms:4")
+            compare(Messages.thread, "t30")
+            compare(page.focusId, "mms:4")
+            verify(page.openThread)
+            // Again, by keyboard: shown again though nothing else changed.
+            page.focusId = ""
+            rows[1].forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(page.focusId, "mms:4")
+            endSearch()
+            wait(30)
+            verify(!root.find(page, "foundTitle").visible)
+        }
+
+        // A conversation from further down than the list goes shows its own name and box.
+        function test_a_found_conversation_that_isnt_listed_opens_whole() {
+            endSearch()
+            const old = Object.assign(root.threadRows(1, 1)[0], { id: "t900", title: "Old Friend", archived: false })
+            Messages.found = JSON.stringify([foundRow("sms:9", "t900")])
+            Messages.searchState = "done"
+            Messages.aside = JSON.stringify(old)
+            page.openFound(foundRow("sms:9", "t900"))
+            verify(page.openThread)
+            compare(page.openThread.title, "Old Friend")
+            Messages.thread = "t3"
+            compare(page.openThread.title, "Person 3")
+            endSearch()
+        }
+
+        function test_a_conversation_opened_long_ago_leads_back_to_its_newest() {
+            endSearch()
+            const back = root.find(page, "showNewest")
+            Messages.messages = JSON.stringify(root.messageRows(30, 0))
+            Messages.thread = "t3"
+            verify(!back.visible)
+            Messages.newerHidden = true
+            verify(back.visible)
+            mouseClick(back)
+            compare(asks("showNewest"), 1)
+            verify(!back.visible)
+            endSearch()
+        }
+
+        function test_a_search_the_phone_cant_do_says_why() {
+            endSearch()
+            const field = root.find(page, "threadSearch")
+            field.text = "zzz"
+            const problem = root.find(page, "foundProblem")
+            const again = root.find(page, "searchAgain")
+            const empty = root.find(page, "emptyThreads")
+            Messages.searchState = "searching"
+            verify(!empty.visible, "not before the phone has answered")
+            Messages.searchState = "unsupported"
+            compare(problem.text, "Update NectarLink on Pixel to search all messages.")
+            Messages.searchState = "offline"
+            compare(problem.text, "Pixel isn't connected")
+            verify(!again.visible)
+            Messages.searchState = "failed"
+            compare(problem.text, "Couldn't search all messages.")
+            verify(again.visible)
+            Messages.asked = []
+            again.clicked()
+            compare(Messages.lastAsk("search"), "zzz")
+            Messages.searchState = "done"
+            verify(!problem.visible)
+            verify(empty.visible)
+            endSearch()
+        }
+
+        // Texts aren't among one app's chats.
+        function test_one_apps_chats_have_no_found_texts() {
+            endSearch()
+            root.find(page, "threadSearch").text = "tea"
+            Messages.found = JSON.stringify([foundRow("sms:9", "t7")])
+            Messages.searchState = "done"
+            verify(root.find(page, "foundTitle").visible)
+            Messages.appFilter = "org.example.chat"
+            verify(!root.find(page, "foundTitle").visible)
+            Messages.appFilter = "sms"
+            verify(root.find(page, "foundTitle").visible)
+            endSearch()
+        }
+
+        function test_more_is_found_near_the_end() {
+            endSearch()
+            root.find(page, "threadSearch").text = "zzz"
+            Messages.found = JSON.stringify([foundRow("sms:9", "t7")])
+            Messages.searchState = "done"
+            Messages.moreFound = true
+            tryVerify(() => asks("loadMoreFound") > 0)
+            endSearch()
+        }
     }
 }

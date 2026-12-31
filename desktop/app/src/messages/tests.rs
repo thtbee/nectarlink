@@ -402,6 +402,192 @@ fn the_badge_counts_the_new_texts_and_the_rest_are_only_unread() {
     assert_eq!((json["unread"].as_u64(), json["fresh"].as_u64()), (Some(3), Some(1)));
 }
 
+fn conversations(count: usize) -> Vec<SmsThread> {
+    // Two of each date; the higher number comes first.
+    (0..count)
+        .map(|i| {
+            let id = (5000 - i).to_string();
+            sms_thread(&id, "Person", &format!("+1555{id}"), "hi", 900_000 - (i / 2) as i64)
+        })
+        .collect()
+}
+
+fn ids_of(threads: &[SmsThread]) -> Vec<&str> {
+    threads.iter().map(|t| t.id.as_str()).collect()
+}
+
+#[test]
+fn older_conversations_follow_and_stay_when_the_latest_are_read_again() {
+    let all = conversations(150);
+    let mut s = State { status: Status::Ready, ..State::default() };
+    s.set_first_page(all[..60].to_vec());
+    assert!(s.can_list_older());
+    // A page ends between the two of a date.
+    let last = place_of(&all[59]);
+    assert_eq!(s.take_older(&last, all[60..119].to_vec()), Some(()));
+    assert_eq!(ids_of(&s.threads), ids_of(&all[..119]));
+    // The answer for a list that went on meanwhile changes nothing.
+    assert_eq!(s.take_older(&last, all[60..70].to_vec()), None);
+    assert_eq!(s.threads.len(), 119);
+    assert!(s.can_list_older());
+
+    // One further down got a text: it's at the top, once, and the others stay.
+    let mut first = all[..59].to_vec();
+    first.insert(0, SmsThread { date: 999_999, ..all[100].clone() });
+    s.set_first_page(first);
+    assert_eq!(s.threads.len(), 119);
+    assert_eq!(s.threads.iter().filter(|t| t.id == all[100].id).count(), 1);
+    assert_eq!(s.threads.last().map(|t| t.id.clone()), Some(all[118].id.clone()));
+
+    // An empty page is the end, and more isn't asked for.
+    let last = place_of(s.threads.last().unwrap());
+    assert_eq!(s.take_older(&last, Vec::new()), Some(()));
+    assert!(s.threads_at_end && !s.can_list_older());
+}
+
+#[test]
+fn a_list_never_paged_is_replaced_whole() {
+    let all = conversations(60);
+    let mut s = State { status: Status::Ready, ..State::default() };
+    s.set_first_page(all.clone());
+    // Some were deleted on the phone: fewer than asked for are all there are.
+    s.set_first_page(all[..10].to_vec());
+    assert_eq!(s.threads.len(), 10);
+    assert!(!s.can_list_older());
+}
+
+#[test]
+fn conversations_gone_from_the_phone_go_when_all_are_read_again() {
+    let all = conversations(200);
+    let mut s = State { status: Status::Ready, ..State::default() };
+    s.set_first_page(all[..60].to_vec());
+    s.take_older(&place_of(&all[59]), all[60..160].to_vec());
+    // The 81st is gone; read again to a little further than was listed before.
+    let older: Vec<_> = all[60..150].iter().filter(|t| t.id != all[80].id).cloned().collect();
+    s.replace_older(&place_of(&all[59]), older, false);
+    assert!(!ids_of(&s.threads).contains(&all[80].id.as_str()));
+    assert_eq!(s.threads.len(), 159, "those after what was read stay");
+    assert!(!s.threads_at_end);
+    s.replace_older(&place_of(&all[59]), all[60..70].to_vec(), true);
+    assert_eq!(ids_of(&s.threads), ids_of(&all[..70]), "with the end reached, there are no others");
+    assert!(s.threads_at_end);
+}
+
+/// A number written to long ago: its conversation isn't listed, and isn't taken for a new one.
+#[test]
+fn a_conversation_from_long_ago_is_asked_for_before_a_new_one_starts() {
+    let phone = DeviceId([41; 32]);
+    let mut s = State { device: Some(phone), status: Status::Ready, ..State::default() };
+    s.set_first_page(conversations(60));
+    assert_eq!(select_chat(&mut s, phone, "+1 212 555 0100".into(), "Sam".into()), None);
+    assert_eq!(s.wanted_unlisted(), Some(people(&["+1 212 555 0100"])));
+    s.know(vec![sms_thread("sam", "Sam", "+12125550100", "long ago", 5)]);
+    assert_eq!(s.wanted_unlisted(), None);
+    assert_eq!(s.settle_awaited(), Settled::Offered);
+    assert_eq!(s.arrived.as_ref().map(|a| a.thread.as_str()), Some("sam"));
+    // Open, it's as any other: a text goes to its people.
+    s.accept_arrived(phone, s.arrived.as_ref().unwrap().id);
+    s.thread = Some("sam".into());
+    assert_eq!(s.addresses_of_open(phone, "sam"), Some(people(&["+12125550100"])));
+    // And known at once the next time.
+    assert_eq!(select_chat(&mut s, phone, "+12125550100".into(), "Sam".into()).as_deref(), Some("sam"));
+    // Listed since: once only.
+    let mut listed = conversations(59);
+    listed.insert(0, sms_thread("sam", "Sam", "+12125550100", "new", 999_999));
+    s.set_first_page(listed);
+    assert!(s.aside.is_empty());
+    // With all of them listed, nobody is asked for.
+    s.threads_at_end = true;
+    assert_eq!(select_chat(&mut s, phone, "+13125550100".into(), String::new()), None);
+    assert_eq!(s.wanted_unlisted(), None);
+}
+
+fn found_text(thread: &str, id: &str, date: i64, text: &str) -> SmsFound {
+    SmsFound { thread: thread.into(), message: id.into(), date, outgoing: false, text: text.into() }
+}
+
+#[test]
+fn what_is_found_is_shown_page_by_page_without_what_was_deleted_here() {
+    let mut s = State { threads: conversations(3), ..State::default() };
+    assert!(s.start_search(" t ").is_none(), "too little to look for");
+    let ask = s.start_search(" tea ").unwrap();
+    assert_eq!((ask.1.as_str(), ask.2.clone()), ("tea", None));
+    let page: Vec<_> =
+        (0..50).map(|i| found_text("5000", &format!("sms:{}", 100 - i), 100 - i, "tea")).collect();
+    let old = sms_thread("old", "Ada", "+1777", "tea", 1);
+    assert!(s.take_found(&ask, Ok((page.clone(), Vec::new()))));
+    assert_eq!(s.search.state, Searching::Done);
+
+    // More: after the last one. Asked for once.
+    let more = s.search_on().unwrap();
+    assert_eq!(more.2, Some(SmsPlace { date: 51, id: "sms:51".into() }));
+    assert!(s.search_on().is_none());
+    assert!(s.take_found(&more, Ok((vec![found_text("old", "mms:3", 1, "tea")], vec![old]))));
+    assert!(!s.search.may_have_more(), "a short page is the last");
+    let mut local = messages_local::Local::default();
+    assert_eq!(s.found_json(&local).as_array().map(Vec::len), Some(51));
+    assert_eq!(s.found_json(&local)[50]["title"], "Ada");
+
+    // Deleted here only: the phone still finds them.
+    local.delete_messages("5000", [("sms:100", 100)], None);
+    local.delete_thread("old", 1);
+    let shown = s.found_json(&local);
+    assert_eq!((shown.as_array().map(Vec::len), &shown[0]["id"]), (Some(49), &json!("sms:99")));
+
+    // Typed on: what still fits stays until the phone answers; an answer to the first doesn't count.
+    let next = s.start_search("team").unwrap();
+    assert!(s.search.found.is_empty());
+    assert!(!s.take_found(&ask, Ok((page, Vec::new()))));
+    assert!(s.take_found(&next, Err(Searching::Offline)));
+    assert_eq!(s.search.state.as_str(), "offline");
+    // Cleared, nothing is left of it, nor of the conversations only it knew.
+    assert!(s.start_search("").is_none());
+    assert_eq!(s.search.state, Searching::Idle);
+    assert!(s.aside.is_empty());
+}
+
+#[test]
+fn what_is_looked_for_never_prints() {
+    let mut s = State::default();
+    s.start_search("secret").unwrap();
+    s.at = Some(found_text("1", "sms:1", 1, "a secret"));
+    assert!(!format!("{s:?}").contains("secret"));
+}
+
+#[test]
+fn a_long_search_is_cut_between_letters() {
+    let mut s = State::default();
+    let (_, text, _) = s.start_search(&"ж".repeat(400)).unwrap();
+    assert_eq!(text.len(), nectarlink_core::SMS_MAX_SEARCH_BYTES);
+}
+
+/// Around a message from long ago, the messages here don't reach the newest: nothing may take
+/// them for the conversation's latest.
+#[test]
+fn messages_around_a_found_one_never_mix_with_the_newest() {
+    let at = found_text("1", "sms:5", 5, "Hi");
+    let mut s = State { thread: Some("1".into()), ..State::default() };
+    s.messages = vec![text("sms:90", "new", 90, false, None)];
+    s.show_at(Some(at.clone()));
+    assert_eq!((s.at.as_ref(), s.focus_message.as_ref()), (Some(&at), None), "not here: to be read");
+    // Read, with a text from here that failed.
+    s.messages = vec![text("local:1", "?", 95, true, Some("failed")), text("sms:5", "Hi", 5, false, None)];
+    s.window = true;
+    s.show_at(Some(at));
+    assert_eq!((s.at.as_ref(), s.focus_message.as_deref()), (None, Some("sms:5")), "here already");
+    assert!(s.window);
+    // To the newest: only what was sent from here stays.
+    assert!(s.leave_window());
+    assert_eq!(s.messages.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["local:1"]);
+    assert_eq!(s.focus_message, None);
+    assert!(!s.leave_window());
+    // Left for another conversation, they aren't kept as its latest.
+    s.messages = vec![text("sms:5", "Hi", 5, false, None)];
+    s.window = true;
+    s.leave_thread();
+    assert!(s.recent.is_empty() && !s.window);
+}
+
 /// Pictures and photos go after a while, what was read doesn't; and unpairing a phone forgets
 /// only what was read on that one.
 #[test]

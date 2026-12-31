@@ -49,6 +49,20 @@ pub struct View {
     pub focus_message: String,
     /// Whether the phone sends one group text to several numbers (#720).
     pub can_group: bool,
+    /// Older conversations can be listed, and are being read.
+    pub more_threads: bool,
+    pub loading_threads: bool,
+    /// The open conversation when it isn't in the list, as an entry of `threads`, or null.
+    pub aside: Value,
+    /// The messages found, newest first: `[{ "id", "thread", "title", "photo", "text", "date",
+    /// "outgoing" }]`.
+    pub found: Value,
+    /// How looking for them went ([`Searching::as_str`]).
+    pub search_state: &'static str,
+    /// More can be found.
+    pub more_found: bool,
+    /// The conversation shows the messages around a found one: newer ones aren't here.
+    pub newer_hidden: bool,
 }
 
 /// The app filter the list follows: one on an app that has since been hidden (or
@@ -72,6 +86,7 @@ pub fn view() -> View {
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let can_group = offers(nectarlink_core::SMS_GROUP);
     let phone_can_delete = offers(nectarlink_core::SMS_DELETE);
+    let has_older = offers(nectarlink_core::SMS_HISTORY);
     // Asks for that lock too.
     let news = device.map(crate::badges::news).unwrap_or_default();
     state(|s| {
@@ -122,6 +137,20 @@ pub fn view() -> View {
         }
         combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         archived_combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        // Found or asked for, or left out by the filter: open, it shows all the same.
+        let in_list = |id: &str| combined.iter().chain(&archived_combined).any(|(_, listed, _)| listed == id);
+        let aside = s
+            .thread
+            .as_deref()
+            .filter(|id| !in_list(id))
+            .and_then(|id| s.conversation(id))
+            .filter(|t| !local.thread_hidden(&t.id, t.date))
+            .map(|t| {
+                let mut json = thread_json(t, s.photos.get(&t.id), 0);
+                mark_thread(&mut json, &local, &t.id, t.date);
+                json
+            })
+            .unwrap_or_default();
         let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
         let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
 
@@ -165,7 +194,7 @@ pub fn view() -> View {
             )
         } else {
             // In a group, who sent each message (by contact name when known).
-            let thread = s.thread.as_ref().and_then(|id| s.threads.iter().find(|t| &t.id == id));
+            let thread = s.thread.as_deref().and_then(|id| s.conversation(id));
             let group = thread.filter(|t| t.addresses.len() > 1);
             let open = s.thread.as_deref().unwrap_or_default();
             Value::Array(
@@ -230,6 +259,13 @@ pub fn view() -> View {
             sim: s.sim().unwrap_or_default(),
             focus_message: s.focus_message.clone().unwrap_or_default(),
             can_group,
+            more_threads: has_older && s.can_list_older(),
+            loading_threads: s.loading_threads,
+            aside,
+            found: s.found_json(&local),
+            search_state: s.search.state.as_str(),
+            more_found: s.search.may_have_more(),
+            newer_hidden: s.window,
         }
     })
 }
