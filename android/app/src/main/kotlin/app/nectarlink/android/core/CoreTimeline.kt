@@ -107,24 +107,18 @@ internal class CoreTimeline(
             app.nectarlink.android.ui.chat.newestOf(reads, limit)
         }
 
-    /** The newest [limit] entries of one kind for [deviceId] (newest first), and whether there are more. */
+    /** The newest [limit] entries of one kind in the chat with [deviceId] (newest first), and whether there are more. */
     private fun newestEntries(
         node: NectarlinkNode,
         kind: TimelineKind,
         deviceId: String,
         limit: Int,
     ): Pair<List<TimelineEntry>, Boolean>? {
-        val items = ArrayList<TimelineEntry>()
-        var hasMore = true
-        while (hasMore && items.size < limit) {
-            val pageSize = minOf(CHAT_PAGE, limit - items.size).toUInt()
-            val page = runCatching {
-                node.timelinePage(kind, deviceId, null, items.size.toUInt(), pageSize)
-            }.getOrNull() ?: return null
-            items += page.items
-            hasMore = page.hasMore && page.items.isNotEmpty()
+        return app.nectarlink.android.ui.chat.newestInChat(limit) { offset ->
+            runCatching { node.timelinePage(kind, deviceId, null, offset.toUInt(), CHAT_PAGE.toUInt()) }
+                .getOrNull()
+                ?.let { it.items to it.hasMore }
         }
-        return items to hasMore
     }
 
     /**
