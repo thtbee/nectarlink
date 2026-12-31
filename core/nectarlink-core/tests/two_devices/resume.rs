@@ -346,6 +346,57 @@ async fn a_pause_just_as_a_transfer_ends_does_not_send_it_twice() {
     phone.node.shutdown().await;
 }
 
+/// The connection drops just as a sender asks whether the other device has all of a send already,
+/// as when two connections cross after a restart: it asks again on the next one, and sends nothing
+/// anew without an answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_that_cant_find_out_whether_its_there_asks_again() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+    let files = vec![
+        outgoing(src.path(), "one.bin", &data(3 * 1024 * 1024, 5)),
+        outgoing(src.path(), "two.bin", &data(4096, 6)),
+    ];
+
+    // Saved over there, and the answer is lost.
+    let mut hold = phone.node.hold_at("files.saved");
+    let id = pc.node.send_files(phone_id, files).await.unwrap();
+    with_timeout("saved", hold.reached()).await;
+    pc.node.pause_transfer(&id);
+    wait_transfer(&mut pc, &id, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    hold.release();
+    let received = wait_transfer(&mut phone, &id, "received", saved).await;
+    let pc_dir = pc.dir;
+    pc.node.shutdown().await;
+    std::fs::write(src.path().join("two.bin"), b"edited since").unwrap();
+
+    let mut asked = phone.node.hold_at("files.saved_before");
+    let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    with_timeout("the question", asked.reached()).await;
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    eventually("the connection over", || pc.node.session_epoch(&phone_id).is_none()).await;
+    asked.release();
+    phone.node.set_reconnect(pc_id, true).unwrap();
+
+    wait_transfer(&mut pc, &id, "known to be there", saved).await;
+    eventually("nothing left to send", || pc.node.send_queue(None).unwrap().is_empty()).await;
+    let mut names: Vec<String> = std::fs::read_dir(received[0].parent().unwrap())
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".bin"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["one.bin", "two.bin"], "each is there once");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// The files of a send are saved over there, the answer is lost, and one of them is edited: they
 /// aren't sent a second time. One that only went in part goes once, as it is by then, and nobody is
 /// told that it was cancelled.
