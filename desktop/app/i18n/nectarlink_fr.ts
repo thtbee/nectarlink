@@ -30340,6 +30340,66 @@ Ce qu&apos;il vous faut
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Passez la souris au-delà de ce bord pour utiliser le téléphone. Ramenez-la, ou appuyez sur Control+Option+Esc, pour revenir. Nécessite Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Répondre aux demandes d&apos;administrateur depuis le téléphone</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Voyez les demandes d&apos;administrateur de Windows sur ce téléphone et touchez-y Oui ou Non. Il demande votre empreinte ou votre visage à chaque fois.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Activez d&apos;abord Souris, clavier et Deck à distance.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Annulé. Rien n&apos;a changé.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Nécessite un compte administrateur qui reçoit des demandes Oui ou Non.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Le code ne correspondait pas. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Connectez le téléphone et ouvrez-y NectarLink, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Ce téléphone a besoin du dernier NectarLink, d&apos;Android 11 ou plus récent et d&apos;une empreinte qu&apos;Android considère comme forte.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>La configuration s&apos;est arrêtée car autre chose a pris l&apos;écran. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Des téléphones dissociés peuvent encore répondre aux demandes d&apos;administrateur</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows demande l&apos;autorisation de les retirer.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Rien n&apos;a été retiré. Windows doit l&apos;autoriser.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Ce téléphone peut aussi répondre aux demandes d&apos;administrateur de ce PC. Cela prend fin aussi, et Windows demande l&apos;autorisation.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Voyez les demandes d&apos;administrateur de Windows sur ce téléphone et répondez-y Oui ou Non. Chaque Oui demande votre empreinte. Le téléphone voit aussi l&apos;écran du PC derrière la demande, même si le partage d&apos;écran est désactivé.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

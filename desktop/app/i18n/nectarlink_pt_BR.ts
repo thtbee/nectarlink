@@ -30963,6 +30963,66 @@ O que precisa
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Leve o mouse além dessa borda para usar o celular. Traga-o de volta ou pressione Control+Option+Esc para voltar. Precisa do Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Responder a pedidos de administrador pelo celular</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Veja os pedidos de administrador do Windows neste celular e toque em Sim ou Não nele. Sua digital ou seu rosto é pedido toda vez.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Ative primeiro Mouse, teclado e Deck remotos.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Cancelado. Nada mudou.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Precisa de uma conta de administrador que receba pedidos de Sim ou Não.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>O código não confere. Tente de novo.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Conecte o celular, abra o NectarLink nele e tente de novo.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Este celular precisa do NectarLink mais novo, do Android 11 ou mais recente e de uma digital que o Android considere forte.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>A configuração parou porque outra coisa ocupou a tela. Tente de novo.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Celulares desemparelhados ainda podem responder a pedidos de administrador</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>O Windows pede permissão para removê-los.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Nada foi removido. O Windows precisa permitir.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Este celular também pode responder aos pedidos de administrador deste PC. Isso também acaba, e o Windows pede permissão.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Veja os pedidos de administrador do Windows neste celular e responda Sim ou Não nele. Cada Sim precisa da sua digital. O celular também vê a tela do PC atrás do pedido, mesmo com o compartilhamento de tela desativado.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

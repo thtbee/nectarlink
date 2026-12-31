@@ -30752,6 +30752,66 @@ Kebutuhannya
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Gerakkan mouse melewati tepi itu untuk memakai ponsel. Gerakkan kembali, atau tekan Control+Option+Esc, untuk kembali. Memerlukan Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Jawab permintaan administrator dari ponsel</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Lihat permintaan administrator Windows di ponsel ini dan ketuk Ya atau Tidak di sana. Sidik jari atau wajah Anda diminta setiap kali.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Aktifkan dulu Mouse, keyboard &amp; Deck jarak jauh.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Dibatalkan. Tidak ada yang berubah.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Perlu akun administrator yang mendapat permintaan Ya atau Tidak.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Kode tidak cocok. Coba lagi.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Hubungkan ponsel dan buka NectarLink di sana, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Ponsel ini memerlukan NectarLink terbaru, Android 11 atau lebih baru, dan sidik jari yang dianggap kuat oleh Android.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>Penyiapan berhenti karena hal lain mengambil alih layar. Coba lagi.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Ponsel yang sudah dilepas masih dapat menjawab permintaan administrator</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows meminta izin untuk menghapusnya.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Tidak ada yang dihapus. Windows harus mengizinkannya.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Ponsel ini juga dapat menjawab permintaan administrator PC ini. Itu ikut berakhir, dan Windows meminta izin.</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Lihat permintaan administrator Windows di ponsel ini dan jawab Ya atau Tidak di sana. Setiap Ya membutuhkan sidik jari Anda. Ponsel juga melihat layar PC di belakang permintaan itu, meskipun berbagi layar dimatikan.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
