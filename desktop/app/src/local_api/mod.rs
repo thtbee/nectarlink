@@ -20,11 +20,14 @@
 //!   is NectarLink (`nectarlink_actions::hello`).
 //! - Any request carrying an `Origin` header is rejected with `403 Forbidden`
 //!   so web pages opened in a browser cannot invoke the loopback API.
+//! - What a tool does passes the gateway AI agents pass (`leave.rs`): the same
+//!   questions in NectarLink's window, chosen folders and activity log.
 //! - A phone's notifications, messages, call history and photos answer only
 //!   while their own switch is on (`localApiPrivate`), and apps hidden on this
 //!   PC stay out.
 
 mod controls;
+mod leave;
 mod pages;
 mod privacy;
 mod widget;
@@ -82,6 +85,7 @@ mod server;
 mod token;
 
 pub(crate) use http::*;
+pub use leave::is_on;
 use routes::*;
 pub use server::*;
 pub use token::*;
