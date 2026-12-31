@@ -94,6 +94,21 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun theProjectMayBelongToSomebodyElseOnGithub() {
+        fun checked(url: String) = AppUpdater.checkedFeed(feed("stable", "0.1.5", apk("0.1.5", url)), AppUpdater.Channel.Stable)
+        val moved = "https://github.com/an-owner/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk"
+        assertEquals(moved, AppUpdater.feedUpdate(checked(moved), "0.1.4")?.apkUrl)
+        for (bad in listOf(
+            "http://github.com/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
+            "https://github.com.evil.example/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
+            "https://github.com/an-owner/other/releases/download/v0.1.5/x.apk",
+            "https://github.com/an-owner/nectarlink/raw/main/x.apk",
+        )) {
+            assertEquals(bad, 0, checked(bad).getJSONArray("files").length())
+        }
+    }
+
+    @Test
     fun scheduledChecksFollowTheChannelAndStopWhenTurnedOff() {
         val minute = 60L * 1000
         val hour = 60 * minute

@@ -56,8 +56,8 @@ internal interface UpdateSystem {
     /**
      * A connection for `url`, asking for the bytes from `from` on when that's past 0,
      * and only if it changed from `etag` when there's one (a 304 answers otherwise).
-     * [direct]: for the second place, whose redirects aren't followed. It gives up on
-     * connecting sooner, as it's asked after GitHub.
+     * [direct]: for the project's own address, whose redirects aren't followed. It gives up on
+     * connecting sooner, as GitHub has the same.
      */
     fun connect(url: String, from: Long = 0, etag: String? = null, direct: Boolean = false): HttpURLConnection
 
