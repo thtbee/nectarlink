@@ -472,7 +472,7 @@ fn going_back_undoes_no_permission_and_sends_nothing_twice() {
     assert!(store.is_transfer_finished(&PHONE, "t1").unwrap());
     // One went out since. The other is paused until the user says so.
     assert!(!store.has_queue_item("q1"));
-    assert!(store.lanes_with_waiting_items(10).unwrap().is_empty());
+    assert!(store.lanes_with_waiting_items(10, &std::collections::HashSet::new()).unwrap().is_empty());
     let items = store.list_send_queue(Some(&PHONE)).unwrap();
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].id, "q2");

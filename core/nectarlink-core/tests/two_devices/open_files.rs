@@ -94,6 +94,8 @@ async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
     pair_qr(&mut pc, &mut phone).await;
     let pc_id = pc.node.device_id();
 
+    // The first one isn't done until the PC says so. A pause would let the second one go.
+    let mut hold = pc.node.hold_at("files.saved");
     // Neither is in the queue yet when the other looks whether anything is ahead of it.
     let contents = [data(64 * 1024 * 1024, 10), data(64 * 1024 * 1024, 11)];
     let (a, b) = tokio::join!(
@@ -103,15 +105,13 @@ async fn of_two_open_files_shared_at_once_the_one_that_waits_is_copied() {
     let ids = [a.unwrap(), b.unwrap()];
     let first = phone.node.send_queue(Some(pc_id)).unwrap()[0].id.clone();
     let (first, second) = if ids[0] == first { (0, 1) } else { (1, 0) };
-    wait_transfer(&mut phone, &ids[first], "running", |t| (t.state == TransferState::Running).then_some(()))
-        .await;
-    phone.node.pause_transfer(&ids[first]);
+    with_timeout("the first one saved", hold.reached()).await;
     eventually("the copy of the one that waits", || {
         copies(&phone, &ids[second]) == std::slice::from_ref(&contents[second])
     })
     .await;
 
-    phone.node.resume_transfer(&ids[first]);
+    hold.release();
     for i in [first, second] {
         // 64 MB takes a busy machine a while.
         let what = format!("{} received", ["a.bin", "b.bin"][i]);
