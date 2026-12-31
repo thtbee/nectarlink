@@ -41,6 +41,9 @@ const LATE_AFTER_OFF: Duration = Duration::from_millis(500);
 const RUMBLE_AGAIN: Duration = Duration::from_millis(250);
 /// The least time between two of a phone's rumbles: some games set the motors with every frame.
 const RUMBLE_GAP: Duration = Duration::from_millis(16);
+/// A rumble that stands unchanged this long ends until the game sets another: one that crashed in
+/// the middle of it never says stop.
+const RUMBLE_AT_MOST: Duration = Duration::from_secs(10);
 /// One controller per phone, and never more than this (XInput has 4 slots).
 const MAX_PADS: usize = 4;
 
@@ -121,14 +124,22 @@ struct Slot<D> {
     /// Which of the controllers plugged in this is: an older one's rumble isn't its.
     plug: u64,
     rumble: PadRumble,
+    /// Since when the game has had it at that.
+    rumble_since: Instant,
     /// The rumble the phone heard last, and when.
     said: Option<(PadRumble, Instant)>,
 }
 
 impl<D> Slot<D> {
+    /// How the phone is to vibrate now: as the game set it, but not on and on ([`RUMBLE_AT_MOST`]).
+    fn felt(&self, now: Instant) -> PadRumble {
+        let stands = now.saturating_duration_since(self.rumble_since);
+        if stands < RUMBLE_AT_MOST { self.rumble } else { PadRumble::default() }
+    }
+
     /// The phone hasn't heard of the rumble as it is now.
-    fn has_news(&self) -> bool {
-        self.rumble != self.said.map_or(PadRumble::default(), |(rumble, _)| rumble)
+    fn has_news(&self, now: Instant) -> bool {
+        self.felt(now) != self.said.map_or(PadRumble::default(), |(rumble, _)| rumble)
     }
 }
 
@@ -162,7 +173,7 @@ fn run(rx: &Receiver<Cmd>) {
         let next = if pads.slots.is_empty() {
             rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
-            rx.recv_timeout(if pads.has_news() { RUMBLE_GAP } else { TICK })
+            rx.recv_timeout(if pads.has_news(Instant::now()) { RUMBLE_GAP } else { TICK })
         };
         match next {
             Ok(Cmd::Set { peer, pad, reply }) => {
@@ -175,7 +186,9 @@ fn run(rx: &Receiver<Cmd>) {
                 }
             }
             Ok(Cmd::Off { peer }) => pads.off(peer, Instant::now()),
-            Ok(Cmd::Rumble { peer, plug, rumble }) => pads.rumble(peer, plug, rumble),
+            Ok(Cmd::Rumble { peer, plug, rumble }) => {
+                pads.rumble(peer, plug, rumble, Instant::now());
+            }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
@@ -237,8 +250,16 @@ impl<D: Controller> Pads<D> {
         let mut device = device?;
         device.update(&pad)?;
         self.left.remove(&peer);
-        let slot =
-            Slot { device, pad, seen: now, released: false, plug, rumble: PadRumble::default(), said: None };
+        let slot = Slot {
+            device,
+            pad,
+            seen: now,
+            released: false,
+            plug,
+            rumble: PadRumble::default(),
+            rumble_since: now,
+            said: None,
+        };
         self.slots.insert(peer, slot);
         Ok(())
     }
@@ -251,31 +272,34 @@ impl<D: Controller> Pads<D> {
     }
 
     /// A game set the motors of `peer`'s controller with the number `plug`.
-    fn rumble(&mut self, peer: DeviceId, plug: u64, rumble: PadRumble) {
-        if let Some(slot) = self.slots.get_mut(&peer).filter(|slot| slot.plug == plug) {
+    fn rumble(&mut self, peer: DeviceId, plug: u64, rumble: PadRumble, now: Instant) {
+        let slot = self.slots.get_mut(&peer).filter(|slot| slot.plug == plug && slot.rumble != rumble);
+        if let Some(slot) = slot {
             slot.rumble = rumble;
+            slot.rumble_since = now;
         }
     }
 
     /// Whether a phone is still to hear of a change.
-    fn has_news(&self) -> bool {
-        self.slots.values().any(Slot::has_news)
+    fn has_news(&self, now: Instant) -> bool {
+        self.slots.values().any(|slot| slot.has_news(now))
     }
 
     /// The phones to tell now how their controllers vibrate.
     fn rumbles(&mut self, now: Instant) -> Vec<(DeviceId, PadRumble)> {
         let mut tell = Vec::new();
         for (peer, slot) in &mut self.slots {
-            let every = if slot.has_news() {
+            let felt = slot.felt(now);
+            let every = if slot.has_news(now) {
                 RUMBLE_GAP
-            } else if slot.rumble != PadRumble::default() {
+            } else if felt != PadRumble::default() {
                 RUMBLE_AGAIN
             } else {
                 continue;
             };
             if slot.said.is_none_or(|(_, at)| now.saturating_duration_since(at) >= every) {
-                slot.said = Some((slot.rumble, now));
-                tell.push((*peer, slot.rumble));
+                slot.said = Some((felt, now));
+                tell.push((*peer, felt));
             }
         }
         tell
@@ -1006,8 +1030,20 @@ mod backend {
             let wait = Duration::from_secs(2);
             assert_eq!(felt.recv_timeout(wait), Ok(PadRumble { strong: 255, weak: 128 }));
             assert_eq!(felt.recv_timeout(wait), Ok(PadRumble::default()), "after its 200 ms");
+
+            // A program that goes in the middle of an endless one: the kernel stops and drops
+            // what it loaded.
+            let mut endless = effect(-1, 0xffff, 0, 0, 0);
+            // SAFETY: as above.
+            assert!(unsafe { libc::ioctl(fd, EVIOCSFF, &raw mut endless) } >= 0, "load the endless effect");
+            let play = InputEvent { code: endless.id as u16, ..play };
+            // SAFETY: as above.
+            let written = unsafe { libc::write(fd, (&raw const play).cast::<c_void>(), size) };
+            assert_eq!(written, size as isize);
+            assert_eq!(felt.recv_timeout(wait), Ok(PadRumble { strong: 255, weak: 0 }));
             // SAFETY: `fd` was opened above and isn't used after this.
             unsafe { libc::close(fd) };
+            assert_eq!(felt.recv_timeout(wait), Ok(PadRumble::default()), "its file closed");
             let unplugging = Instant::now();
             drop(pad);
             assert!(unplugging.elapsed() < wait, "its thread ends with it");
@@ -1203,7 +1239,7 @@ mod tests {
         let plug = pc.pads.slots[&ONE].plug;
         assert!(pc.pads.rumbles(pc.now.get()).is_empty(), "still, as every controller starts");
         let hit = PadRumble { strong: 200, weak: 0 };
-        pc.pads.rumble(ONE, plug, hit);
+        pc.pads.rumble(ONE, plug, hit, pc.now.get());
         assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, hit)]);
         pc.wait(249);
         assert!(pc.pads.rumbles(pc.now.get()).is_empty());
@@ -1211,14 +1247,57 @@ mod tests {
         assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, hit)]);
 
         // Changes that come faster than the phone needs them: the newest one goes.
-        pc.pads.rumble(ONE, plug, PadRumble { strong: 90, weak: 0 });
-        assert!(pc.pads.rumbles(pc.now.get()).is_empty() && pc.pads.has_news());
-        pc.pads.rumble(ONE, plug, PadRumble::default());
+        pc.pads.rumble(ONE, plug, PadRumble { strong: 90, weak: 0 }, pc.now.get());
+        assert!(pc.pads.rumbles(pc.now.get()).is_empty() && pc.pads.has_news(pc.now.get()));
+        pc.pads.rumble(ONE, plug, PadRumble::default(), pc.now.get());
         pc.wait(16);
         assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, PadRumble::default())]);
-        assert!(!pc.pads.has_news());
+        assert!(!pc.pads.has_news(pc.now.get()));
         pc.wait(5_000);
         assert!(pc.pads.rumbles(pc.now.get()).is_empty(), "its end is told once");
+    }
+
+    #[test]
+    fn a_rumble_nobody_changes_ends_until_the_next_one() {
+        let mut pc = Pc::new();
+        pc.set(ONE, PadState::default(), 0);
+        let plug = pc.pads.slots[&ONE].plug;
+        let hit = PadRumble { strong: 200, weak: 0 };
+        pc.pads.rumble(ONE, plug, hit, pc.now.get());
+        for _ in 0..40 {
+            assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, hit)]);
+            pc.wait(250);
+            // The game saying the same again is no change.
+            pc.pads.rumble(ONE, plug, hit, pc.now.get());
+        }
+        assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, PadRumble::default())], "10 seconds");
+        pc.wait(60_000);
+        pc.pads.rumble(ONE, plug, hit, pc.now.get());
+        assert!(pc.pads.rumbles(pc.now.get()).is_empty(), "quiet from then on");
+
+        // Another strength starts it again, and so does the same one after a stop.
+        let light = PadRumble { strong: 0, weak: 80 };
+        pc.pads.rumble(ONE, plug, light, pc.now.get());
+        assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, light)]);
+        pc.wait(10_000);
+        assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, PadRumble::default())]);
+        pc.pads.rumble(ONE, plug, PadRumble::default(), pc.now.get());
+        pc.pads.rumble(ONE, plug, light, pc.now.get());
+        pc.wait(16);
+        assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, light)]);
+    }
+
+    #[test]
+    fn a_rumble_that_keeps_changing_never_ends() {
+        let mut pc = Pc::new();
+        pc.set(ONE, PadState::default(), 0);
+        let plug = pc.pads.slots[&ONE].plug;
+        for second in 0..60 {
+            let engine = PadRumble { strong: 100 + second % 2, weak: 0 };
+            pc.pads.rumble(ONE, plug, engine, pc.now.get());
+            assert_eq!(pc.pads.rumbles(pc.now.get()), [(ONE, engine)], "second {second}");
+            pc.wait(1_000);
+        }
     }
 
     #[test]
@@ -1227,10 +1306,10 @@ mod tests {
         pc.update(ONE, PadState::default(), true, 0);
         let old = pc.pads.slots[&ONE].plug;
         pc.pads.off(ONE, pc.now.get());
-        pc.pads.rumble(ONE, old, PadRumble { strong: 1, weak: 1 });
+        pc.pads.rumble(ONE, old, PadRumble { strong: 1, weak: 1 }, pc.now.get());
         pc.update(ONE, PadState::default(), true, 0);
-        pc.pads.rumble(ONE, old, PadRumble { strong: 9, weak: 9 });
-        assert!(!pc.pads.has_news(), "that was the one before");
+        pc.pads.rumble(ONE, old, PadRumble { strong: 9, weak: 9 }, pc.now.get());
+        assert!(!pc.pads.has_news(pc.now.get()), "that was the one before");
     }
 
     #[test]
