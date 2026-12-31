@@ -293,7 +293,7 @@ fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
     // Another one covers the right half of 2's top edge.
     let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
     let held = |places: &[Place], monitors: &[Monitor], from, x, y| {
-        Edges::of(places, monitors, |_| true).held_at(from, x, y)
+        Edges::of(places, monitors, |_| true).held_at(from, x, y, false)
     };
     let top = [at(PHONE, Some("2"), Side::Top)];
     assert_eq!(held(&top, &monitors, (800, 4), 803, -9), Some((803, 0)), "along with the mouse");
@@ -318,10 +318,11 @@ fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
 fn the_cursor_is_held_only_where_the_mouse_crosses() {
     let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
     let top = [at(PHONE, Some("2"), Side::Top)];
-    let held = |zone: EdgeZone, x| {
+    let held_over = |in_use, zone: EdgeZone, x| {
         let edges = Edges::of(&top, &monitors, |_| true).with_zones(|_| zone);
-        edges.held_at((x, 0), x, -9).is_some()
+        edges.held_at((x, 0), x, -9, in_use).is_some()
     };
+    let held = |zone, x| held_over(false, zone, x);
     let whole = EdgeZone::default();
     assert!(held(whole, 860) && held(whole, 40) && held(whole, 1680));
     assert!(!held(whole, 10) && !held(whole, 1710), "a corner never crosses");
@@ -329,6 +330,11 @@ fn the_cursor_is_held_only_where_the_mouse_crosses() {
     assert!(held(left, 200) && !held(left, 440) && !held(left, 860));
     let own = EdgeZone { position: ZonePosition::Own, own: (40, 60), ..whole };
     assert!(held(own, 860) && !held(own, 600) && !held(own, 1100));
+    // A window that reaches the edge has its buttons there: no crossing, no holding.
+    let over_a_window = |zone, x| held_over(true, zone, x);
+    assert!(over_a_window(whole, 160) && over_a_window(whole, 1560));
+    assert!(!over_a_window(whole, 140) && !over_a_window(whole, 1580));
+    assert!(over_a_window(own, 860) && !over_a_window(own, 600));
 }
 
 /// A phone put on the right of a laptop is there with and without the dock.
