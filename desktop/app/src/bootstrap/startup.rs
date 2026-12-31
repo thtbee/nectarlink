@@ -446,6 +446,9 @@ pub(crate) fn uninstall() {
 }
 
 pub(crate) fn remove_user_entries() {
+    // First: the uninstaller doesn't wait long for this, and a full phone's folder takes a while.
+    #[cfg(windows)]
+    platform::extra_monitor::give_back_uninstalled(&default_data_dir());
     if let Err(e) = send_to::remove_all() {
         tracing::warn!(error = %e, "can't remove the Send to entries");
     }

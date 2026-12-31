@@ -378,6 +378,25 @@ fn an_unused_virtual_monitor_goes_and_comes_back() {
     comes_back("after a restart", id);
     assert!(extra_monitor::for_capture(Some(id), &stop).is_some(), "and it's simply there now");
 
+    // Uninstalled while it's off: whoever has it finds it on the desktop.
+    goes("before an uninstall");
+    let data = tempfile::tempdir().unwrap();
+    std::fs::write(data.path().join(extra_monitor::FILE), extra_monitor::kept()).unwrap();
+    extra_monitor::give_back_uninstalled(data.path());
+    let until = Instant::now() + Duration::from_secs(5);
+    while displays::by_monitor(&known.monitor).is_none() && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(displays::by_monitor(&known.monitor).map(|d| d.rect), Some(display.rect), "uninstalled");
+    is_as_it_was("after an uninstall");
+    // Going back to an older version: it's back, and left alone from then on.
+    extra_monitor::used(displays::by_monitor(&known.monitor).unwrap());
+    goes("before going back");
+    extra_monitor::give_back();
+    assert_eq!(displays::by_monitor(&known.monitor).map(|d| d.rect), Some(display.rect), "went back");
+    extra_monitor::leave();
+    assert!(displays::by_monitor(&known.monitor).is_some(), "it stays while the updater works");
+
     // Its picture comes as before.
     let back = displays::by_monitor(&known.monitor).unwrap();
     let mut path = Path::cpu(back, (back.width(), back.height())).unwrap();
