@@ -86,6 +86,9 @@ const ENROLL_TIMEOUT: Duration = Duration::from_secs(120);
 /// First wait after a failed enrollment; it doubles each time, up to [`ENROLL_MAX_COOLDOWN`].
 const ENROLL_COOLDOWN: Duration = Duration::from_secs(30);
 const ENROLL_MAX_COOLDOWN: Duration = Duration::from_secs(3600);
+/// Asks in a row that may go away unanswered (the PC took one back, or its connection went)
+/// before they count as a failed enrollment.
+const ENROLL_TAKEN_BACK: u32 = 3;
 
 /// A failure in a handshake, an enrollment or a record.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -1082,6 +1085,8 @@ impl EnrollPhase {
 #[derive(Debug, Default)]
 struct Cooldown {
     failures: u32,
+    /// Asks that went away unanswered since the last failure.
+    taken_back: u32,
     until: Option<Instant>,
 }
 
@@ -1142,7 +1147,7 @@ impl State {
         let (ended, enrolling) = {
             let mut inner = lock(self);
             inner.pending.remove(peer);
-            (inner.sessions.remove(peer), inner.enrolls.remove(peer))
+            (inner.sessions.remove(peer), take_back_enroll(&mut inner, *peer, Instant::now()))
         };
         if let Some(live) = ended {
             shared.emit(NodeEvent::SecureDesktopEnded {
@@ -1345,7 +1350,7 @@ async fn handle_on_phone(
             let removed = {
                 let mut inner = lock(&shared.secure_desktop);
                 if inner.enrolls.get(&peer).is_some_and(|e| e.start.session == end.session) {
-                    inner.enrolls.remove(&peer)
+                    take_back_enroll(&mut inner, peer, Instant::now())
                 } else {
                     None
                 }
@@ -1595,8 +1600,21 @@ fn runs_windows(shared: &Shared, peer: &DeviceId) -> bool {
 fn note_enroll_failure(inner: &mut Inner, peer: DeviceId, now: Instant) {
     let cooldown = inner.cooldowns.entry(peer).or_default();
     cooldown.failures = cooldown.failures.saturating_add(1);
+    cooldown.taken_back = 0;
     let wait = ENROLL_COOLDOWN.saturating_mul(1u32 << cooldown.failures.saturating_sub(1).min(7));
     cooldown.until = Some(now + wait.min(ENROLL_MAX_COOLDOWN));
+}
+
+/// `peer`'s ask goes away without this phone's owner having ended it. Now and then
+/// that's nothing; a PC that keeps doing it waits like one that was turned down.
+fn take_back_enroll(inner: &mut Inner, peer: DeviceId, now: Instant) -> Option<Enrolling> {
+    let enrolling = inner.enrolls.remove(&peer)?;
+    let cooldown = inner.cooldowns.entry(peer).or_default();
+    cooldown.taken_back += 1;
+    if cooldown.taken_back >= ENROLL_TAKEN_BACK {
+        note_enroll_failure(inner, peer, now);
+    }
+    Some(enrolling)
 }
 
 /// Phone side: the owner opened the code box for `pc`. From here on nothing
@@ -2367,6 +2385,28 @@ mod tests {
         let phase = EnrollPhase::after_mismatch();
         assert!(!phase.accepts_code(), "waits for the PC's new start");
         assert!(EnrollPhase::Asked.accepts_code());
+    }
+
+    #[test]
+    fn asks_a_pc_keeps_taking_back_count_as_failed() {
+        let mut inner = Inner::default();
+        let peer = DeviceId([1; 32]);
+        let t0 = Instant::now();
+        assert!(take_back_enroll(&mut inner, peer, t0).is_none());
+        assert!(inner.cooldowns.is_empty(), "nothing was asked");
+        let take_back = |inner: &mut Inner| {
+            inner.enrolls.insert(peer, enrolling(EnrollPhase::Asked, 1));
+            assert!(take_back_enroll(inner, peer, t0).is_some());
+            inner.cooldowns[&peer].until
+        };
+        // Someone at the PC who cancels and starts again doesn't wait.
+        assert_eq!(take_back(&mut inner), None);
+        assert_eq!(take_back(&mut inner), None);
+        assert_eq!(take_back(&mut inner), Some(t0 + ENROLL_COOLDOWN));
+        // Counted from there anew, and longer the next time.
+        assert_eq!(take_back(&mut inner), Some(t0 + ENROLL_COOLDOWN));
+        assert_eq!(take_back(&mut inner), Some(t0 + ENROLL_COOLDOWN));
+        assert_eq!(take_back(&mut inner), Some(t0 + ENROLL_COOLDOWN * 2));
     }
 
     #[test]
