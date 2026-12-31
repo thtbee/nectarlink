@@ -279,9 +279,40 @@ async fn a_folder_too_big_for_one_answer_is_listed_whole() {
 
     let listed = with_timeout("list a big folder", phone.node.storage_list(pc_id, "Camera")).await.unwrap();
     assert_eq!(listed.len(), count, "every entry, across pages");
+    let reads = || pc.platform.storage_lists.load(std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(reads(), 1, "read once for all its pages");
     let mut names: Vec<_> = listed.iter().map(|e| e.name.clone()).collect();
     names.dedup();
     assert_eq!(names.len(), count, "no entry twice");
+
+    // Listed again, it's as it is by then.
+    std::fs::write(camera.join("new.jpg"), b"").unwrap();
+    let again = with_timeout("list it again", phone.node.storage_list(pc_id, "Camera")).await.unwrap();
+    assert_eq!((again.len(), reads()), (count + 1, 2));
+}
+
+/// Reading a folder can take longer than a request waits.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_that_takes_long_to_read_is_waited_for() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let shared = tempfile::tempdir().unwrap();
+    std::fs::write(shared.path().join("a.jpg"), b"a").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    phone.node.set_device_toggle(pc.node.device_id(), "storage", true).unwrap();
+    phone.platform.storage_list_ms.store(11_000, Ordering::SeqCst);
+
+    let listed = pc.node.storage_list(phone.node.device_id(), "").await.unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(
+        phone.platform.storage_lists.load(Ordering::SeqCst),
+        1,
+        "asking again waits for the same read"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

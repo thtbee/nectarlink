@@ -479,6 +479,16 @@ pub(super) struct Pass<'a> {
     pub(super) pc_files: PcFiles,
 }
 
+/// Whether listing the phone's folder failed as the phone went away, which isn't a problem with
+/// the folder. One that's still `connected` just took too long to read it.
+pub(super) fn went_away(error: &nectarlink_core::Error, connected: bool) -> bool {
+    match error {
+        nectarlink_core::Error::Offline => true,
+        nectarlink_core::Error::Timeout => !connected,
+        _ => false,
+    }
+}
+
 /// Executes one sync pass for a single [`FolderSyncRule`].
 ///
 /// Both the phone listing (`storage.list`) and the PC scan are filtered by the
@@ -547,8 +557,7 @@ where
             // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
             tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
             report.unreadable += 1;
-            // A phone that went away isn't a problem with the folder.
-            let away = matches!(err, nectarlink_core::Error::Offline | nectarlink_core::Error::Timeout);
+            let away = went_away(&err, node.session_epoch(&peer).is_some());
             return (report, None, (!away).then(|| RuleNotes::stopped(phone_unreadable_text())));
         }
     };

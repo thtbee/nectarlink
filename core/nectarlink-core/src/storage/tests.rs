@@ -243,7 +243,9 @@ fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
         entry("docs", true),
         entry("../bad", false),
     ];
-    let env = build_storage_list_reply(raw, (None, None), 0, Some(7), MAX_FRAME_LEN).unwrap();
+    let (env, more) =
+        build_storage_list_reply(&in_order(raw), (None, None), 0, Some(7), MAX_FRAME_LEN).unwrap();
+    assert!(!more);
     assert_eq!(env.re, Some(7));
     let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(!body.more);
@@ -279,8 +281,13 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     for (more, storage, space) in
         [(false, None, None), (true, None, None), (false, Some("1A2B-3C4D"), None), (true, Some("id"), some)]
     {
-        let owned =
-            StorageEntries { entries: raw[..3].to_vec(), more, storage: storage.map(str::to_owned), space };
+        let owned = StorageEntries {
+            entries: raw[..3].to_vec(),
+            more,
+            storage: storage.map(str::to_owned),
+            space,
+            ..Default::default()
+        };
         let owned = Envelope::new(types::STORAGE_ENTRIES, &owned).unwrap().reply_to(Some(9));
         let borrowed = StorageEntriesRef { entries: &raw[..3], more, storage, space };
         let borrowed = Envelope::new(types::STORAGE_ENTRIES, &borrowed).unwrap().reply_to(Some(9));
@@ -298,13 +305,14 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     let mut collected = Vec::new();
     let mut pages = 0usize;
     loop {
-        let env =
-            build_storage_list_reply(raw.clone(), (Some("id"), None), collected.len() as u64, Some(1), limit)
+        let (env, more) =
+            build_storage_list_reply(&raw, (Some("id"), None), collected.len() as u64, Some(1), limit)
                 .unwrap();
         assert!(env.to_cbor().len() <= limit);
         let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
         assert!(!body.entries.is_empty());
         assert_eq!(body.storage_id(), Some("id"), "each page says which storage it's from");
+        assert_eq!(body.more, more);
         pages += 1;
         collected.extend(body.entries);
         if !body.more {
@@ -315,10 +323,44 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     assert_eq!(collected, raw);
 
     // Offset past the end returns an empty page with `more = false`.
-    let tail = build_storage_list_reply(raw, (None, None), 100, Some(2), limit).unwrap();
+    let (tail, _) = build_storage_list_reply(&raw, (None, None), 100, Some(2), limit).unwrap();
     let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(tail_body.entries.is_empty());
     assert!(!tail_body.more);
+}
+
+/// Lists wait for their next page, not for ever, and a folder that's still being read is
+/// never made room for.
+#[tokio::test(start_paused = true)]
+async fn lists_are_kept_for_their_next_page() {
+    let read = || {
+        let folder = ReadFolder { entries: Vec::new(), storage: None, space: None };
+        tokio::sync::watch::channel(Some(Ok(Arc::new(folder)))).1
+    };
+    let peer = DeviceId([1; 32]);
+    let mut state = StorageState::default();
+    let first = state.keep_list(peer, "DCIM", read()).unwrap();
+    let newer = state.keep_list(peer, "DCIM", read()).unwrap();
+    assert_eq!(state.kept_list(&peer, "DCIM").map(|(id, _)| id), Some(newer), "read anew since");
+    assert!(state.list_kept_until(&peer, first).is_none());
+    assert!(state.kept_list(&peer, "Music").is_none());
+    assert!(state.kept_list(&DeviceId([2; 32]), "DCIM").is_none(), "another device's");
+
+    tokio::time::advance(LIST_KEPT_FOR / 2).await;
+    state.kept_list(&peer, "DCIM").unwrap();
+    let until = state.list_kept_until(&peer, newer).unwrap();
+    assert_eq!(until, tokio::time::Instant::now() + LIST_KEPT_FOR, "each page asked for gives it longer");
+
+    let mut under_way = Vec::new();
+    for n in 0..MOST_LISTS {
+        let (done, reading) = tokio::sync::watch::channel(None);
+        under_way.push(done);
+        assert!(state.keep_list(peer, &format!("folder {n}"), reading).is_some(), "{n}");
+    }
+    assert!(state.kept_list(&peer, "DCIM").is_none(), "the one that's read made room");
+    assert!(state.keep_list(peer, "one more", read()).is_none(), "nothing else can");
+    state.remove_peer(&peer);
+    assert!(state.kept_list(&peer, "folder 0").is_none());
 }
 
 #[tokio::test]

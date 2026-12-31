@@ -336,6 +336,15 @@ fn sync_interval_choices_backoff_and_local_cadence() {
 }
 
 #[test]
+fn a_folder_that_took_too_long_to_read_is_said_so() {
+    use nectarlink_core::Error;
+    assert!(went_away(&Error::Offline, false) && went_away(&Error::Offline, true));
+    assert!(went_away(&Error::Timeout, false));
+    assert!(!went_away(&Error::Timeout, true), "the phone is there");
+    assert!(!went_away(&Error::NotFound, false));
+}
+
+#[test]
 fn a_short_interval_gives_way_to_slow_folders_and_battery_saver() {
     let (five, minute) = (Duration::from_secs(5), Duration::from_secs(60));
     // A folder listed in no time keeps the chosen interval.
