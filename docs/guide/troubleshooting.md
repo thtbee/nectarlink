@@ -30,7 +30,7 @@ The phone keeps trying for about 25 seconds, by every address in the code and wh
 - **This phone isn't on Wi-Fi**, or **on different networks**: tap **Wi-Fi settings** and connect the phone to the PC's network, not its guest network.
 - **The PC doesn't let this phone in**: the PC's firewall is in the way. The PC's pairing screen says so too, and **Allow** there fixes it. On Windows this usually means the network is set to **Public**, where NectarLink's firewall rule never lets devices in: if it's your home or work network, click **Set to Private** there (or **Open settings**, and set it to **Private** yourself).
 - **The PC didn't answer**: check the firewall with the `Connection Doctor`. If it's fine, the router keeps devices apart (AP isolation), or a VPN is in the way. A USB cable works in both cases.
-- **Android is blocking NectarLink's network**: an always-on VPN is off while **Block connections without VPN** is on, so no app gets a network. GrapheneOS turns both on by default. Tap **VPN settings**, then turn the VPN on, or tap the gear beside it and turn **Block connections without VPN** off.
+- **Android blocks NectarLink's network**: an always-on VPN is off while **Block connections without VPN** is on, so no app gets a network. GrapheneOS turns both on by default. Tap **VPN settings**, then turn the VPN on, or tap the gear beside it and turn **Block connections without VPN** off.
 - **This phone doesn't let NectarLink use the network**: on GrapheneOS, the app's **Network** permission is off, which stops the USB cable too. Tap **App info** and allow **Network** under **Permissions**.
 - **Android asks before an app talks to devices on your network** (Android 17): tap **Allow**.
 
