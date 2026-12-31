@@ -263,6 +263,8 @@ class CoreRunTest {
         assertTrue(old.pendingMove.add("pc", 1f, 1f))
         assertFalse(old.pendingMove.add("pc", 1f, 1f))
         assertNotNull(old.waitingScrolls.add("pc", 0f to 1f))
+        assertNotNull(old.holds.add("pc", listOf("w"), emptyList()))
+        assertNull("said already, and waiting", old.holds.add("pc", listOf("w"), emptyList()))
         within { stop().join() }
 
         assertFalse("nothing goes to a run that's over", old.queueRemote { ran.incrementAndGet() })
@@ -274,6 +276,7 @@ class CoreRunTest {
         // What still waited in the old run holds up nothing here (#1631).
         assertTrue(next.pendingMove.add("pc", 1f, 1f))
         assertNotNull(next.waitingScrolls.add("pc", 0f to 1f))
+        assertNotNull("a key that's still held is said again", next.holds.add("pc", listOf("w"), emptyList()))
         val reached = List(2) { CompletableDeferred<NectarlinkNode>() }
         assertTrue(next.queueRemote { reached[0].complete(it) })
         assertTrue(next.queueNotification { reached[1].complete(it) })
