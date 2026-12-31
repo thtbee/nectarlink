@@ -31094,6 +31094,10 @@ Nó cần gì
         <source>Privacy details</source>
         <translation>Chi tiết quyền riêng tư</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Bản sao lưu tin nhắn và cuộc gọi của điện thoại cũng bị xóa. Để giữ lại, trước tiên hãy mở NectarLink và chọn Cài đặt › Tin nhắn › Lưu thành tệp.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

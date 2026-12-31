@@ -31274,6 +31274,10 @@ What it needs
         <source>Privacy details</source>
         <translation>Подробнее о конфиденциальности</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Резервная копия SMS и вызовов телефона тоже будет удалена. Чтобы сохранить её, сначала откройте NectarLink и выберите Настройки › Сообщения › Сохранить в файл.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

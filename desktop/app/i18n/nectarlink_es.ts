@@ -31184,6 +31184,10 @@ Qué necesitas
         <source>Privacy details</source>
         <translation>Información sobre privacidad</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>También se elimina la copia de seguridad de los SMS y las llamadas de tu teléfono. Para conservarla, abre antes NectarLink y elige Ajustes › Mensajes › Guardar como archivo.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

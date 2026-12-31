@@ -30576,6 +30576,10 @@ What it needs
         <source>Privacy details</source>
         <translation>개인정보 보호 세부정보</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>휴대폰의 문자와 통화 백업도 삭제됩니다. 보관하려면 먼저 NectarLink를 열고 설정 › 메시지 › 파일로 저장을 선택하세요.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

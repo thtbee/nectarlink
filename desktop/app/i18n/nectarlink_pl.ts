@@ -31333,6 +31333,10 @@ Wymagania
         <source>Privacy details</source>
         <translation>Szczegóły dotyczące prywatności</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Kopia SMS-ów i połączeń z telefonu też zostanie usunięta. Aby ją zachować, najpierw otwórz NectarLink i wybierz Ustawienia › Wiadomości › Zapisz jako plik.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

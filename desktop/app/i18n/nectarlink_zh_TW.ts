@@ -31153,6 +31153,10 @@ What it needs
         <source>Privacy details</source>
         <translation>隱私詳情</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>手機簡訊和通話的備份也會被刪除。如需保留，請先打開 NectarLink，選擇「設定 › 訊息 › 儲存為檔案」。</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

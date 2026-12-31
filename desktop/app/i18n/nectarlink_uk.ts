@@ -31170,6 +31170,10 @@ What it needs
         <source>Privacy details</source>
         <translation>Подробиці конфіденційності</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Резервну копію SMS і дзвінків телефону теж буде видалено. Щоб зберегти її, спершу відкрийте NectarLink і виберіть Налаштування › Повідомлення › Зберегти у файл.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

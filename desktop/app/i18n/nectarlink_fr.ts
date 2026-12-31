@@ -30577,6 +30577,10 @@ Ce qu&apos;il vous faut
         <source>Privacy details</source>
         <translation>Détails de confidentialité</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>La sauvegarde des SMS et appels de votre téléphone est supprimée aussi. Pour la garder, ouvrez d&apos;abord NectarLink et choisissez Paramètres › Messages › Enregistrer dans un fichier.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

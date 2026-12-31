@@ -30990,6 +30990,10 @@ Kebutuhannya
         <source>Privacy details</source>
         <translation>Detail privasi</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Cadangan SMS dan panggilan ponsel Anda juga dihapus. Untuk menyimpannya, buka NectarLink dulu lalu pilih Pengaturan › Pesan › Simpan sebagai berkas.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

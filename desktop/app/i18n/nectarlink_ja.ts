@@ -31078,6 +31078,10 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Privacy details</source>
         <translation>プライバシーの詳細</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>スマートフォンの SMS と通話のバックアップも削除されます。残しておくには、先に NectarLink を開き、設定 › メッセージ › ファイルに保存 を選んでください。</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>

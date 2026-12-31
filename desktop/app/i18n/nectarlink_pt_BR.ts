@@ -31200,6 +31200,10 @@ O que precisa
         <source>Privacy details</source>
         <translation>Detalhes de privacidade</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>O backup dos SMS e das chamadas do seu celular também é apagado. Para guardá-lo, abra antes o NectarLink e escolha Configurações › Mensagens › Salvar como arquivo.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>
