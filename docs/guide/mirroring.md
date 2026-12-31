@@ -49,6 +49,7 @@ Once `Assist` or `Elevated` is enabled on your phone:
 - **Mouse wheel / two-finger trackpad scroll**: Scrolls vertically or horizontally under the cursor. If the list behind an open comment section scrolls along, turn on **Scroll apps like a finger** in the phone's **Settings › Screen and control** (needs `Elevated`): only the list under the cursor moves then. Games in an app window always get a plain mouse wheel.
 - **Right-click**: Triggers Android **Back**.
 - **Middle-click**: Triggers Android **Home**.
+- **Your own shortcuts**: Give **Back**, **Home**, **Recent apps** and **Notifications** keys of your own in **Settings › Shortcuts and rules › In the phone's screen and app windows**, such as `Alt+B`. They have none until you set them, and work only while a mirroring or app window has the keyboard. To use a mouse button, give it the same keys in the mouse's own software (Logi Options+, for example). **Recent apps** and **Notifications** work in the phone's screen, not in an app's window.
 - **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual gamepad so connected Xbox/XInput controllers work natively inside Android apps and games. The controller drives the phone while its mirror window is in front; with another window in front, it's left to your PC's games.
   In a password box that already has text in it, typing without `Elevated` adds nothing until you select all.
   Your PC's input methods (Chinese, Japanese and Korean ones, and the emoji panel) type into the phone too. What you're still spelling shows just above the middle of the picture, with the input method's list of candidates under it, and only the word you pick goes to the phone. Where `Assist` can't put that word into the phone's text box, `Elevated` pastes it.
@@ -56,6 +57,17 @@ Once `Assist` or `Elevated` is enabled on your phone:
 - **Stylus / Pen**: Windows Ink pen pressure, tilt, and barrel buttons are forwarded to the phone screen at `Elevated`.
 
 On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
+
+#### A Real Mouse in Apps
+
+Many Android apps know a mouse: they show what's under it, open a menu on a right-click and close a tab with a middle-click. Turn on **Real mouse in apps** in **Settings › Screen** on the PC, and mirroring and app windows give the phone your mouse as a mouse instead of a finger:
+
+- Moving over the picture hovers, and right-click, middle-click and the wheel are what they are on a PC. Drag to select text, for example.
+- `Esc` is still **Back** and the `Home` key **Home**. The mouse's own Back button is **Back** too.
+- Some apps don't scroll when you drag with a mouse: use the wheel there.
+- A finger on your PC's touchscreen stays a finger, and so does everything while [key mapping](#key-mapping-for-games) is on.
+
+It's off by default. It needs `Elevated` on the phone, started through Wireless debugging, Shizuku or root, and NectarLink 0.1.9 there. Where a phone can't take a mouse (with `Assist` only, with the custom ROM's NectarLink Services, or while a Xiaomi phone refuses `Elevated`'s input), its windows keep using a finger, and the setting names the phones that are connected and do.
 
 ### Using a Phone with a Broken Screen
 
