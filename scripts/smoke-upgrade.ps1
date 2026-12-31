@@ -440,12 +440,18 @@ function CutOff {
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingTo -Value $newVersion
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingAdminOnly -Value 1 -Type DWord
 }
-function CheckWhole($what) {
-    $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
+# Right after setup the updater that made way is still there: the task that waits beside setup runs
+# it, and no program can delete its own file. It has to be gone after the next start.
+function CheckWhole($what, [switch]$AfterSetup) {
+    $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' -and
+        -not ($AfterSetup -and $_ -like 'updater\nectarlink-updater.old *') })
     $changed = @(Compare-Object $whole $after | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
     Check "$what$(if ($changed) { ": $($changed -join ', ')" })" ($changed.Count -eq 0)
     $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
     Check "it leaves nothing behind$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+}
+function WaitForUpdaters {
+    WaitFor 'no updater runs any more' 60 { -not (Get-Process 'nectarlink-updater*' -ErrorAction SilentlyContinue) }
 }
 $whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
 CutOff
@@ -473,7 +479,8 @@ $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that' ($update.ExitCode -eq 0)
 Check 'automatic updates the user turned off stay off' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
 Remove-Item $autoFile
-CheckWhole 'setup finishes it too'
+CheckWhole 'setup finishes it too' -AfterSetup
+WaitForUpdaters
 
 # Cut off once every file is in its place: that version is the one recorded.
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
@@ -499,7 +506,11 @@ $update.WaitForExit()
 Check "$newVersion is the version recorded all the same" ((DisplayVersion) -eq $newVersion)
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that too' ($update.ExitCode -eq 0)
-CheckWhole 'and leaves a whole version'
+CheckWhole 'and leaves a whole version' -AfterSetup
+WaitForUpdaters
+# What the task does at the next start.
+Start-Process $finish -ArgumentList '--finish' -Wait -WindowStyle Hidden
+CheckWhole 'which has nothing set aside after the next start'
 
 # A virus scanner takes the new app away once it's unpacked: the old one mustn't stay with the
 # new version's other files.
