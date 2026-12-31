@@ -440,6 +440,7 @@ fn start_options(max_size: u32) -> MirrorStart {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     }
 }
 
@@ -463,10 +464,11 @@ fn is_plain(options: &MirrorStart) -> bool {
         notification_key,
         camera,
         monitor,
+        continue_open,
     } = options;
     options.is_valid()
         && *session == mirror::SCREEN
-        && !(*audio || *stay_awake || *screen_off || *sound_only || *no_prompt || *camera)
+        && !(*audio || *stay_awake || *screen_off || *sound_only || *no_prompt || *camera || *continue_open)
         && app.is_none()
         && watch.is_none()
         && display.is_none()
@@ -1173,6 +1175,7 @@ mod tests {
             MirrorStart { display: Some(1), ..plain.clone() },
             MirrorStart { window: Some("1:2:3".into()), ..plain.clone() },
             MirrorStart { camera: true, ..plain.clone() },
+            MirrorStart { continue_open: true, ..plain.clone() },
         ] {
             assert!(!is_plain(&other), "{other:?}");
         }

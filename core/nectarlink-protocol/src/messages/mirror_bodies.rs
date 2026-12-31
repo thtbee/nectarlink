@@ -65,6 +65,10 @@ pub mod mirror {
     /// phone its window's real pixels and `dpi`; any other phone gets twice
     /// the window's logical size and no `dpi`, as before.
     pub const RESIZE_DPI: &str = "mirror.resize.dpi";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones whose app windows can go on
+    /// with what the app has open on the phone (`continue_open` on
+    /// `mirror.start`), and give it back when they close.
+    pub const APP_CONTINUE: &str = "mirror.app_continue";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -449,6 +453,12 @@ pub struct MirrorStart {
     /// sent to a PC that offers [`mirror::MONITOR`]; others ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitor: Option<MirrorMonitor>,
+    /// Go on with what [`MirrorStart::app`] has open on the phone instead of
+    /// starting it anew beside that, and give it back when the window closes.
+    /// Only with `app`, and only to a phone offering
+    /// [`mirror::APP_CONTINUE`]; others ignore it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_open: bool,
 }
 
 /// The monitor another PC's screen is shown on ([`MirrorStart::monitor`]), in
@@ -489,6 +499,7 @@ impl std::fmt::Debug for MirrorStart {
             .field("notification_key", &self.notification_key.is_some())
             .field("camera", &self.camera)
             .field("monitor", &self.monitor)
+            .field("continue_open", &self.continue_open)
             .finish()
     }
 }
@@ -496,6 +507,10 @@ impl std::fmt::Debug for MirrorStart {
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        // Only an app has something open to go on with.
+        if self.continue_open && self.app.is_none() {
+            return false;
+        }
         // A monitor shows a whole screen.
         if self.monitor.is_some_and(|monitor| {
             !monitor.is_valid()

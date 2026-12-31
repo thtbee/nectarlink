@@ -189,6 +189,7 @@ impl core::Platform for PlatformAdapter {
             app_user: options.app_user,
             no_prompt: options.no_prompt,
             notification_key: options.notification_key.clone(),
+            continue_open: options.continue_open,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())

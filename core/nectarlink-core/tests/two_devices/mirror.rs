@@ -25,6 +25,7 @@ async fn the_phone_sound_sent_as_opus_plays_as_pcm() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     let mut pc = device_with(
         "Desktop",
@@ -98,6 +99,7 @@ async fn opus_sound_to_a_pc_that_doesnt_offer_it_ends_as_bad_format() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_LISTEN]).await;
     let mut phone = device_with(
@@ -210,6 +212,7 @@ async fn a_video_stream_outlasts_its_reports() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -359,6 +362,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -491,6 +495,7 @@ async fn a_pc_that_restarts_and_dials_again_ends_what_the_phone_sent_its_old_app
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     let pc_offers = [nectarlink_core::MIRROR_LISTEN];
     let phone_offers = [
@@ -589,6 +594,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -900,6 +906,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -1009,7 +1016,9 @@ async fn phone_apps_open_in_windows_of_their_own() {
 
     // An app window is a session of its own; the screen's (0) can't have an app.
     assert!(pc.node.mirror_start(phone_id, app(0, None)).await.is_err());
-    with_timeout("start cloned", pc.node.mirror_start(phone_id, app(9, Some(999)))).await.unwrap();
+    // This phone doesn't say it gives back what was open (`mirror.app_continue`): it isn't told to go on.
+    let cloned = nectarlink_core::MirrorStart { continue_open: true, ..app(9, Some(999)) };
+    with_timeout("start cloned", pc.node.mirror_start(phone_id, cloned)).await.unwrap();
     let from_notification = nectarlink_core::MirrorStart {
         notification_key: Some("0|com.example.chat|4|null|10123".into()),
         ..app(7, None)
@@ -1070,6 +1079,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
                 nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
                 nectarlink_core::MIRROR_RESIZE_DPI.into(),
                 nectarlink_core::MIRROR_APP_PROFILES.into(),
+                nectarlink_core::MIRROR_APP_CONTINUE.into(),
                 nectarlink_core::MIRROR_NOTIFICATION_LINK.into(),
             ],
         )
@@ -1118,7 +1128,16 @@ async fn phone_apps_open_in_windows_of_their_own() {
 
     // The app closes on the phone: its window's stream ends at once, even
     // with no more pictures to send.
-    with_timeout("start again", pc.node.mirror_start(phone_id, app(8, None))).await.unwrap();
+    let goes_on = nectarlink_core::MirrorStart { continue_open: true, ..app(8, None) };
+    with_timeout("start again", pc.node.mirror_start(phone_id, goes_on)).await.unwrap();
+    assert!(
+        phone
+            .platform
+            .mirror_asks
+            .lock()
+            .unwrap()
+            .contains(&"start 1280 com.example.chat as 8 going on".to_owned())
+    );
     let stream = Arc::new(with_timeout("open again", phone.node.mirror_open(pc_id)).await.unwrap());
     let config = nectarlink_core::MirrorConfig {
         codec: "h264".into(),
@@ -1305,6 +1324,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
