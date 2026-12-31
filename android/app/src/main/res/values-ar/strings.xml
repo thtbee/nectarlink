@@ -898,6 +898,8 @@
     <string name="webcam_zoom_label">تكبير %1$.1f×</string>
     <string name="webcam_resolution_label">الدقة</string>
     <string name="webcam_denied_text">كاميرا الويب متوقفة لهذا الهاتف على %1$s.</string>
+    <string name="webcam_other_phone">هاتف آخر هو كاميرا الويب على %1$s. يمكنك التبديل من هناك.</string>
+    <string name="mic_other_phone">هاتف آخر هو الميكروفون على %1$s. يمكنك التبديل من هناك.</string>
     <string name="webcam_offline_hint">صِل %1$s بالشبكة نفسها للبث.</string>
     <string name="timeline_title">Timeline</string>
     <string name="timeline_search">البحث في Timeline</string>

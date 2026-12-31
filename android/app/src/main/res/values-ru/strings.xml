@@ -888,6 +888,8 @@
     <string name="webcam_zoom_label">Зум %1$.1f×</string>
     <string name="webcam_resolution_label">Разрешение</string>
     <string name="webcam_denied_text">Веб-камера выключена для этого телефона на %1$s.</string>
+    <string name="webcam_other_phone">Веб-камера на %1$s — другой телефон. Переключить можно там.</string>
+    <string name="mic_other_phone">Микрофон на %1$s — другой телефон. Переключить можно там.</string>
     <string name="webcam_offline_hint">Чтобы начать трансляцию, подключите %1$s к той же сети.</string>
     <string name="timeline_title">Timeline</string>
     <string name="timeline_search">Поиск в Timeline</string>

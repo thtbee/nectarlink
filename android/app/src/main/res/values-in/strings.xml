@@ -1839,6 +1839,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolusi</string>
     <string name="webcam_denied_text">Webcam dimatikan untuk ponsel ini di %1$s.</string>
+    <string name="webcam_other_phone">Ponsel lain adalah webcam di %1$s. Anda bisa beralih di sana.</string>
+    <string name="mic_other_phone">Ponsel lain adalah mikrofon di %1$s. Anda bisa beralih di sana.</string>
     <string name="webcam_offline_hint">Hubungkan %1$s ke jaringan yang sama untuk menyiarkan.</string>
     <string name="webcam_stream_spec">%1$d × %2$d · %3$d fps</string>
     <string name="webcam_stream_camera_spec">%1$d × %2$d · %3$s</string>

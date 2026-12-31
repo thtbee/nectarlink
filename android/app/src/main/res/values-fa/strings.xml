@@ -886,6 +886,8 @@
     <string name="webcam_zoom_label">بزرگ‌نمایی %1$.1f×</string>
     <string name="webcam_resolution_label">وضوح</string>
     <string name="webcam_denied_text">وب‌کم برای این گوشی در %1$s خاموش است.</string>
+    <string name="webcam_other_phone">گوشی دیگری وب‌کم %1$s است. می‌توانید همان‌جا عوضش کنید.</string>
+    <string name="mic_other_phone">گوشی دیگری میکروفون %1$s است. می‌توانید همان‌جا عوضش کنید.</string>
     <string name="webcam_offline_hint">برای پخش، %1$s را به همین شبکه وصل کنید.</string>
     <string name="timeline_title">Timeline</string>
     <string name="timeline_search">جستجو در Timeline</string>
