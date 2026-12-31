@@ -1030,19 +1030,70 @@ pub(super) struct WaylandScreenCaster {
     pub(super) mode: WaylandCaptureMode,
     /// Until the first picture from Gamescope, which sends none of a still screen by itself.
     first_picture: Option<platform::gamescope_pointer::FirstPicture>,
+    /// Gamescope's own screen, not a portal's: how its capture ends matters ([`end_pipeline`]).
+    gamescope: bool,
 }
 
 #[cfg(target_os = "linux")]
 impl Drop for WaylandScreenCaster {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.end();
     }
+}
+
+/// How long a capture that was asked to end may take before it's killed.
+#[cfg(target_os = "linux")]
+const ENDS_WITHIN: Duration = Duration::from_millis(1500);
+
+/// How a capture's process ended.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PipelineEnd {
+    /// It had ended before.
+    Already,
+    /// It ended when asked to.
+    Asked,
+    Killed,
+}
+
+/// Ends a gst-launch process: at once, or with `ask` by SIGINT first, the only
+/// signal it ends its pipeline for. The pipeline then pauses its PipeWire
+/// stream before it leaves.
+///
+/// Gamescope needs that. When a client that streams just goes away, Gamescope
+/// frees the stream's buffers while its other thread still takes one of them,
+/// frees it twice, and the whole session crashes
+/// (<https://github.com/ValveSoftware/gamescope/issues/2641>). Once the stream
+/// is paused, that thread takes none.
+#[cfg(target_os = "linux")]
+pub(super) fn end_pipeline(child: &mut std::process::Child, ask: bool) -> PipelineEnd {
+    if matches!(child.try_wait(), Ok(Some(_))) {
+        return PipelineEnd::Already;
+    }
+    if ask {
+        // SAFETY: the process wasn't waited for yet, so its ID is still its own.
+        let asked = unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGINT) } == 0;
+        let until = Instant::now() + ENDS_WITHIN;
+        while asked && Instant::now() < until {
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                return PipelineEnd::Asked;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    PipelineEnd::Killed
 }
 
 impl WaylandScreenCaster {
     /// The fd number the portal's PipeWire connection gets in the capture process.
     const REMOTE_FD: i32 = 3;
+
+    /// Ends the running pipeline.
+    fn end(&mut self) {
+        end_pipeline(&mut self.child, self.gamescope);
+    }
 
     /// Starts gst-launch reading the portal's stream and writing
     /// raw BGRx frames of `dst_w` x `dst_h` to its stdout.
@@ -1146,10 +1197,20 @@ impl WaylandScreenCaster {
         ask_size: Option<(u32, u32)>,
     ) -> anyhow::Result<Self> {
         let mode = WaylandCaptureMode::PipeWire;
-        let first_picture =
-            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
+        let gamescope = portal.draws_pointer();
+        let first_picture = gamescope.then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, ask_size, mode)?;
-        Ok(Self { target, started: Instant::now(), child, latest_frame, size, ask_size, mode, first_picture })
+        Ok(Self {
+            target,
+            started: Instant::now(),
+            child,
+            latest_frame,
+            size,
+            ask_size,
+            mode,
+            first_picture,
+            gamescope,
+        })
     }
 
     pub(super) fn recover(
@@ -1167,11 +1228,9 @@ impl WaylandScreenCaster {
         };
         tracing::warn!(target = %self.target, from = ?self.mode, to = ?next, reason,
             "switching Wayland screen capture pipeline");
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.end();
         // Gamescope's picture went to the pipeline that failed, if any came: ask for another.
-        self.first_picture =
-            portal.draws_pointer().then(platform::gamescope_pointer::FirstPicture::ask).flatten();
+        self.first_picture = self.gamescope.then(platform::gamescope_pointer::FirstPicture::ask).flatten();
         let (child, latest_frame) =
             Self::spawn_pipeline(runtime, portal, &self.target, self.size, self.ask_size, next)?;
         self.child = child;

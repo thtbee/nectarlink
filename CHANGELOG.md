@@ -748,6 +748,10 @@ with **+**.
   when NectarLink was started from Steam, is large enough to see on a phone, and no longer jumps to the corner when it
   hides. A still screen shows right away instead of when something on it changes. Thanks to Salme Bale on Discord for
   the reports ([#1855](https://github.com/thtbee/nectarlink/issues/1855)).
+- **In Steam's Game Mode, closing the PC's screen on the phone ends the capture cleanly.** On Bazzite, a PC went dark
+  shortly after its screen was closed on the phone. Gamescope has a bug that can crash Game Mode when a program that
+  shows its screen just goes away, and NectarLink did that each time. Thanks to Salme Bale for the reports
+  ([#1890](https://github.com/thtbee/nectarlink/issues/1890)).
 - **The phone app no longer crashes when a menu closes during a back swipe**
   ([#1852](https://github.com/thtbee/nectarlink/issues/1852)).
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
