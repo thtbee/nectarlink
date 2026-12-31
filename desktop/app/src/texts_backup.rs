@@ -336,6 +336,53 @@ pub fn export_to(device: DeviceId, path: PathBuf) {
     }
 }
 
+/// Goes on with the backup of the phone `old`, paired again as `new`. While one of them is being
+/// written it waits for the next start, and with a backup of its own `new` keeps that: the old
+/// one is then listed as an unpaired phone's.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    let (Some(dir), Some(protector)) = (dir(), core_host::key_protector()) else { return false };
+    let (from, to) = (file_in(&dir, old), file_in(&dir, new));
+    if !from.is_file() {
+        return false;
+    }
+    {
+        let mut s = state();
+        if s.busy.contains(&old) || s.busy.contains(&new) {
+            return false;
+        }
+        s.busy.extend([old, new]);
+    }
+    let moved = {
+        let _files = files();
+        Vault::rename(&from, &to, protector.as_ref())
+    };
+    {
+        let mut s = state();
+        s.busy.remove(&old);
+        s.busy.remove(&new);
+        if matches!(moved, Ok(true)) {
+            s.stored.remove(&old);
+            s.activity.remove(&old);
+            s.skipped.remove(&old);
+            s.unread.remove(&old);
+            s.failed.remove(&old);
+            s.attempts.remove(&old);
+            s.wanted.remove(&old);
+        }
+    }
+    match moved {
+        Ok(true) => {
+            nectarlink_core::threads::spawn("texts-backup-moved", move || load_stored(new));
+            true
+        }
+        Ok(false) => false,
+        Err(e) => {
+            tracing::warn!(error = %e, "can't move a texts backup to the phone's new identity");
+            false
+        }
+    }
+}
+
 /// Deletes `device`'s backup from this PC, for good. Not while it's in use.
 /// (Settings turns this PC's switch for it off too, or the next run would
 /// copy it all again.)

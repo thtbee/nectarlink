@@ -494,6 +494,17 @@ pub fn forget_apps(device: DeviceId) {
     crate::app_shortcuts::remove_device_menu_icons(data_dir, device);
 }
 
+/// Goes on with what's kept for the windows of `old`, paired again as `new`.
+pub fn move_windows(old: DeviceId, new: DeviceId) -> bool {
+    state(|s| {
+        let moved = s.saved.move_device(&old, &new);
+        if moved {
+            s.saved.save();
+        }
+        moved
+    })
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(super) struct SavedApp {
     pub(super) pkg: String,

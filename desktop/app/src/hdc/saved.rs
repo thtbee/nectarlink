@@ -125,6 +125,17 @@ pub fn set_target(device: DeviceId, target: &str) {
     clear_result(device);
 }
 
+/// Goes on with the HDC setup of the phone `old`, paired again as `new`.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    stop_worker(&old);
+    with_saved(|m| {
+        let Some(binding) = m.remove(&old.to_string()) else { return false };
+        m.entry(new.to_string()).or_insert(binding);
+        save(m);
+        true
+    })
+}
+
 /// A phone that went away forgets its HDC setup.
 pub fn forget(device: DeviceId) {
     stop_worker(&device);
