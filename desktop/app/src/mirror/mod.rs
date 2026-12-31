@@ -1232,7 +1232,7 @@ pub fn on_event(event: &NodeEvent) {
                         )
                     })
                 });
-            if phase(&window).is_some() {
+            if state(|s| s.ends(&window, reason.is_some())) {
                 set_phase(window, Phase::Ended(reason));
             }
             state(|s| s.window_ended(device));

@@ -430,6 +430,12 @@ impl State {
         shows
     }
 
+    /// Whether `window` ends now, with a `reason` or without. The core tells of an end twice,
+    /// for the phone's stop and for its stream: only the first has the reason, which stays.
+    pub(super) fn ends(&self, window: &Window, reason: bool) -> bool {
+        self.windows.get(window).is_some_and(|shown| reason || !matches!(shown.phase, Phase::Ended(_)))
+    }
+
     /// Whether `device` has a window open or opening (the screen or an app).
     pub(super) fn mirroring(&self, device: &DeviceId) -> bool {
         self.windows

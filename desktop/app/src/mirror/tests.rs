@@ -204,6 +204,32 @@ fn a_desktop_that_doesnt_come_up_says_why() {
     state(|s| s.windows.remove(&window));
 }
 
+/// The phone's stop and its stream each tell of the end, and only the stop says why.
+#[test]
+fn a_window_that_ended_keeps_the_reason_when_its_end_is_told_again() {
+    use super::{Phase, Shown, Window, state};
+    use nectarlink_core::DeviceId;
+    let window = Window { device: DeviceId([0xa9; 32]), session: 33 };
+    assert!(!state(|s| s.ends(&window, true)), "closed here");
+    let shown = |phase| Shown {
+        phase,
+        app: Some("Maps".into()),
+        pkg: Some("maps".into()),
+        restarting: false,
+        pending_notification: None,
+    };
+    for open in [Phase::Asking, Phase::Showing] {
+        state(|s| s.windows.insert(window, shown(open)));
+        assert!(state(|s| s.ends(&window, true)) && state(|s| s.ends(&window, false)));
+    }
+    state(|s| s.windows.insert(window, shown(Phase::Ended(Some("The phone is locked.".into())))));
+    assert!(!state(|s| s.ends(&window, false)));
+    // The stream's end was quicker than the stop.
+    state(|s| s.windows.insert(window, shown(Phase::Ended(None))));
+    assert!(state(|s| s.ends(&window, true)));
+    state(|s| s.windows.remove(&window));
+}
+
 /// The cable was pulled and Elevated can't start without it: that's why the
 /// window ended, not the app. (#1877)
 #[test]
