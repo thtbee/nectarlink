@@ -40,6 +40,8 @@ pub mod qobject {
         #[qproperty(bool, can_install_unattended)]
         /// Another account on this PC keeps updates from installing by themselves.
         #[qproperty(bool, off_for_another_account)]
+        /// This copy is installed only for this account (#901).
+        #[qproperty(bool, only_me)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -67,6 +69,9 @@ pub mod qobject {
         /// Downloads and installs the update found.
         #[qinvokable]
         fn install_update(self: Pin<&mut Updater>);
+        /// Downloads setup and opens it, to install for everyone on this PC.
+        #[qinvokable]
+        fn install_for_everyone(self: Pin<&mut Updater>);
         /// Asks the version before what it could do with the data, for
         /// `goBackAsked`.
         #[qinvokable]
@@ -108,6 +113,7 @@ pub struct UpdaterRust {
     can_update: bool,
     can_install_unattended: bool,
     off_for_another_account: bool,
+    only_me: bool,
     update_version: QString,
     update_busy: bool,
     update_progress: f64,
@@ -260,6 +266,7 @@ impl cxx_qt::Initialize for qobject::Updater {
         let can_update = crate::updater::can_update_known();
         self.as_mut().set_can_update(can_update.unwrap_or(true));
         self.as_mut().set_can_install_unattended(crate::updater::can_install_unattended());
+        self.as_mut().set_only_me(crate::updater::only_me());
         if can_update.is_some() {
             if let Some(note) = crate::updater::external_update_note() {
                 self.as_mut().set_update_status(QString::from(&note));
@@ -336,6 +343,32 @@ impl qobject::Updater {
 
     pub fn install_update(self: Pin<&mut Self>) {
         install_update_in_background();
+    }
+
+    pub fn install_for_everyone(self: Pin<&mut Self>) {
+        if BUSY.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let downloading = || tr!("App", "Downloading setup…");
+        show_install(-1.0, downloading());
+        let spawned = nectarlink_core::threads::spawn("install-for-everyone", move || {
+            let opened = std::panic::catch_unwind(move || {
+                crate::updater::install_for_everyone(move |done, total| {
+                    let part = if total > 0 { (done as f64 / total as f64).clamp(0.0, 1.0) } else { -1.0 };
+                    show_install(part, downloading());
+                })
+            })
+            .unwrap_or_else(|_| Err(tr!("App", "Setup couldn't be opened. Try again.")));
+            // Its window goes on from here, and has this copy quit when the user installs.
+            install_failed();
+            if let Err(message) = opened {
+                emit_toast(message);
+            }
+        });
+        if spawned.is_none() {
+            install_failed();
+            emit_toast(tr!("App", "Setup couldn't be opened. Try again."));
+        }
     }
 
     pub fn ask_about_going_back(self: Pin<&mut Self>) {

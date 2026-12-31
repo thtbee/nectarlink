@@ -913,6 +913,31 @@ Item {
             Updater.canUpdate = false
         }
 
+        // Installed without an administrator (#901): what needs one after all says so.
+        function test_a_copy_for_one_account_offers_one_for_everyone() {
+            const page = make()
+            tryVerify(() => page.sectionItem("updates").loaded && page.sectionItem("camera").loaded)
+            const row = findChild(page, "onlyMeRow")
+            const camera = findChild(page, "cameraForEveryone")
+            verify(row && camera)
+            verify(!row.visible)
+            Updater.onlyMe = true
+            Webcam.addonNeedsProgramFiles = true
+            page.showSection("updates")
+            verify(row.visible)
+            const before = Updater.installForEveryoneCalls
+            findChild(page, "forEveryoneButton").clicked()
+            compare(Updater.installForEveryoneCalls, before + 1)
+            Updater.updateBusy = true
+            verify(!findChild(page, "forEveryoneButton").enabled)
+            Updater.updateBusy = false
+            page.showSection("camera")
+            tryCompare(camera, "visible", true)
+            Webcam.addonNeedsProgramFiles = false
+            Updater.onlyMe = false
+            verify(!camera.visible)
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)

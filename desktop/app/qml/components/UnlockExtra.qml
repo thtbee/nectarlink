@@ -70,7 +70,9 @@ Column {
         reason: !deviceCard.blocked ? ""
             : deviceCard.logic.wasAsked(deviceCard.deviceId, deviceCard.block.ask) ? qsTranslate("SettingsPage", "Sent. Finish on %1.").arg(deviceCard.deviceName)
             : deviceCard.block.text
-        description: needsProgramFiles ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
+        description: needsProgramFiles && Updater.onlyMe
+                                       ? qsTranslate("SettingsPage", "Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.")
+                                       : needsProgramFiles ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                                        : deviceCard.unlockDescription
         Row {
             spacing: 8
@@ -84,6 +86,16 @@ Column {
                 size: "sm"
                 text: deviceCard.logic ? deviceCard.logic.askLabel(deviceCard.role) : ""
                 onClicked: deviceCard.logic.ask(deviceCard.deviceId, what)
+            }
+            Button {
+                objectName: "unlockForEveryone"
+                visible: unlockRow.needsProgramFiles && Updater.onlyMe
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                enabled: !Updater.updateBusy
+                text: qsTranslate("SettingsPage", "Install for everyone…")
+                onClicked: Updater.installForEveryone()
             }
             Toggle {
                 id: unlockToggle

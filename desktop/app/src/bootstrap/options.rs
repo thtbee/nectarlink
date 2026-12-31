@@ -69,6 +69,8 @@ pub(crate) struct Options {
     pub(crate) secure_desktop_repair_task: bool,
     /// The installer's window (`--setup --installer <setup.exe>`, see `setup`).
     pub(crate) setup: Option<PathBuf>,
+    /// `--everyone` with it: it was opened to install for everyone on this PC.
+    pub(crate) setup_everyone: bool,
     /// The uninstaller's window (`--remove [--installed <folder>]`).
     pub(crate) remove: bool,
     pub(crate) installed: Option<PathBuf>,
@@ -202,6 +204,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some(setup::INSTALLER_ARG) => {
                 in_share = false;
                 options.setup = args.next().map(PathBuf::from);
+            }
+            Some(setup::EVERYONE_ARG) => {
+                in_share = false;
+                options.setup_everyone = true;
             }
             Some(setup::REMOVE_ARG) => {
                 in_share = false;

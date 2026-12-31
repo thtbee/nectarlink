@@ -30,6 +30,10 @@
 //! can reach neither place: then it takes only the installer beside it that
 //! the feed names (`nectarlink_update::offer::left_update`).
 //!
+//! A copy that's installed only for one account (`nectarlink_update::win::scope`) has no task and
+//! needs none: where the task would be started, the app starts the updater itself, which does the
+//! same with the account's own rights, in a folder of the account's own.
+//!
 //! On Windows the new version is tried before anything is replaced ([`trial`]):
 //! the updater unpacks it beside the running one, and the app starts it on a
 //! copy of the user's data. Only one that runs is installed.
@@ -196,6 +200,7 @@ mod attempt;
 mod back;
 mod channel;
 mod download;
+mod everyone;
 mod handover;
 mod install;
 mod install_kind;
@@ -219,6 +224,7 @@ use nectarlink_update::{
 pub use back::*;
 pub use channel::*;
 pub use download::*;
+pub use everyone::*;
 pub use handover::*;
 pub use install::*;
 use install_kind::*;

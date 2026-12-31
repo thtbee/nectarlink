@@ -47,6 +47,12 @@ pub fn default_dir() -> PathBuf {
     program_files.join(FOLDER_NAME)
 }
 
+/// Where setup installs for one account only: its own folder, as `nectarlink.nsi` has it.
+pub fn own_dir() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|dir| dir.is_absolute())?;
+    Some(local.join("Programs").join(FOLDER_NAME))
+}
+
 /// The install folder for a folder the user picked: a `Nectarlink` folder in
 /// it, unless they picked one with that name.
 pub fn target_dir(chosen: &Path) -> PathBuf {
@@ -135,6 +141,8 @@ mod tests {
         assert_eq!(target_dir(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\Nectarlink"));
         assert_eq!(target_dir(Path::new(r"D:\Apps\nectarlink")), Path::new(r"D:\Apps\nectarlink"));
         assert!(default_dir().ends_with(FOLDER_NAME));
+        // Not the data folder, which goes on its own when NectarLink is uninstalled.
+        assert!(own_dir().is_none_or(|dir| dir.ends_with(r"Programs\Nectarlink")));
     }
 
     #[test]

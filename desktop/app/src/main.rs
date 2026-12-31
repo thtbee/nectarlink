@@ -512,7 +512,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
-        return run_setup_window(setup::Mode::Install { installer });
+        return run_setup_window(setup::Mode::Install { installer, everyone: options.setup_everyone });
     }
     if options.remove {
         let installed = options
