@@ -445,6 +445,13 @@ pub enum NodeEvent {
         id: String,
         text: String,
     },
+    /// A paired device changed a note it had sent, to `text`, or a note in the chat with
+    /// it was deleted there (`None`): for a notification that still shows it.
+    ChatChanged {
+        device: DeviceId,
+        id: String,
+        text: Option<String>,
+    },
     /// LocalSend interop state or discovered LocalSend peers changed.
     LocalSendChanged,
     /// A PCM audio frame arrived from a paired PC (`audio.pcm`).
