@@ -909,7 +909,9 @@ fn iphone_asleep_reason(name: &str) -> String {
 
 /// A phone's name as the app shows it.
 fn phone_name(device: DeviceId) -> String {
-    core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| device.short())
+    // Not there in tests.
+    let host = core_host::try_host();
+    host.and_then(|host| host.hub.read(|s| s.name_of(&device))).unwrap_or_else(|| device.short())
 }
 
 /// The longest reason shown, in characters.
