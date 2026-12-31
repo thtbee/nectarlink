@@ -204,6 +204,7 @@ mod prompt;
 mod result;
 mod schedule;
 mod trial;
+mod waiting;
 
 pub use nectarlink_update::offer::Update;
 #[cfg(windows)]

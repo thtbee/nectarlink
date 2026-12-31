@@ -209,15 +209,20 @@ fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
         }
         if answered && available().is_none() {
             clear_leftovers();
+            waiting::forget(&core_host::host().data_dir);
         }
         tidy();
     }
     remind();
     if !installs_itself() {
+        waiting::forget(&core_host::host().data_dir);
         return;
     }
     if let Some(update) = available() {
         download_ahead(ahead, &update);
+        if let Some(ready) = staged_for(&update) {
+            waiting::note(&core_host::host().data_dir, env!("CARGO_PKG_VERSION"), ready, unix_now());
+        }
     }
     if available().is_some_and(|update| {
         ahead.ready(&update, may_download_ahead) && attempt::may_try_now(&update.version)
@@ -439,8 +444,8 @@ fn tell(update: &Update, pops_up: bool) {
     });
 }
 
-/// How long nobody may have used the PC before an update installs by itself. `waits`: how long the
-/// update has been downloaded; `window`: whether NectarLink's window is open.
+/// How long nobody may have used the PC before an update installs by itself. `waits`: how long
+/// updates have waited ([`waiting`]); `window`: whether NectarLink's window is open.
 ///
 /// Many PCs go to sleep after a few minutes, and some are never left alone for longer. So a locked
 /// PC counts soon, and after a day a short pause does, with the window closed: NectarLink is only
@@ -456,8 +461,8 @@ pub(super) fn quiet_for(locked: bool, waits: Option<Duration>, window: bool) -> 
     }
 }
 
-/// Whether `copying` in the phone's folder or a folder sync holds an update back that has been
-/// downloaded for as long as `waits`. Not for ever: a program can read or write there every minute.
+/// Whether `copying` in the phone's folder or a folder sync holds an update back when updates have
+/// waited for as long as `waits`. Not for ever: a program can read or write there every minute.
 pub(super) fn holds_back(copying: bool, waits: Option<Duration>) -> bool {
     const AT_MOST: Duration = Duration::from_secs(3 * 24 * 3600);
     copying && waits.is_none_or(|waits| waits < AT_MOST)
@@ -483,7 +488,8 @@ pub(super) fn quiet() -> bool {
 pub(super) fn quiet_here() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let locked = crate::platform::session_locked();
-    let waits = available().and_then(|update| staged_for(&update));
+    let waits = available()
+        .and_then(|_| waiting::so_far(&core_host::host().data_dir, env!("CARGO_PKG_VERSION"), unix_now()));
     let quiet_for = quiet_for(locked, waits, crate::core_stop::window_shown());
     let active =
         || crate::platform::input::user_active_within_ms(quiet_for.as_millis() as u32).unwrap_or(!locked);

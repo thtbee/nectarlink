@@ -14,6 +14,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 <data_dir>/
 ├── ran-well                      The version whose window or tray icon was there, for the updater (Windows)
 ├── update-watch.json             How often a new version failed to start, until it ran properly once (Windows)
+├── update-waiting.json           Since when an update has waited for a quiet moment (Windows)
 ├── trial/                        A copy of the database and settings while a new version is tried, removed right after (Windows)
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
 ├── nectarlink.db                 SQLite database (WAL mode, schema v18)
