@@ -130,12 +130,6 @@ jobs:
           if (-not $pdbs) { throw 'no .pdb files in target/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-x64-symbols.zip"
-      - name: Check it updates the last release, keeping its data
-        timeout-minutes: 8
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/smoke-upgrade.ps1
       - name: Check it installs and uninstalls
         timeout-minutes: 5
         shell: pwsh
@@ -146,6 +140,35 @@ jobs:
           path: |
             target/package/*-setup.exe
             target/package/*-symbols.zip
+
+  # Side by side, and nothing is published when one fails.
+  windows-upgrade:
+    name: Windows update from ${{ matrix.from }}
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [v0.1.7, the last release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows
+          path: target/package
+      - name: Check it updates that version, keeping its data
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Empty is the last release.
+          FROM: ${{ startsWith(matrix.from, 'v') && matrix.from || '' }}
+        run: ./scripts/smoke-upgrade.ps1 -From $env:FROM
 
   windows-arm64:
     name: Windows installer (ARM64)

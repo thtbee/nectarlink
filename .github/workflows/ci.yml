@@ -428,12 +428,6 @@ jobs:
       - name: Install, run and uninstall it
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
-      - name: Check the upgrade from v0.1.7
-        timeout-minutes: 12
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/smoke-upgrade.ps1 -From v0.1.7
       # The only version with an updater program of its own.
       - name: Check the upgrade from v0.1.8-nightly.10
         timeout-minutes: 12
@@ -483,6 +477,33 @@ jobs:
           name: nectarlink-windows-x64
           path: target/package/*-setup.exe
           retention-days: 14
+
+  # From the versions most people have, side by side. Those above start from others, or do more.
+  desktop-upgrade:
+    name: Windows update from ${{ matrix.from }}
+    needs: desktop
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [v0.1.7, v0.1.8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nectarlink-windows-x64
+          path: target/package
+      - name: Check the upgrade
+        timeout-minutes: 12
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ matrix.from }}
+        run: ./scripts/smoke-upgrade.ps1 -From $env:FROM
 
   # Needs the published versions and their real feeds, so it can fail for reasons that aren't
   # this commit's. Not required.
