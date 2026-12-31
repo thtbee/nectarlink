@@ -899,7 +899,7 @@ fn main() {
             }
         }
     }
-    builder
+    builder = builder
         .cpp_files([
             "cpp/app_helpers.cpp",
             "cpp/app_helpers_internal.h",
@@ -973,8 +973,21 @@ fn main() {
             "src/bridge/video_player.rs",
             "src/bridge/webcam.rs",
             "src/bridge/wifi_share.rs",
-        ])
-        .build();
+        ]);
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        // SAFETY: only sets standard GCC/Clang visibility and section flags on our own C++ units.
+        #[allow(unsafe_code)]
+        unsafe {
+            builder = builder.cc_builder(|cc| {
+                cc.flag_if_supported("-fvisibility=hidden")
+                    .flag_if_supported("-fvisibility-inlines-hidden")
+                    .flag_if_supported("-fno-gnu-unique")
+                    .flag_if_supported("-ffunction-sections")
+                    .flag_if_supported("-fdata-sections");
+            });
+        }
+    }
+    builder.build();
 
     if let Some((_, wayland)) = focus_grab {
         cc::Build::new()
@@ -1008,6 +1021,7 @@ fn main() {
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
+        println!("cargo:rustc-link-arg=-Wl,--gc-sections");
         println!(
             "cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib:$ORIGIN/../lib/nectarlink/lib"
         );
