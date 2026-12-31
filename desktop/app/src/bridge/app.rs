@@ -186,10 +186,22 @@ pub mod qobject {
             edge: &QString,
             position: &QString,
         );
-        /// Asks Hyprland to make this app's window titled `title` `width` by `height` pixels,
-        /// which it does only while the window floats. Nothing elsewhere.
+        /// Asks Hyprland to make this app's window titled `title`, now `from_width` by
+        /// `from_height` pixels, `width` by `height`, which it does only while the window
+        /// floats. Nothing elsewhere.
         #[qinvokable]
-        fn size_on_hyprland(self: &AppController, title: &QString, width: i32, height: i32);
+        fn size_on_hyprland(
+            self: &AppController,
+            title: &QString,
+            from_width: i32,
+            from_height: i32,
+            width: i32,
+            height: i32,
+        );
+        /// Asks niri whether this app's window titled `title` floats. The answer comes in
+        /// `niriWindowFound`, or not at all. Nothing elsewhere.
+        #[qinvokable]
+        fn look_on_niri(self: &AppController, title: &QString);
         /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
         #[qinvokable]
         fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
@@ -489,6 +501,9 @@ pub mod qobject {
         /// nothing, 1 an app window, 2 a full-screen app.
         #[qsignal]
         fn island_cover_found(self: Pin<&mut AppController>, cover: i32);
+        /// Whether the window titled `title` floats on niri, answering `lookOnNiri`.
+        #[qsignal]
+        fn niri_window_found(self: Pin<&mut AppController>, title: QString, floating: bool);
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
@@ -1562,13 +1577,32 @@ impl qobject::AppController {
         });
     }
 
-    pub fn size_on_hyprland(&self, title: &QString, width: i32, height: i32) {
+    pub fn size_on_hyprland(
+        &self,
+        title: &QString,
+        from_width: i32,
+        from_height: i32,
+        width: i32,
+        height: i32,
+    ) {
         #[cfg(target_os = "linux")]
         if *self.on_hyprland() {
-            platform::hyprland::size_window(title.to_string(), width, height);
+            platform::hyprland::size_window(title.to_string(), (from_width, from_height), (width, height));
         }
         #[cfg(not(target_os = "linux"))]
-        let _ = (title, width, height);
+        let _ = (title, from_width, from_height, width, height);
+    }
+
+    pub fn look_on_niri(&self, title: &QString) {
+        #[cfg(target_os = "linux")]
+        if *self.on_niri() {
+            let qt = self.qt_thread();
+            platform::niri::look(title.to_string(), move |title, floating| {
+                let _ = qt.queue(move |object| object.niri_window_found(QString::from(&title), floating));
+            });
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = title;
     }
 
     pub fn place_island_on_hyprland(
