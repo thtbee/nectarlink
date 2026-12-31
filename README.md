@@ -54,8 +54,8 @@ of new features I wanted that I think you'll enjoy having too.
 | **Linux (ARM64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_arm64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.aarch64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-aarch64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-aarch64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit ARM |
 | **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk) | Android 8.0 or newer |
 
-The apps update themselves from GitHub Releases and check every download
-against its SHA-256 sums. The Mac app doesn't yet: install a new release over
+The apps update themselves from the project's own `downloads.nectarlink.org`, or
+from GitHub Releases, and check every download against its SHA-256 sums. The Mac app doesn't yet: install a new release over
 the old one.
 
 GitHub is slow or doesn't open for you? [nectarlink.org/download](https://nectarlink.org/download#mirror)
@@ -229,9 +229,12 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   switches, and on the phone you choose what each PC can use: texts, calls,
   photos, the screen, the camera and more. Remote control of the PC, shell
   commands, the PC's folders and phone storage are off until you allow them.
-- **The only internet traffic** is the update check, which you can turn off (against
-  GitHub, or the project's own `downloads.nectarlink.org` when GitHub fails), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
-  **Connect over mobile data**, which relays encrypted traffic it can't read.
+- **What goes over the internet** is the update check, which you can turn off (against
+  the project's own `downloads.nectarlink.org`, and GitHub), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
+  **Connect over mobile data**, which relays encrypted traffic it can't read. A few
+  features fetch something when you use them, such as Android's USB tools or a virtual
+  microphone. [The whole list](docs/guide/privacy-and-security.md#network-connections-nectarlink-makes)
+  has each of them, and how to turn it off.
   Voice typing uses your phone's own speech recognizer, which may use its
   provider's servers.
 
