@@ -64,6 +64,8 @@ pub(crate) use queue::*;
 pub use sleep::LanAnnouncement;
 pub(crate) use sleep::peer_sleeps;
 use sleep::*;
+#[cfg(test)]
+pub(crate) use visit::visit_takes;
 pub(crate) use visit::{LATER, answer as answer_visit, enough as end_visit_soon};
 pub use visit::{VISIT_BYTES, Visit};
 

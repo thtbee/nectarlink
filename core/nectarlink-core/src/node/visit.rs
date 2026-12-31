@@ -191,16 +191,9 @@ impl Shared {
         self.end_visits();
     }
 
-    /// Whether this side takes message `t` in a visit: a PC only the question what waits, an
-    /// iPhone only what can be queued for it. Each still goes through its own checks.
+    /// Whether this device takes message `t` in a visit.
     pub(crate) fn visit_takes(&self, t: &str) -> bool {
-        match t {
-            types::PING => true,
-            types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !self.sleeps_here(),
-            types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => self.sleeps_here(),
-            types::CHAT_MESSAGE | types::CHAT_EDIT | types::CHAT_DELETE => self.sleeps_here(),
-            _ => false,
-        }
+        visit_takes(t, self.sleeps_here())
     }
 
     /// The same for a stream of service `svc`.
@@ -215,6 +208,18 @@ impl Shared {
         if let Some(visit) = self.visit_with(peer) {
             visit.close(CLOSE_NORMAL, UNPAIRED);
         }
+    }
+}
+
+/// Whether a side takes message `t` in a visit: a PC only the question what waits, an
+/// iPhone (`sleeps`) only what can be queued for it. Each still goes through its own checks.
+pub(crate) fn visit_takes(t: &str, sleeps: bool) -> bool {
+    match t {
+        types::PING => true,
+        types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !sleeps,
+        types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => sleeps,
+        types::CHAT_MESSAGE | types::CHAT_EDIT | types::CHAT_DELETE => sleeps,
+        _ => false,
     }
 }
 

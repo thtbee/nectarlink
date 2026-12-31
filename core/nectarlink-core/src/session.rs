@@ -1016,4 +1016,6 @@ fn known_wake_info(shared: &Shared, mac: &[u8; 6]) -> Option<nectarlink_protocol
 }
 
 #[cfg(test)]
+mod pinned;
+#[cfg(test)]
 mod tests;
