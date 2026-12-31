@@ -183,6 +183,22 @@ Item {
             verify(!root.find(bar, "devicePillBar").visible, "one device: nothing to pick")
         }
 
+        // The smallest window with a phone and a PC: the red pill had only "Stop".
+        function test_the_sharing_pill_says_what_it_is() {
+            setDevices(["Testphone", "instabox-kde"])
+            Prompts.pcMirrorDeviceName = "instabox-kde"
+            Prompts.pcMirrorActive = true
+            const label = root.find(bar, "sharingLabel")
+            const title = root.find(bar, "pageTitle")
+            for (let width = 1600; width >= root.smallest; width -= 25) {
+                root.width = width
+                verify(label.visible && !label.truncated, width + ": " + label.text)
+                compare(title.width, bar.titleWidth, width + ": the title is whole")
+            }
+            compare(label.text, "Sharing screen")
+            settled("smallest")
+        }
+
         function test_what_gives_way_first() {
             five()
             const commands = root.find(bar, "commandsButton")
