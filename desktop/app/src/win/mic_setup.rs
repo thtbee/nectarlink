@@ -83,7 +83,7 @@ impl Cable {
 
     /// Whether NectarLink offers to remove it: only one it installed.
     pub fn removable(&self) -> bool {
-        self.present && self.ours
+        self.present && self.ours && !by_hand()
     }
 
     /// For Settings: "missing", "restart" (Windows has to), "blocked" (turned
@@ -195,15 +195,17 @@ pub fn look() -> Cable {
 }
 
 /// Whether VB-CABLE has to be installed by hand here: nobody has seen its setup
-/// work on Windows on ARM, though it has a driver for it.
+/// work on Windows on ARM, though it has a driver for it. And a copy of NectarLink that's
+/// only this account's never gets administrator rights.
 pub fn by_hand() -> bool {
     static ARM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ARM.get_or_init(|| {
-        let (mut process, mut native) = (IMAGE_FILE_MACHINE::default(), IMAGE_FILE_MACHINE::default());
-        // SAFETY: this process's own handle, and two values that outlive the call.
-        let asked = unsafe { IsWow64Process2(GetCurrentProcess(), &mut process, Some(&mut native)) };
-        asked.is_ok() && native == IMAGE_FILE_MACHINE_ARM64
-    })
+    super::scope::only_me()
+        || *ARM.get_or_init(|| {
+            let (mut process, mut native) = (IMAGE_FILE_MACHINE::default(), IMAGE_FILE_MACHINE::default());
+            // SAFETY: this process's own handle, and two values that outlive the call.
+            let asked = unsafe { IsWow64Process2(GetCurrentProcess(), &mut process, Some(&mut native)) };
+            asked.is_ok() && native == IMAGE_FILE_MACHINE_ARM64
+        })
 }
 
 /// The speakers or microphones that are on: each one's ID, and whether it's the cable.
