@@ -7973,6 +7973,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>У загальнодоступних мережах інші пристрої не знаходять цей ПК. Якщо це домашня або робоча мережа, зробіть її «Приватною».</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Зараз жоден телефон не під&apos;єднано кабелем. Якщо телефон під&apos;єднано, увімкніть на ньому налагодження через USB або спробуйте інший кабель.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Телефон на USB-кабелі ще не готовий</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Розблокуйте його й натисніть «Дозволити», коли він запитає про налагодження через USB. Якщо не запитає, від&apos;єднайте його й підключіть знову.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

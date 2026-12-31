@@ -36,5 +36,15 @@ Item {
             compare(summary(["linux-input", "warn"], ["graphics", "warn"]), needs)
             compare(summary(["firewall", "warn"], ["graphics", "warn"]), "What keeps your phone from connecting:")
         }
+
+        function test_a_phone_on_the_cable_that_isnt_ready_is_never_all_well() {
+            compare(summary(["network", "ok"], ["adb", "warn"]), "What keeps your phone from connecting:")
+            compare(summary(["network", "ok"], ["adb-cable", "warn"]),
+                    "Your phone can reach this PC. A few features need you:", "a phone is connected already")
+        }
+
+        function test_a_missing_driver_has_a_button() {
+            compare(doctor.fixLabel("get-driver"), "Find the driver")
+        }
     }
 }

@@ -8041,6 +8041,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>В общедоступных сетях другие устройства не находят этот ПК. Если это домашняя или рабочая сеть, сделайте её «Частной».</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Сейчас к кабелю не подключён ни один телефон. Если телефон подключён, включите на нём отладку по USB или попробуйте другой кабель.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Телефон на USB-кабеле ещё не готов</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Разблокируйте его и нажмите «Разрешить», когда он спросит об отладке по USB. Если не спросит, отключите и снова подключите его.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

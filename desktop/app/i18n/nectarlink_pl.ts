@@ -8056,6 +8056,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>W sieciach publicznych inne urządzenia nie znajdą tego komputera. Jeśli to Twoja sieć domowa lub służbowa, ustaw ją jako prywatną.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Teraz żaden telefon nie jest podłączony kablem. Jeśli jakiś podłączasz, włącz na nim debugowanie USB albo wypróbuj inny kabel.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Telefon na kablu USB nie jest jeszcze gotowy</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Odblokuj go i stuknij Zezwól, gdy zapyta o debugowanie USB. Jeśli nie pyta, odłącz go i podłącz ponownie.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

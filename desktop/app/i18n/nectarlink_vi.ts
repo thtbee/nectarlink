@@ -8025,6 +8025,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>Trên mạng công cộng, thiết bị khác không tìm thấy PC này. Nếu đây là mạng ở nhà hoặc nơi làm việc, hãy đặt thành Riêng tư.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Hiện không có điện thoại nào trên cáp. Nếu bạn đã cắm điện thoại, hãy bật gỡ lỗi USB trên đó hoặc thử cáp khác.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Điện thoại trên cáp USB chưa sẵn sàng</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Hãy mở khóa rồi nhấn Cho phép khi điện thoại hỏi về gỡ lỗi USB. Nếu không thấy hỏi, hãy rút ra rồi cắm lại.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

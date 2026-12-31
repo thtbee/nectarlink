@@ -8040,6 +8040,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>在公用网络上，其他设备找不到这台电脑。如果这是家里或公司的网络，请将它设为“专用”。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>目前没有手机通过数据线连接。如果已插上手机，请在手机上打开 USB 调试，或换一根数据线。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>USB 数据线上的手机尚未就绪</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>请解锁手机，并在询问 USB 调试时点按“允许”。如果没有询问，请拔下后重新连接。</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

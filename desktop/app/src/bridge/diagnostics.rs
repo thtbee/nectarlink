@@ -178,8 +178,8 @@ fn diagnose_in_background(mut object: Pin<&mut qobject::Diagnostics>, fix: Optio
     let spawned = std::thread::Builder::new().name("doctor".into()).spawn(move || {
         if let Some(fix) = fix {
             crate::doctor::fix(&fix);
-            // A reconnect needs a moment to show.
-            if fix == "reconnect" {
+            // A reconnect needs a moment to show, and so do the phones of an adb just started.
+            if fix == "reconnect" || fix == "start-adb" {
                 std::thread::sleep(std::time::Duration::from_secs(3));
             }
         }

@@ -7974,6 +7974,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>على الشبكات العامة، لا تستطيع الأجهزة الأخرى العثور على هذا الكمبيوتر. إن كانت شبكة منزلك أو عملك، فاضبطها على «خاصة».</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>لا يوجد هاتف على الكابل الآن. إذا كان هناك هاتف موصول، ففعّل عليه تصحيح أخطاء USB أو جرّب كابلًا آخر.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>الهاتف الموصول بكابل USB ليس جاهزًا بعد</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>افتح قفله واضغط على «سماح» عندما يسأل عن تصحيح أخطاء USB. إذا لم يسأل، فافصله ثم أعد توصيله.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

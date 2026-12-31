@@ -7943,6 +7943,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>공용 네트워크에서는 다른 기기가 이 PC를 찾을 수 없습니다. 집이나 직장 네트워크라면 개인으로 설정하세요.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>지금 케이블로 연결된 휴대폰이 없습니다. 연결해 두었다면 휴대폰에서 USB 디버깅을 켜거나 다른 케이블을 써 보세요.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>USB 케이블로 연결된 휴대폰이 아직 준비되지 않았습니다</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>휴대폰의 잠금을 풀고 USB 디버깅을 물으면 허용을 탭하세요. 묻지 않으면 케이블을 뽑았다가 다시 연결하세요.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

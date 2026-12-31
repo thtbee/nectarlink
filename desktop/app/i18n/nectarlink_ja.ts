@@ -8025,6 +8025,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>パブリックネットワークでは、ほかのデバイスからこの PC が見つかりません。自宅や職場のネットワークなら「プライベート」にしてください。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>現在、ケーブルで接続されたスマートフォンはありません。接続している場合は、そのスマートフォンで USB デバッグをオンにするか、別のケーブルを試してください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>USB ケーブルのスマートフォンはまだ使えません</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>ロックを解除し、USB デバッグの確認が出たら「許可」をタップしてください。確認が出ない場合は、一度抜いて差し直してください。</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

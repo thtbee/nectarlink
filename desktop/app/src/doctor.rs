@@ -11,7 +11,11 @@ use crate::i18n::tr;
 use nectarlink_core::{ConnectionPath, LinkState, LinkTest, ThroughputSkipped};
 use serde::Serialize;
 
-use crate::{core_host, platform::doctor as windows_checks};
+use crate::{
+    core_host,
+    phone_install::{self, Cable, PhoneState},
+    platform::doctor as windows_checks,
+};
 
 /// How a check came out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -90,6 +94,8 @@ pub struct Facts {
     pub devices: Vec<DeviceFact>,
     /// adb, which phones on a USB cable connect through; `None` when USB is off.
     pub adb: Option<AdbFact>,
+    /// What the running adb sees on the cable; `None` when it didn't say.
+    pub cable: Option<Cable>,
     pub usb_debugging_off: bool,
     /// The graphics driver didn't work, and the processor draws the windows.
     pub graphics_failed: bool,
@@ -141,6 +147,7 @@ pub fn gather() -> Facts {
         installed: nectarlink_core::locate_adb().is_some(),
         running: nectarlink_core::adb_server_answers(nectarlink_core::configured_adb_server()),
     });
+    let cable = adb.filter(|adb| adb.running).and_then(|_| phone_install::on_cable());
     Facts {
         local_address: adapters.local_address,
         vpn: adapters.vpn,
@@ -149,6 +156,7 @@ pub fn gather() -> Facts {
         firewall,
         devices,
         adb,
+        cable,
         usb_debugging_off: !crate::settings::usb_debugging(),
         graphics_failed: crate::graphics::drawing() == crate::graphics::Drawing::DriverFailed,
         #[cfg(target_os = "linux")]
@@ -427,13 +435,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
 
     // A working Wi-Fi link doesn't tell us whether the cable will work (#1370).
     match facts.adb {
-        Some(AdbFact { running: true, .. }) => checks.push(check(
-            "adb",
-            Outcome::Ok,
-            tr!("Doctor", "Ready for a USB cable"),
-            String::new(),
-            None,
-        )),
+        Some(AdbFact { running: true, .. }) => checks.push(cable_check(facts)),
         Some(AdbFact { installed: true, running: false }) => checks.push(check(
             "adb",
             Outcome::Info,
@@ -701,6 +703,52 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
     checks
 }
 
+/// What's on the USB cable, once adb runs.
+fn cable_check(facts: &Facts) -> Check {
+    let ready = |detail| check("adb", Outcome::Ok, tr!("Doctor", "Ready for a USB cable"), detail, None);
+    let (detail, fix) = match &facts.cable {
+        None | Some(Cable::Ready | Cable::NotReady { state: PhoneState::Ready, .. }) => {
+            return ready(String::new());
+        }
+        // Nothing wrong: most phones connect over Wi-Fi.
+        Some(Cable::Empty) => {
+            return ready(tr!(
+                "Doctor",
+                "No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable."
+            ));
+        }
+        Some(Cable::NoDriver) => (
+            tr!(
+                "PhoneInstallPane",
+                "Windows sees the phone but has no driver for its USB debugging. Install your phone maker's USB driver, then plug the phone in again."
+            ),
+            Some("get-driver"),
+        ),
+        Some(Cable::NotReady { state: PhoneState::Unauthorized, .. }) => (
+            tr!(
+                "Doctor",
+                "Unlock it and tap Allow when it asks about USB debugging. If it doesn't ask, unplug it and plug it in again."
+            ),
+            None,
+        ),
+        Some(Cable::NotReady { name, state: PhoneState::NoPermissions }) => (
+            tr!(
+                "PhoneInstallPane",
+                "Linux needs Android's USB rules to reach %1. Install your distribution's android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.",
+                name
+            ),
+            None,
+        ),
+        Some(Cable::NotReady { name, state: PhoneState::Offline }) => {
+            (tr!("PhoneInstallPane", "%1 isn't answering. Unplug it and plug it back in.", name), None)
+        }
+    };
+    // With a phone connected already, the cable isn't what keeps one from connecting.
+    let connected = facts.devices.iter().any(|d| !d.is_pc && matches!(d.link, LinkState::Online { .. }));
+    let id = if connected { "adb-cable" } else { "adb" };
+    check(id, Outcome::Warn, tr!("Doctor", "The phone on the USB cable isn't ready yet"), detail, fix)
+}
+
 /// How a device is connected, as the Doctor says it.
 fn path_label(path: ConnectionPath) -> String {
     match path {
@@ -875,6 +923,7 @@ mod tests {
             firewall: Some(windows_checks::Firewall { on: true, allowed: true, blocked: false }),
             devices: vec![device_fact("Pixel", LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 })],
             adb: None,
+            cable: None,
             usb_debugging_off: false,
             graphics_failed: false,
             #[cfg(target_os = "linux")]
@@ -922,6 +971,40 @@ mod tests {
         assert_eq!(disabled.outcome, Outcome::Info);
         assert_eq!(disabled.title, "Use USB debugging is off");
         assert_eq!(disabled.fix, None);
+    }
+
+    #[test]
+    fn a_phone_on_the_cable_that_cant_be_used_is_said() {
+        let with = |cable: Cable, online: bool| {
+            let mut f = facts();
+            f.adb = Some(AdbFact { installed: true, running: true });
+            f.cable = Some(cable);
+            if !online {
+                f.devices.clear();
+            }
+            diagnose(&f, 0).into_iter().find(|c| c.id.starts_with("adb")).unwrap()
+        };
+        let not_ready = |state| Cable::NotReady { name: "SERIAL1".into(), state };
+
+        let ready = with(Cable::Ready, false);
+        assert_eq!((ready.outcome, ready.detail.as_str()), (Outcome::Ok, ""));
+        let empty = with(Cable::Empty, false);
+        assert_eq!(empty.outcome, Outcome::Ok);
+        assert!(empty.detail.starts_with("No phone on a cable"), "{}", empty.detail);
+
+        let ask = with(not_ready(PhoneState::Unauthorized), false);
+        assert_eq!((ask.id.as_str(), ask.outcome), ("adb", Outcome::Warn));
+        assert!(ask.detail.contains("tap Allow"), "{}", ask.detail);
+        let silent = with(not_ready(PhoneState::Offline), false);
+        assert_eq!(silent.outcome, Outcome::Warn);
+        assert!(silent.detail.contains("SERIAL1"), "{}", silent.detail);
+        assert_eq!(with(not_ready(PhoneState::NoPermissions), false).outcome, Outcome::Warn);
+        let driver = with(Cable::NoDriver, false);
+        assert_eq!((driver.outcome, driver.fix), (Outcome::Warn, Some("get-driver")));
+
+        // The sheet doesn't blame the cable while a phone is connected.
+        let beside = with(not_ready(PhoneState::Unauthorized), true);
+        assert_eq!((beside.id.as_str(), beside.outcome), ("adb-cable", Outcome::Warn));
     }
 
     #[test]

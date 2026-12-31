@@ -7957,6 +7957,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>Di jaringan publik, perangkat lain tidak bisa menemukan PC ini. Jika ini jaringan rumah atau kantor Anda, atur ke Privat.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Saat ini tidak ada ponsel di kabel. Jika ada yang tercolok, aktifkan USB debugging di ponsel itu atau coba kabel lain.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Ponsel di kabel USB belum siap</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Buka kuncinya lalu ketuk Izinkan saat ditanya tentang USB debugging. Jika tidak ditanya, cabut lalu colokkan kembali.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>

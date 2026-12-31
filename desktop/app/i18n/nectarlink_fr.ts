@@ -7942,6 +7942,21 @@
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>Sur les réseaux publics, les autres appareils ne trouvent pas ce PC. Si c&apos;est votre réseau domestique ou professionnel, réglez-le sur Privé.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Aucun téléphone sur un câble pour le moment. Si vous en avez branché un, activez-y le débogage USB ou essayez un autre câble.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Le téléphone branché en USB n&apos;est pas encore prêt</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Déverrouillez-le et touchez Autoriser quand il demande pour le débogage USB. S&apos;il ne demande rien, débranchez-le puis rebranchez-le.</translation>
+    </message>
 </context>
 <context>
     <name>DoctorSheet</name>
