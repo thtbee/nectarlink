@@ -3,6 +3,7 @@
 package app.nectarlink.android.notifications
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -85,7 +86,7 @@ internal class NotificationReader(private val context: Context) {
             sounded = livePost && !silent && sounded(sbn, rank),
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
-            lockScreen = onLockScreen(n.visibility, rank?.let(::chosenVisibility), hidesSensitive()),
+            lockScreen = onLockScreen(n.visibility, rank?.let(::chosenVisibility), lockScreenHidesSensitive(context), lockScreenShowsNone(context)),
             icon = icon(sbn.packageName),
             image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
@@ -197,11 +198,6 @@ internal class NotificationReader(private val context: Context) {
             !audio.isStreamMute(AudioManager.STREAM_NOTIFICATION) &&
             audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
     }
-
-    /** Android's "Show sensitive content" for the lock screen is off. When it can't be read, it counts as on. */
-    private fun hidesSensitive(): Boolean = runCatching {
-        Settings.Secure.getInt(context.contentResolver, "lock_screen_allow_private_notifications", 1) == 0
-    }.getOrDefault(false)
 
     private data class Content(val title: String?, val text: String?, val sub: String?)
 
@@ -773,14 +769,33 @@ internal class NotificationReader(private val context: Context) {
 /**
  * What the lock screen shows of a notification, as Android's own works it out: [visibility] is what
  * its app asked for, [chosen] what the user picked for its channel (`VISIBILITY_NO_OVERRIDE` for
- * nothing), and [hidesSensitive] whether they hide sensitive content of all apps.
+ * nothing, null when Android doesn't say), [hidesSensitive] whether they hide sensitive content of
+ * all apps, and [showsNone] whether the lock screen shows no notifications at all.
  */
-internal fun onLockScreen(visibility: Int, chosen: Int?, hidesSensitive: Boolean): LockScreen = when {
+internal fun onLockScreen(visibility: Int, chosen: Int?, hidesSensitive: Boolean, showsNone: Boolean): LockScreen = when {
+    showsNone -> LockScreen.SECRET
     chosen == Notification.VISIBILITY_SECRET || visibility == Notification.VISIBILITY_SECRET -> LockScreen.SECRET
-    chosen == Notification.VISIBILITY_PRIVATE -> LockScreen.PRIVATE
+    chosen == Notification.VISIBILITY_PRIVATE || chosen == null -> LockScreen.PRIVATE
     hidesSensitive && visibility == Notification.VISIBILITY_PRIVATE -> LockScreen.PRIVATE
     else -> LockScreen.SHOWN
 }
+
+/** The lock screen shows no notifications at all. Android shows them until the user says so; when it can't be read, it doesn't. */
+internal fun lockScreenShowsNone(context: Context): Boolean = runCatching {
+    Settings.Secure.getInt(context.contentResolver, "lock_screen_show_notifications", 1) == 0
+}.getOrDefault(true)
+
+/**
+ * Android's "Show sensitive content" for the lock screen is off. When it can't be read, it counts
+ * as off, and so does a phone with a screen lock that has no answer to it yet.
+ */
+internal fun lockScreenHidesSensitive(context: Context): Boolean = runCatching {
+    when (Settings.Secure.getInt(context.contentResolver, "lock_screen_allow_private_notifications", -1)) {
+        0 -> true
+        -1 -> context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure != false
+        else -> false
+    }
+}.getOrDefault(true)
 
 /** All its text [whole]: one notification with half an emoji would keep the whole list from PCs. */
 private fun Mirrored.whole(): Mirrored = copy(
