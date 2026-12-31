@@ -262,6 +262,10 @@ impl Client {
     }
 
     /// Empties the clipboard if it's still our copy that `mark` stands for.
+    ///
+    /// Said in so many words, not by closing the window or the connection: GNOME puts a copy
+    /// back whose app is gone, and leaves the clipboard empty after this
+    /// (`meta-x11-selection.c`, "Replace with an empty owner").
     pub(super) fn clear_if_owned(&self, mark: u64) -> bool {
         let mut state = self.state();
         if state.owned.as_ref().is_none_or(|owned| owned.mark != mark) {
@@ -403,6 +407,8 @@ mod tests {
     use std::process::{Child, Command, Stdio};
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use x11rb::protocol::xfixes::SelectionEvent;
+
     use super::*;
 
     struct Server(Child, String);
@@ -432,6 +438,34 @@ mod tests {
         let running = Arc::clone(&client);
         std::thread::spawn(move || running.run());
         client
+    }
+
+    /// Someone who sees each change of the clipboard's owner, as GNOME does.
+    struct Watch(RustConnection);
+
+    impl Watch {
+        fn new(server: &Server) -> Watch {
+            let (conn, screen) = RustConnection::connect(Some(&server.1)).unwrap();
+            let window = small_window(&conn, conn.setup().roots[screen].root).unwrap();
+            let clipboard = Atoms::new(&conn).unwrap().reply().unwrap().CLIPBOARD;
+            conn.xfixes_query_version(5, 0).unwrap().reply().unwrap();
+            let all = SelectionEventMask::SET_SELECTION_OWNER
+                | SelectionEventMask::SELECTION_WINDOW_DESTROY
+                | SelectionEventMask::SELECTION_CLIENT_CLOSE;
+            conn.xfixes_select_selection_input(window, clipboard, all).unwrap().check().unwrap();
+            Watch(conn)
+        }
+
+        /// How the clipboard came to have no owner.
+        fn emptied(&self) -> SelectionEvent {
+            loop {
+                if let Event::XfixesSelectionNotify(e) = self.0.wait_for_event().unwrap()
+                    && e.owner == x11rb::NONE
+                {
+                    return e.subtype;
+                }
+            }
+        }
     }
 
     fn until(what: &str, done: impl Fn() -> bool) {
@@ -478,7 +512,9 @@ mod tests {
         until("the other app's copy is gone", || other.read("text/plain").as_deref() == Some(&b"code"[..]));
         assert!(!other.clear_if_owned(second), "another app copied since");
         assert_eq!(SEEN.load(Ordering::SeqCst), 2, "our own copy isn't news");
+        let watch = Watch::new(&server);
         assert!(app.clear_if_owned(ours));
         until("it's empty", || other.targets().is_empty());
+        assert_eq!(watch.emptied(), SelectionEvent::SET_SELECTION_OWNER, "GNOME would put the code back");
     }
 }
