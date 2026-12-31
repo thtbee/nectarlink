@@ -460,9 +460,17 @@ fn finish_registering(dir: &Path) {
     all_done();
 }
 
-/// The updaters in `dir`, the one that came last at the end.
+/// The updaters in `dir`, the one to use at the end.
 fn updaters(dir: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(dir.join("updater"))
+    let registered = registry::text(KEY, UPDATER).map(PathBuf::from);
+    updaters_in(dir, registered.as_deref())
+}
+
+/// [`updaters`]. One beside the one in use is there to take its place, whatever their times say: a
+/// file that gets another's name can get its time too. Of several, the one setup wrote last. Not the
+/// one 0.1.8-nightly.10 had `registered`, which goes with that version.
+fn updaters_in(dir: &Path, registered: Option<&Path>) -> Vec<PathBuf> {
+    let mut found: Vec<(bool, std::time::SystemTime, PathBuf)> = std::fs::read_dir(dir.join("updater"))
         .into_iter()
         .flatten()
         .flatten()
@@ -471,10 +479,13 @@ fn updaters(dir: &Path) -> Vec<PathBuf> {
             let name = name.to_string_lossy();
             name.starts_with(ANY_UPDATER) && name.ends_with(".exe")
         })
-        .filter_map(|file| Some((file.metadata().ok()?.created().ok()?, file.path())))
+        .filter(|file| registered != Some(file.path().as_path()))
+        .filter_map(|file| {
+            Some((file.file_name() != IN_USE, file.metadata().ok()?.modified().ok()?, file.path()))
+        })
         .collect();
     found.sort();
-    found.into_iter().map(|(_, path)| path).collect()
+    found.into_iter().map(|(_, _, path)| path).collect()
 }
 
 /// The updater that belongs to the installation in `dir`: the one in use, or the newest that's
@@ -566,4 +577,32 @@ pub fn take_over(dir: &Path) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_updater_beside_the_one_in_use_comes_after_it_whatever_the_times_say() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("updater");
+        std::fs::create_dir(&folder).unwrap();
+        let now = std::time::SystemTime::now();
+        let add = |name: &str, age: u64| {
+            let file = File::create(folder.join(name)).unwrap();
+            file.set_modified(now - Duration::from_secs(age)).unwrap();
+            folder.join(name)
+        };
+        let ten = add("nectarlink-updater-e49939109118.exe", 0);
+        let (first, second) = (add("nectarlink-updater-b.exe", 9), add("nectarlink-updater-a.exe", 5));
+        let used = add(IN_USE, 5);
+        add("nectarlink-updater-c.exe.part", 0);
+        add("nectarlink-updater.old", 0);
+        assert_eq!(updaters_in(dir.path(), Some(&ten)), [used.clone(), first, second]);
+        std::fs::remove_file(folder.join("nectarlink-updater-a.exe")).unwrap();
+        std::fs::remove_file(folder.join("nectarlink-updater-b.exe")).unwrap();
+        // With nothing new it stays.
+        assert_eq!(updaters_in(dir.path(), Some(&ten)), [used]);
+    }
 }

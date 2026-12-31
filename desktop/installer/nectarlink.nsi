@@ -1444,8 +1444,11 @@ Section "Install"
   ; Under its own name only once it's whole and on the disk: cut off before that,
   ; the tasks would run half a program. One that's there may not be whole either.
   ; If it can't be replaced it runs, and so it is.
+  ; With the time it's written, not the time it was built: of several, the last one counts.
   ClearErrors
+  SetDateSave off
   File "/oname=$INSTDIR\updater\${UPDATER_NAME}.part" "${UPDATER}"
+  SetDateSave on
   ${If} ${Errors}
     Delete "$INSTDIR\updater\${UPDATER_NAME}.part"
     RMDir "$INSTDIR\updater"
