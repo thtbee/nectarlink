@@ -458,7 +458,9 @@ switch ($Part) {
         Fresh
         StopApps
         Start-Process (Setup '0.1.10' -oldest '0.1.10') -ArgumentList '/S' -Wait
-        Check "0.1.10 is installed and $old is kept" ((Installed) -eq '0.1.10' -and (Value 'Previous') -eq $old)
+        # Setup says that 0.1.9 has a hole, so it isn't even kept.
+        Check "0.1.10 is installed, and knows the oldest version allowed" ((Installed) -eq '0.1.10' -and (Value 'OldestOk') -eq '0.1.10')
+        Check "$old is not kept" ($null -eq (Value 'Previous') -and -not (Test-Path (Join-Path $dir 'previous')))
         Remove-Item (Join-Path $feedDir '*.sig.json') -ErrorAction SilentlyContinue
         AskTask "back $old"
         Refused 'the version with the hole'
