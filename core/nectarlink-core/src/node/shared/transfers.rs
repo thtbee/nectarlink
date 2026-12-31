@@ -646,6 +646,20 @@ impl Shared {
 
     pub(crate) fn cancel_queue_or_transfer(self: &Arc<Self>, id: &str) -> Result<bool> {
         self.localsend.resolve_transfer_approval(id, false);
+        // Before the row goes, which alone knows it since a restart: what the other device calls
+        // the send now, if it began anew.
+        if let Ok(times) = self.store.begun_anew(id) {
+            self.note_begun_anew(id, times);
+        }
+        let over_there = self.id_over_there(id);
+        // The other device is told by that name, however long it's away.
+        let keep_cancelled = |peer: &DeviceId| {
+            let now = crate::now_unix();
+            if over_there != id {
+                let _ = self.store.record_cancelled_transfer(peer, &over_there, now, true);
+            }
+            let _ = self.store.record_cancelled_transfer(peer, id, now, over_there == id);
+        };
         // The live transfer is cancelled first, so a database error can't
         // leave it running.
         let target = {
@@ -690,7 +704,7 @@ impl Shared {
             && peer != DeviceId([0; 32])
             && !id.is_empty()
         {
-            let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
+            keep_cancelled(&peer);
         }
         // One that can't be read is removed like any other, but there's nothing to tell of it.
         let was_queued = self.store.has_queue_item(id);
@@ -717,7 +731,7 @@ impl Shared {
                 && let Some(peer) = queued_file_peer
             {
                 lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
-                let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
+                keep_cancelled(&peer);
             }
             transfer::cleanup_staging_id(self, id);
             self.emit(NodeEvent::QueueChanged);
@@ -742,7 +756,7 @@ impl Shared {
                         shared.remove_incoming_staging_for(peer, &id_owned).await;
                     }
                     if let Some(session) = shared.session(&peer) {
-                        shared.deliver_transfer_cancels(&session, vec![id_owned]).await;
+                        shared.deliver_transfer_cancels(&session, vec![over_there]).await;
                     }
                 });
             }
@@ -751,7 +765,7 @@ impl Shared {
 
         if removed_queue.is_some() {
             if let Some(peer) = queued_file_peer {
-                self.notify_transfer_cancelled(peer, id.to_owned());
+                self.notify_transfer_cancelled(peer, over_there);
             }
             return Ok(true);
         }

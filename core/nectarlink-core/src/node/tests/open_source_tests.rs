@@ -101,3 +101,23 @@ async fn a_copy_the_last_run_left_half_made_goes() {
     assert!(matches!(item.status, crate::QueueStatus::Failed { .. }), "{:?}", item.status);
     node.shutdown().await;
 }
+
+/// A send that began anew has another name on the other device, which only its row knows after a
+/// restart: cancelled then, with the device away, that name is what's told later.
+#[tokio::test]
+async fn a_send_that_began_anew_is_cancelled_by_its_name_over_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let node = node(&dir).await;
+    let store = &node.shared.store;
+    for id in ["anew", "as-it-was"] {
+        let files = queue(&node, id, b"0123456789");
+        let payload = crate::QueuePayload::Files { share_on_arrival: false, files };
+        assert!(store.note_changed_files(id, &payload, id == "anew").unwrap());
+        assert!(node.cancel_queue_item(id).unwrap());
+    }
+    let mut owed = store.pending_cancel_notifications(&PEER).unwrap();
+    owed.sort();
+    assert_eq!(owed, ["anew-r1", "as-it-was"]);
+    assert!(node.shared.is_transfer_cancelled(PEER, "anew"), "and it doesn't come back here");
+    node.shutdown().await;
+}

@@ -1194,7 +1194,15 @@ impl Store {
     pub(crate) fn begun_anew(&self, id: &str) -> Result<u8> {
         self.with(|c| {
             let begun: Option<Option<Vec<u8>>> = c
-                .query_row("SELECT payload_blob FROM send_queue WHERE id = ?1", [id], |r| r.get(0))
+                .query_row(
+                    // Of the other kinds it's what they send.
+                    &format!(
+                        "SELECT payload_blob FROM send_queue WHERE id = ?1 AND {}",
+                        QueueLane::Files.kind_sql()
+                    ),
+                    [id],
+                    |r| r.get(0),
+                )
                 .optional()?;
             Ok(begun.flatten().and_then(|begun| begun.get(1).copied()).unwrap_or(0))
         })
