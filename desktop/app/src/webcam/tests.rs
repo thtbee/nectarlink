@@ -19,6 +19,13 @@ fn only_numbered_camera_copies_indicate_an_update() {
 }
 
 #[test]
+fn a_camera_that_wasnt_removed_runs_again() {
+    assert_eq!(camera_for(true, || Ok("camera")), Some("camera"));
+    assert_eq!(camera_for(true, || Err::<&str, _>("no".to_owned())), None);
+    assert_eq!(camera_for::<&str>(false, || unreachable!("it was removed")), None);
+}
+
+#[test]
 fn hiding_one_preview_does_not_disable_another_visible_view() {
     let requests = PreviewRequests(AtomicU32::new(0));
     assert!(requests.set(HOME_PREVIEW, true));

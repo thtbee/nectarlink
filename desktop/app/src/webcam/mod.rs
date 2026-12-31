@@ -307,13 +307,7 @@ pub fn setup_addon() {
     core_host::host().hub.changed(Changes::WEBCAM);
     vcam::run_elevated(vcam::REGISTER_ARG, |ok| {
         let registered = settle_registration(ok, true);
-        let handle = if registered {
-            VirtualCameraHandle::start()
-                .inspect_err(|e| tracing::warn!(error = %e, "can't start virtual camera session"))
-                .ok()
-        } else {
-            None
-        };
+        let handle = camera_for(registered, VirtualCameraHandle::start);
         state(|s| {
             s.addon_busy = false;
             s.addon_registered = registered;
@@ -328,6 +322,15 @@ pub fn setup_addon() {
         // `addon.vcam` is in the capabilities only while it's registered: tell the phones.
         core_host::refresh_capabilities();
     });
+}
+
+/// The camera that has to run once a set-up or a removal finished: one while it's `registered`,
+/// also after a removal its user said no to.
+fn camera_for<T>(registered: bool, start: impl FnOnce() -> Result<T, String>) -> Option<T> {
+    if !registered {
+        return None;
+    }
+    start().inspect_err(|e| tracing::warn!(error = %e, "can't start virtual camera session")).ok()
 }
 
 /// Launches the elevated helper (`--unregister-vcam`) when the user clicks "Remove".
@@ -348,10 +351,20 @@ pub fn remove_addon() {
     core_host::host().hub.changed(Changes::WEBCAM);
     vcam::run_elevated(vcam::UNREGISTER_ARG, |ok| {
         let registered = settle_registration(ok, false);
+        // Not removed after all: apps have it again.
+        let handle = camera_for(registered, VirtualCameraHandle::start);
         state(|s| {
             s.addon_busy = false;
             s.addon_registered = registered;
+            if handle.is_some() {
+                replace_camera(s, handle);
+            }
         });
+        if registered {
+            refresh_idle_frame();
+        }
+        #[cfg(windows)]
+        auto_start::sync();
         core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
         core_host::refresh_capabilities();
