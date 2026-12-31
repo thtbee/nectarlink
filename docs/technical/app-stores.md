@@ -259,7 +259,7 @@ lint and builds the bundle without banking pause. The script checks:
   writing SMS, outgoing calls, device admin), what it needs is there, and the
   app isn't debuggable;
 - Assist's accessibility service config doesn't set `isAccessibilityTool`;
-- the code: no update feed, release download (at GitHub or the second place), donation page or GitHub release
+- the code: no update feed, release download (at GitHub or `downloads.nectarlink.org`), donation page or GitHub release
   or issue addresses, no self-updater classes, and no `WRITE_SMS` (the shell
   writing the phone's messages);
 - the native libraries: `arm64-v8a` ones are there, and every 64-bit one has

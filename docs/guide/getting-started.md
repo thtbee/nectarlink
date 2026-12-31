@@ -94,7 +94,7 @@ On the PC, open **Settings › Install on a phone**. It checks three things, liv
 
 1. **Android's USB tools** (`adb`). NectarLink uses the ones already on the PC (Android Studio, a package manager or `PATH`). If there are none, **Download from Google** gets Google's platform-tools (about 8 MB), checks them against the SHA-1 Google publishes, and keeps only `adb` in NectarLink's own folder. Phones on a cable then connect through it too. Linux on ARM has no build from Google: install your distribution's `adb` package.
 2. **The phone.** Plug it in with a data cable and turn on USB debugging (the page walks you through it), then tap **Allow** on the phone's **Allow USB debugging?** prompt. On Windows, the page says when the phone needs its maker's USB driver; on Linux, when it needs Android's udev rules.
-3. **The app.** **Install** downloads the newest phone app on the PC's update channel from NectarLink's GitHub releases (or its [second address](privacy-and-security.md#automatic-update-checks) when GitHub fails), checks its SHA-256, sends it straight to the phone and opens it. If the phone refuses (installs over USB turned off on Xiaomi phones, another build of NectarLink signed differently, no space, Play Protect), the page says why and what to do.
+3. **The app.** **Install** downloads the newest phone app on the PC's update channel from NectarLink's [own address](privacy-and-security.md#automatic-update-checks) (or its GitHub releases when that fails), checks its SHA-256, sends it straight to the phone and opens it. If the phone refuses (installs over USB turned off on Xiaomi phones, another build of NectarLink signed differently, no space, Play Protect), the page says why and what to do.
 
 ### Uninstalling
 
