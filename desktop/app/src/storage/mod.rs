@@ -29,6 +29,14 @@ mod imp {
 
     pub fn unregister_all() {}
 
+    pub fn copies_here() -> (usize, u64) {
+        (0, 0)
+    }
+
+    pub fn free_copies() -> bool {
+        true
+    }
+
     pub fn sync_root_path_for(_device: DeviceId) -> Option<PathBuf> {
         None
     }
