@@ -119,15 +119,16 @@ Sheet {
     // The groups of phone apps to pick one from, for a tile or a step (#1085).
     component GroupPicker: Column {
         id: groupPicker
+        required property var groups
         property string chosen: ""
         signal picked(var group)
         spacing: 6
         Flow {
             width: parent.width
             spacing: 6
-            visible: page.appGroups.length > 0
+            visible: groupPicker.groups.length > 0
             Repeater {
-                model: page.appGroups
+                model: groupPicker.groups
                 delegate: Chip {
                     required property var modelData
                     objectName: "deckAppGroup_" + modelData.id
@@ -144,7 +145,7 @@ Sheet {
         Txt {
             objectName: "deckNoGroups"
             width: parent.width
-            visible: page.appGroups.length === 0
+            visible: groupPicker.groups.length === 0
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             role: "bodySmall"
@@ -469,6 +470,7 @@ Sheet {
 
                     GroupPicker {
                         objectName: "deckGroupPicker"
+                        groups: editorSheet.page.appGroups
                         width: parent.width
                         visible: editorSheet.actionKind === "app_group"
                         chosen: editorSheet.paramValue
@@ -604,6 +606,7 @@ Sheet {
                                     }
 
                                     GroupPicker {
+                                        groups: editorSheet.page.appGroups
                                         width: parent.width
                                         visible: stepRow.kind === "app_group"
                                         chosen: stepRow.chosen ? (stepRow.modelData.param || "") : ""
