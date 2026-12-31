@@ -239,6 +239,10 @@ pub const MIC_LISTEN: &str = "mic.listen";
 /// phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
+/// With `mirror.virtual_display`: an app window can go on with what its app has open on the phone
+/// (`continue_open`), and gives it back when it closes. Sent by phone/android.
+pub const MIRROR_APP_CONTINUE: &str = "mirror.app_continue";
+
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
 /// `app_user`). Sent by phone/android, pc/windows, pc/linux, pc/macos.
 pub const MIRROR_APP_PROFILES: &str = "mirror.app_profiles";
@@ -696,6 +700,7 @@ pub const ALL: &[&str] = &[
     MEDIA_WATCH,
     MIC_LISTEN,
     MIC_STREAM,
+    MIRROR_APP_CONTINUE,
     MIRROR_APP_PROFILES,
     MIRROR_APPS_ALL,
     MIRROR_APPS_ICONS,

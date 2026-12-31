@@ -347,6 +347,12 @@ object CapabilityIds {
     const val MIC_STREAM = "mic.stream"
 
     /**
+     * With `mirror.virtual_display`: an app window can go on with what its app has open on the
+     * phone (`continue_open`), and gives it back when it closes. Sent by phone/android.
+     */
+    const val MIRROR_APP_CONTINUE = "mirror.app_continue"
+
+    /**
      * Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
      * `app_user`). Sent by phone/android, pc/windows, pc/linux, pc/macos.
      */
@@ -980,6 +986,7 @@ object CapabilityIds {
         MEDIA_WATCH,
         MIC_LISTEN,
         MIC_STREAM,
+        MIRROR_APP_CONTINUE,
         MIRROR_APP_PROFILES,
         MIRROR_APPS_ALL,
         MIRROR_APPS_ICONS,

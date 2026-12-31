@@ -172,6 +172,7 @@ pub(super) fn current_phone_screen_start() -> MirrorStart {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     }
 }
 

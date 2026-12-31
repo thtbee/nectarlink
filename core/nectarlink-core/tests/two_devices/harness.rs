@@ -315,10 +315,11 @@ impl Platform for RecordingPlatform {
         let from = options.notification_key.as_deref().map(|k| format!(" from {k}")).unwrap_or_default();
         let monitor =
             options.monitor.map(|m| format!(" as a {}x{} monitor", m.width, m.height)).unwrap_or_default();
+        let goes_on = if options.continue_open { " going on" } else { "" };
         self.mirror_asks
             .lock()
             .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}", options.max_size));
+            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}{goes_on}", options.max_size));
         Ok(())
     }
     fn phone_screen_look(&self) -> nectarlink_core::PhoneScreenLook {

@@ -221,6 +221,7 @@ impl NectarlinkNode {
             notification_key: None,
             camera,
             monitor: None,
+            continue_open: false,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }

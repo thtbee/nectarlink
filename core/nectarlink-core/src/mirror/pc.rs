@@ -31,6 +31,12 @@ pub(super) fn without_unoffered_notification(options: MirrorStart, offered: bool
     if offered { options } else { MirrorStart { notification_key: None, ..options } }
 }
 
+/// Going on with what the app has open goes only to a phone that gives it
+/// back afterwards ([`mirror::APP_CONTINUE`]); without it the app starts anew.
+pub(super) fn without_unoffered_continue(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { continue_open: false, ..options } }
+}
+
 /// The size of the viewer's monitor goes only to a PC whose screen can serve
 /// as one ([`mirror::MONITOR`]); any other shows its screen as it always did.
 pub(super) fn without_unoffered_monitor(options: MirrorStart, offered: bool) -> MirrorStart {
@@ -60,6 +66,8 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         options,
         peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK),
     );
+    let options =
+        without_unoffered_continue(options, peer_offers(shared, &session.peer, mirror::APP_CONTINUE));
     // Only another PC serves as a monitor, and that went to `view_pc`.
     let options = without_unoffered_monitor(options, false);
     let allowed = if desktop {
