@@ -116,7 +116,7 @@ msgctxt "@action:button"
 msgid "Send files…"
 msgstr ""
 
-#: package/contents/ui/FullView.qml:56 package/contents/ui/main.qml:239
+#: package/contents/ui/FullView.qml:51 package/contents/ui/main.qml:239
 msgctxt "@action:button"
 msgid "Open NectarLink"
 msgstr ""

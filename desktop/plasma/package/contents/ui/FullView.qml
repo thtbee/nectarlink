@@ -35,14 +35,8 @@ PlasmaExtras.Representation {
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.Icon {
-                Layout.leftMargin: Kirigami.Units.smallSpacing
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                source: "nectarlink-symbolic"
-                fallback: "smartphone-symbolic"
-            }
             Kirigami.Heading {
+                Layout.leftMargin: Kirigami.Units.smallSpacing
                 Layout.fillWidth: true
                 level: 3
                 text: Plasmoid.title
@@ -52,7 +46,8 @@ PlasmaExtras.Representation {
             PlasmaComponents.ToolButton {
                 visible: view.devices.length > 0
                 display: PlasmaComponents.AbstractButton.IconOnly
-                icon.name: "window-symbolic"
+                // Its own mark: a window says nothing about which one opens.
+                icon.name: "nectarlink-symbolic"
                 text: i18nc("@action:button", "Open NectarLink")
                 onClicked: view.widget.openApp()
                 PlasmaComponents.ToolTip.text: text
