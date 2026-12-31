@@ -1605,6 +1605,10 @@ Item {
             Preferences.phonesFolder = "/home/me/Nectarlink"
             Preferences.phonesFolderUnavailable = true
             verify(row.description.indexOf("isn't available") > 0, row.description)
+            // What's missing comes first: without it the phone is in neither folder.
+            Preferences.phonesFolderNeeds = "Install fuse3"
+            compare(row.description, "Install fuse3")
+            Preferences.phonesFolderNeeds = ""
             Preferences.phonesFolderUnavailable = false
             Preferences.phonesFolderIsDefault = true
             Preferences.phonesFolder = ""
