@@ -40,6 +40,7 @@ pub mod media_tray;
 pub mod mic_use;
 pub mod mp4;
 pub mod net;
+pub(crate) mod niri;
 pub mod pc_camera;
 pub mod pen;
 pub mod phone_unlock;
