@@ -370,4 +370,10 @@ async fn the_large_answers_of_a_0_1_7_phone_are_taken() {
     let sam = threads.iter().find(|t| t.names == ["Sam Rivera"]).expect("the demo's long conversation");
     let messages = with_timeout("messages", pc.node.sms_messages(phone, sam.id.clone(), None, 100)).await;
     assert_eq!(messages.unwrap().len(), 100);
+    // It only lists its latest, and would answer with those again: it isn't asked for more.
+    let before = nectarlink_core::SmsPlace { date: sam.date, id: sam.id.clone() };
+    let older = with_timeout("older", pc.node.sms_threads_before(phone, before, 60)).await;
+    assert!(matches!(older, Err(nectarlink_core::Error::Unsupported)), "{older:?}");
+    let found = with_timeout("search", pc.node.sms_search(phone, "the".into(), None, 60)).await;
+    assert!(matches!(found, Err(nectarlink_core::Error::Unsupported)), "{found:?}");
 }
