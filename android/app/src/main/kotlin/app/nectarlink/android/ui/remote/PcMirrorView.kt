@@ -381,14 +381,14 @@ internal fun PcMirrorView(
             val before = padTouch.get().merge(padRef.getAndSet(snap))
             val after = padTouch.get().merge(snap)
             padDrawn = after
-            if (padSends.get() && after != before) {
+            if (padSends.get() && padDraft == null && after != before) {
                 core.remotePad(pcId, after, coalesce = !(urgent || after.isUrgentAfter(before)))
             }
         },
     )
     val padWanted = controlsEnabled && pcInfo.online && !pcInfo.onlyBluetooth && !captureFailed && secureScreen == null &&
-        // Nothing is plugged in while the pad is arranged; it plays again after.
-        padOnScreen && padDraft == null && (padOpen || (pcInfo.takesGamepad && physicalGamepad.hasController))
+        // Arranging the pad leaves a controller that's plugged in where it is, and plugs none in.
+        padOnScreen && (padDraft == null || padAccess == Core.PadAccess.Allowed) && (padOpen || (pcInfo.takesGamepad && physicalGamepad.hasController))
     val padAllowedState = padAccess == Core.PadAccess.Allowed && padWanted
     SideEffect { padSends.set(padAllowedState) }
 
@@ -396,7 +396,13 @@ internal fun PcMirrorView(
         val before = padTouch.getAndSet(next).merge(padRef.get())
         val after = next.merge(padRef.get())
         padDrawn = after
-        if (padSends.get() && after != before) core.remotePad(pcId, after, coalesce = !after.isUrgentAfter(before))
+        if (padSends.get() && padDraft == null && after != before) core.remotePad(pcId, after, coalesce = !after.isUrgentAfter(before))
+    }
+
+    /** What the PC's controller has down now: nothing while the pad is arranged. */
+    fun padHeld(): PadSnapshot = if (padDraft != null) PadSnapshot() else padTouch.get().merge(padRef.get())
+    LaunchedEffect(padDraft != null) {
+        if (padDraft != null && padSends.get()) core.remotePad(pcId, PadSnapshot(), coalesce = false)
     }
     // The mouse, the keyboard, the options or Windows' question came: every finger lets go. Here too,
     // because a pad that's gone at once can't say so itself.
@@ -404,7 +410,7 @@ internal fun PcMirrorView(
     LaunchedEffect(padTakesTouches) { if (!padTakesTouches) onPadTouch(PadSnapshot()) }
     val padRumbling = rememberPadRumble(
         core, pcId,
-        on = padAllowedState && padOptions.rumble,
+        on = padAllowedState && padOptions.rumble && padDraft == null,
         controllerId = physicalGamepad.connectedDevices.firstOrNull()?.id,
     )
     val physicalPadRecent = rememberPhysicalGamepadRecentlyActive(physicalGamepad.lastActivityMs)
@@ -425,7 +431,7 @@ internal fun PcMirrorView(
             return@LaunchedEffect
         }
         padPluggedIn = true
-        keepPadPluggedIn({ core.remotePadPlugIn(pcId, padTouch.get().merge(padRef.get())) }, { core.remoteCheck(pcId) }) { result ->
+        keepPadPluggedIn({ core.remotePadPlugIn(pcId, padHeld()) }, { core.remoteCheck(pcId) }) { result ->
             padAccess = result
             // The Gamepad has a card for it.
             if (result == Core.PadAccess.DriverMissing && !padDriverWarned && !currentPadShown) {
@@ -438,7 +444,7 @@ internal fun PcMirrorView(
     LaunchedEffect(pcId, padAllowedState) {
         if (!padAllowedState) return@LaunchedEffect
         while (true) {
-            core.remotePad(pcId, padTouch.get().merge(padRef.get()), coalesce = true)
+            core.remotePad(pcId, padHeld(), coalesce = true)
             delay(PAD_REPEAT_MS)
         }
     }

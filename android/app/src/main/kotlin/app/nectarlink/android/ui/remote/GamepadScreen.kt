@@ -168,17 +168,19 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val blocked = padBlockedBy(device.link)
-    LaunchedEffect(device.id, blocked, attempt, lifecycle, arranging) {
-        // Nothing is plugged in while the pad is arranged; it plays again after.
-        if (arranging) {
-            access = null
-            touchRef.set(PadSnapshot())
-            shown = PadSnapshot()
-            core.remotePadOff(device.id)
-            return@LaunchedEffect
-        }
+    // Arranging the pad leaves a controller that's plugged in where it is, so the game doesn't pause,
+    // and plugs none in.
+    val mayPlugIn = !arranging || access == Core.PadAccess.Allowed
+    /** What the PC's controller has down now: nothing while the pad is arranged. */
+    fun held(): PadSnapshot = if (draft != null) PadSnapshot() else touchRef.get().merge(physicalRef.get())
+    LaunchedEffect(device.id, blocked, attempt, lifecycle, mayPlugIn) {
         if (blocked != null) {
             access = blocked
+            return@LaunchedEffect
+        }
+        if (!mayPlugIn) {
+            // One may be on its way still.
+            core.remotePadOff(device.id)
             return@LaunchedEffect
         }
         // After a lost link it goes on from "offline" to playing, without a word in between.
@@ -186,7 +188,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             keepPadPluggedIn(
-                plugIn = { core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get())) },
+                plugIn = { core.remotePadPlugIn(device.id, held()) },
                 check = { core.remoteCheck(device.id) },
                 onAccess = { access = it },
             )
@@ -196,7 +198,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // PC's controller is unplugged and nothing more is sent; coming back plugs it in again.
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val onScreen = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
-    val allowed = access == Core.PadAccess.Allowed && onScreen && !arranging
+    val allowed = access == Core.PadAccess.Allowed && onScreen
     val sending by rememberUpdatedState(allowed)
     LaunchedEffect(device.id, onScreen) {
         if (!onScreen) {
@@ -205,6 +207,13 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             shown = PadSnapshot()
             core.remotePadOff(device.id)
         }
+    }
+
+    LaunchedEffect(arranging) {
+        if (!arranging) return@LaunchedEffect
+        touchRef.set(PadSnapshot())
+        shown = PadSnapshot()
+        if (sending) core.remotePad(device.id, PadSnapshot(), coalesce = false)
     }
 
     // Physical USB-C / Bluetooth controller attached to the phone (#1308).
@@ -230,7 +239,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             physicalRef.set(nextPhysical)
             val nextMerged = touchRef.get().merge(nextPhysical)
             if (!currentControlsHidden) shown = nextMerged
-            if (sending && nextMerged != prevMerged) {
+            if (sending && draft == null && nextMerged != prevMerged) {
                 core.remotePad(device.id, nextMerged, coalesce = !(urgent || nextMerged.isUrgentAfter(prevMerged)))
             }
         },
@@ -240,10 +249,10 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         onDispose {}
     }
     // With the link lost too: it comes back by itself, and so should the game.
-    GamepadBackHandler(physicalBridge, playing = allowed || access == Core.PadAccess.Offline, alwaysTwice = true)
+    GamepadBackHandler(physicalBridge, playing = !arranging && (allowed || access == Core.PadAccess.Offline), alwaysTwice = true)
     val rumbling = rememberPadRumble(
         core, device.id,
-        on = allowed && options.rumble,
+        on = allowed && options.rumble && !arranging,
         controllerId = physicalBridge.connectedDevices.firstOrNull()?.id,
     )
     FeelLostLink(device.id, access, felt = options.vibration && onScreen)
@@ -265,7 +274,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     LaunchedEffect(device.id, allowed) {
         if (!allowed) return@LaunchedEffect
         while (true) {
-            core.remotePad(device.id, touchRef.get().merge(physicalRef.get()), coalesce = true)
+            core.remotePad(device.id, held(), coalesce = true)
             delay(PAD_REPEAT_MS)
         }
     }
