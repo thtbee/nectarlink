@@ -85,7 +85,7 @@ internal class NotificationReader(private val context: Context) {
             sounded = livePost && !silent && sounded(sbn, rank),
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
-            lockScreen = onLockScreen(n.visibility, rank?.lockscreenVisibilityOverride, hidesSensitive()),
+            lockScreen = onLockScreen(n.visibility, rank?.let(::chosenVisibility), hidesSensitive()),
             icon = icon(sbn.packageName),
             image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
@@ -176,6 +176,10 @@ internal class NotificationReader(private val context: Context) {
             promoted = promoted,
         )
     }
+
+    /** What the user picked for the lock screen. Before Android 12 only the channel says it, which is where Android took it from. */
+    private fun chosenVisibility(rank: Ranking): Int? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rank.lockscreenVisibilityOverride else rank.channel?.lockscreenVisibility
 
     private fun sounded(sbn: StatusBarNotification, rank: Ranking?): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || rank == null ||
