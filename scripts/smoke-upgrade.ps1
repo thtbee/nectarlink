@@ -50,7 +50,9 @@ $newVersion = $Matches[1]
 $api = 'https://api.github.com/repos/thtbee/nectarlink/releases'
 $headers = @{ 'User-Agent' = 'nectarlink-ci' }
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
-$release = if ($From) { Invoke-RestMethod "$api/tags/$From" -Headers $headers } else { Invoke-RestMethod "$api/latest" -Headers $headers }
+# When the repository has moved, GitHub sends this on to its number there. Without the token
+# along, the few questions an address may ask without one would be all there is.
+$release = Invoke-RestMethod $(if ($From) { "$api/tags/$From" } else { "$api/latest" }) -Headers $headers -PreserveAuthorizationOnRedirect
 $oldVersion = $release.tag_name.TrimStart('v')
 # CI builds can still carry the published version. Compare the actual files.
 if (-not $From -and $oldVersion -eq $newVersion) {
