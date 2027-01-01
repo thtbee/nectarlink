@@ -1738,17 +1738,29 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return null
     }
 
-    /** Whether [pcId] showed that it has USB debugging access to this phone right now ([app.nectarlink.android.mirror.PcAdbAccess]). */
-    suspend fun pcHasAdbAccess(pcId: String): Boolean {
+    /**
+     * Whether [pcId] showed that it has USB debugging access to this phone right now
+     * ([app.nectarlink.android.mirror.PcAdbAccess]). [wirelessPort]: where this phone's
+     * Wireless debugging listens, for a PC whose adb lost it.
+     */
+    suspend fun pcHasAdbAccess(pcId: String, wirelessPort: Int? = null): Boolean {
         startJob?.join()
         return try {
-            node?.hasAdbAccess(pcId) == true
+            node?.hasAdbAccess(pcId, wirelessPort?.toUShort()) == true
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             false
         }
     }
+
+    /** Whether [pcId] can show that access at all; null when that isn't known. */
+    fun pcShowsAdbAccess(pcId: String): Boolean? =
+        runCatching { node?.peerOffers(pcId, CapabilityIds.ADB_PROOF) }.getOrNull()
+
+    /** Whether [pcId] uses adb, in any version of NectarLink; null when that isn't known. */
+    fun pcUsesAdb(pcId: String): Boolean? =
+        runCatching { node?.peerOffers(pcId, CapabilityIds.ELEVATED_USB) }.getOrNull()
 
     /** Accepted codecs from the connected PC; an unknown receiver gets H.264. */
     suspend fun webcamCodecs(pcId: String): List<String> {

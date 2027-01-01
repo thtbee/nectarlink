@@ -62,6 +62,7 @@ internal object PcInput {
     @Volatile private var lastTapMs = 0L
     @Volatile private var lastTapFrom: String? = null
     @Volatile private var lastToastMs = 0L
+    @Volatile private var lastToast = 0
 
     /** The app's own context, for what a tap means while the phone is locked; set once the core runs. */
     @Volatile var phone: Context? = null
@@ -323,12 +324,13 @@ internal object PcInput {
 
     /**
      * [pcId] pressed something on one of NectarLink's screens and may not. If it hasn't shown
-     * whether it has USB debugging access, that is asked, and the phone says why only when it
-     * hasn't, or takes long to answer.
+     * whether it has USB debugging access, that is asked, and the phone says what's missing only
+     * when it hasn't, or takes long to answer.
      */
     private fun heldBack(context: Context, pcId: String) {
-        PcAdbAccess.refresh(context, pcId, blocked = true) { sayOwnScreen(context) }
-        if (!PcAdbAccess.justAsked(pcId, ASKING_MS)) sayOwnScreen(context)
+        val sayWhy = { say(context, PcAdbAccess.missing(context, pcId).message) }
+        PcAdbAccess.refresh(context, pcId, blocked = true, onRefused = sayWhy)
+        if (!PcAdbAccess.justAsked(pcId, ASKING_MS)) sayWhy()
     }
 
     internal fun verdict(
@@ -436,8 +438,9 @@ internal object PcInput {
 
     private fun say(context: Context, text: Int) {
         val now = SystemClock.elapsedRealtime()
-        if (lastToastMs != 0L && now - lastToastMs < TOAST_EVERY_MS) return
+        if (text == lastToast && lastToastMs != 0L && now - lastToastMs < TOAST_EVERY_MS) return
         lastToastMs = now
+        lastToast = text
         toast(context, text)
     }
 

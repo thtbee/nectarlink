@@ -79,9 +79,21 @@ mod tests {
     #[test]
     fn an_adb_code_is_hex_and_never_printed() {
         let nonce = "0123456789abcdef0123456789abcdef";
-        let ask = AdbProve { nonce: nonce.into() };
+        let ask = AdbProve { nonce: nonce.into(), port: None };
         assert!(ask.is_valid());
         assert!(!format!("{ask:?}").contains(nonce));
+        // An older PC reads a question with a port in it, and a PC one from an older phone.
+        #[derive(serde::Serialize, serde::Deserialize)]
+        struct Older {
+            nonce: String,
+        }
+        let with_port = AdbProve { port: Some(41009), ..ask };
+        let sent = crate::Envelope::new(types::ADB_PROVE, &with_port).unwrap().to_cbor();
+        let read = crate::Envelope::from_cbor(&sent).unwrap();
+        assert!(read.body::<AdbProve>().unwrap() == with_port);
+        assert_eq!(read.body::<Older>().unwrap().nonce, nonce);
+        let older = crate::Envelope::new(types::ADB_PROVE, &Older { nonce: nonce.into() }).unwrap();
+        assert_eq!(older.body::<AdbProve>().unwrap().port, None);
         for bad in [
             "",
             "0123456789abcdef",
@@ -90,7 +102,7 @@ mod tests {
             "0123456789abcdef0123456789;reboot",
             "0123456789abcdef0123456789abcdef0",
         ] {
-            assert!(!AdbProve { nonce: bad.into() }.is_valid(), "{bad}");
+            assert!(!AdbProve { nonce: bad.into(), port: None }.is_valid(), "{bad}");
         }
     }
 }

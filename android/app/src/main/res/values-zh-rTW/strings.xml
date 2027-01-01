@@ -268,6 +268,10 @@
     <string name="app_window_cant_ask">手機無法詢問。請在手機上開啟 NectarLink 的通知，或開啟 NectarLink，然後再次開啟應用程式。</string>
     <string name="app_window_allowed_late">已允許。請在 %1$s 上再次開啟應用程式。</string>
     <string name="pc_input_own_screen">只有手機本身或已獲 USB 偵錯授權的電腦可以輕觸這裡。</string>
+    <string name="pc_input_debugging_off">要從電腦輕觸這裡，請在手機上開啟 USB 偵錯或無線偵錯。</string>
+    <string name="pc_input_checking">正在確認這台電腦能否輕觸這裡，請稍後再試。</string>
+    <string name="pc_input_pc_setting">要輕觸這裡，請在電腦的 NectarLink 中開啟「使用 USB 偵錯」。</string>
+    <string name="pc_input_not_reached">電腦上的 adb 連不到這支手機，請使用傳輸線或無線偵錯。</string>
     <string name="pc_input_answer_here">請在手機上，或從已獲 USB 偵錯授權的電腦輕觸此處。</string>
     <string name="pc_own_screens_note">只有當這台電腦擁有對這支手機的 USB 偵錯權限時，這裡的 NectarLink 本身的畫面才接受來自它的輕觸。</string>
     <string name="app_window_locked">手機已鎖定。請解鎖後再開啟應用程式。</string>

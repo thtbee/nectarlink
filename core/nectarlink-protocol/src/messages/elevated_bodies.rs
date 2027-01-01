@@ -59,6 +59,10 @@ pub struct ElevatedUsbReady {
 pub struct AdbProve {
     /// 32 lowercase hexadecimal characters, new each time.
     pub nonce: String,
+    /// The port the phone's own Wireless debugging listens on, when the phone looked it up:
+    /// this PC's adb may not have found it by itself. Older PCs ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
 }
 
 /// Never prints the nonce.

@@ -77,7 +77,7 @@ NectarLink's own screens and questions on the phone, such as its settings or a p
 2. Leave **Use USB debugging** on in the PC app's **Settings › Connection**.
 3. Mirror the phone, and tap NectarLink's screens like any other app. There's nothing to turn on or tap in NectarLink on the phone.
 
-The phone checks this with that PC by itself, and again every couple of minutes. A PC that only could connect earlier, or one that's paired but has no USB debugging access, can't: the phone says so when you tap, and **Back** or **Home** leaves the screen. When you unplug the cable or turn USB debugging off, it stops right away. A PC with USB debugging access can already control everything on your phone, so allow it only for PCs you trust, and use **Revoke USB debugging authorizations** in **Developer options** to take it back.
+The phone checks this with that PC by itself, and again every couple of minutes. A PC that only could connect earlier, or one that's paired but has no USB debugging access, can't: the phone says what's missing when you tap, and **Back** or **Home** leaves the screen. When you unplug the cable or turn USB debugging off, it stops right away. With **Wireless debugging**, NectarLink has the PC's `adb` connect to the phone again if it lost it, for example on a PC with a network cable, once `adb` there has reached the phone before. The first tap may take a few seconds then; tap again. A PC with USB debugging access can already control everything on your phone, so allow it only for PCs you trust, and use **Revoke USB debugging authorizations** in **Developer options** to take it back.
 
 ### Controlling a HarmonyOS Phone Through HDC
 

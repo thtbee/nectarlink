@@ -47,14 +47,18 @@ internal class AdbProofs(private val now: () -> Long) {
         return changes
     }
 
-    /** What came of the question with [ticket]: a yes counts only if nothing [changed] meanwhile. */
+    /**
+     * What came of the question with [ticket]. It counts only if nothing [changed] meanwhile;
+     * returns whether it does. One that doesn't says nothing either way: ask again.
+     */
     @Synchronized
-    fun answered(pcId: String, ticket: Long, proved: Boolean) {
-        val pc = pcs[pcId] ?: return
+    fun answered(pcId: String, ticket: Long, proved: Boolean): Boolean {
+        val pc = pcs[pcId] ?: return false
         pc.asking = false
-        if (ticket != changes) return
+        if (ticket != changes) return false
         pc.provedAt = pc.askedAt.takeIf { proved }
         pc.refusedAt = if (proved) null else now()
+        return true
     }
 
     /** How long ago the question [pcId] is still answering was asked, or null when there's none. */

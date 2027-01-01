@@ -277,6 +277,10 @@
     <string name="app_window_cant_ask">El teléfono no pudo preguntar. Activa allí las notificaciones de NectarLink o abre NectarLink en él, y vuelve a abrir la aplicación.</string>
     <string name="app_window_allowed_late">Permitido. Vuelve a abrir la aplicación en %1$s.</string>
     <string name="pc_input_own_screen">Toca aquí solo en el teléfono o desde un PC con depuración USB.</string>
+    <string name="pc_input_debugging_off">Para tocar aquí desde un PC, activa la depuración USB o inalámbrica en el teléfono.</string>
+    <string name="pc_input_checking">Comprobando si este PC puede tocar aquí. Inténtalo de nuevo en un momento.</string>
+    <string name="pc_input_pc_setting">Para tocar aquí, activa «Usar la depuración USB» en NectarLink en el PC.</string>
+    <string name="pc_input_not_reached">El adb del PC no llega a este teléfono. Usa un cable o la depuración inalámbrica.</string>
     <string name="pc_input_answer_here">Toca esto en el teléfono o desde un PC con acceso por depuración USB.</string>
     <string name="pc_own_screens_note">Las pantallas propias de NectarLink aquí solo aceptan toques de este PC mientras tenga acceso por depuración USB a este teléfono.</string>
     <string name="app_window_locked">El teléfono está bloqueado. Desbloquéalo y vuelve a abrir la aplicación.</string>

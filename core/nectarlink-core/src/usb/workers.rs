@@ -150,15 +150,25 @@ async fn run_port_worker(
     }
 }
 
+/// Asks the adb device at `serial` ([`prove_tunnel`]), over the connection with adb's number
+/// `transport` when it's known: two can have the same serial.
 pub(super) async fn prove_serial(
     adb_addr: SocketAddr,
     serial: &str,
+    transport: Option<u64>,
     pc: &DeviceId,
     nonce: &str,
     phone: DeviceId,
 ) -> TunnelProof {
     let shell = |command: String| async move {
-        let output = nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT);
+        let output = async {
+            match transport {
+                Some(number) => {
+                    nectarlink_adb::shell_output_over(adb_addr, number, &command, PROBE_OUTPUT_LIMIT).await
+                }
+                None => nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT).await,
+            }
+        };
         tokio::time::timeout(PROBE_COMMAND_LIMIT, output).await.ok()?.ok()
     };
     tokio::time::timeout(PROBE_LIMIT, prove_tunnel(shell, pc, nonce, &phone)).await.unwrap_or_else(|_| {
@@ -177,7 +187,7 @@ async fn pass_for(
     phone: DeviceId,
 ) -> (TunnelProof, String) {
     let nonce = new_nonce();
-    let proof = prove_serial(adb_addr, serial, pc, &nonce, phone).await;
+    let proof = prove_serial(adb_addr, serial, None, pc, &nonce, phone).await;
     match proof {
         TunnelProof::Vouched => {
             tracing::debug!(serial = %shown_serial(serial), peer = %phone.short(), "a USB phone keeps a tunnel nonce");
@@ -204,19 +214,20 @@ pub(crate) async fn verify_adb_peer(
     pc: &DeviceId,
     phone: DeviceId,
 ) -> bool {
-    hand_nonce(adb_addr, serial, pc, &new_nonce(), phone).await
+    hand_nonce(adb_addr, serial, None, pc, &new_nonce(), phone).await
 }
 
 /// Has the app of the adb device at `serial` keep `nonce` for `pc`, through its shell.
-/// Whether that app is `phone`'s and answered.
+/// Whether that app is `phone`'s and answered. `transport`: see [`prove_serial`].
 pub(crate) async fn hand_nonce(
     adb_addr: SocketAddr,
     serial: &str,
+    transport: Option<u64>,
     pc: &DeviceId,
     nonce: &str,
     phone: DeviceId,
 ) -> bool {
-    matches!(prove_serial(adb_addr, serial, pc, nonce, phone).await, TunnelProof::Vouched)
+    matches!(prove_serial(adb_addr, serial, transport, pc, nonce, phone).await, TunnelProof::Vouched)
 }
 
 /// What the next tunnel's hello carries after adb said `proof` about the listener that

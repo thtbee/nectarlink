@@ -657,3 +657,18 @@ fn a_device_saying_the_same_name_again_leaves_its_timeline_rows_alone() {
     let entries = store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries;
     assert!(entries.iter().all(|e| e.device_name == "Pixel 9"));
 }
+
+#[test]
+fn that_adb_reached_a_phone_goes_with_its_pairing() {
+    let store = Store::in_memory().unwrap();
+    let phone = DeviceId([0x31; 32]);
+    store.note_adb_reached(&phone).unwrap();
+    assert!(!store.adb_reached(&phone).unwrap(), "not paired");
+    store.upsert_peer(&phone, &info("Pixel"), 100).unwrap();
+    assert!(!store.adb_reached(&phone).unwrap());
+    store.note_adb_reached(&phone).unwrap();
+    assert!(store.adb_reached(&phone).unwrap());
+    store.remove_peer_with_queue(&phone).unwrap();
+    store.upsert_peer(&phone, &info("Pixel"), 200).unwrap();
+    assert!(!store.adb_reached(&phone).unwrap());
+}
