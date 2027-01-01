@@ -39,3 +39,4 @@ pub mod video_colors;
 pub mod video_file;
 pub mod video_tracks;
 pub mod wifi_profile;
+pub mod window_watch;

@@ -1126,6 +1126,9 @@ fn main() -> ExitCode {
             bridge::app::request_quit();
         });
     }
+    // Notes where the window is stuck, should it stop answering.
+    #[cfg(windows)]
+    platform::window_stuck::start();
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     SHUTTING_DOWN.store(true, Ordering::Release);
