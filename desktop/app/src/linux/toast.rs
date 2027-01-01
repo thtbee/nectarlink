@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::Duration;
@@ -551,7 +551,8 @@ fn execute_show(toast: Toast) {
         // First, so it can be asked what it shows.
         super::non_tokio(|| dbus_session().is_some_and(|conn| start_server_on(&conn)));
     }
-    let image_str = toast.image.as_ref().map(|p| p.to_string_lossy().to_string());
+    let image_str = picture(toast.image.as_deref(), toast.icon.as_deref(), super::desktop_is(&["gnome"]))
+        .map(|p| p.to_string_lossy().to_string());
     let title = format_summary(&toast.title, &toast.attribution);
     let markup = capabilities().body_markup;
     let body = format_body(&toast.title, &toast.body, &toast.attribution, toast.progress.as_ref(), markup);
@@ -837,6 +838,13 @@ fn build_actions_list(
     items
 }
 
+/// The picture sent as `image-path`: the notification's own or, on GNOME, the
+/// icon of the phone's app. GNOME shows `app_icon` only for a program it doesn't
+/// know, and `desktop-entry` tells it that this one is NectarLink.
+fn picture<'a>(image: Option<&'a Path>, icon: Option<&'a Path>, gnome: bool) -> Option<&'a Path> {
+    image.or(icon.filter(|_| gnome))
+}
+
 fn build_hints_map(
     progress: Option<&Progress>,
     silent: bool,
@@ -1085,6 +1093,17 @@ mod tests {
         let waiting = build_hints_map(None, false, false, true, None);
         assert_eq!(waiting.get("urgency"), Some(&zbus::Variant::U8(2)));
         assert_eq!(waiting.get("resident"), None);
+    }
+
+    #[test]
+    fn gnome_shows_the_phone_apps_icon_where_there_is_no_picture() {
+        let photo = Some(Path::new("/tmp/photo.jpg"));
+        let icon = Some(Path::new("/tmp/icons/com.chat.png"));
+        assert_eq!(picture(None, icon, true), icon, "GNOME would show NectarLink's own icon");
+        assert_eq!(picture(photo, icon, true), photo, "a picture comes before the icon");
+        assert_eq!(picture(None, None, true), None, "NectarLink's own notifications stay as they are");
+        assert_eq!(picture(None, icon, false), None, "other desktops show the icon from app_icon");
+        assert_eq!(picture(photo, icon, false), photo);
     }
 
     #[test]
