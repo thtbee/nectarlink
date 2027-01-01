@@ -1178,6 +1178,23 @@ fn notification_alert_revision_tracks_alertable_posts_and_skips_live_quiet_and_s
 }
 
 #[test]
+fn a_list_sent_anew_keeps_the_alert_only_while_its_notification_is_there() {
+    let phone = DeviceId([1; 32]);
+    let other = DeviceId([2; 32]);
+    let mut s = AppState::default();
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("old", 10) });
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("chat", 20) });
+
+    s.apply(&NodeEvent::NotificationsReset { device: other, items: Vec::new() });
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("chat", 20), note("old", 10)] });
+    assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+    assert_eq!(s.notification_alert_revision, 2, "the list itself is no alert");
+
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("old", 10)] });
+    assert_eq!(s.last_alert_notification, None);
+}
+
+#[test]
 fn not_when_open_is_quiet_only_while_the_app_is_open_here() {
     let phone = DeviceId([1; 32]);
     let mut s = AppState { history_enabled: true, ..AppState::default() };

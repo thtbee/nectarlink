@@ -450,6 +450,8 @@ Item {
         function postAlert(app, title, alertCount, totalCount) {
             NotificationList.latestApp = app
             NotificationList.latestTitle = title
+            NotificationList.latestDevice = "phone"
+            NotificationList.latestKey = app
             const regular = alertCount !== undefined ? alertCount : Math.max(1, NotificationList.alertCount + 1)
             NotificationList.alertCount = regular
             NotificationList.count = totalCount !== undefined ? totalCount : Math.max(regular, NotificationList.count)
@@ -1710,6 +1712,45 @@ Item {
             }
         }
 
+        // The one that alerted goes at once (its conversation is open, or was read on the
+        // phone) while an older one stays: the older one never comes up as if it were new (#1917).
+        function test_an_older_notification_never_takes_the_place_of_the_one_that_alerted() {
+            island.notificationToastMs = 15000
+            postAlert("Photos", "An old one", 1, 1)
+            try {
+                NotificationList.latestKey = ""
+                compare(island.mode, "idle")
+
+                // Came and went before the Island heard of it.
+                NotificationList.latestApp = ""
+                NotificationList.latestTitle = ""
+                NotificationList.latestDevice = ""
+                NotificationList.alertRevision += 1
+                compare(island.mode, "idle", "nothing to show for it")
+
+                // Two right after each other: the second, then nothing when it goes.
+                postAlert("WhatsApp", "Alice", 2, 2)
+                postAlert("SMS", "Bob", 3, 3)
+                compare(island.mode, "notification")
+                compare(island.primaryLabel, "Bob")
+                island.runMenuAction("notification:dismiss")
+                compare(NotificationList.dismissCalls.length, 1)
+                compare(NotificationList.dismissCalls[0].key, "SMS", "what the button does is about the one shown")
+                postAlert("SMS", "Bob", 3, 3)
+                NotificationList.latestKey = ""
+                NotificationList.alertCount = 2
+                compare(island.mode, "idle")
+
+                // One that may show again later doesn't bring the toast back.
+                NotificationList.latestKey = "SMS"
+                compare(island.mode, "idle")
+            } finally {
+                NotificationList.latestKey = ""
+                NotificationList.alertCount = 0
+                NotificationList.count = 0
+            }
+        }
+
         function test_dismissing_the_last_regular_notification_clears_the_toast_while_a_live_update_remains() {
             NotificationList.count = 1
             postAlert("WhatsApp", "Alice", 1, 2)
@@ -2304,8 +2345,6 @@ Item {
         }
 
         function test_context_menu_entries_and_actions_in_notification_mode() {
-            NotificationList.latestDevice = "phone1"
-            NotificationList.latestKey = "notif-42"
             postAlert("Signal", "Lunch?", 1, 1)
             compare(island.mode, "notification")
             compare(entryKeys(island.menuEntries()), [
@@ -2317,7 +2356,7 @@ Item {
             ])
             island.runMenuAction("notification:open")
             compare(NotificationList.markSeenCalls.length, 1)
-            compare(NotificationList.markSeenCalls[0].key, "notif-42")
+            compare(NotificationList.markSeenCalls[0].key, "Signal")
             compare(AppController.highlightTarget, "notifications:main")
             compare(activateSpy.count, 1)
             compare(island.mode, "idle")
@@ -2327,8 +2366,8 @@ Item {
             compare(island.mode, "notification")
             island.runMenuAction("notification:dismiss")
             compare(NotificationList.dismissCalls.length, 1)
-            compare(NotificationList.dismissCalls[0].device, "phone1")
-            compare(NotificationList.dismissCalls[0].key, "notif-42")
+            compare(NotificationList.dismissCalls[0].device, "phone")
+            compare(NotificationList.dismissCalls[0].key, "Signal")
             compare(island.mode, "idle")
         }
 

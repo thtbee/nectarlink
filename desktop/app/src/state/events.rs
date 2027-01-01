@@ -228,7 +228,12 @@ impl AppState {
                     .cloned()
                     .collect();
                 self.notifications.retain(|n| n.device != *device);
-                if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == device) {
+                // One that's still on the phone stays the one that alerted.
+                if self
+                    .last_alert_notification
+                    .as_ref()
+                    .is_some_and(|(d, key)| d == device && !items.iter().any(|i| i.key == *key))
+                {
                     self.last_alert_notification = None;
                 }
                 if before == self.notifications.len() && items.is_empty() && !cleared_pruned {

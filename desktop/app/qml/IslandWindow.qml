@@ -207,12 +207,22 @@ Window {
             toastLeaveTimer.restart()
         }
     }
+    // The notification that alerted is still there. Once it's gone the toast goes too:
+    // an older one never takes its place (#1917).
+    readonly property bool alertThere: NotificationList.alertCount > 0 && NotificationList.latestKey.length > 0
+    onAlertThereChanged: {
+        if (!alertThere) {
+            notificationToastTimer.stop()
+            notificationToastExpired = false
+            notificationToastActive = false
+        }
+    }
     Connections {
         target: NotificationList
         function onAlertRevisionChanged() {
             const cur = NotificationList.alertRevision
             if (cur !== islandWin.lastNotificationAlertRevision
-                && NotificationList.alertCount > 0
+                && islandWin.alertThere
                 && Preferences.nectarIslandNotifications
                 && !AppController.notificationsPaused) {
                 islandWin.notificationToastExpired = false
@@ -221,13 +231,6 @@ Window {
                 islandWin.peek()
             }
             islandWin.lastNotificationAlertRevision = cur
-        }
-        function onAlertCountChanged() {
-            if (NotificationList.alertCount === 0) {
-                notificationToastTimer.stop()
-                islandWin.notificationToastExpired = false
-                islandWin.notificationToastActive = false
-            }
         }
     }
 
@@ -846,7 +849,7 @@ Window {
         if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
         // In the menu bar notifications stay banners.
-        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.alertCount > 0) return "notification"
+        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && alertThere) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
         // In the menu bar there's no pill to show it in.
         if (!inMenuBar && status !== null) return "status"

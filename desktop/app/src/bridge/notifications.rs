@@ -673,17 +673,14 @@ fn alertable_count(s: &AppState) -> i32 {
     alertable(s).count() as i32
 }
 
-/// The notification Nectar Island should show: the most recent alertable
-/// post if it is still in the feed, otherwise the newest alertable one.
+/// The notification Nectar Island shows: the one that alerted last, while it's in the
+/// feed and may alert. Nothing once it's gone: an older one isn't news.
 fn latest(s: &AppState) -> (String, String, String, String, String) {
-    let chosen = s
-        .last_alert_notification
+    s.last_alert_notification
         .as_ref()
         .and_then(|(device, key)| {
             alertable(s).find(|view| view.device == *device && view.notification.key == *key)
         })
-        .or_else(|| alertable(s).max_by_key(|view| view.notification.when));
-    chosen
         .map(|view| {
             let n = &view.notification;
             let app = if n.app_name.trim().is_empty() { n.app.clone() } else { n.app_name.clone() };
@@ -1386,14 +1383,11 @@ mod tests {
             ("Signal".into(), "Bob".into(), String::new(), phone_b.to_string(), "b1".into())
         );
 
-        // Removing Phone B's notification falls back to Phone A's regular notification;
-        // removing Phone A's drops alertable_count to 0 even though Live + Quiet remain.
+        // Removing Phone B's notification leaves none to show: Phone A's is an old one (#1917).
+        // Removing Phone A's drops alertable_count to 0 even though Live + Quiet remain.
         s.apply(&NodeEvent::NotificationRemoved { device: phone_b, key: "b1".into() });
         assert_eq!(alertable_count(&s), 1);
-        assert_eq!(
-            latest(&s),
-            ("WhatsApp".into(), "Alice".into(), String::new(), phone_a.to_string(), "a1".into())
-        );
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new(), String::new(), String::new()));
 
         s.apply(&NodeEvent::NotificationRemoved { device: phone_a, key: "a1".into() });
         assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&2));
