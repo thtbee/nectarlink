@@ -1398,6 +1398,105 @@ async fn webcam_round_trip(hevc: bool) {
     assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
 }
 
+fn webcam_controls_for_test() -> nectarlink_core::WebcamControls {
+    use nectarlink_protocol::messages::{
+        WebcamControlState, WebcamExposureCaps, WebcamFocusCaps, WebcamWhiteBalanceCaps, webcam,
+    };
+    nectarlink_core::WebcamControls {
+        focus: Some(WebcamFocusCaps {
+            modes: vec![webcam::FOCUS_CONTINUOUS.into(), webcam::FOCUS_POINT.into()],
+        }),
+        exposure: Some(WebcamExposureCaps { min: -200, max: 200, step: 50, lock: true }),
+        white_balance: Some(WebcamWhiteBalanceCaps { modes: vec![webcam::WB_AUTO.into()], kelvin: None }),
+        state: WebcamControlState {
+            focus: webcam::FOCUS_LOCKED.into(),
+            focus_distance: None,
+            exposure_compensation: 100,
+            exposure_locked: false,
+            white_balance: webcam::WB_AUTO.into(),
+            kelvin: None,
+        },
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_changes_the_phones_camera_controls_and_hears_of_its_own_changes() {
+    use nectarlink_protocol::messages::{WebcamFocus, WebcamPoint, webcam};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::WEBCAM_VIRTUAL]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::WEBCAM_STREAM, nectarlink_core::WEBCAM_CONTROLS],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let tap = nectarlink_core::WebcamControl {
+        focus: Some(WebcamFocus {
+            mode: webcam::FOCUS_POINT.into(),
+            point: Some(WebcamPoint { x: 300, y: 700 }),
+            hold: true,
+            distance: None,
+        }),
+        ..Default::default()
+    };
+    // Not streaming: the phone's camera says so, and the PC hears it as busy.
+    let busy = with_timeout("webcam_control", pc.node.webcam_control(phone_id, tap.clone())).await;
+    assert!(matches!(&busy, Err(Error::Busy)), "{busy:?}");
+
+    // Streaming: the answer is what the camera says of its controls after.
+    *phone.platform.webcam_control_answer.lock().unwrap() = Some(webcam_controls_for_test());
+    let got = with_timeout("webcam_control", pc.node.webcam_control(phone_id, tap.clone())).await.unwrap();
+    assert_eq!(got, webcam_controls_for_test());
+    assert_eq!(*phone.platform.webcam_control_asks.lock().unwrap(), [tap.clone(), tap.clone()]);
+
+    // A request with nothing in it never leaves the PC.
+    let empty = pc.node.webcam_control(phone_id, nectarlink_core::WebcamControl::default()).await;
+    assert!(matches!(empty, Err(Error::Protocol(_))), "{empty:?}");
+
+    // The phone tells the PC by itself when the camera changes.
+    let told = webcam_controls_for_test();
+    with_timeout("webcam_controls_changed", phone.node.webcam_controls_changed(pc_id, told.clone()))
+        .await
+        .unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while pc.platform.webcam_controls_told.lock().unwrap().is_empty() {
+        assert!(std::time::Instant::now() < deadline, "the PC wasn't told");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(*pc.platform.webcam_controls_told.lock().unwrap(), [told]);
+
+    // The webcam switch for the PC, on the phone, shuts it out of the camera's controls.
+    phone.node.set_device_toggle(pc_id, "webcam", false).unwrap();
+    let denied = pc.node.webcam_control(phone_id, tap).await;
+    assert!(matches!(&denied, Err(Error::Denied)), "{denied:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_without_camera_controls_refuses_them() {
+    use nectarlink_protocol::messages::{WebcamFocus, webcam};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::WEBCAM_VIRTUAL]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::WEBCAM_STREAM]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let lock = nectarlink_core::WebcamControl {
+        focus: Some(WebcamFocus {
+            mode: webcam::FOCUS_LOCKED.into(),
+            point: None,
+            hold: false,
+            distance: None,
+        }),
+        ..Default::default()
+    };
+    let refused = with_timeout("webcam_control", pc.node.webcam_control(phone_id, lock)).await;
+    assert!(matches!(&refused, Err(Error::Unsupported)), "{refused:?}");
+    assert!(phone.platform.webcam_control_asks.lock().unwrap().is_empty());
+    // Without the capability it can't tell the PC of its controls either.
+    let told = phone.node.webcam_controls_changed(pc.node.device_id(), webcam_controls_for_test()).await;
+    assert!(matches!(told, Err(Error::Unsupported)), "{told:?}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn one_time_screen_consent_ends_with_the_pairing() {
     use nectarlink_core::{MIRROR_CAPTURE, MIRROR_INPUT, MIRROR_SCREEN, MirrorStart};

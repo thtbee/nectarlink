@@ -9,7 +9,7 @@ use std::sync::Arc;
 use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
-    messages::{StreamHeader, WebcamConfig, WebcamStart, types, webcam},
+    messages::{StreamHeader, WebcamConfig, WebcamControl, WebcamControls, WebcamStart, types, webcam},
     read_video_packet, write_frame,
 };
 
@@ -35,6 +35,18 @@ impl std::fmt::Debug for dyn WebcamSink {
     }
 }
 
+/// Why a phone can't change its camera's controls as a PC asked
+/// ([`Platform::webcam_control_requested`](crate::Platform::webcam_control_requested)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebcamControlRefusal {
+    /// The camera isn't streaming to this PC.
+    NotStreaming,
+    /// The camera can't do part of it (a mode, a lock).
+    Unsupported,
+    /// The camera couldn't be set.
+    Failed(String),
+}
+
 // ---- The PC ----
 
 pub(crate) async fn start(shared: &Shared, session: &Session, options: WebcamStart) -> Result<()> {
@@ -55,6 +67,33 @@ pub(crate) async fn stop(session: &Session) -> Result<()> {
 
 pub(crate) async fn request_keyframe(session: &Session) {
     let _ = session.send(Envelope::empty(types::WEBCAM_KEYFRAME)).await;
+}
+
+/// Asks the phone to change how its camera focuses, exposes and balances
+/// white; answered with where the controls are after (`webcam.controls`).
+pub(crate) async fn control(
+    shared: &Shared,
+    session: &Session,
+    control: WebcamControl,
+) -> Result<WebcamControls> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    if !control.is_valid() {
+        return Err(Error::Protocol("invalid webcam control".into()));
+    }
+    let env = Envelope::new(types::WEBCAM_CONTROL, &control)?;
+    let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    // Busy is its own answer here (the camera isn't streaming), not a refusal.
+    reply.expect_body(types::WEBCAM_CONTROLS).map_err(Error::of_answer)
+}
+
+/// Tells the PC what the phone's camera can do and where its controls are.
+pub(crate) async fn report_controls(session: &Session, controls: &WebcamControls) -> Result<()> {
+    if !controls.is_valid() {
+        return Err(Error::Protocol("invalid webcam controls".into()));
+    }
+    session.send(Envelope::new(types::WEBCAM_CONTROLS, controls)?).await
 }
 
 /// A phone opened a `webcam/video` stream (its stream header already read).
@@ -179,6 +218,49 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::WEBCAM_KEYFRAME => {
             tokio::task::spawn_blocking(move || platform.webcam_keyframe_requested(&peer));
+        }
+        types::WEBCAM_CONTROL => {
+            let control: WebcamControl = env.body()?;
+            let reply = if !shared.toggle_on(&peer, TOGGLE) {
+                Envelope::error(ErrorCode::Denied, "webcam is off for this device")
+            } else if !control.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "invalid webcam control")
+            } else if !shared.we_offer(webcam::CONTROLS) {
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't take camera controls")
+            } else {
+                match tokio::task::spawn_blocking(move || platform.webcam_control_requested(&peer, &control))
+                    .await
+                {
+                    Ok(Ok(controls)) if controls.is_valid() => {
+                        Envelope::new(types::WEBCAM_CONTROLS, &controls)?
+                    }
+                    Ok(Ok(_)) => {
+                        Envelope::error(ErrorCode::Internal, "the phone's camera controls are invalid")
+                    }
+                    Ok(Err(WebcamControlRefusal::NotStreaming)) => {
+                        Envelope::error(ErrorCode::Busy, "the camera isn't streaming to this device")
+                    }
+                    Ok(Err(WebcamControlRefusal::Unsupported)) => {
+                        Envelope::error(ErrorCode::Unsupported, "the camera can't do that")
+                    }
+                    Ok(Err(WebcamControlRefusal::Failed(reason))) => {
+                        tracing::warn!(reason, "can't change the webcam's controls");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't change the camera")
+                    }
+                    Err(e) => {
+                        tracing::warn!(%e, "can't change the webcam's controls");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't change the camera")
+                    }
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
+        types::WEBCAM_CONTROLS => {
+            // A phone tells its controls by itself; one that is no good is left out.
+            let controls: WebcamControls = env.body()?;
+            if shared.we_offer(webcam::VIRTUAL) && controls.is_valid() {
+                tokio::task::spawn_blocking(move || platform.webcam_controls_reported(&peer, &controls));
+            }
         }
         _ => return Ok(false),
     }

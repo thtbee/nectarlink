@@ -21,6 +21,9 @@ pub mod webcam {
     /// their virtual webcam (#1351). Phones don't offer it: the PC asks any
     /// phone that offers `mirror.capture` for its screen as usual.
     pub const SCREEN: &str = "camera.screen";
+    /// Offered by phones that take focus, exposure and white balance
+    /// controls (`webcam.control`) for the camera they stream.
+    pub const CONTROLS: &str = "camera.controls";
     /// Offered by PCs that receive and decode a phone's webcam stream.
     pub const VIRTUAL: &str = "camera.virtual";
     /// Receiver can decode HEVC webcam streams. Absence means H.264 only.

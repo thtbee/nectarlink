@@ -181,8 +181,9 @@ pub use nectarlink_protocol::{
         SmsAttachment, SmsFound, SmsMessage, SmsPart, SmsPlace, SmsResults, SmsThread, StorageChanged,
         StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta,
         StorageRename, StorageSpace, StorageThumb, StorageThumbData, StorageVersion, StorageWriteAccept,
-        StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture,
-        WebcamStart, app_key, app_manage,
+        StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamControl,
+        WebcamControlState, WebcamControls, WebcamExposureCaps, WebcamFocusCaps, WebcamPicture, WebcamStart,
+        WebcamWhiteBalanceCaps, app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_APP as CALLS_AUDIO_APP, AUDIO_RATE as CALLS_AUDIO_RATE,
             AUDIO_TEST as CALLS_AUDIO_TEST, CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL,
@@ -267,8 +268,9 @@ pub use nectarlink_protocol::{
         },
         webcam::{
             ADDON_VCAM as WEBCAM_ADDON_VCAM, CAMERA_BACK as WEBCAM_CAMERA_BACK,
-            CAMERA_FRONT as WEBCAM_CAMERA_FRONT, H264 as WEBCAM_H264, H265 as WEBCAM_H265,
-            HEVC as WEBCAM_HEVC, SCREEN as WEBCAM_SCREEN, STREAM as WEBCAM_STREAM, VIRTUAL as WEBCAM_VIRTUAL,
+            CAMERA_FRONT as WEBCAM_CAMERA_FRONT, CONTROLS as WEBCAM_CONTROLS, H264 as WEBCAM_H264,
+            H265 as WEBCAM_H265, HEVC as WEBCAM_HEVC, SCREEN as WEBCAM_SCREEN, STREAM as WEBCAM_STREAM,
+            VIRTUAL as WEBCAM_VIRTUAL,
         },
     },
     pairing::PairingUri,
@@ -339,7 +341,7 @@ pub use typed_late::TOO_LATE as TYPED_TOO_LATE;
 pub use usb::{AdbLook, AdbPairing, AdbPhone, DEFAULT_ADB_ADDR, ForwardOwner, ProvedAdb};
 pub use usb::{AdbProbeAnswer, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use wallpaper::Wallpaper;
-pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
+pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamControlRefusal, WebcamSink};
 pub use wifi_share::{
     JOIN as WIFI_JOIN, OFFER_TTL as WIFI_OFFER_TTL, TOGGLE as WIFI_SHARE_TOGGLE, WifiNetwork, WifiOfferId,
     WifiOffered, WifiOutcome, WifiRefusal, WifiSecurity, WifiShareEnd, shown_ssid,

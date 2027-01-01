@@ -153,6 +153,11 @@
       "needed_by": ["camera.continuity: desktop"]
     },
     {
+      "id": "camera.controls",
+      "doc": "Takes focus, exposure and white balance controls for the camera it streams",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "camera.screen",
       "doc": "Feeds a phone's screen mirroring stream into the PC's virtual webcam; phones don't offer it",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],

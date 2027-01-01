@@ -814,6 +814,146 @@ pub struct WebcamOptions {
     pub bitrate: u32,
 }
 
+// ---- Camera controls (docs/protocol/webcam.md §5) ----
+//
+// As the wire types in `nectarlink_protocol::messages`, which say what every
+// field means.
+
+/// Where on the camera's picture, in thousandths from its top left.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamPoint {
+    pub x: u32,
+    pub y: u32,
+}
+
+/// How a PC asked the camera to focus.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamFocus {
+    /// `"continuous"`, `"point"`, `"locked"` or `"manual"`.
+    pub mode: String,
+    pub point: Option<WebcamPoint>,
+    pub hold: bool,
+    pub distance: Option<u32>,
+}
+
+/// How a PC asked the camera to expose; only what is present changes.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamExposure {
+    /// Hundredths of a stop.
+    pub compensation: Option<i32>,
+    pub lock: Option<bool>,
+}
+
+/// How a PC asked the camera to balance white.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamWhiteBalance {
+    pub mode: String,
+    pub kelvin: Option<u32>,
+}
+
+/// What a PC asked of the camera's controls (`webcam.control`); only the
+/// parts present change, all or none of it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamControlRequest {
+    pub focus: Option<WebcamFocus>,
+    pub exposure: Option<WebcamExposure>,
+    pub white_balance: Option<WebcamWhiteBalance>,
+}
+
+/// What the camera in use can do about focus.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamFocusCaps {
+    pub modes: Vec<String>,
+}
+
+/// What the camera in use can do about exposure, in hundredths of a stop.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamExposureCaps {
+    pub min: i32,
+    pub max: i32,
+    pub step: u32,
+    pub lock: bool,
+}
+
+/// What the camera in use can do about white balance.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamWhiteBalanceCaps {
+    pub modes: Vec<String>,
+    /// The coolest and warmest with `"kelvin"`, both or neither.
+    pub kelvin_min: Option<u32>,
+    pub kelvin_max: Option<u32>,
+}
+
+/// Where the camera's controls are now.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamControlState {
+    /// `"continuous"`, `"locked"` or `"manual"`.
+    pub focus: String,
+    pub focus_distance: Option<u32>,
+    pub exposure_compensation: i32,
+    pub exposure_locked: bool,
+    pub white_balance: String,
+    pub kelvin: Option<u32>,
+}
+
+/// What the camera in use can do and where its controls are
+/// (`webcam.controls`); a part it can't control is `None`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamControlsInfo {
+    pub focus: Option<WebcamFocusCaps>,
+    pub exposure: Option<WebcamExposureCaps>,
+    pub white_balance: Option<WebcamWhiteBalanceCaps>,
+    pub state: WebcamControlState,
+}
+
+impl From<&core::WebcamControl> for WebcamControlRequest {
+    fn from(c: &core::WebcamControl) -> Self {
+        WebcamControlRequest {
+            focus: c.focus.as_ref().map(|f| WebcamFocus {
+                mode: f.mode.clone(),
+                point: f.point.map(|p| WebcamPoint { x: p.x, y: p.y }),
+                hold: f.hold,
+                distance: f.distance,
+            }),
+            exposure: c
+                .exposure
+                .as_ref()
+                .map(|e| WebcamExposure { compensation: e.compensation, lock: e.lock }),
+            white_balance: c
+                .white_balance
+                .as_ref()
+                .map(|w| WebcamWhiteBalance { mode: w.mode.clone(), kelvin: w.kelvin }),
+        }
+    }
+}
+
+impl From<WebcamControlsInfo> for core::WebcamControls {
+    fn from(i: WebcamControlsInfo) -> Self {
+        use nectarlink_core as wire;
+        wire::WebcamControls {
+            focus: i.focus.map(|f| wire::WebcamFocusCaps { modes: f.modes }),
+            exposure: i.exposure.map(|e| wire::WebcamExposureCaps {
+                min: e.min,
+                max: e.max,
+                step: e.step,
+                lock: e.lock,
+            }),
+            white_balance: i.white_balance.map(|w| wire::WebcamWhiteBalanceCaps {
+                modes: w.modes,
+                kelvin: w.kelvin_min.zip(w.kelvin_max),
+            }),
+            state: wire::WebcamControlState {
+                focus: i.state.focus,
+                focus_distance: i.state.focus_distance,
+                exposure_compensation: i.state.exposure_compensation,
+                exposure_locked: i.state.exposure_locked,
+                white_balance: i.state.white_balance,
+                kelvin: i.state.kelvin,
+            },
+        }
+    }
+}
+
 /// This phone's home-screen wallpaper for a PC's Home
 /// (docs/protocol/wallpaper.md): a small JPEG, or none and why.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]

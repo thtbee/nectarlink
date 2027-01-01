@@ -145,6 +145,7 @@ rest on a server.
 | `storage.write` | Creates folders, writes/uploads files, renames and deletes entries in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `storage.thumb` | Returns small JPEG thumbnails for photos and videos in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder (0.1.7) |
 | `camera.stream` | Streams a camera for webcam use ([webcam](webcam.md)) | camera permission |
+| `camera.controls` | Takes focus, exposure and white balance controls for the camera it streams ([webcam](webcam.md) §5) | camera permission |
 | `mic.stream` | Streams its microphone when its user agrees ([mic](mic.md)) | app update (asks for the microphone permission when first used) |
 | `media.watch` | Shows a PC's playback streamed to it (Play on phone, [media](media.md) §4) | app update |
 | `beacon.proximity` | Judges whether it's near a PC by the PC's Bluetooth beacon ([proximity](proximity.md) §4) | app update |

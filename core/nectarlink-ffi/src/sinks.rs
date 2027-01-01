@@ -329,6 +329,14 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't".into())
         }
     }
+    fn webcam_control_requested(
+        &self,
+        peer: &DeviceId,
+        control: &core::WebcamControl,
+    ) -> Result<core::WebcamControls, core::WebcamControlRefusal> {
+        let info = self.0.webcam_control_requested(peer.to_string(), control.into())?;
+        Ok(info.into())
+    }
     fn webcam_stop_requested(&self, peer: &DeviceId) {
         self.0.webcam_stop_requested(peer.to_string());
     }

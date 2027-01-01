@@ -101,6 +101,10 @@ pub const CAMERA_CAPTURE: &str = "camera.capture";
 /// pc/macos. Needed by camera.continuity: desktop.
 pub const CAMERA_CONTINUITY: &str = "camera.continuity";
 
+/// Takes focus, exposure and white balance controls for the camera it streams. Sent by
+/// phone/android.
+pub const CAMERA_CONTROLS: &str = "camera.controls";
+
 /// Feeds a phone's screen mirroring stream into the PC's virtual webcam; phones don't offer it.
 /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
 pub const CAMERA_SCREEN: &str = "camera.screen";
@@ -751,6 +755,7 @@ pub const ALL: &[&str] = &[
     CALL_STATE,
     CAMERA_CAPTURE,
     CAMERA_CONTINUITY,
+    CAMERA_CONTROLS,
     CAMERA_SCREEN,
     CAMERA_STREAM,
     CAMERA_VIRTUAL,

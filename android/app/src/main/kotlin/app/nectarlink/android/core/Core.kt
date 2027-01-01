@@ -64,6 +64,7 @@ import app.nectarlink.android.bluetooth.onlyOverBluetooth
 import app.nectarlink.android.wifi.WifiOffers
 import app.nectarlink.android.wifi.WifiSharing
 import app.nectarlink.android.wifi.apart
+import app.nectarlink.core.WebcamControlsInfo
 import app.nectarlink.core.WifiNetwork
 import app.nectarlink.core.WifiOfferFailure
 import app.nectarlink.core.WifiOutcome
@@ -1823,6 +1824,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) {
             startJob?.join()
             runCatching { node?.webcamStop(pcId) }
+        }
+    }
+
+    /**
+     * Tells a PC what this phone's camera can do and where its controls are
+     * (`webcam.controls`): the stream started, or the camera changed.
+     */
+    fun webcamControlsChanged(pcId: String, controls: WebcamControlsInfo) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { node?.webcamControlsChanged(pcId, controls) }
         }
     }
 

@@ -158,14 +158,15 @@ No new wire message or stream type is introduced:
 - A PC without `camera.screen` never asks; a phone without `mirror.capture`
   isn't offered the source.
 
-## 5. Camera controls (proposed)
+## 5. Camera controls
 
 Lets a PC change how the phone's camera focuses, exposes and balances white
 while it streams: tap to focus in the PC's preview, a brightness slider, a
 white balance menu. The wire types are in
-`core/nectarlink-protocol/src/messages/camera_bodies.rs`. No device sends or
-handles either message yet, so the capability that announces it (`camera.controls`,
-offered by phones) is added with the first phone that does.
+`core/nectarlink-protocol/src/messages/camera_bodies.rs`. A phone that takes
+these controls offers `camera.controls` (with `camera.stream`, and only with the
+camera permission); a PC sends `webcam.control` only to one that does. The
+Android app does; a PC app that sends them is still to come.
 
 Every control is optional. A camera that has none (a fixed-focus front
 camera, say) leaves that part out of `webcam.controls`, and the PC shows no
@@ -194,7 +195,7 @@ control for it. Values are whole numbers, so they read the same on every platfor
 ```
 
 What the camera in use can do, and where its controls are now. The phone
-sends it after the first Config of a stream, whenever the camera changes
+sends it when the stream starts, whenever the camera changes
 (front or back, so what it can do changes), when its user changes a control
 on the phone, and to answer `webcam.control`. It doesn't send it for the
 camera's own autofocus settling. A PC ignores modes it doesn't know, so a
@@ -247,7 +248,7 @@ change, or an `error`. It applies all of it or none of it.
   The phone maps it to the camera's sensor, whichever way it is turned.
 - **`exposure`**: `compensation` makes the picture brighter or darker than the
   camera's own exposure, in hundredths of a stop. The phone rounds it to the
-  step its camera has. `lock: true` holds the exposure as it is and `false`
+  step its camera has and keeps it within `min` and `max`. `lock: true` holds the exposure as it is and `false`
   lets the camera adjust again. A `point` focus also meters there, and
   lifts the lock.
 - **`white_balance`**: `auto` is the camera's own, `locked` stays at the

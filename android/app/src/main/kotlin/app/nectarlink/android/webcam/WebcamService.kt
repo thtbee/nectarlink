@@ -28,6 +28,9 @@ import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.android.ui.MainActivity
 import java.util.concurrent.atomic.AtomicInteger
+import app.nectarlink.core.WebcamControlFailure
+import app.nectarlink.core.WebcamControlRequest
+import app.nectarlink.core.WebcamControlsInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -272,6 +275,11 @@ class WebcamService : LifecycleService() {
                         }
                         if (applied) updateNotification()
                     },
+                    onControlsChanged = { controls ->
+                        if (current === this@WebcamService && sessionSeq == seq) {
+                            (application as NectarlinkApplication).core.webcamControlsChanged(targetPc, controls)
+                        }
+                    },
                     onEnded = { sentVideo ->
                         if (current === this@WebcamService && sessionSeq == seq) {
                             stopStreaming()
@@ -470,6 +478,17 @@ class WebcamService : LifecycleService() {
 
         fun keyframe(pcId: String) {
             current?.takeIf { it.pcId == pcId }?.encoder?.requestKeyframe()
+        }
+
+        /**
+         * Changes the streaming camera's focus, exposure and white balance as
+         * [pcId] asked (`webcam.control`); throws [WebcamControlFailure] when
+         * that PC isn't the one the camera streams to, or it can't.
+         */
+        fun control(pcId: String, request: WebcamControlRequest): WebcamControlsInfo {
+            val encoder = current?.takeIf { it.pcId == pcId }?.encoder
+                ?: throw WebcamControlFailure.NotStreaming()
+            return encoder.applyControl(request)
         }
 
         internal fun normalizeRequestedHeight(height: Int, session: WebcamSession): Int =

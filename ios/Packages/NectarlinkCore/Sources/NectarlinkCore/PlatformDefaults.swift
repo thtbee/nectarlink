@@ -117,6 +117,7 @@ extension Platform {
     public func callAudioAppRequested(pcId: String, pkg: String?, callId: String?) -> Bool { false }
     public func callAudioStopRequested(pcId: String) {}
     public func webcamKeyframeRequested(pcId: String) {}
+    public func webcamControlRequested(pcId: String, control: WebcamControlRequest) throws -> WebcamControlsInfo { throw WebcamControlFailure.Unsupported }
     public func cameraCaptureRequested(pcId: String, requestId: String, mode: String) -> Bool { false }
     public func cameraCaptureCancelled(pcId: String, requestId: String) {}
 
