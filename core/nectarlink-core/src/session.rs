@@ -481,11 +481,15 @@ impl Session {
         paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
+    /// Whether this device dialed the session, so it's the one that opens paths.
+    pub(crate) fn dialed(&self) -> bool {
+        self.conn.side().is_client()
+    }
+
     /// Opens a path to `addr` beside the ones the session has. Only the side that dialed
     /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
     pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
-        self.conn.side().is_client()
-            && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+        self.dialed() && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
     }
 
     /// The peer said on this session that it takes it along when a cable goes in or out

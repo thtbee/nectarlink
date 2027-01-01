@@ -239,9 +239,15 @@ impl Shared {
     /// Moves the session with `peer` that runs another way onto the cable's tunnel at
     /// `tunnel`, as it is: nothing on its way over it stops (#1868). Whichever device dialed
     /// the session opens the path. More than one try, as the tunnel still carries its check
-    /// ([`Self::probe_usb_tunnel`]) at first, when it's `new`.
+    /// ([`Self::probe_usb_tunnel`]) at first, when it's `new`. Nothing else opens that path later,
+    /// so after the quick tries the device that dialed goes on for as long as this session and its
+    /// cable last.
     async fn move_to_cable(self: Arc<Self>, peer: DeviceId, tunnel: SocketAddr, new: bool) {
-        for wait in [if new { 300 } else { 0 }, 1000, 2000, 4000] {
+        const QUICK: usize = 4;
+        const LATER: u64 = 15_000;
+        let quick = [if new { 300 } else { 0 }, 1000, 2000, 4000];
+        let mut stays_with = None;
+        for (tries, wait) in quick.into_iter().chain(std::iter::repeat(LATER)).enumerate() {
             tokio::select! {
                 () = self.cancel.cancelled() => return,
                 () = tokio::time::sleep(Duration::from_millis(wait)) => {}
@@ -250,14 +256,24 @@ impl Shared {
                 return;
             }
             // An older app's session stays where it is.
-            let Some(session) = self.session(&peer).filter(|s| s.goes_along()) else { continue };
+            let session = self.session(&peer).filter(|s| s.goes_along());
+            if tries >= QUICK && session.is_none() {
+                // The next one begins this anew ([`Self::note_goes_along`]).
+                return;
+            }
+            let Some(session) = session else { continue };
             if session.selected_path_uses(tunnel) || session.path() == ConnectionPath::UsbNetwork {
                 return;
             }
+            if tries >= QUICK {
+                if stays_with.is_none() && session.selected_path_avoids(tunnel) {
+                    tracing::info!(peer = %peer.short(), "the cable is in, but the session stays on another path");
+                }
+                if !session.dialed() || *stays_with.get_or_insert(session.epoch) != session.epoch {
+                    return;
+                }
+            }
             session.open_path(tunnel, Duration::from_secs(2)).await;
-        }
-        if self.session(&peer).is_some_and(|s| s.goes_along() && s.selected_path_avoids(tunnel)) {
-            tracing::info!(peer = %peer.short(), "the cable is in, but the session stays on another path");
         }
     }
 
