@@ -419,6 +419,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   ([#1909](https://github.com/thtbee/nectarlink/issues/1909)).
 - **The PC stays quiet while your phone plays its sound,** also when you press the phone's volume buttons or have a
   silent phone's screen open.
+- **The PC's log says where the window is stuck** when it ever stops responding on Windows. The window also waits less
+  for other programs when it opens or comes to the front. Thanks to
+  [@VictorBashayi](https://github.com/VictorBashayi) for the report
+  ([#1923](https://github.com/thtbee/nectarlink/issues/1923)).
 - **Nectar Island shows the notification that just came.** When it was gone again at once, because you read it on the
   phone, an older one came up as if it were new. Thanks to
   [@mohammadshabannejad](https://github.com/mohammadshabannejad) for the report
