@@ -104,7 +104,7 @@ class KeptForPcTest {
         assertEquals(PcControlMode.Mouse, PcControlModePrefs.get(context, "new"))
         assertEquals("media", PagesStore(context).lastPage("new"))
         assertNull(PagesStore(context).lastPage("old"))
-        assertEquals(1, HomeLayoutStore.current(context, "new", HomeDeviceKind.PC).columns)
+        assertEquals(1, HomeLayoutStore.flow(context, "new", HomeDeviceKind.PC).value.columns)
         assertEquals("new", Widgets.pickedPc(context, 7))
     }
 }
