@@ -196,7 +196,9 @@ pub(super) fn fn_body(source: &str, anchor: &str, name: &str) -> String {
     let from = source.find(anchor).unwrap_or_else(|| panic!("no {anchor:?}"));
     let at = from + source[from..].find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no fn {name}"));
     let line_start = source[..at].rfind('\n').map_or(0, |i| i + 1);
-    let close = format!("{}}}", &source[line_start..at]);
+    // Only the spaces: a `pub` in front isn't in the closing line.
+    let indent = at - line_start - source[line_start..at].trim_start().len();
+    let close = format!("{}}}", " ".repeat(indent));
     let mut body = Vec::new();
     for line in source[line_start..].lines().skip(1) {
         if line == close {
