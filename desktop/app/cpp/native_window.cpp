@@ -3,6 +3,8 @@
 #include "native_window.h"
 #include "app_helpers.h"
 
+#include <QtCore/QPointer>
+#include <QtCore/QThread>
 #include <QtGui/QImage>
 #include <QtGui/QPlatformSurfaceEvent>
 #include <QtQml/QtQml>
@@ -23,6 +25,12 @@ extern "C" void nectarlink_note_first_frame();
 extern "C" int64_t nectarlink_main_open_ms();
 extern "C" void nectarlink_note_main_open(int64_t built_ms, int64_t shown_ms, int64_t frame_ms, int64_t visible_ms,
                                           int64_t still_ms, bool forced);
+
+// open_steps.rs: what took the time when the main window was slow to open.
+// Each name is a string literal.
+extern "C" void nectarlink_main_window_built();
+extern "C" void nectarlink_step_begin(const char *name);
+extern "C" void nectarlink_step_end(const char *name);
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -62,6 +70,22 @@ struct CloakGuard {
 #endif
 
 namespace {
+
+// A named step of opening the window, for as long as this is there.
+class OpenStep
+{
+public:
+    explicit OpenStep(const char *name)
+        : m_name(name)
+    {
+        nectarlink_step_begin(m_name);
+    }
+    ~OpenStep() { nectarlink_step_end(m_name); }
+    Q_DISABLE_COPY_MOVE(OpenStep)
+
+private:
+    const char *m_name;
+};
 
 // scripts/ui-check.ps1: warns when the window was on screen with nothing in
 // it, or is still cloaked 2 s later. NECTARLINK_HOLD_MS is another holdLimit,
@@ -604,6 +628,14 @@ NativeWindow::NativeWindow(QWindow *parent)
         const bool ready = m_readyToShow.load(std::memory_order_relaxed);
         QMetaObject::invokeMethod(this, [this, ms, ready] { framePresented(ms, ready); }, Qt::QueuedConnection);
     }, Qt::DirectConnection);
+    // What the first frame waits for, one after the other, all in the expose
+    // event (event()).
+    connect(this, &QQuickWindow::sceneGraphInitialized, this, [this] { nextFrameStep("text and layout"); },
+            Qt::DirectConnection);
+    connect(this, &QQuickWindow::afterAnimating, this, [this] { nextFrameStep("swap chain"); },
+            Qt::DirectConnection);
+    connect(this, &QQuickWindow::beforeFrameBegin, this, [this] { nextFrameStep("first picture"); },
+            Qt::DirectConnection);
     m_holdTimer.setSingleShot(true);
     connect(&m_holdTimer, &QTimer::timeout, this, [this] { endHold(true); });
     m_reportTimer.setInterval(100);
@@ -900,8 +932,19 @@ void NativeWindow::dropHold()
 #endif
 }
 
+// Another render loop than ours sends these on a thread of its own.
+void NativeWindow::nextFrameStep(const char *name)
+{
+    if (QThread::currentThread() != thread() || !m_frameStep)
+        return;
+    nectarlink_step_end(m_frameStep);
+    m_frameStep = name;
+    nectarlink_step_begin(m_frameStep);
+}
+
 void NativeWindow::noteOpening()
 {
+    nectarlink_main_window_built();
     m_opening = {};
     m_opening.built = nectarlink_main_open_ms();
     m_awaitFrame.store(true, std::memory_order_relaxed);
@@ -967,14 +1010,18 @@ void NativeWindow::bringToFront()
     const bool opening = m_holdUntilDrawn && !isVisible();
     if (opening)
         noteOpening();
-    if (visibility() == QWindow::Minimized) {
-        setWindowStates((windowStates() & ~Qt::WindowMinimized) | Qt::WindowActive);
-        show();
-    } else if (!isVisible()) {
-        showNormal();
+    {
+        const OpenStep step("native window");
+        if (visibility() == QWindow::Minimized) {
+            setWindowStates((windowStates() & ~Qt::WindowMinimized) | Qt::WindowActive);
+            show();
+        } else if (!isVisible()) {
+            showNormal();
+        }
     }
     if (opening)
         noteShown();
+    const OpenStep step("coming to the front");
     raise();
     requestActivate();
 #ifdef _WIN32
@@ -1082,6 +1129,18 @@ bool NativeWindow::event(QEvent *event)
     }
     if (event->type() == QEvent::Hide) {
         trimD3DResources(this);
+    }
+    // The first frame is drawn in here, with the render loop the app uses.
+    if (event->type() == QEvent::Expose && !m_frameStep && m_awaitFrame.load(std::memory_order_relaxed)) {
+        const QPointer<NativeWindow> self(this);
+        m_frameStep = "graphics card";
+        nectarlink_step_begin(m_frameStep);
+        const bool handled = QQuickWindow::event(event);
+        if (self) {
+            nectarlink_step_end(m_frameStep);
+            m_frameStep = nullptr;
+        }
+        return handled;
     }
     if (event->type() == QEvent::PlatformSurface
         && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()

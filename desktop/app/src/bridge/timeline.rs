@@ -237,6 +237,7 @@ impl TimelineModelRust {
 
 impl cxx_qt::Initialize for qobject::TimelineModel {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("TimelineModel");
         self.as_mut().on_search_query_changed(Self::reset_and_refresh).release();
         self.as_mut().on_kind_filter_changed(Self::reset_and_refresh).release();
         self.as_mut().on_device_filter_changed(Self::reset_and_refresh).release();

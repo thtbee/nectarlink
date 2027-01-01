@@ -69,6 +69,7 @@ pub struct PhonePictureRust {
 
 impl cxx_qt::Initialize for qobject::PhonePicture {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhonePicture");
         super::subscribe(
             self.qt_thread(),
             Changes::PHONE_PICTURE | Changes::DEVICES | Changes::CAPABILITIES,

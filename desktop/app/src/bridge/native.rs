@@ -122,6 +122,8 @@ pub mod ffi {
         fn load_bundled_fonts() -> i32;
         /// The family of the system's UI font (#733). After the app is made.
         fn system_ui_font() -> String;
+        /// How many font families are installed. The first call makes Qt's list of them.
+        fn installed_font_count() -> i32;
         /// The installed font families that have the letters for `language`
         /// (a locale name such as "zh_CN"), sorted for it, without symbol
         /// and icon fonts or the app's own mono and serif (#733).

@@ -381,6 +381,7 @@ pub(super) fn refresh_shelf_items() {
 
 impl cxx_qt::Initialize for qobject::ClipboardOverlays {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("ClipboardOverlays");
         self.as_mut().refresh_clipboard_history_policy();
         self.as_mut().set_timeline_preview(QString::from("[]"));
         self.as_mut().refresh_timeline_preview();

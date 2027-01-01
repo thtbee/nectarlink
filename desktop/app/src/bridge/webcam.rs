@@ -174,6 +174,7 @@ pub struct WebcamRust {
 
 impl cxx_qt::Initialize for qobject::Webcam {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Webcam");
         self.as_mut()
             .on_camera_changed(|w| {
                 let c = String::from(w.camera());

@@ -844,6 +844,11 @@ int32_t load_bundled_fonts()
     return loaded;
 }
 
+int32_t installed_font_count()
+{
+    return static_cast<int32_t>(QFontDatabase::families().size());
+}
+
 rust::String system_ui_font()
 {
     return rust::String(QFontDatabase::systemFont(QFontDatabase::GeneralFont).family().toStdString());

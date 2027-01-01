@@ -406,6 +406,7 @@ pub struct MirrorRust {
 
 impl cxx_qt::Initialize for qobject::Mirror {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Mirror");
         super::subscribe(
             self.qt_thread(),
             Changes::MIRROR

@@ -143,6 +143,7 @@ fn mode() -> Option<&'static Mode> {
 
 impl cxx_qt::Initialize for qobject::Setup {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Setup");
         let this_version = env!("CARGO_PKG_VERSION");
         self.as_mut().set_version(QString::from(this_version));
         self.as_mut().set_dark(crate::platform::system_dark());

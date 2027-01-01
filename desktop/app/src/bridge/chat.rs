@@ -522,6 +522,7 @@ fn newest_first(lists: Vec<(Vec<TimelineEntry>, bool)>, limit: usize) -> (Vec<Ti
 
 impl cxx_qt::Initialize for qobject::ChatModel {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("ChatModel");
         self.as_mut().on_device_changed(Self::device_switched).release();
         super::subscribe(
             self.qt_thread(),

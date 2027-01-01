@@ -6,7 +6,8 @@
 //!
 //! A thread of its own looks every few seconds, by Windows' own measure of an
 //! app that doesn't respond, which costs the window's thread nothing: it isn't
-//! asked, so it isn't woken.
+//! asked, so it isn't woken. While the app starts there's no window to go by: a
+//! start that takes longer than 10 s is noted the same way.
 //!
 //! The stuck thread may hold any lock there is, the heap's and the loader's
 //! too. So it's only held still while its registers and its stack are copied,
@@ -17,7 +18,7 @@
 #![allow(unsafe_code)]
 
 use std::{
-    sync::atomic::Ordering,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
@@ -55,15 +56,27 @@ impl Watched {
     }
 }
 
-/// Looks after the calling thread from now on, which has to be Qt's.
+/// Set once the app's start is over and the windows' thread takes messages.
+static TAKES_MESSAGES: AtomicBool = AtomicBool::new(false);
+/// The most stacks noted of one stall, each of another place.
+const MOST_STACKS: usize = 3;
+
+/// Looks after the calling thread from now on, which has to be the one that
+/// starts the app and then draws its windows.
 pub fn start() {
     let window_thread = Watched::this_thread();
     nectarlink_core::threads::spawn("window-watch", move || watch(window_thread));
 }
 
+/// The start is over: from now on the windows say whether their thread answers.
+pub fn window_takes_over() {
+    TAKES_MESSAGES.store(true, Ordering::Release);
+}
+
 fn watch(window_thread: Watched) {
     let mut looks = Looks::new();
     let mut last = Instant::now();
+    let mut stacks: Vec<String> = Vec::new();
     loop {
         std::thread::sleep(LOOK_EVERY);
         // Quitting has a deadline of its own (`quit_watchdog`).
@@ -76,22 +89,53 @@ fn watch(window_thread: Watched) {
             Say::Nothing => {}
             Say::Stuck(so_far) => {
                 // Before its stack is read, which may not come to an end.
-                tracing::warn!(seconds = so_far.as_secs(), "the window doesn't answer");
-                if let Some(stack) = stack_of(window_thread) {
-                    tracing::warn!(location = %stack, "where the window is stuck, innermost first");
-                }
+                tracing::warn!(
+                    seconds = so_far.as_secs(),
+                    state = crate::open_steps::current(),
+                    starting = !TAKES_MESSAGES.load(Ordering::Acquire),
+                    "the window doesn't answer"
+                );
+                stacks.clear();
+                note_stack(&mut stacks, window_thread, so_far);
             }
+            Say::Still(so_far) => note_stack(&mut stacks, window_thread, so_far),
             Say::Back(after) => tracing::info!(seconds = after.as_secs(), "the window answers again"),
         }
     }
 }
 
-/// Whether Windows says that the tray's hidden window, and with it every window
-/// of its thread, hasn't taken a message for 5 s. Not one that waits for some.
+/// Notes where the thread is, unless it was there before in this stall.
+fn note_stack(noted: &mut Vec<String>, window_thread: Watched, so_far: Duration) {
+    if noted.len() == MOST_STACKS {
+        return;
+    }
+    let step = crate::open_steps::current();
+    let Some(stack) = stack_of(window_thread) else { return };
+    if noted.contains(&stack) {
+        return;
+    }
+    tracing::warn!(
+        seconds = so_far.as_secs(),
+        state = step,
+        location = %stack,
+        "where the window is stuck, innermost first"
+    );
+    noted.push(stack);
+}
+
+/// Whether the start isn't over yet, or else whether Windows says that the
+/// tray's hidden window, and with it every window of its thread, hasn't taken a
+/// message for 5 s. Not one that waits for some.
 fn is_stuck() -> bool {
-    // SAFETY: plain queries; a window that's gone isn't stuck.
-    tray::window()
-        .is_some_and(|window| unsafe { IsHungAppWindow(window).as_bool() && !IsDebuggerPresent().as_bool() })
+    // SAFETY: a plain query.
+    if unsafe { IsDebuggerPresent() }.as_bool() {
+        return false;
+    }
+    if !TAKES_MESSAGES.load(Ordering::Acquire) {
+        return true;
+    }
+    // SAFETY: a plain query; a window that's gone isn't stuck.
+    tray::window().is_some_and(|window| unsafe { IsHungAppWindow(window) }.as_bool())
 }
 
 #[cfg(not(target_arch = "x86_64"))]

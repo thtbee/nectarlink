@@ -669,6 +669,7 @@ fn layer_shell_available() -> bool {
 
 impl cxx_qt::Initialize for qobject::AppController {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("AppController");
         self.as_mut().set_version(QString::from(env!("CARGO_PKG_VERSION")));
         self.as_mut().set_on_niri(cfg!(target_os = "linux") && std::env::var_os("NIRI_SOCKET").is_some());
         #[cfg(target_os = "linux")]

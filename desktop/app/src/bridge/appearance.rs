@@ -108,6 +108,7 @@ pub(crate) fn motion_changed() {
 
 impl cxx_qt::Initialize for qobject::Appearance {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Appearance");
         let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
         self.as_mut().set_phone_colors(QString::from(&initial_phone_colors));
         // On Linux and Windows, whether notifications show is asked off this thread:

@@ -73,6 +73,7 @@ pub struct FolderSyncRust {
 
 impl cxx_qt::Initialize for qobject::FolderSync {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("FolderSync");
         super::subscribe(
             self.qt_thread(),
             Changes::FOLDER_SYNC | Changes::DEVICES | Changes::STATUS,

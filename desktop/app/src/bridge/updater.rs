@@ -260,6 +260,7 @@ fn spawn_update_support_refresh(qt: CxxQtThread<qobject::Updater>) {
 
 impl cxx_qt::Initialize for qobject::Updater {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Updater");
         self.as_mut().set_whats_new_pending(nectarlink_core::whats_new::pending(&core_host::host().data_dir));
         // On Linux, whether this copy updates itself takes a package manager
         // query: until it's answered, off this thread, it's taken to update.

@@ -139,6 +139,7 @@ fn role_value(row: &Row, role: &str) -> QVariant {
 
 impl cxx_qt::Initialize for qobject::NotificationHistory {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("NotificationHistory");
         self.as_mut().on_search_changed(|h| h.refresh()).release();
         // Active notification updates don't touch history; app icon updates emit Changes::APPS.
         super::subscribe(

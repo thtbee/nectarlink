@@ -440,6 +440,7 @@ fn role_value(device: &Row, role: &str) -> QVariant {
 
 impl cxx_qt::Initialize for qobject::DeviceList {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("DeviceList");
         super::subscribe(self.qt_thread(), Changes::DEVICES | Changes::DEVICE_METRICS, Self::refresh);
     }
 }

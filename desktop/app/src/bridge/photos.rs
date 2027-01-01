@@ -300,6 +300,7 @@ fn folder_from_url(url: &QString) -> Option<PathBuf> {
 
 impl cxx_qt::Initialize for qobject::Photos {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Photos");
         self.as_mut().set_status(QString::from("idle"));
         self.as_mut().set_albums(QString::from("[]"));
         let received = crate::core_host::folder_label(&crate::core_host::downloads_dir());

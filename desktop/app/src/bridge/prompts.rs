@@ -138,6 +138,7 @@ pub struct PromptsRust {
 
 impl cxx_qt::Initialize for qobject::Prompts {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Prompts");
         // What AppController's refresh listened to when it set these.
         // Subscribing queues the first refresh: a ring or an ask already
         // waiting at startup shows once App.qml's Connections on Prompts,

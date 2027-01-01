@@ -105,6 +105,7 @@ pub struct MirrorDragRust {
 
 impl cxx_qt::Initialize for qobject::MirrorDrag {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("MirrorDrag");
         self.as_mut().set_photos(QString::from("[]"));
         self.as_mut().set_files(QString::from("[]"));
         self.as_mut().set_shared(QString::from("[]"));

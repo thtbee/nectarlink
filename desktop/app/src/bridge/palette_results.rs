@@ -180,6 +180,7 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
 
 impl cxx_qt::Initialize for qobject::PaletteResults {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PaletteResults");
         // Closing the palette empties it, so it opens without the last results.
         super::subscribe(self.qt_thread(), Changes::PALETTE, |object| {
             if !crate::command_palette::is_open() {

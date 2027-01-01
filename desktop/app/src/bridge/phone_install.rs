@@ -70,6 +70,7 @@ pub struct PhoneInstallRust {
 
 impl cxx_qt::Initialize for qobject::PhoneInstall {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhoneInstall");
         super::subscribe(self.qt_thread(), Changes::PHONE_INSTALL, Self::refresh);
         self.as_mut().refresh();
     }

@@ -66,6 +66,7 @@ pub struct WifiShareRust {
 
 impl cxx_qt::Initialize for qobject::WifiShare {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("WifiShare");
         super::subscribe(
             self.qt_thread(),
             Changes::WIFI_SHARE | Changes::DEVICES | Changes::CAPABILITIES | Changes::STATUS,

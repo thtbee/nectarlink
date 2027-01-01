@@ -88,6 +88,8 @@ int32_t load_bundled_fonts();
 
 // The family of the system's UI font (Segoe UI, Cantarell, .AppleSystemUIFont).
 rust::String system_ui_font();
+// How many font families are installed; the first call makes Qt's list of them.
+int32_t installed_font_count();
 // The installed families with the letters for `language` (a locale name),
 // sorted for that language, without vertical CJK aliases, private, symbol
 // and icon fonts, or the bundled Space Mono and Instrument Serif.

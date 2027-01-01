@@ -163,6 +163,7 @@ fn editor_step(action: &DeckAction, delay: u32) -> deck::EditorStep {
 
 impl cxx_qt::Initialize for qobject::DeckController {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("DeckController");
         self.as_mut().refresh();
         super::subscribe(self.qt_thread(), Changes::DECK, Self::refresh);
     }

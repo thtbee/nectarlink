@@ -240,6 +240,7 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
 
 impl cxx_qt::Initialize for qobject::ClipboardHistory {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("ClipboardHistory");
         // The Shelf and Home's clipboard sheet show the history in their
         // first frame.
         self.as_mut().refresh();

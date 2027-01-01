@@ -122,6 +122,7 @@ pub struct PhoneMicRust {
 
 impl cxx_qt::Initialize for qobject::PhoneMic {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhoneMic");
         super::subscribe(
             self.qt_thread(),
             Changes::MIC | Changes::DEVICES | Changes::CAPABILITIES,

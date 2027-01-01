@@ -1222,6 +1222,7 @@ pub struct PreferencesRust {
 
 impl cxx_qt::Initialize for qobject::Preferences {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Preferences");
         // The settings read once at startup, with every save since: not the file again.
         let settings = Settings::clone(&crate::settings::saved(&core_host::host().data_dir));
         self.as_mut().project_settings(settings);

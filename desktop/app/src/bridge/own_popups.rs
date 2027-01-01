@@ -86,6 +86,7 @@ pub struct OwnPopupsRust {
 
 impl cxx_qt::Initialize for qobject::OwnPopups {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("OwnPopups");
         self.as_mut().set_why_not(QString::from(own_popups::why_not()));
         self.as_mut().set_at_top(own_popups::at_top());
         self.as_mut().set_tells_full_screen(crate::platform::quiet::tells_full_screen());
