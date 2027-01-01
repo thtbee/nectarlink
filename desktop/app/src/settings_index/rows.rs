@@ -201,6 +201,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Toolbar beside the picture"),
     row("screen", "Resolution").on(PC),
     row("screen", "Frame rate").key("pc-screen-frame-rate").on(PC).english("FPS, smooth, lag"),
+    row("screen", "Choose the shared screens again").on(LINUX).english("Wayland"),
     row("screen", "Turn off the extra monitor when it isn't used")
         .on(WINDOWS)
         .english("virtual display, second screen, VDD"),
