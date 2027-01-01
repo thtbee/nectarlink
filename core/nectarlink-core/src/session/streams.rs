@@ -476,7 +476,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                 };
                 session.note_network_addr();
                 session.settle_ways(&shared_arc);
-                shared_arc.look_for_hotspot(session);
+                shared_arc.look_for_hotspot(session, false);
                 // The other device took it off the cable before it knew that only that's
                 // wanted here. An older one does so on its own account: the heartbeat looks.
                 if shared_arc.usb_only()
