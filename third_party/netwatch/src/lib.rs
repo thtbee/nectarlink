@@ -9,4 +9,6 @@ mod udp;
 
 pub use self::ip_family::IpFamily;
 #[cfg(not(wasm_browser))]
-pub use self::udp::{SocketHandle, UdpSender, UdpSocket, handles_of};
+pub use self::udp::{
+    BindOptions, SocketHandle, SocketRef, UdpSender, UdpSocket, handles_of,
+};

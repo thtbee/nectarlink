@@ -1,6 +1,6 @@
 # iroh, patched
 
-This is [iroh](https://crates.io/crates/iroh) 1.3.0 by the n0 team (MIT OR Apache-2.0,
+This is [iroh](https://crates.io/crates/iroh) 1.7.0 by the n0 team (MIT OR Apache-2.0,
 see `LICENSE-MIT` and `LICENSE-APACHE`, with parts from Tailscale under `LICENSE-BSD3`),
 with three changes, marked "NectarLink patch" in the source. Everything else in `src/` is as
 published, so a diff against the crate shows the whole patch. Only the examples and

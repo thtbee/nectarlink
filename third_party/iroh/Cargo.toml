@@ -1,10 +1,10 @@
-# iroh 1.3.0 from crates.io with a NectarLink patch (see NECTARLINK.md).
+# iroh 1.7.0 from crates.io with a NectarLink patch (see NECTARLINK.md).
 # Used through [patch.crates-io] in the workspace root.
 [package]
 edition = "2024"
 rust-version = "1.91"
 name = "iroh"
-version = "1.3.0"
+version = "1.7.0"
 authors = [
     "dignifiedquire <me@dignifiedquire.com>",
     "n0 team",
@@ -60,7 +60,7 @@ default = [
     "metrics",
     "fast-apple-datapath",
     "portmapper",
-    "tls-ring",
+    "tls-ring-ml-kem",
 ]
 fast-apple-datapath = ["noq/fast-apple-datapath"]
 metrics = [
@@ -80,11 +80,17 @@ tls-aws-lc-rs = [
     "noq/aws-lc-rs",
     "iroh-relay/tls-aws-lc-rs",
     "iroh-dns/tls-aws-lc-rs",
+    "rustls/prefer-post-quantum",
 ]
 tls-ring = [
     "noq/ring",
     "iroh-relay/tls-ring",
     "iroh-dns/tls-ring",
+]
+tls-ring-ml-kem = [
+    "tls-ring",
+    "noq/ring-ml-kem",
+    "iroh-relay/tls-ring-ml-kem",
 ]
 unstable-custom-transports = []
 unstable-net-report = []
@@ -146,7 +152,7 @@ version = "1"
 version = "2"
 
 [dependencies.iroh-base]
-version = "1.3.0"
+version = "1.7.0"
 features = [
     "key",
     "relay",
@@ -154,14 +160,14 @@ features = [
 default-features = false
 
 [dependencies.iroh-dns]
-version = "1.3.0"
+version = "1.7.0"
 
 [dependencies.iroh-metrics]
 version = "1.0.2"
 default-features = false
 
 [dependencies.iroh-relay]
-version = "1.3.0"
+version = "1.7.0"
 default-features = false
 
 [dependencies.n0-error]
@@ -171,22 +177,22 @@ version = "1.0.0"
 version = "0.3"
 
 [dependencies.n0-watcher]
-version = "1.0.0"
+version = "1.0.1"
 
 [dependencies.netwatch]
-version = "0.19.3"
+version = "0.20.3"
 
 [dependencies.noq]
-version = "1.3.0"
+version = "1.7.0"
 features = ["rustls"]
 default-features = false
 
 [dependencies.noq-proto]
-version = "1.3.0"
+version = "1.7.0"
 default-features = false
 
 [dependencies.noq-udp]
-version = "1.3.0"
+version = "1.7.0"
 default-features = false
 
 [dependencies.papaya]
@@ -214,7 +220,7 @@ default-features = false
 version = "2"
 
 [dependencies.rustls]
-version = "0.23.33"
+version = "0.23.46"
 default-features = false
 
 [dependencies.serde]
@@ -225,7 +231,7 @@ features = [
 ]
 
 [dependencies.simple-dns]
-version = "0.12"
+version = "0.13"
 optional = true
 
 [dependencies.smallvec]
@@ -282,7 +288,7 @@ features = ["wasm-bindgen"]
 version = "0.4"
 
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies.noq]
-version = "1.3.0"
+version = "1.7.0"
 features = [
     "runtime-tokio",
     "rustls",
@@ -290,7 +296,7 @@ features = [
 default-features = false
 
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies.portmapper]
-version = "0.19.3"
+version = "0.20.2"
 optional = true
 default-features = false
 
@@ -307,7 +313,7 @@ features = [
 ]
 
 [lints.clippy]
-unused-async = "warn"
+unused_async = "warn"
 
 [lints.rust]
 missing_debug_implementations = "warn"

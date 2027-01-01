@@ -74,12 +74,9 @@ ignore = "0.4"
 # Endpoint::metrics() needs it), and they cost an atomic update per packet.
 # Without "fast-apple-datapath": it links private Apple symbols, which the App
 # Store refuses, and iroh never switches it on.
-iroh = { version = "1.3", default-features = false, features = ["portmapper", "tls-aws-lc-rs"] }
-# 1.4.0 closes a connection when a stream buffers more than 1024 chunks, and
-# its compaction never merges chunks it has already compacted, so a receiver
-# that stops reading for a moment (a paused transfer, slow storage) loses the
-# link. Held on 1.3 until a release fixes it.
-noq-proto = { version = "~1.3", default-features = false }
+iroh = { version = "1.7", default-features = false, features = ["portmapper", "tls-aws-lc-rs"] }
+# The QUIC under iroh: the same version iroh takes.
+noq-proto = { version = "1.7", default-features = false }
 iroh-mdns-address-lookup = "0.6"
 material-colors = { version = "0.5", default-features = false, features = ["std", "quantize"] }
 n0-future = "0.3"
@@ -150,8 +147,8 @@ iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
 # The mDNS under it, which reads on after an error and what Bonjour announces too:
 # third_party/swarm-discovery/NECTARLINK.md.
 swarm-discovery = { path = "third_party/swarm-discovery" }
-# iroh's UDP sockets, which keep a busy connection's packets, come back after a failed
-# rebind and compile for iOS: third_party/netwatch/NECTARLINK.md.
+# iroh's UDP sockets, which keep a busy connection's packets and come back after a failed
+# rebind: third_party/netwatch/NECTARLINK.md.
 netwatch = { path = "third_party/netwatch" }
 # iroh, whose connection to a sleeping phone can go quiet: third_party/iroh/NECTARLINK.md.
 iroh = { path = "third_party/iroh" }

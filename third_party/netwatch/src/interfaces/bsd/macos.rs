@@ -2,9 +2,10 @@ use libc::c_int;
 
 use super::{MessageType, RoutingStack, WireFormat};
 
-// NectarLink patch: the routing socket constants of net/route.h, as upstream has
-// them since 0.20. libc leaves them out on iOS, whose SDK has no net/route.h, but
-// the kernel's interface is the same on every Apple system.
+// The routing socket constants from net/route.h. libc only exposes them on
+// macOS, the iOS SDK does not ship net/route.h, but the kernel interface is
+// the same on all Darwin targets.
+// https://github.com/rust-lang/libc/pull/5158
 
 pub(crate) const RTF_GATEWAY: c_int = 0x2;
 pub(crate) const RTF_IFSCOPE: c_int = 0x1000000;
@@ -126,5 +127,53 @@ pub(super) fn probe_routing_stack() -> RoutingStack {
         rtm_version,
         wire_formats,
         kernel_align: 4,
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    /// The constants above are defined locally because libc does not expose
+    /// them on iOS. Make sure they agree with libc where it does.
+    #[test]
+    fn constants_match_libc() {
+        let pairs = [
+            ("RTF_GATEWAY", RTF_GATEWAY, libc::RTF_GATEWAY),
+            ("RTF_IFSCOPE", RTF_IFSCOPE, libc::RTF_IFSCOPE),
+            ("RTA_DST", RTA_DST, libc::RTA_DST),
+            ("RTA_GATEWAY", RTA_GATEWAY, libc::RTA_GATEWAY),
+            ("RTA_NETMASK", RTA_NETMASK, libc::RTA_NETMASK),
+            ("RTA_IFP", RTA_IFP, libc::RTA_IFP),
+            ("RTA_IFA", RTA_IFA, libc::RTA_IFA),
+            ("RTA_BRD", RTA_BRD, libc::RTA_BRD),
+            ("RTAX_DST", RTAX_DST, libc::RTAX_DST),
+            ("RTAX_GATEWAY", RTAX_GATEWAY, libc::RTAX_GATEWAY),
+            ("RTAX_NETMASK", RTAX_NETMASK, libc::RTAX_NETMASK),
+            ("RTAX_IFP", RTAX_IFP, libc::RTAX_IFP),
+            ("RTAX_BRD", RTAX_BRD, libc::RTAX_BRD),
+            ("RTAX_MAX", RTAX_MAX, libc::RTAX_MAX),
+            ("RTM_VERSION", RTM_VERSION, libc::RTM_VERSION),
+            ("RTM_ADD", RTM_ADD, libc::RTM_ADD),
+            ("RTM_DELETE", RTM_DELETE, libc::RTM_DELETE),
+            ("RTM_CHANGE", RTM_CHANGE, libc::RTM_CHANGE),
+            ("RTM_GET", RTM_GET, libc::RTM_GET),
+            ("RTM_LOSING", RTM_LOSING, libc::RTM_LOSING),
+            ("RTM_REDIRECT", RTM_REDIRECT, libc::RTM_REDIRECT),
+            ("RTM_MISS", RTM_MISS, libc::RTM_MISS),
+            ("RTM_LOCK", RTM_LOCK, libc::RTM_LOCK),
+            ("RTM_RESOLVE", RTM_RESOLVE, libc::RTM_RESOLVE),
+            ("RTM_NEWADDR", RTM_NEWADDR, libc::RTM_NEWADDR),
+            ("RTM_DELADDR", RTM_DELADDR, libc::RTM_DELADDR),
+            ("RTM_IFINFO", RTM_IFINFO, libc::RTM_IFINFO),
+            ("RTM_NEWMADDR", RTM_NEWMADDR, libc::RTM_NEWMADDR),
+            ("RTM_DELMADDR", RTM_DELMADDR, libc::RTM_DELMADDR),
+            ("RTM_IFINFO2", RTM_IFINFO2, libc::RTM_IFINFO2),
+            ("RTM_NEWMADDR2", RTM_NEWMADDR2, libc::RTM_NEWMADDR2),
+            ("RTM_GET2", RTM_GET2, libc::RTM_GET2),
+        ];
+        for (name, ours, libc) in pairs {
+            assert_eq!(ours, libc, "{name}");
+        }
     }
 }

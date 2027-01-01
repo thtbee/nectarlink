@@ -44,7 +44,7 @@ fn paths_avoid_and_use_tunnel_handle_unselected_open_paths() {
     assert!(avoids(&[(&lan, true), (&tunnel_v4, false)]));
     assert!(!uses(&[(&lan, true), (&tunnel_v4, false)]));
 
-    // Non-empty open LAN or relay path with no selected entry (iroh 1.3 after
+    // Non-empty open LAN or relay path with no selected entry (iroh after
     // a probe or Windows local address change) still avoids the tunnel.
     assert!(avoids(&[(&lan, false)]));
     assert!(!uses(&[(&lan, false)]));

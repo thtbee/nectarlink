@@ -165,7 +165,7 @@ pub(super) fn is_tunnel_path(addr: &iroh::TransportAddr, tunnel: std::net::Socke
 /// path is selected, or if no path is marked selected and at least one open
 /// path is not the tunnel. Each item is `(is_tunnel, is_selected)`.
 ///
-/// iroh 1.3 can report a non-empty path list with no selected entry on Windows
+/// iroh can report a non-empty path list with no selected entry on Windows
 /// after a local address change, or on the receiver after a second connection
 /// from the same peer (such as `Shared::probe_usb_tunnel`) shifts the
 /// per-remote selection to the tunnel and closes. Treating an unselected open
