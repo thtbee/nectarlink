@@ -502,6 +502,7 @@ impl MirrorSink for Sink {
         }
         apply_volume(&mut data);
         if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            crate::pc_mute::playing_here(&data);
             player.push(data);
         }
     }

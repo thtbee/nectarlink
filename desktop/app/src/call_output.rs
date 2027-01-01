@@ -208,6 +208,7 @@ impl<P: Play> Speaker<P> {
 
     pub fn push(&self, pcm: Vec<u8>) {
         if let Some(player) = lock(&self.inner).player.as_ref() {
+            crate::pc_mute::playing_here(&pcm);
             player.push(pcm);
         }
     }

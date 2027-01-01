@@ -574,6 +574,7 @@ pub fn sink(peer: &DeviceId) -> Option<Arc<dyn MicSink>> {
         config: Mutex::new(None),
         #[cfg(windows)]
         on_cable: AtomicBool::new(false),
+        on_speakers: AtomicBool::new(false),
         #[cfg(target_os = "linux")]
         vmic: Mutex::new(None),
     });
@@ -592,6 +593,8 @@ struct Sink {
     /// an app must never come out of the speakers instead.
     #[cfg(windows)]
     on_cable: AtomicBool,
+    /// It plays on the speakers, rather than into a cable or another output.
+    on_speakers: AtomicBool,
     #[cfg(target_os = "linux")]
     vmic: Mutex<Option<Arc<Mutex<crate::platform::vmic::VirtualMic>>>>,
 }
@@ -602,6 +605,11 @@ impl Sink {
         let Some(config) = self.config.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
         let selection = outputs();
         let output = selection.output;
+        let on_speakers = match &output {
+            None => true,
+            Some(id) => crate::platform::audio::output_devices().iter().any(|d| d.is_default && d.id == *id),
+        };
+        self.on_speakers.store(on_speakers, Ordering::Relaxed);
         #[cfg(target_os = "linux")]
         if matches!(output.as_deref(), Some(VIRTUAL_MIC_ID | VIRTUAL_MIC_MONO_ID)) {
             self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -629,6 +637,10 @@ impl Sink {
             || (selection.cable.ready() && output.as_ref() == Some(&selection.cable.render));
         #[cfg(windows)]
         self.on_cable.store(on_cable, Ordering::Relaxed);
+        #[cfg(windows)]
+        if on_cable {
+            self.on_speakers.store(false, Ordering::Relaxed);
+        }
         #[cfg(windows)]
         let player = if on_cable {
             Player::start_on_cable(config.rate, u16::from(config.channels))
@@ -662,6 +674,9 @@ impl MicSink for Sink {
             #[cfg(windows)]
             if player.is_playing() {
                 PEAK.fetch_max(peak(&data), Ordering::Relaxed);
+            }
+            if self.on_speakers.load(Ordering::Relaxed) {
+                crate::pc_mute::playing_here(&data);
             }
             player.push(data);
         }
