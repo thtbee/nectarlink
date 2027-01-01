@@ -219,6 +219,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     // ---- Sound and media ----
     row("sound", "Media controls").with_device().english("play, pause, music, Spotify"),
     row("sound", "Phone as microphone").english("mic, voice"),
+    row("sound", "Phone").with_device(),
     row("sound", "Start when an app opens the microphone").on(PC),
     row("sound", "Now playing time"),
     row("sound", "Play one at a time").english("pause music"),
