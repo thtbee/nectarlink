@@ -19,6 +19,10 @@ mod mdns_reading_tests;
 #[cfg(test)]
 mod socket_rebind_tests;
 
+/// A connection stays while the other device reads nothing for a moment.
+#[cfg(test)]
+mod paused_reader_tests;
+
 #[cfg(test)]
 mod bonjour_tests;
 
