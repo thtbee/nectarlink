@@ -874,7 +874,8 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
 
     message_types![
         DeviceId, ErrorCode,
-        DeviceKind, PowerLevel, ScreenRect, ScreenCorners, ScreenShape, DeviceInfo, Hello, HelloUpdate, Ping,
+        DeviceKind, PowerLevel, ScreenRect, ScreenCorners, ScreenShape, DeviceInfo, Hello, HelloUpdate,
+        BluetoothOnly, Ping,
         Battery, Ring, RingStopped, PermAsk, ErrorBody, StreamHeader, Empty, PairRequest, PairAccept, PairCommit,
         PairNonce, PairReveal, PairConfirmed, LiveSegment, LivePoint, NotificationLive, NotificationChatMessage,
         NotificationConversation, NotificationAction, LockScreen, Notification, NotifySnapshot, ChatMessage, ChatEdit,
