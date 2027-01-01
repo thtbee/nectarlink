@@ -271,8 +271,22 @@ pub fn is_set_aside(file: &Path, old: &Path) -> bool {
 }
 
 /// Puts the program `new` in the place of `old`, which may be running: Windows renames one that runs,
-/// and only deletes it later.
+/// and only deletes it later. A virus scanner may hold the new one for a moment, as it was only just
+/// written or tried: that's waited out, with the old one in its place.
 pub fn replace(new: &Path, old: &Path) -> io::Result<()> {
+    const HELD_FOR: Duration = Duration::from_secs(10);
+    let since = Instant::now();
+    loop {
+        match replace_now(new, old) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound && since.elapsed() < HELD_FOR => {
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            done => return done,
+        }
+    }
+}
+
+fn replace_now(new: &Path, old: &Path) -> io::Result<()> {
     let aside = free_name(&old.with_extension(ASIDE));
     let there = exists(old);
     if there {
@@ -466,6 +480,26 @@ mod tests {
             all.push((Path::new(NEW).join(name), PathBuf::from(name)));
         }
         all
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_program_that_a_scanner_holds_for_a_moment_still_takes_over() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let [new, old] = ["updater-b.exe", "updater.exe"].map(|name| dir.path().join(name));
+        std::fs::write(&new, "new").unwrap();
+        std::fs::write(&old, "old").unwrap();
+        // Others may read it meanwhile, and neither rename nor delete it.
+        let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&new).unwrap();
+        let lets_go = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            drop(held);
+        });
+        replace(&new, &old).unwrap();
+        lets_go.join().unwrap();
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "new");
+        assert!(!new.exists() && !old.with_extension(ASIDE).exists());
     }
 
     #[test]
