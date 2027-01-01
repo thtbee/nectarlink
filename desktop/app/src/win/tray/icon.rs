@@ -170,6 +170,12 @@ pub(super) fn sharing() -> Option<String> {
     SHARING.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
+/// The tray's hidden window, which is there whether or not the icon shows.
+pub(crate) fn window() -> Option<HWND> {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    (raw != 0).then_some(HWND(raw as *mut _))
+}
+
 /// The main window, when it's up: the one the taskbar button is for.
 pub(crate) fn main_window() -> Option<HWND> {
     find_own_window_by_title("NectarLink")

@@ -699,6 +699,33 @@ unsafe fn walk_context(
     collapser.finish(frame);
 }
 
+/// A stack on one line, innermost first, as a note has it frame by frame: for a
+/// thread that's stuck rather than crashed (`window_stuck`).
+///
+/// # Safety
+/// `start` is where a thread is, and `stack` the limits of its stack, or of a copy
+/// that `start` points into. Neither changes meanwhile.
+#[cfg(target_arch = "x86_64")]
+pub(super) unsafe fn stack_text(
+    start: &windows::Win32::System::Diagnostics::Debug::CONTEXT,
+    stack: (usize, usize),
+) -> String {
+    let mut text = String::new();
+    // SAFETY: as the caller promises.
+    unsafe {
+        walk_context(start, stack, |noted| {
+            let mut line = Line::new();
+            format_frame(&mut line, noted);
+            let line = String::from_utf8_lossy(&line.buf[..line.len]);
+            if !text.is_empty() {
+                text.push_str(" < ");
+            }
+            text.push_str(line.trim_end().trim_start_matches("frame "));
+        });
+    }
+    text
+}
+
 /// Elsewhere (Windows on Arm), only the frame that crashed.
 ///
 /// # Safety
