@@ -309,6 +309,8 @@ On your PC, open **Settings › Help and about** and click **Report a problem** 
 
 The report holds no names, messages, files, numbers or addresses from NectarLink: the log is written that way from the start ([privacy](privacy-and-security.md)). **Open logs**, next to the version in the same section, opens the log folder itself. For a problem that comes and goes, such as a phone on a USB cable that doesn't come back, turn on **Detailed log** and use **View the log** (both in **Settings › Connection**) to see each step as it happens, then include the log in the report.
 
+If NectarLink's window stops responding on Windows, leave it open for 20 seconds before you close it. NectarLink then notes in its log which part of the app or of Windows it waits for. Open it again and send a report.
+
 ## 11. iPhone
 
 On the iPhone, **Settings › Connection Doctor** checks the usual causes and offers the fix.

@@ -88,6 +88,7 @@ pub mod widget;
 pub mod wifi;
 pub mod wifi_share;
 pub mod window_capture;
+pub mod window_stuck;
 pub mod wol;
 
 use windows::{
