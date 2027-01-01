@@ -110,6 +110,8 @@ class AppWindows(
         /** The size last asked for: the helper's word on an older one may still be on its way. */
         @Volatile var asked: Pair<Int, Int> = width to height
         @Volatile var display: Int = -1
+        /** It's being closed from here: its helper's end isn't news for the PC ([close]). */
+        @Volatile var closing = false
         /** Whether a picture has gone to the PC yet. */
         @Volatile var shown = false
         /** What its PC asked for, and the helper that runs it when that ends with the cable ([CableReturn]). */
@@ -296,6 +298,10 @@ class AppWindows(
         return (pkg to userId) in allowlist
     }
 
+    /** Whether nobody has closed [window]. One that's being closed ends its helper first and leaves [windows] after. */
+    private fun isOpen(window: Window): Boolean =
+        !window.closing && windows[window.pc to window.session] === window
+
     /** The helper's packets to the PC, until either side closes, or the cable took the helper and no other comes. */
     private fun forward(window: Window, first: MirrorStream) {
         var stream = first
@@ -312,7 +318,7 @@ class AppWindows(
                     goesOn = true
                 } else if (window.isDesktop) {
                     // Another helper would only make an empty one.
-                    if (window.shown && windows[window.pc to window.session] === window) window.endReason = DesktopMode.CLOSED
+                    if (window.shown && isOpen(window)) window.endReason = DesktopMode.CLOSED
                     break
                 } else if (!comesBack(window)) {
                     break
@@ -323,7 +329,7 @@ class AppWindows(
             // but a stalled link doesn't hold the window open waiting for it.
             val why = reason ?: window.endReason
             // One that came back by itself and has nothing to show ends at once: its PC would wait for a picture.
-            val nothing = window.options?.noPrompt == true && !window.shown && windows[window.pc to window.session] === window
+            val nothing = window.options?.noPrompt == true && !window.shown && isOpen(window)
             if (why != null || nothing) sayBriefly { ended(window.pc, window.session, window.options?.run, why.orEmpty()) }
             stream.end()
             close(window)
@@ -616,6 +622,7 @@ class AppWindows(
     }
 
     private fun close(window: Window) {
+        window.closing = true
         window.notifications.cancel()
         window.keeping?.cancel()
         val socket = window.socket
