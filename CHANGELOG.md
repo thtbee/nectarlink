@@ -178,6 +178,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   [@Im-Haim](https://github.com/Im-Haim) for the idea ([#1847](https://github.com/thtbee/nectarlink/issues/1847)).
 - **Connection Doctor says when macOS doesn't let NectarLink find devices on your network,** with a button to the
   setting.
+- **Choose the shared screens again on Linux.** With Wayland, your system asks once which screens a phone or another PC
+  may see, so a monitor you added later was missing. **Ask again** in **Settings › Screen** brings that question back
+  the next time a device looks at this PC.
 
 ### Changed
 

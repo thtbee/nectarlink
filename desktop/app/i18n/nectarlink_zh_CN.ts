@@ -13627,7 +13627,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="985"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Couldn&apos;t load messages</source>
         <translation>无法加载消息</translation>
     </message>
@@ -13775,27 +13775,27 @@ What it needs
         <translation>群组短信最多 %1 人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1646"/>
         <source>No mirrored messages yet</source>
         <translation>暂无同步的消息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>No messages</source>
         <translation>暂无消息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Newest messages</source>
         <translation>最新消息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1716"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · 以彩信发送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1726"/>
         <source>Remove attachment</source>
         <translation>移除附件</translation>
     </message>
@@ -22213,11 +22213,36 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>Choose the shared screens again</source>
+        <translation>重新选择共享的屏幕</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="273"/>
+        <source>Your system remembers the screens you chose. For a new monitor, let it ask again.</source>
+        <translation>系统会记住你选择的屏幕。添加新显示器后，让它再次询问。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <source>Your system asks the next time a device looks at this PC. What&apos;s shared now goes on.</source>
+        <translation>下次有设备查看本机时，系统会询问。当前的共享会继续。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <source>Your system asks the next time a device looks at this PC.</source>
+        <translation>下次有设备查看本机时，系统会询问。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="283"/>
+        <source>Ask again</source>
+        <translation>再次询问</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="297"/>
         <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>在另一台电脑停止显示它 30 秒后关闭。那台电脑再次显示时，它会回到原来的位置。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="298"/>
         <source>virtual monitor</source>
         <translation>虚拟显示器</translation>
     </message>
@@ -26651,8 +26676,8 @@ What it needs
         <translation>选择手机文件夹的显示位置</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="302"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>不使用时关闭额外的显示器</translation>
     </message>

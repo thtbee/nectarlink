@@ -91,6 +91,8 @@ missing.
   在 Linux 上可使用桌面自带的标题栏
 - Connection Doctor says when macOS doesn't let NectarLink find devices on your network
   macOS 不允许 NectarLink 查找网络设备时，连接诊断会指出
+- Choose the shared screens again on Linux
+  Linux 上可以重新选择共享的屏幕
 
 ### Changed
 

@@ -13649,7 +13649,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="985"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Impossible de charger les messages</translation>
     </message>
@@ -13805,27 +13805,27 @@ Ce qu&apos;il vous faut
         <translation>Mettez à jour NectarLink sur le téléphone pour écrire à un groupe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1646"/>
         <source>No mirrored messages yet</source>
         <translation>Aucun message recopié pour l&apos;instant</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>No messages</source>
         <translation>Aucun message</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Newest messages</source>
         <translation>Messages les plus récents</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1716"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Envoyé en MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1726"/>
         <source>Remove attachment</source>
         <translation>Retirer la pièce jointe</translation>
     </message>
@@ -22277,11 +22277,36 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>Choose the shared screens again</source>
+        <translation>Choisir à nouveau les écrans partagés</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="273"/>
+        <source>Your system remembers the screens you chose. For a new monitor, let it ask again.</source>
+        <translation>Votre système retient les écrans choisis. Pour un nouveau moniteur, laissez-le redemander.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <source>Your system asks the next time a device looks at this PC. What&apos;s shared now goes on.</source>
+        <translation>Votre système demandera la prochaine fois qu&apos;un appareil regardera ce PC. Le partage en cours continue.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <source>Your system asks the next time a device looks at this PC.</source>
+        <translation>Votre système demandera la prochaine fois qu&apos;un appareil regardera ce PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="283"/>
+        <source>Ask again</source>
+        <translation>Redemander</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="297"/>
         <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>30 secondes après qu&apos;un autre PC a cessé de l&apos;afficher. Il revient à sa place quand ce PC l&apos;affiche de nouveau.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="298"/>
         <source>virtual monitor</source>
         <translation>moniteur virtuel</translation>
     </message>
@@ -26728,8 +26753,8 @@ Ce qu&apos;il vous faut
         <translation>Choisir où s&apos;affichent les dossiers des téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="302"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>Éteindre le moniteur supplémentaire quand il ne sert pas</translation>
     </message>

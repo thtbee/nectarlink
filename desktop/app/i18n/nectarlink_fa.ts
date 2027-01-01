@@ -14034,7 +14034,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="985"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Couldn&apos;t load messages</source>
         <translation>پیام‌ها بارگذاری نشدند</translation>
     </message>
@@ -14141,27 +14141,27 @@ What it needs
         <translation>پیام جدید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1646"/>
         <source>No mirrored messages yet</source>
         <translation>هنوز پیامی از گوشی نیامده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>No messages</source>
         <translation>پیامی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Newest messages</source>
         <translation>تازه‌ترین پیام‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1716"/>
         <source>%1 · Sent as MMS</source>
         <translation>‏%1 · با MMS فرستاده شد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1726"/>
         <source>Remove attachment</source>
         <translation>حذف پیوست</translation>
     </message>
@@ -23911,11 +23911,36 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>Choose the shared screens again</source>
+        <translation>انتخاب دوبارهٔ صفحه‌های اشتراکی</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="273"/>
+        <source>Your system remembers the screens you chose. For a new monitor, let it ask again.</source>
+        <translation>سیستم شما صفحه‌هایی را که انتخاب کرده‌اید به یاد دارد. برای مانیتور جدید، بگذارید دوباره بپرسد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <source>Your system asks the next time a device looks at this PC. What&apos;s shared now goes on.</source>
+        <translation>دفعهٔ بعد که دستگاهی این کامپیوتر را ببیند، سیستم شما می‌پرسد. آنچه اکنون به اشتراک گذاشته شده ادامه دارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <source>Your system asks the next time a device looks at this PC.</source>
+        <translation>دفعهٔ بعد که دستگاهی این کامپیوتر را ببیند، سیستم شما می‌پرسد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="283"/>
+        <source>Ask again</source>
+        <translation>دوباره بپرس</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="297"/>
         <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>۳۰ ثانیه پس از آنکه رایانهٔ دیگر نمایش آن را متوقف کند. وقتی آن رایانه دوباره نمایشش دهد، به جای خود برمی‌گردد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="298"/>
         <source>virtual monitor</source>
         <translation>مانیتور مجازی</translation>
     </message>
@@ -26651,8 +26676,8 @@ What it needs
         <translation>انتخاب جای نمایش پوشه‌های گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="302"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>خاموش کردن مانیتور اضافی وقتی استفاده نمی‌شود</translation>
     </message>

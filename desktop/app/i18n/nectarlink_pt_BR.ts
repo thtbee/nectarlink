@@ -13649,7 +13649,7 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="985"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Não foi possível carregar as mensagens</translation>
     </message>
@@ -13800,27 +13800,27 @@ O que precisa
         <translation>Até %1 pessoas em uma mensagem em grupo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1646"/>
         <source>No mirrored messages yet</source>
         <translation>Nenhuma mensagem espelhada ainda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>No messages</source>
         <translation>Sem mensagens</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Newest messages</source>
         <translation>Mensagens mais recentes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1716"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Enviada como MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1726"/>
         <source>Remove attachment</source>
         <translation>Remover anexo</translation>
     </message>
@@ -22337,11 +22337,36 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>Choose the shared screens again</source>
+        <translation>Escolher de novo as telas compartilhadas</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="273"/>
+        <source>Your system remembers the screens you chose. For a new monitor, let it ask again.</source>
+        <translation>Seu sistema lembra as telas que você escolheu. Para um monitor novo, deixe que ele pergunte de novo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <source>Your system asks the next time a device looks at this PC. What&apos;s shared now goes on.</source>
+        <translation>Seu sistema pergunta na próxima vez que um dispositivo vir este PC. O que está compartilhado agora continua.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <source>Your system asks the next time a device looks at this PC.</source>
+        <translation>Seu sistema pergunta na próxima vez que um dispositivo vir este PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="283"/>
+        <source>Ask again</source>
+        <translation>Perguntar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="297"/>
         <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>30 segundos depois que outro PC para de mostrá-lo. Ele volta ao seu lugar quando aquele PC o mostra de novo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="298"/>
         <source>virtual monitor</source>
         <translation>monitor virtual</translation>
     </message>
@@ -26728,8 +26753,8 @@ O que precisa
         <translation>Escolher onde as pastas dos celulares são mostradas</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="302"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>Desligar o monitor extra quando não estiver em uso</translation>
     </message>

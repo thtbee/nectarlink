@@ -13627,7 +13627,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/MessagesPage.qml" line="985"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Tidak dapat memuat pesan</translation>
     </message>
@@ -13775,27 +13775,27 @@ Kebutuhannya
         <translation>Hingga %1 orang dalam pesan grup</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1646"/>
         <source>No mirrored messages yet</source>
         <translation>Belum ada pesan yang di-mirror</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>No messages</source>
         <translation>Tidak ada pesan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Newest messages</source>
         <translation>Pesan terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1716"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Terkirim sebagai MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1726"/>
         <source>Remove attachment</source>
         <translation>Hapus lampiran</translation>
     </message>
@@ -22213,11 +22213,36 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
+        <source>Choose the shared screens again</source>
+        <translation>Pilih ulang layar yang dibagikan</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="273"/>
+        <source>Your system remembers the screens you chose. For a new monitor, let it ask again.</source>
+        <translation>Sistem Anda mengingat layar yang Anda pilih. Untuk monitor baru, biarkan sistem bertanya lagi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
+        <source>Your system asks the next time a device looks at this PC. What&apos;s shared now goes on.</source>
+        <translation>Sistem Anda akan bertanya saat berikutnya ada perangkat yang melihat PC ini. Yang sedang dibagikan tetap berjalan.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <source>Your system asks the next time a device looks at this PC.</source>
+        <translation>Sistem Anda akan bertanya saat berikutnya ada perangkat yang melihat PC ini.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="283"/>
+        <source>Ask again</source>
+        <translation>Tanya lagi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="297"/>
         <source>30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>30 detik setelah PC lain berhenti menampilkannya. Monitor itu kembali ke tempatnya saat PC tersebut menampilkannya lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="298"/>
         <source>virtual monitor</source>
         <translation>monitor virtual</translation>
     </message>
@@ -26651,8 +26676,8 @@ Kebutuhannya
         <translation>Pilih tempat folder ponsel ditampilkan</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="302"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>Matikan monitor tambahan saat tidak dipakai</translation>
     </message>
