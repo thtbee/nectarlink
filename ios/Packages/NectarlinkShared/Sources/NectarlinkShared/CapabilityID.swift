@@ -829,6 +829,7 @@ public enum CapabilityID {
         mirrorListenAsk,
         mirrorLock,
         mirrorMonitor,
+        mirrorMonitorPhone,
         mirrorNotificationLink,
         mirrorPace,
         mirrorPen,

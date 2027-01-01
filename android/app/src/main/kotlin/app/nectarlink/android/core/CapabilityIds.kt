@@ -530,8 +530,8 @@ object CapabilityIds {
     const val MIRROR_MONITOR = "mirror.monitor"
 
     /**
-     * Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks
-     * for where the system lets it. Sent by pc/windows, pc/linux.
+     * Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it
+     * asks for where the system lets it. Sent by pc/windows, pc/linux.
      */
     const val MIRROR_MONITOR_PHONE = "mirror.monitor.phone"
 
