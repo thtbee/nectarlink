@@ -21,7 +21,10 @@ use zbus::{
     export::futures_core::Stream, message::Type,
 };
 
-use super::input::RemoteDesktopPortal;
+use super::input::{
+    RemoteDesktopPortal,
+    output_pointer::{self, Shown},
+};
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const DESKTOP: &str = "/org/freedesktop/portal/desktop";
@@ -55,6 +58,9 @@ pub(crate) struct ScreenSource {
     pub(crate) size: Option<(u32, u32)>,
     /// Made by the desktop for this sharing, rather than a monitor of the PC.
     pub(crate) made: bool,
+    /// The monitor it surely is ([`output_pointer::find`]), where the portal has no remote
+    /// control and the app's own pointer goes there.
+    pub(crate) output: Option<u32>,
 }
 
 /// What a sharing asks the portal for.
@@ -120,10 +126,24 @@ fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
         let serial =
             props.get("pipewire-serial").and_then(|v| u64::try_from(v).ok()).filter(|&serial| serial != 0);
         let made = source_type == Some(SOURCE_VIRTUAL);
-        screens.push(ScreenSource { id: next_source_id(), node_id, serial, size, made });
+        screens.push(ScreenSource { id: next_source_id(), node_id, serial, size, made, output: None });
         view_only = non_monitor; // An explicit non-monitor is only accepted on its own.
     }
     (screens, view_only)
+}
+
+/// What the portal says of each screen that helps to know which monitor it is, by its node.
+fn shown(streams: &[(u32, Response)]) -> Vec<(u32, Shown)> {
+    let pair = |props: &Response, key: &str| {
+        props.get(key).and_then(|v| <(i32, i32)>::try_from(v.try_clone().ok()?).ok())
+    };
+    let each = |(node_id, props): &(u32, Response)| {
+        let size =
+            pair(props, "size").and_then(|(w, h)| Some((u32::try_from(w).ok()?, u32::try_from(h).ok()?)));
+        let name = props.get("mapping_id").and_then(|v| <&str>::try_from(v).ok()).map(str::to_owned);
+        (*node_id, Shown { name, place: pair(props, "position"), size })
+    };
+    streams.iter().map(each).collect()
 }
 
 /// A new ID for a shared screen, for one grant.
@@ -398,9 +418,20 @@ impl PortalRequest {
             .context("missing PipeWire streams in the portal response")?;
         let streams: Vec<(u32, Response)> = streams.try_into()?;
         let stream_count = streams.len();
-        let (sources, view_only) = screen_sources(streams);
+        let shown = shown(&streams);
+        let (mut sources, view_only) = screen_sources(streams);
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
+        }
+        // A portal with remote control asks its user about that, and its answer counts:
+        // the app's own pointer is only for where there's none.
+        if !view_only && output_pointer::here() && !self.input_available().await {
+            let outputs = tokio::task::spawn_blocking(output_pointer::outputs).await.unwrap_or_default();
+            let hyprland = super::hyprland::session();
+            for source in &mut sources {
+                let shown = shown.iter().find(|(node_id, _)| *node_id == source.node_id);
+                source.output = shown.and_then(|(_, shown)| output_pointer::find(shown, &outputs, hyprland));
+            }
         }
         let kept = match wanted {
             Wanted::Monitors { .. } => token.filter(|_| !forgotten_meanwhile(restore.is_some(), &token_path)),
@@ -717,6 +748,28 @@ mod tests {
         for input in [false, true] {
             assert_eq!(Wanted::Monitors { input }.source_types(1 | 2 | 4), 1);
         }
+    }
+
+    /// What Hyprland's portal says from 1.4.0 on, and Sway's.
+    #[test]
+    fn a_shared_screen_says_which_monitor_it_is() {
+        let pair = |a: i32, b: i32| OwnedVariant::try_from(Variant::from((a, b))).unwrap();
+        let name = OwnedVariant::try_from(Variant::from("DP-2")).unwrap();
+        let hyprland = Response::from([
+            ("position".into(), pair(0, 0)),
+            ("size".into(), pair(1920, 1080)),
+            ("mapping_id".into(), name),
+        ]);
+        let sway = Response::from([("position".into(), pair(-1920, 0)), ("size".into(), pair(1920, 1080))]);
+        let size = Some((1920, 1080));
+        assert_eq!(
+            shown(&[(85, hyprland), (92, sway), (93, Response::new())]),
+            [
+                (85, Shown { name: Some("DP-2".into()), place: Some((0, 0)), size }),
+                (92, Shown { name: None, place: Some((-1920, 0)), size }),
+                (93, Shown::default()),
+            ]
+        );
     }
 
     #[test]

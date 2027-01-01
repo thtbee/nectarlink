@@ -119,10 +119,12 @@ pub(super) fn open_uinput() -> Option<c_int> {
 mod held;
 mod idle;
 mod keys;
+pub(crate) mod output_pointer;
 mod pointer;
 mod portal;
 mod positions;
 mod randr;
+mod screen_pointer;
 mod uinput;
 mod xwayland;
 
@@ -133,6 +135,7 @@ use super::{
 pub use held::*;
 pub use idle::*;
 pub use keys::*;
+pub(crate) use output_pointer::OutputPointer;
 pub use pointer::*;
 pub(crate) use portal::*;
 pub use positions::*;
@@ -299,7 +302,8 @@ pub fn is_available() -> bool {
         return true;
     }
     if has_wayland_display()
-        && (has_executable_in_path("ydotool")
+        && (output_pointer::here()
+            || has_executable_in_path("ydotool")
             || has_executable_in_path("wtype")
             || has_remote_desktop_portal())
     {
