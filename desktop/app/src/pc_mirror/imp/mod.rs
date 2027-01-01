@@ -2645,8 +2645,8 @@ pub(crate) fn sends_sound(options: &MirrorStart) -> bool {
 /// The PC's sound going to a phone that watches one of its players, or
 /// views the screen with Sound on phone (as Phone speaker sends it), for
 /// as long as this lives; then as before. The PC's speakers go quiet
-/// meanwhile if the user wants (#1082): on Windows the sound to the phone
-/// mutes them, as for Phone speaker (`pc_audio_stream`); on Linux, this.
+/// meanwhile if the user wants (#1082), as for Phone speaker
+/// (`pc_audio_stream`).
 /// A restart starts a new one before the old one ends, so only the newest ends it.
 struct SoundToPhone {
     generation: u64,
@@ -2660,8 +2660,6 @@ impl SoundToPhone {
     fn start(peer: DeviceId) -> SoundToPhone {
         let mut newest = NEWEST.lock().unwrap_or_else(|e| e.into_inner());
         *newest += 1;
-        #[cfg(target_os = "linux")]
-        crate::pc_mute::hold();
         crate::pc_audio_stream::set_viewer(Some(peer));
         SoundToPhone { generation: *newest }
     }
@@ -2674,9 +2672,6 @@ impl Drop for SoundToPhone {
             return;
         }
         crate::pc_audio_stream::set_viewer(None);
-        // Unmuted only if this muted them.
-        #[cfg(target_os = "linux")]
-        crate::pc_mute::release();
     }
 }
 

@@ -44,6 +44,7 @@ pub mod net;
 pub(crate) mod niri;
 pub mod pc_camera;
 pub mod pen;
+pub mod phone_output;
 pub mod phone_unlock;
 pub mod programs;
 pub mod quiet;

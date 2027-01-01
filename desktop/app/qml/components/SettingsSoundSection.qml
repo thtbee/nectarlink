@@ -196,8 +196,8 @@ SettingsSection {
                 Divider { width: parent.width }
                 SettingsSpeakerBoostRow { width: parent.width }
                 Divider { width: parent.width; visible: muteWhilePlayedRow.visible }
-                // This PC goes quiet while a phone plays its sound (#1082). On
-                // Linux only Play on phone and Sound on phone mute it; a Mac, nothing yet.
+                // This PC goes quiet while a phone plays its sound (#1082). Not
+                // on a Mac yet.
                 ListRow {
                     id: muteWhilePlayedRow
                     width: parent.width
@@ -205,9 +205,7 @@ SettingsSection {
                     visible: !platformExcluded
                     iconPath: StrokeIcons.soundOff
                     title: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
-                    description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "The speakers come back when it stops.")
-                        : qsTranslate("SettingsPage", "For Play on phone and Sound on phone.")
+                    description: qsTranslate("SettingsPage", "The speakers come back when it stops.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
                         checked: Preferences.muteWhileWatched
