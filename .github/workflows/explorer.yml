@@ -1,0 +1,40 @@
+name: Explorer trial
+on:
+  push:
+    branches: ["ci/n19-explorer*"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  QT_VERSION: "6.12.0"
+jobs:
+  desktop-checks:
+    name: Windows app (x64) checks
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          arch: win64_msvc2022_64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Build
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop --no-run
+      # Moves and deletes files as people do, in a sync root of its own that Windows really
+      # serves. A process of its own: the app's core is one per process.
+      - name: The phone's folder in File Explorer
+        if: ${{ !cancelled() }}
+        # It takes eight.
+        timeout-minutes: 25
+        env:
+          NECTARLINK_TEST_SYNC_ROOT: "1"
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
