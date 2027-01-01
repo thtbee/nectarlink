@@ -342,7 +342,7 @@ pub(crate) struct Shared {
     supervisors: Mutex<HashMap<DeviceId, Supervisor>>,
     discovered: Mutex<HashMap<DeviceId, DiscoveredDevice>>,
     /// Last LAN mDNS sighting per peer (timestamp and announced socket addresses).
-    lan_seen: Mutex<HashMap<DeviceId, (std::time::Instant, Vec<SocketAddr>)>>,
+    lan_seen: Arc<Mutex<crate::hotspot::Sightings>>,
     /// When each peer was last heard on the network itself: any mDNS
     /// announcement (`DiscoveryEvent::Heard`, even an unchanged one) or a
     /// LocalSend sighting. Unlike `lan_seen`, a lookup answered from mDNS's
