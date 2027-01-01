@@ -521,6 +521,11 @@ impl RemoteStateActor {
             trace!("not holepunching: no connections");
             return;
         }
+        // NectarLink patch: see [`PathSelector::looks_around`].
+        if !self.state.path_selector.looks_around(self.state.endpoint_id) {
+            trace!("not holepunching: this remote stays where it is");
+            return;
+        }
 
         let Some(conn) = self
             .connections
@@ -810,7 +815,13 @@ impl State {
         // though we might not have a relay transport or ip-capable transport set up.
         // So these errors must not be fatal for this actor (or even this operation).
 
-        let targets = if let Some(addr) = self.selected_path.as_ref() {
+        // NectarLink patch: not the path of a connection that's closing, where that isn't allowed
+        // any more ([`PathSelector::may_use`]).
+        let selected = self
+            .selected_path
+            .as_ref()
+            .filter(|path| self.path_selector.may_use(self.endpoint_id, path));
+        let targets = if let Some(addr) = selected {
             trace!(?addr, "sending datagram to selected path");
 
             // TODO(Frando): We might want to include a local IP here in the future, if we confidently
@@ -843,7 +854,11 @@ impl State {
                 // know that it is the correct one.
                 // See https://github.com/n0-computer/iroh/issues/4280.
                 } else {
-                    targets.push(transports::FourTuple::from_remote(addr.clone()));
+                    let target = transports::FourTuple::from_remote(addr.clone());
+                    // NectarLink patch: see [`PathSelector::may_use`].
+                    if self.path_selector.may_use(self.endpoint_id, &target) {
+                        targets.push(target);
+                    }
                 }
             }
             // This message is received *before* a connection is added.  So we do
@@ -1076,6 +1091,10 @@ impl State {
         if conn_state.paths.values().any(|a| a == open_4tuple) {
             return;
         }
+        // NectarLink patch: see [`PathSelector::may_use`].
+        if !self.path_selector.may_use(self.endpoint_id, open_4tuple) {
+            return;
+        }
 
         let mapped_4tuple = self.mapped_addrs.to_mapped_tuple(open_4tuple);
         let path_status = self.path_status_for_addr(open_4tuple);
@@ -1115,6 +1134,10 @@ impl State {
 
     /// Returns the current set of local direct addresses.
     fn local_candidates(&mut self) -> BTreeSet<SocketAddr> {
+        // NectarLink patch: see [`PathSelector::looks_around`].
+        if !self.path_selector.looks_around(self.endpoint_id) {
+            return BTreeSet::new();
+        }
         self.local_direct_addrs
             .get()
             .iter()
@@ -1479,6 +1502,18 @@ pub trait PathSelector: Send + Sync + std::fmt::Debug + 'static {
     ///
     /// Returning an empty [`PathSelection`] keeps the current selection unchanged.
     fn select(&self, ctx: &PathSelectionContext<'_>) -> PathSelection;
+
+    /// NectarLink patch: whether `remote` may be reached over `path`. Nothing that looks for
+    /// `remote` is sent to one that says no, and no path is opened there.
+    fn may_use(&self, _remote: EndpointId, _path: &transports::FourTuple) -> bool {
+        true
+    }
+
+    /// NectarLink patch: whether connections to `remote` look for other paths than the one
+    /// they have. If not, `remote` isn't told this device's addresses either.
+    fn looks_around(&self, _remote: EndpointId) -> bool {
+        true
+    }
 }
 
 /// The set of paths a [`PathSelector`] has chosen.
