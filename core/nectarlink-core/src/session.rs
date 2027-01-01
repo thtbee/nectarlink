@@ -139,6 +139,8 @@ pub(crate) struct Session {
     pub(crate) carries_on: AtomicBool,
     /// See [`Session::note_goes_along`].
     goes_along: AtomicBool,
+    /// See [`Session::goes_on_trying`].
+    tries_cable: Mutex<Option<std::net::SocketAddr>>,
     /// See [`Session::network_addr`].
     network_addr: Mutex<Option<std::net::SocketAddr>>,
     /// Within [`CABLE_SETTLES_WITHIN`] of its start, or of a cable going in.
@@ -298,6 +300,7 @@ impl Session {
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             carries_on: AtomicBool::new(false),
             goes_along: AtomicBool::new(false),
+            tries_cable: Mutex::new(None),
             network_addr: Mutex::new(None),
             settling: AtomicBool::new(true),
             cable_went_in: Default::default(),
@@ -481,11 +484,30 @@ impl Session {
         paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
+    /// Whether it runs over the cable's tunnel at `tunnel`, or over USB tethering.
+    pub(crate) fn is_on_cable(&self, tunnel: std::net::SocketAddr) -> bool {
+        self.selected_path_uses(tunnel) || self.path() == ConnectionPath::UsbNetwork
+    }
+
+    /// Notes that one goes on trying to get this session onto the cable at `tunnel`. False when
+    /// another does already.
+    pub(crate) fn goes_on_trying(&self, tunnel: std::net::SocketAddr) -> bool {
+        self.tries_cable.lock().unwrap_or_else(|e| e.into_inner()).replace(tunnel) != Some(tunnel)
+    }
+
+    pub(crate) fn stops_trying(&self, tunnel: std::net::SocketAddr) {
+        self.tries_cable.lock().unwrap_or_else(|e| e.into_inner()).take_if(|its| *its == tunnel);
+    }
+
+    /// Whether this device dialed the session, so it's the one that opens paths.
+    pub(crate) fn dialed(&self) -> bool {
+        self.conn.side().is_client()
+    }
+
     /// Opens a path to `addr` beside the ones the session has. Only the side that dialed
     /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
     pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
-        self.conn.side().is_client()
-            && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+        self.dialed() && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
     }
 
     /// The peer said on this session that it takes it along when a cable goes in or out

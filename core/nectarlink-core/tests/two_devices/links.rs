@@ -1335,6 +1335,30 @@ async fn a_cable_put_back_at_once_keeps_the_session() {
     }
 }
 
+/// A cable that answers too slowly for the first tries is used once it's quick enough, and not
+/// only after it was pulled and put back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cable_that_is_slow_at_first_is_used_later() {
+    let (pc, phone) = wifi_pair(true).await;
+    let before = sessions(&pc, &phone);
+    let cable = plug_in(&pc, &phone).await;
+    // Once its check is through, there and back takes longer than any of the quick tries, for
+    // longer than a path that was begun meanwhile is waited for.
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    cable.set_delay(Duration::from_secs(8));
+    tokio::time::sleep(Duration::from_secs(45)).await;
+    assert!(!both_on_cable(&pc, &phone), "too slow for it");
+    cable.set_delay(Duration::from_millis(30));
+    let until = tokio::time::Instant::now() + Duration::from_secs(40);
+    while !both_on_cable(&pc, &phone) {
+        assert!(tokio::time::Instant::now() < until, "still not on the cable");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(sessions(&pc, &phone), before, "on the same session");
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// In and out again and again, faster than an address that doesn't answer is given up: the
 /// session stays the same, and answers in the end. A second apart: what a new path needs is
 /// handed out ahead of time, and must not always be on the cable that's just being pulled.
