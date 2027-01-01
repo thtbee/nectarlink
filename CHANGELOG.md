@@ -189,6 +189,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   still come first. [Example scripts](https://github.com/thtbee/nectarlink/blob/main/docs/guide/examples/island-status/README.md)
   are in the docs. Thanks to [@ZiYan416](https://github.com/ZiYan416) for the idea
   ([#1506](https://github.com/thtbee/nectarlink/issues/1506)).
+- **Tap on the PC's picture on Hyprland, Sway and niri.** Taps, drags and scrolling work there without `ydotool`, on the
+  monitor you see. Thanks to [@Sataros221](https://github.com/Sataros221) for asking
+  ([#1908](https://github.com/thtbee/nectarlink/issues/1908)).
 - **Choose the shared screens again on Linux.** With Wayland, your system asks once which screens a phone or another PC
   may see, so a monitor you added later was missing. **Ask again** in **Settings › Screen** brings that question back
   the next time a device looks at this PC.

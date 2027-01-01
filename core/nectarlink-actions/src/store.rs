@@ -709,7 +709,11 @@ mod tests {
         store.set_island_program("CC Switch", true).unwrap();
         store.set_island_program("cc switch", false).unwrap();
         let kept = IslandProgram { name: "CC Switch".into(), allowed: false };
-        assert_eq!(store.island_programs().unwrap(), [kept.clone()], "one program, as first written");
+        assert_eq!(
+            store.island_programs().unwrap(),
+            std::slice::from_ref(&kept),
+            "one program, as first written"
+        );
         assert_eq!(store.island_program("CC SWITCH").unwrap(), Some(kept));
         assert!(store.remove_island_program("cc switch").unwrap());
         assert!(store.island_programs().unwrap().is_empty());

@@ -95,6 +95,8 @@ missing.
   可让手机和电脑仅通过蓝牙连接
 - Other programs can show a status in Nectar Island
   其他程序可以在 Nectar Island 中显示状态
+- Tap on the PC's picture on Hyprland, Sway and niri
+  在 Hyprland、Sway 和 niri 上可以直接点按电脑画面
 - Choose the shared screens again on Linux
   Linux 上可以重新选择共享的屏幕
 
