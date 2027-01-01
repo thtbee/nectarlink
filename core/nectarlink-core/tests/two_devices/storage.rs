@@ -1324,9 +1324,11 @@ async fn a_fetch_that_cant_end_well_doesnt_begin() {
     assert!(matches!(larger, Err(Error::TooLarge)), "{larger:?}");
     assert_eq!(fetch("note.txt", options().max_size(5)).await.unwrap().version.size, 5);
 
-    // More than any drive has.
+    // More than any drive has. Enough of it is there that the phone is still sending when its size is
+    // looked at: where a file ends early it breaks the read off, which can overtake its answer.
+    std::fs::File::create(root.path().join("huge.bin")).unwrap().set_len(64 << 20).unwrap();
     phone.platform.storage_missing.store(1 << 60, std::sync::atomic::Ordering::Relaxed);
-    let huge = fetch("note.txt", options()).await;
+    let huge = fetch("huge.bin", options()).await;
     assert!(matches!(huge, Err(Error::NoSpace)), "{huge:?}");
     assert_eq!(std::fs::metadata(&part).unwrap().len(), 0);
 }
