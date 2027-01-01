@@ -203,6 +203,7 @@ impl Node {
             let shared = self.shared.clone();
             tokio::spawn(async move {
                 crate::session::probe_after_network_change(&shared, &session, change).await;
+                shared.look_for_hotspot(&session);
             });
         }
         self.shared.nudge_reconnect();
