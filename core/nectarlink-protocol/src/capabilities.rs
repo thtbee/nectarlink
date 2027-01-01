@@ -359,6 +359,10 @@ pub const MIRROR_LOCK: &str = "mirror.lock";
 /// 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
 pub const MIRROR_MONITOR: &str = "mirror.monitor";
 
+/// Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks
+/// for where the system lets it. Sent by pc/windows, pc/linux.
+pub const MIRROR_MONITOR_PHONE: &str = "mirror.monitor.phone";
+
 /// Opens a notification's own screen in its app's window when it's clicked on the PC
 /// (`notification_key`, `mirror.open_notification`). Sent by phone/android.
 pub const MIRROR_NOTIFICATION_LINK: &str = "mirror.notification_link";
@@ -810,6 +814,7 @@ pub const ALL: &[&str] = &[
     MIRROR_LISTEN_ASK,
     MIRROR_LOCK,
     MIRROR_MONITOR,
+    MIRROR_MONITOR_PHONE,
     MIRROR_NOTIFICATION_LINK,
     MIRROR_PACE,
     MIRROR_PEN,

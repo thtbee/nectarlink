@@ -163,6 +163,10 @@ fn the_pcs_secure_desktop_comes_and_goes_on_its_screen_only() {
         Some(Event::PcMirrorCaptureFailed { id: id.to_string() })
     );
     assert_eq!(
+        notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_NO_MONITOR),
+        Some(Event::PcMirrorNoMonitor { id: id.to_string() })
+    );
+    assert_eq!(
         notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_REFUSED),
         Some(Event::PcMirrorRefused { id: id.to_string() })
     );

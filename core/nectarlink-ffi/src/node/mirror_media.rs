@@ -287,6 +287,47 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
 
+    /// Asks a paired PC that offers `mirror.monitor.phone` to make this device a monitor of its
+    /// own, `width` by `height` pixels, and to stream that one (`mirror.start` with `monitor`).
+    /// Asked again with another size, as after the device turned, it changes to that.
+    /// `Unsupported` for any other PC, which would show a screen it already has.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_pc_monitor(
+        &self,
+        pc_id: String,
+        max_size: u32,
+        fps: u32,
+        bitrate: u32,
+        sound: bool,
+        width: u32,
+        height: u32,
+    ) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        let options = core::MirrorStart {
+            max_size,
+            fps,
+            bitrate,
+            audio: sound,
+            session: core::MIRROR_SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: None,
+            app_user: None,
+            window: None,
+            no_prompt: false,
+            notification_key: None,
+            camera: false,
+            monitor: Some(core::MirrorMonitor { width, height }),
+            continue_open: false,
+            run: None,
+        };
+        self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
+    }
+
     pub async fn pc_windows(&self, pc_id: String) -> Result<Vec<PcWindow>> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();

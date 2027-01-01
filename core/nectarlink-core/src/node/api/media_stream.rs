@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Whether a notice with `code` says that this PC shows nothing (any more).
+fn ends_view(code: &str) -> bool {
+    [crate::MIRROR_NOTICE_PC_CAPTURE_FAILED, crate::MIRROR_NOTICE_PC_NO_MONITOR].contains(&code)
+}
+
 impl Node {
     // ---- Screen mirroring (docs/protocol/mirror.md) ----
 
@@ -284,7 +289,7 @@ impl Node {
 
     /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
     pub async fn mirror_notice(&self, peer: DeviceId, mirroring: u32, code: &str) -> Result<()> {
-        if !self.shared.is_phone() && code == crate::MIRROR_NOTICE_PC_CAPTURE_FAILED {
+        if !self.shared.is_phone() && ends_view(code) {
             self.shared.remove_outgoing_mirror_session(&peer, mirroring);
         }
         let session = self.connected(&peer)?;
@@ -300,7 +305,7 @@ impl Node {
         code: &str,
         run: Option<u64>,
     ) -> Result<()> {
-        if !self.shared.is_phone() && code == crate::MIRROR_NOTICE_PC_CAPTURE_FAILED {
+        if !self.shared.is_phone() && ends_view(code) {
             self.shared.remove_outgoing_mirror_session(&peer, mirroring);
         }
         let session = self.connected(&peer)?;

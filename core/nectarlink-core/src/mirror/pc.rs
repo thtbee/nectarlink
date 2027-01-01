@@ -87,8 +87,12 @@ async fn ask(shared: &Shared, session: &Session, options: MirrorStart, desktop: 
     );
     let options =
         without_unoffered_continue(options, peer_offers(shared, &session.peer, mirror::APP_CONTINUE));
-    // Only another PC serves as a monitor, and that went to `view_pc`.
-    let options = without_unoffered_monitor(options, false);
+    // Any other PC would show its own screen instead of a new one. Another PC's went to
+    // `view_pc`, and a phone serves nobody as a monitor.
+    if !desktop && options.monitor.is_some() && !peer_offers(shared, &session.peer, mirror::MONITOR_PHONE) {
+        return Err(Error::Unsupported);
+    }
+    let options = without_unoffered_monitor(options, !desktop);
     let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {

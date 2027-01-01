@@ -192,6 +192,10 @@ pub mod mirror {
     pub const NOTICE_DECLINED: &str = "declined";
     /// `mirror.notice`: the PC could not start or continue sharing its screen.
     pub const NOTICE_PC_CAPTURE_FAILED: &str = "pc_capture_failed";
+    /// `mirror.notice`: the PC has no screen that a phone could use as a monitor
+    /// of its own ([`MONITOR_PHONE`]): no virtual display driver, or a desktop
+    /// that made none. It ends that view, as `pc_capture_failed` does.
+    pub const NOTICE_PC_NO_MONITOR: &str = "pc_no_monitor";
     /// `mirror.notice`: Windows shows its secure desktop on the PC (a UAC
     /// prompt or Ctrl+Alt+Del), which no app running as the user can share or
     /// control. The picture holds and input waits until it's answered on the
@@ -233,6 +237,11 @@ pub mod mirror {
     /// (`MirrorStart::monitor`): up to [`MONITOR_EDGE`] pixels, and on Linux
     /// with a screen of its own. A PC sends `monitor` only to one that offers it.
     pub const MONITOR: &str = "mirror.monitor";
+    /// Offered by PCs that can serve a phone or tablet as a monitor of its own
+    /// (`MirrorStart::monitor`, docs/protocol/mirror.md §9.3), allowed yet or not:
+    /// on Linux only where the desktop makes new screens. A phone sends `monitor`
+    /// only to one that offers it.
+    pub const MONITOR_PHONE: &str = "mirror.monitor.phone";
     /// The longer side of a picture sent for a monitor, at most.
     pub const MONITOR_EDGE: u32 = 3840;
     /// Error code of a PC that asks its user before it shows another PC its
@@ -489,7 +498,8 @@ pub struct MirrorStart {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub camera: bool,
     /// The viewer shows it as a monitor of this size (`session == SCREEN`),
-    /// sent to a PC that offers [`mirror::MONITOR`]; others ignore it.
+    /// sent to a PC that offers [`mirror::MONITOR`], or by a phone to one that
+    /// offers [`mirror::MONITOR_PHONE`]; others ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitor: Option<MirrorMonitor>,
     /// Go on with what [`MirrorStart::app`] has open on the phone instead of

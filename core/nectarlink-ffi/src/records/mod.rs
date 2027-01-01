@@ -363,6 +363,11 @@ pub enum Event {
     PcMirrorCaptureFailed {
         id: String,
     },
+    /// The PC has no screen that this phone could use as a monitor of its own
+    /// (`start_pc_monitor`): no virtual display driver, or a desktop that made none.
+    PcMirrorNoMonitor {
+        id: String,
+    },
     /// The PC doesn't show this phone the screen or webcam it asked for: its user said
     /// no, nobody answered, or it doesn't ask again yet. Not sent by a PC before 0.1.9.
     PcMirrorRefused {

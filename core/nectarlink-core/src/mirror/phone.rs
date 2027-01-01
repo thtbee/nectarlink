@@ -106,7 +106,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
             let options = without_unoffered_continue(options, shared.we_offer(mirror::APP_CONTINUE));
-            let options = without_unoffered_monitor(options, pc_viewer && shared.we_offer(mirror::MONITOR));
+            // A PC that makes none shows a phone nothing in its place.
+            let makes_no_monitor =
+                desktop && !pc_viewer && options.monitor.is_some() && !shared.we_offer(mirror::MONITOR_PHONE);
+            let options = without_unoffered_monitor(
+                options,
+                if pc_viewer { shared.we_offer(mirror::MONITOR) } else { desktop },
+            );
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
             } else if desktop && options.camera {
@@ -162,6 +168,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if options.camera && !shared.we_offer(needs) {
                 // A PC without a webcam to share says so, without asking its user first.
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share a webcam")
+            } else if makes_no_monitor {
+                Envelope::error(ErrorCode::Unsupported, "this PC has no monitor for a phone")
             } else if asks_for_screen && !shared.we_offer(needs) {
                 // Nor one that can't show its screen.
                 Envelope::error(ErrorCode::Unsupported, "this PC doesn't show its screen to another PC")

@@ -530,6 +530,12 @@ object CapabilityIds {
     const val MIRROR_MONITOR = "mirror.monitor"
 
     /**
+     * Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks
+     * for where the system lets it. Sent by pc/windows, pc/linux.
+     */
+    const val MIRROR_MONITOR_PHONE = "mirror.monitor.phone"
+
+    /**
      * Opens a notification's own screen in its app's window when it's clicked on the PC
      * (`notification_key`, `mirror.open_notification`). Sent by phone/android.
      */
@@ -1144,6 +1150,7 @@ object CapabilityIds {
         MIRROR_LISTEN_ASK,
         MIRROR_LOCK,
         MIRROR_MONITOR,
+        MIRROR_MONITOR_PHONE,
         MIRROR_NOTIFICATION_LINK,
         MIRROR_PACE,
         MIRROR_PEN,

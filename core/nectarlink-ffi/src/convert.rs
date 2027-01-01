@@ -707,6 +707,11 @@ impl Event {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
             }
             NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_PC_NO_MONITOR =>
+            {
+                Event::PcMirrorNoMonitor { id: device.to_string() }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
                 if code == core::MIRROR_NOTICE_PC_REFUSED =>
             {
                 Event::PcMirrorRefused { id: device.to_string() }

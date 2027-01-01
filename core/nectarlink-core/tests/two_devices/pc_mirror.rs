@@ -239,6 +239,78 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
     assert!(none.is_empty());
 }
 
+/// A phone uses a PC's new screen as a monitor (#1908): with the same yes as viewing it, and only
+/// from a PC that offers one. Any other is never asked, so its own screen isn't shown instead.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_is_a_monitor_only_for_a_pc_that_offers_it() {
+    use nectarlink_core::{
+        MIRROR_CAPTURE, MIRROR_MONITOR, MIRROR_MONITOR_PHONE, MIRROR_NOTICE_PC_NO_MONITOR, MIRROR_SCREEN,
+        MIRROR_VIEW, MirrorMonitor, MirrorStart, PC_MIRROR_TOGGLE,
+    };
+
+    let upright = MirrorStart {
+        max_size: 1560,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: false,
+        monitor: Some(MirrorMonitor { width: 720, height: 1560 }),
+        continue_open: false,
+        run: None,
+    };
+    let offers = &[MIRROR_CAPTURE, MIRROR_MONITOR, MIRROR_MONITOR_PHONE];
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, offers).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The PC's user says yes first, as for its screen.
+    let refused = with_timeout("before a yes", phone.node.mirror_start(pc_id, upright.clone())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert!(pc.platform.mirror_asks.lock().unwrap().is_empty());
+    let asked = wait_for(&mut pc, "the question", |e| match e {
+        NodeEvent::PcMirrorRequested { options, .. } => Some(options.monitor),
+        _ => None,
+    })
+    .await;
+    assert_eq!(asked, upright.monitor, "a yes starts the monitor, not the PC's own screen");
+
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    with_timeout("upright", phone.node.mirror_start(pc_id, upright.clone())).await.unwrap();
+    // Turned while it's in use.
+    let sideways =
+        MirrorStart { monitor: Some(MirrorMonitor { width: 1560, height: 720 }), ..upright.clone() };
+    with_timeout("sideways", phone.node.mirror_start(pc_id, sideways)).await.unwrap();
+    assert_eq!(
+        *pc.platform.mirror_asks.lock().unwrap(),
+        ["start 1560 as a 720x1560 monitor", "start 1560 as a 1560x720 monitor"]
+    );
+    pc.node.mirror_notice(phone_id, MIRROR_SCREEN, MIRROR_NOTICE_PC_NO_MONITOR).await.unwrap();
+    wait_for(&mut phone, "no monitor", |e| {
+        matches!(e, NodeEvent::MirrorNotice { code, .. } if code == MIRROR_NOTICE_PC_NO_MONITOR).then_some(())
+    })
+    .await;
+
+    // 0.1.9 serves another PC only.
+    let mut older = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_MONITOR]).await;
+    pair_qr(&mut older, &mut phone).await;
+    older.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    let refused = with_timeout("an older PC", phone.node.mirror_start(older.node.device_id(), upright)).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    assert!(older.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
 /// Sound on phone: a phone viewing a PC's screen asks for its sound too, and
 /// gets it from a PC that sends it (`mirror.capture.sound`). An older PC is
 /// asked for the screen alone, as before.

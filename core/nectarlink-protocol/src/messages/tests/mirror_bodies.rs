@@ -431,6 +431,7 @@ mod tests {
             mirror::NOTICE_PC_LOCKED,
             mirror::NOTICE_PC_DESKTOP_BACK,
             mirror::NOTICE_PC_IN_USE,
+            mirror::NOTICE_PC_NO_MONITOR,
             mirror::NOTICE_PC_REFUSED,
             mirror::NOTICE_WEBCAM_IN_USE,
             mirror::NOTICE_MIC_IN_USE,

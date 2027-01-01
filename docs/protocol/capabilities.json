@@ -507,6 +507,11 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "mirror.monitor.phone",
+      "doc": "Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks for where the system lets it",
+      "sent_by": ["pc/windows", "pc/linux"]
+    },
+    {
       "id": "mirror.notification_link",
       "doc": "Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`)",
       "sent_by": ["phone/android"]

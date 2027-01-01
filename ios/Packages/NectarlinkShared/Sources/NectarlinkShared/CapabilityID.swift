@@ -366,6 +366,10 @@ public enum CapabilityID {
     /// to 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
     public static let mirrorMonitor = "mirror.monitor"
 
+    /// Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it
+    /// asks for where the system lets it. Sent by pc/windows, pc/linux.
+    public static let mirrorMonitorPhone = "mirror.monitor.phone"
+
     /// Opens a notification's own screen in its app's window when it's clicked on the PC
     /// (`notification_key`, `mirror.open_notification`). Sent by phone/android.
     public static let mirrorNotificationLink = "mirror.notification_link"
