@@ -414,6 +414,11 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **A PC connected through Wireless debugging can tap on NectarLink's own screens again** when its `adb` had lost the
   phone, for example with the PC on a network cable. When it can't, the phone says what's missing. Thanks to
   [@xcjkk](https://github.com/xcjkk) for the report ([#1857](https://github.com/thtbee/nectarlink/issues/1857)).
+- **On Linux, the PC goes quiet while your phone plays its sound** with **Phone as speaker**, so you don't hear it twice.
+  Turn off **Mute this PC while a phone plays its sound** to keep both
+  ([#1909](https://github.com/thtbee/nectarlink/issues/1909)).
+- **The PC stays quiet while your phone plays its sound,** also when you press the phone's volume buttons or have a
+  silent phone's screen open.
 - **Nectar Island shows the notification that just came.** When it was gone again at once, because you read it on the
   phone, an older one came up as if it were new. Thanks to
   [@mohammadshabannejad](https://github.com/mohammadshabannejad) for the report
