@@ -28,7 +28,11 @@ import java.io.ByteArrayOutputStream
  * Runs on the main thread. NectarLink's own session (a PC's media, see
  * [PcMedia]) is left out, so a PC never gets its own music back.
  */
-class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> Unit) {
+class PhoneMedia(
+    context: Context,
+    /** The players, and the IDs of those whose sound is elsewhere (a TV, a speaker, a PC). */
+    private val onChange: (players: List<MediaPlayer>, remote: Set<String>) -> Unit,
+) {
     /** What plays on this phone, for the media center (#536). */
     data class Players(
         val players: List<MediaPlayer>,
@@ -95,7 +99,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
             activeSeedColor = null
             lastSent = null
             _players.value = Players(emptyList(), SystemClock.elapsedRealtime())
-            onChange(emptyList())
+            onChange(emptyList(), emptySet())
         }
     }
 
@@ -109,6 +113,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
             val callback = object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) = changed()
                 override fun onPlaybackStateChanged(state: PlaybackState?) = changed()
+                override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = schedule()
                 override fun onSessionDestroyed() = schedule()
 
                 private fun changed() {
@@ -129,6 +134,9 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
     private var lastSent: List<MediaPlayer>? = null
     @Volatile
     private var lastSentAt = 0L
+    /** Of those, the ones whose sound was elsewhere. */
+    @Volatile
+    private var lastRemote: Set<String> = emptySet()
 
     /**
      * Changes come in bursts (metadata, then state, then artwork), so they're
@@ -155,6 +163,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
         val actions: List<MediaAction>,
         val picture: Bitmap?,
         val updated: Long,
+        val remote: Boolean,
     )
 
     private val MediaController.isRemote: Boolean
@@ -196,6 +205,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
             actions = actions,
             picture = picture,
             updated = state?.lastPositionUpdateTime ?: 0L,
+            remote = controller.isRemote,
         )
     }
 
@@ -213,6 +223,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
                 )
                 .take(MAX_PLAYERS)
             val ids = mutableMapOf<String, MediaController>()
+            val remote = mutableSetOf<String>()
             var topPlayingSeed: UInt? = null
             var firstSeed: UInt? = null
             val players = snapshots.map { snap ->
@@ -220,6 +231,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
                 var n = 2
                 while (id in ids) id = "${snap.packageName}#${n++}"
                 ids[id] = snap.controller
+                if (snap.remote) remote += id
                 val track = listOf(snap.packageName, snap.title, snap.rawArtist, snap.album).joinToString("\u0001")
                 val cachedArt = snap.picture?.let { art.get(track, it) }
                 if (firstSeed == null && cachedArt?.seedColor != null) {
@@ -246,11 +258,12 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
             controllers = ids
             activeSeedColor = topPlayingSeed ?: firstSeed
             val now = SystemClock.elapsedRealtime()
-            if (sameButLater(lastSent, lastSentAt, players, now)) return@execute
+            if (remote == lastRemote && sameButLater(lastSent, lastSentAt, players, now)) return@execute
             lastSent = players
+            lastRemote = remote
             lastSentAt = now
             _players.value = Players(players, now)
-            onChange(players)
+            onChange(players, remote)
         }
     }
 

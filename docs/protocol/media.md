@@ -78,7 +78,9 @@ players. Receivers drop actions they don't know.
 
 - **No echoes.** A device leaves its own stand-in for another device's
   player (Windows' flyout session, Android's media session) out of what it
-  shares.
+  shares. A phone also leaves out another app's player whose sound Android
+  says is elsewhere and that has the title of something a PC shared itself:
+  that's the PC's own music, shown on the phone by a music app on both.
 - Implementations **MUST NOT** log titles, artists or albums (v0 §11).
 
 ## 4. Play on phone
