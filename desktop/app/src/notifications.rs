@@ -19,7 +19,7 @@ use std::{
 use nectarlink_core::{DataKey, DeviceId, Error, KeyProtector, NodeEvent, Notification, NotificationShown};
 
 use crate::{
-    core_host, icons,
+    core_host, icons, own_popups,
     platform::toast::{self, Toast, ToastEvent},
     state::{AppRule, Changes},
 };
@@ -286,7 +286,7 @@ pub fn set_sync_dnd(on: bool) {
 fn quiet_device_toasts(device: DeviceId) {
     toasted(|t| t.remove(&device));
     live_toasts(|l| l.retain(|(d, _)| *d != device));
-    toast::remove_device(&device.to_string());
+    remove_popups_of(device);
     drop_popup_pictures(|d, _| *d == device);
 }
 
@@ -591,9 +591,12 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
 const MAX_IMAGE_BYTES: u64 = 200 * 1024 * 1024;
 
 /// Deletes notification pictures older than the configured retention period, and the oldest
-/// ones while they take too much room.
+/// ones while they take too much room. A notification that's still up keeps its own,
+/// however old it is.
 pub fn prune_images() {
-    remove_images(&images_dir(), Some(keep_images()));
+    let shown: Vec<PathBuf> =
+        core_host::host().hub.read(|s| s.notification_images.values().cloned().collect());
+    remove_images(&images_dir(), Some(keep_images()), &shown);
     remove_oldest_images(&images_dir(), MAX_IMAGE_BYTES);
 }
 
@@ -637,11 +640,12 @@ pub fn clear_cached_images() {
 
 /// [`clear_cached_images`] before the host is started.
 pub fn clear_cached_images_at(data_dir: &Path) {
-    remove_images(&data_dir.join("cache").join("images"), None);
+    remove_images(&data_dir.join("cache").join("images"), None, &[]);
     let _ = std::fs::remove_dir_all(plain_dir(data_dir));
 }
 
-fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+/// Deletes the notification pictures in `dir` older than `keep`, but for what's `shown`.
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>, shown: &[PathBuf]) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
@@ -652,6 +656,7 @@ fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
                     .and_then(|m| m.modified())
                     .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
             })
+            && !shown.contains(&entry.path())
         {
             let _ = std::fs::remove_file(entry.path());
         }
@@ -775,7 +780,7 @@ pub fn update_toasts(event: &NodeEvent) {
             live_toasts(|l| l.remove(&(*device, key.clone())));
             otp_codes(|c| c.remove(&(*device, key.clone())));
             popup_chats(|c| c.remove(&(*device, key.clone())));
-            toast::remove(&device.to_string(), key);
+            remove_popup(*device, key);
             drop_popup_pictures(|d, k| d == device && k == key);
         }
         NodeEvent::NotificationsReset { device, items } => {
@@ -802,7 +807,7 @@ pub fn update_toasts(event: &NodeEvent) {
             otp_codes(|c| c.retain(|(d, k), _| d != device || keep.contains(k.as_str())));
             popup_chats(|c| c.retain(|(d, k), _| d != device || keep.contains(k.as_str())));
             for key in gone {
-                toast::remove(&device.to_string(), &key);
+                remove_popup(*device, &key);
             }
             drop_popup_pictures(|d, k| d == device && !keep.contains(k));
         }
@@ -821,7 +826,7 @@ pub fn update_toasts(event: &NodeEvent) {
             live_toasts(|l| l.retain(|(d, _)| d != device));
             otp_codes(|c| c.retain(|(d, _), _| d != device));
             popup_chats(|c| c.retain(|(d, _), _| d != device));
-            toast::remove_device(&device.to_string());
+            remove_popups_of(*device);
             drop_popup_pictures(|d, _| d == device);
         }
         _ => {}
@@ -895,10 +900,15 @@ fn show(device: DeviceId, n: &Notification) {
     if !pops_up || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
         return;
     }
-    if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked) {
+    // One of our own that's up takes every change where it is, and only it does.
+    // It isn't seen while it's quiet here, and mustn't come back with old words.
+    let own_is_up = own_popups::has(device, &n.key);
+    let own = pops_up_as_own(own_popups::wanted(&n.app), own_is_up, n.silent);
+    let quiet = quiet_now();
+    if quiet && !(own_is_up && own) {
         return;
     }
-    crate::media_interruptions::notification(n.sounded && !n.silent);
+    crate::media_interruptions::notification(n.sounded && !n.silent && !quiet);
     let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
     let was_existing = POSTED_EXISTING
         .lock()
@@ -911,7 +921,9 @@ fn show(device: DeviceId, n: &Notification) {
     }
     let progress = live_toast_progress(n);
     let id = (device, n.key.clone());
-    if let Some(prog) = &progress {
+    if own_is_up && own {
+        // Below, as a new one is.
+    } else if let Some(prog) = &progress {
         let already_shown = live_toasts(|l| l.contains(&id));
         if already_shown {
             toast::update_progress(&device.to_string(), &n.key, prog.clone());
@@ -925,7 +937,9 @@ fn show(device: DeviceId, n: &Notification) {
     // update is silent on the phone, so it refreshes the feed here without
     // popping a fresh banner (#1124).
     let already_toasted = toasted(|t| t.get(&device).is_some_and(|keys| keys.contains(&n.key)));
-    if suppress_silent_update(n.silent, progress.is_some(), already_toasted || was_existing) {
+    if !(own_is_up && own)
+        && suppress_silent_update(n.silent, progress.is_some(), already_toasted || was_existing)
+    {
         return;
     }
     let mut actions: Vec<(String, String)> = Vec::new();
@@ -936,7 +950,12 @@ fn show(device: DeviceId, n: &Notification) {
     let reply = n.actions.iter().find(|a| a.reply);
     // The one this replaces showed its own.
     drop_popup_pictures(|d, k| *d == device && k == n.key);
-    let image = image.and_then(|sealed| {
+    // Ours reads the sealed one.
+    let own_image = image
+        .as_deref()
+        .and_then(|sealed| Some(sealed.file_name()?.to_string_lossy().into_owned()))
+        .unwrap_or_default();
+    let image = image.filter(|_| !own).and_then(|sealed| {
         plain_copy(&core_host::host().data_dir, &sealed, "popup")
             .inspect_err(|e| tracing::debug!(error = %e, "a pop-up goes without its picture"))
             .ok()
@@ -972,17 +991,44 @@ fn show(device: DeviceId, n: &Notification) {
             c.remove(&id);
         }
     });
+    let alerts = !n.silent && !quiet && !(own_is_up && progress.is_some());
     if progress.is_some() {
         live_toasts(|l| l.insert(id));
     }
-    toast::show(toast);
+    // Never both: the other kind may still be up from before.
+    if own {
+        toast::remove(&device.to_string(), &n.key);
+        own_popups::show(device, &n.app, toast, own_image, alerts);
+    } else {
+        own_popups::remove(device, &n.key);
+        toast::show(toast);
+    }
+}
+
+/// Whether a notification pops up as one of NectarLink's own rather than the
+/// system's. What's silent on the phone goes quietly to the system's list, but
+/// for a change to one that's up.
+fn pops_up_as_own(wanted: bool, is_up: bool, silent: bool) -> bool {
+    wanted && (is_up || !silent)
+}
+
+/// Removes the pop-up, whichever kind it is.
+fn remove_popup(device: DeviceId, key: &str) {
+    own_popups::remove(device, key);
+    toast::remove(&device.to_string(), key);
+}
+
+/// Removes every pop-up of a device.
+fn remove_popups_of(device: DeviceId) {
+    own_popups::remove_device(device);
+    toast::remove_device(&device.to_string());
 }
 
 /// Removes a notification's pop-up, if it had one; the notification stays.
 fn take_down(device: DeviceId, key: &str) {
     live_toasts(|l| l.remove(&(device, key.to_owned())));
     if toasted(|t| t.get_mut(&device).is_some_and(|keys| keys.remove(key))) {
-        toast::remove(&device.to_string(), key);
+        remove_popup(device, key);
     }
 }
 
@@ -1336,14 +1382,68 @@ pub fn set_app_rule(app: &str, rule: AppRule) {
         otp_codes(|c| c.remove(&(device, key.clone())));
         toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
         live_toasts(|l| l.remove(&(device, key.clone())));
-        toast::remove(&device.to_string(), &key);
+        remove_popup(device, &key);
     }
+}
+
+/// Whether an app's notifications pop up as NectarLink's own. Turned off, the
+/// ones that are up go.
+pub fn set_own_popups(app: &str, on: bool) {
+    core_host::host().hub.update(|s| s.set_own_popups(app, on));
+    if !on {
+        own_popups::remove_app(app);
+    }
+}
+
+/// What the user did with a pop-up of our own, for [`on_toast`]. It goes, as
+/// the system's do.
+pub enum OwnPopupEvent {
+    Opened,
+    Action(String),
+    Reply(String),
+    Dismissed,
+}
+
+/// `id` is the pop-up's. One that's gone was for another chat by now, or was
+/// cleared on the phone: an answer to it isn't sent anywhere.
+pub fn on_own_popup(id: u64, event: OwnPopupEvent) {
+    let Some((device, key, reply)) = own_popups::take(id) else {
+        if matches!(event, OwnPopupEvent::Reply(_)) {
+            crate::bridge::app::show_message(tr!(
+                "Messages",
+                "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
+            ));
+        }
+        return;
+    };
+    let device = device.to_string();
+    on_toast(match event {
+        OwnPopupEvent::Opened => ToastEvent::Opened { device, key },
+        OwnPopupEvent::Action(action) => ToastEvent::Action { device, key, action },
+        OwnPopupEvent::Reply(text) => {
+            let Some(action) = reply else { return };
+            ToastEvent::Reply { device, key, action, text }
+        }
+        OwnPopupEvent::Dismissed => ToastEvent::Dismissed { device, key },
+    });
+}
+
+/// Clear all on our own pop-ups: here and on the phones, with Undo in the feed.
+pub fn clear_own_popups() {
+    let up = own_popups::take_all();
+    dismiss_views(core_host::host().hub.read(|s| {
+        s.dismissible(None)
+            .filter(|v| up.iter().any(|(d, k)| *d == v.device && *k == v.notification.key))
+            .cloned()
+            .collect()
+    }));
 }
 
 /// Takes an app off the Settings list, with its rule (#1063). A hidden one
 /// is no longer kept on the phones, so its next notification reaches this
 /// PC and brings it back.
 pub fn forget_app(app: &str) {
+    own_popups::remove_app(app);
     let mut hidden = false;
     core_host::host().hub.update(|s| {
         hidden = s.app_rule(app) == AppRule::Hidden;
@@ -1369,7 +1469,7 @@ pub fn dismiss(device: &str, key: String) {
     toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
     live_toasts(|l| l.remove(&(device, key.clone())));
     otp_codes(|c| c.remove(&(device, key.clone())));
-    toast::remove(&device.to_string(), &key);
+    remove_popup(device, &key);
     core_host::spawn(async move {
         if let Err(e) = node.dismiss_notification(device, key).await {
             report(&e);
@@ -1377,16 +1477,69 @@ pub fn dismiss(device: &str, key: String) {
     });
 }
 
+/// Dismisses one notification from the feed or a widget, with Undo in the feed for a moment.
+/// One the phone won't dismiss stays: it would only come back.
+pub fn dismiss_with_undo(device: DeviceId, key: String) {
+    let found = core_host::host()
+        .hub
+        .read(|s| s.notifications.iter().find(|n| n.device == device && n.notification.key == key).cloned());
+    if let Some(view) = found {
+        if view.notification.ongoing {
+            return;
+        }
+        let label = if view.notification.app_name.is_empty() {
+            tr!("Notifications", "Notification dismissed")
+        } else {
+            tr!("Notifications", "Dismissed from %1", view.notification.app_name)
+        };
+        core_host::host().hub.update(|s| s.record_dismissed(vec![view], label));
+    }
+    dismiss(&device.to_string(), key);
+}
+
+/// Clear all, for `device` or every phone: here and on the phone, with Undo in the feed for
+/// a moment.
+pub fn dismiss_all(device: Option<DeviceId>) {
+    dismiss_views(core_host::host().hub.read(|s| s.dismissible(device).cloned().collect()));
+}
+
+fn dismiss_views(views: Vec<crate::state::NotificationView>) {
+    let count = views.len();
+    if count == 0 {
+        return;
+    }
+    let label = if count == 1 {
+        tr!("Notifications", "Notification dismissed")
+    } else {
+        tr!("Notifications", "Dismissed %1 notifications", count)
+    };
+    let targets: Vec<(String, String)> =
+        views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
+    core_host::host().hub.update(|s| s.record_dismissed(views, label));
+    for (device, key) in targets {
+        dismiss(&device, key);
+    }
+}
+
+/// Whether an answer (`reply`, or a button) from a pop-up isn't for the notification `now` under
+/// its key. macOS keeps pop-ups after NectarLink quits, and nobody knows any more which chat
+/// one of those showed: no reply goes out for it.
+fn cant_answer(shown: Option<&NotificationShown>, now: Option<&Notification>, reply: bool) -> bool {
+    match shown {
+        Some(shown) => now.is_some_and(|now| !shown.is_still(now)),
+        // A live one's isn't noted, as its title changes, and it has no chat.
+        None => reply && now.is_none_or(|now| now.live.is_none()),
+    }
+}
+
 /// Runs an action of a pop-up on the phone, for the chat the pop-up shows: refused when the
 /// notification shows another one by now.
 fn run_popup_action(device: &str, key: String, action: String, reply: Option<String>) {
     let Ok(id) = device.parse::<DeviceId>() else { return };
     let shown = popup_chats(|c| c.get(&(id, key.clone())).cloned());
-    let moved_on = shown.as_ref().is_some_and(|shown| {
-        core_host::host().hub.read(|s| {
-            let now = s.notifications.iter().find(|n| n.device == id && n.notification.key == key);
-            now.is_some_and(|now| !shown.is_still(&now.notification))
-        })
+    let moved_on = core_host::host().hub.read(|s| {
+        let now = s.notifications.iter().find(|n| n.device == id && n.notification.key == key);
+        cant_answer(shown.as_ref(), now.map(|now| &now.notification), reply.is_some())
     });
     if moved_on {
         take_down(id, &key);
@@ -1459,6 +1612,15 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn a_picked_app_pops_up_as_our_own_and_silent_ones_dont() {
+        assert!(pops_up_as_own(true, false, false));
+        assert!(!pops_up_as_own(false, false, false), "every other app: the system's");
+        assert!(!pops_up_as_own(false, true, false), "picked out again");
+        assert!(!pops_up_as_own(true, false, true), "silent on the phone");
+        assert!(pops_up_as_own(true, true, true), "a silent change to the one that's up");
+    }
 
     #[test]
     fn hashing_picture_parts_keeps_existing_cache_names() {
@@ -1551,10 +1713,26 @@ mod tests {
                     .set_modified(std::time::SystemTime::UNIX_EPOCH)
                     .unwrap();
             }
-            remove_images(dir.path(), keep);
+            remove_images(dir.path(), keep, &[]);
             assert!(pictures.iter().all(|name| !dir.path().join(name).exists()));
             assert!(others.iter().all(|name| dir.path().join(name).exists()));
         }
+    }
+
+    #[test]
+    fn a_notification_that_stays_up_keeps_its_old_picture() {
+        let dir = tempfile::tempdir().unwrap();
+        let (shown, gone) =
+            (dir.path().join("0123456789abcdef.pic"), dir.path().join("fedcba9876543210.pic"));
+        for path in [&shown, &gone] {
+            std::fs::File::create(path).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        }
+        remove_images(dir.path(), Some(keep_images()), std::slice::from_ref(&shown));
+        assert!(shown.exists());
+        assert!(!gone.exists());
+        // Taken down since: it goes like the others.
+        remove_images(dir.path(), Some(keep_images()), &[]);
+        assert!(!shown.exists());
     }
 
     #[test]
@@ -1620,6 +1798,19 @@ mod tests {
         let shown = NotificationShown::of(&chat("a"));
         assert!(shown.is_still(&chat("a")));
         assert!(!shown.is_still(&chat("b")));
+    }
+
+    #[test]
+    fn a_reply_from_a_pop_up_of_an_earlier_run_goes_nowhere() {
+        let sam = make_note(Some("Sam"), Some("hi"));
+        let ada = make_note(Some("Ada"), Some("hello"));
+        let shown = NotificationShown::of(&sam);
+        assert!(!cant_answer(Some(&shown), Some(&sam), true));
+        assert!(!cant_answer(Some(&shown), None, true), "the phone answers for one that's gone");
+        assert!(cant_answer(Some(&shown), Some(&ada), true));
+        assert!(cant_answer(None, Some(&sam), true), "who it showed isn't known");
+        assert!(cant_answer(None, None, true));
+        assert!(!cant_answer(None, Some(&sam), false), "a button is only looked at by its title");
     }
 
     #[test]
@@ -1702,6 +1893,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,

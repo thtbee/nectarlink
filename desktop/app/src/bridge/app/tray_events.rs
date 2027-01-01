@@ -52,6 +52,12 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
             });
             return;
         }
+        Event::Wheel(notches) => {
+            if crate::settings::media_tray_wheel() == crate::settings::MediaTrayWheelAction::Skip {
+                crate::media::skip_steps(notches);
+            }
+            return;
+        }
         Event::HoverClose => {
             with_overlays(|object| {
                 if *object.media_flyout_open() && *object.media_flyout_hover() {
@@ -113,7 +119,7 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
     let action = match item {
         Event::Click(click) => click_action(Some(&now), click),
         Event::Menu(command) => menu_action(Some(&now), command),
-        Event::OpenNowPlaying | Event::HoverOpen | Event::HoverClose => None,
+        Event::OpenNowPlaying | Event::HoverOpen | Event::HoverClose | Event::Wheel(_) => None,
     };
     if let Some(action) = action {
         crate::media::command(now.device, now.player_id, action, None);
@@ -289,10 +295,20 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
         tray::TrayEvent::TypeOtp => crate::otp::type_latest(),
         #[cfg(any(windows, target_os = "linux"))]
         tray::TrayEvent::Beside(action) => crate::beside_shortcuts::run(action),
+        #[cfg(any(windows, target_os = "linux"))]
+        tray::TrayEvent::AdbCommand(number) => crate::adb_commands::run_by_shortcut(number),
         tray::TrayEvent::TakePhoto => crate::continuity_camera::start("photo"),
         tray::TrayEvent::ScanDocument => crate::continuity_camera::start("scan"),
         tray::TrayEvent::OpenLinkOnPhone => crate::links::open_copied_link_on_phone(),
         tray::TrayEvent::ToggleNotificationsPause => toggle_notifications_pause(),
+        tray::TrayEvent::ClearNotifications => {
+            // It clears them on the phones too, so the page asks, as its own Clear all does.
+            let _ = qt.queue(|mut object| {
+                object.as_mut().set_clear_notifications_asked(true);
+                object.as_mut().set_current_page(QString::from("notifications"));
+                object.activate_requested();
+            });
+        }
         tray::TrayEvent::ShowIsland => {
             let _ = qt.queue(|object| object.island_show_requested());
         }

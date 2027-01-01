@@ -25,16 +25,23 @@ fn english(_: &str, text: &str) -> String {
 const NOT_LISTED: &[&str] = &[
     // The version, which changes.
     "NectarLink %1",
+    // Only for a while after an update, with the version in it. "Last update" is right above.
+    "Go back to %1",
     // Notes about this system rather than settings.
     "No global shortcuts on macOS yet.",
     // Only in Arabic and Persian.
     "Direction",
     // Only while a PC may see this one's webcam.
     "See this PC's webcam",
-    // Beside an agent's name.
+    // Beside an agent's name, and the local API's.
     "paused",
+    "requests that ask you are paused",
     // A file dialog's title.
     "Choose a picture for the phone",
+    // Only in a copy that was installed for one account.
+    "Installed only for you",
+    // Only after unpairing a phone that answered them.
+    "Unpaired phones can still answer administrator prompts",
 ];
 
 /// The files with Settings' rows, and the section each is in.
@@ -54,6 +61,7 @@ const FILES: &[(&str, &str)] = &[
     ("SettingsSpeakerBoostRow", "sound"),
     ("DiscordPresenceRow", "sound"),
     ("SettingsControlSection", "control"),
+    ("SecureDesktopControlRow", "control"),
     ("SettingsLockWakeSection", "lock_wake"),
     ("UnlockExtra", "lock_wake"),
     ("SettingsAppearanceSection", "appearance"),

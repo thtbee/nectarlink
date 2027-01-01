@@ -754,7 +754,11 @@ impl LocalSendState {
                         _ = tcp_cancel.cancelled() => return,
                         res = listener.accept() => res,
                     };
-                    let Ok((stream, remote_addr)) = accepted else { continue };
+                    let Ok((stream, remote_addr)) = accepted else {
+                        // Out of sockets or the like: don't spin while it lasts.
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        continue;
+                    };
                     // Closed at once: this address already has its share of the slots.
                     // This computer itself (other LocalSend apps, our own probes) isn't limited.
                     let per_source = if remote_addr.ip().is_loopback() {

@@ -7,13 +7,16 @@ pub(super) fn mount_worker(mounted: &Arc<MountedDevice>) {
     if mounted.stop.load(Ordering::Acquire) {
         return;
     }
+    note_mounted_at(&mounted.mount_path);
     let Some(fuse_fd) = open_fuse_mount(&mounted.mount_path) else {
         tracing::warn!(
             path = %mounted.mount_path.display(),
             "FUSE mount unavailable (ensure /dev/fuse and fusermount3 are installed)"
         );
         close_mount_point(&mounted.mount_path);
+        mounted.refused.store(true, Ordering::Release);
         *lock(&mounted.died_at) = Some(Instant::now());
+        note_refused(&mounted.mount_path);
         return;
     };
 

@@ -14,12 +14,16 @@
   version, so on the Nightly channel there's something newer. Where there isn't, right
   after a release, it says so and ends.
 
+  With -WithoutOurs, downloads.nectarlink.org, which the app asks first, leads nowhere on
+  this PC, and everything has to come from GitHub.
+
   With -WithoutGitHub, github.com and its feeds lead nowhere on this PC, and
   downloads.nectarlink.org is a server here that has the same signed feeds and file. It
   has a certificate this PC is told to trust; the app and the task are the real ones.
 #>
 param(
     [string]$Setup,
+    [switch]$WithoutOurs,
     [switch]$WithoutGitHub
 )
 
@@ -35,7 +39,7 @@ $appLog = Join-Path $data 'logs\nectarlink.log'
 $staged = Join-Path $env:ProgramData 'Nectarlink\updates'
 $uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink'
 $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
-$second = 'downloads.nectarlink.org'
+$ours = 'downloads.nectarlink.org'
 
 function Check($what, [bool]$ok) {
     if (-not $ok) { throw "FAILED: $what" }
@@ -114,7 +118,7 @@ try {
         if ($LASTEXITCODE) { throw "can't get $name" }
         Check 'the server here has the published file' ((Get-FileHash $copy -Algorithm SHA256).Hash -eq $file.sha256)
 
-        $certificate = New-SelfSignedCertificate -DnsName $second -CertStoreLocation Cert:\LocalMachine\My -KeyExportPolicy Exportable
+        $certificate = New-SelfSignedCertificate -DnsName $ours -CertStoreLocation Cert:\LocalMachine\My -KeyExportPolicy Exportable
         $key = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($certificate)
         $pem = Join-Path $work 'server.pem'
         Set-Content $pem ($certificate.ExportCertificatePem() + "`n" + $key.ExportPkcs8PrivateKeyPem())
@@ -137,13 +141,19 @@ server.serve_forever()
         $serverLog = Join-Path $work 'server.log'
         $server = Start-Process python -ArgumentList '-u', $script, $served, $pem -PassThru -NoNewWindow -RedirectStandardError $serverLog -RedirectStandardOutput "$serverLog.out"
         # Nothing listens on the other address: GitHub can't be reached.
-        [IO.File]::WriteAllText($hosts, $hostsBefore + "`r`n127.0.0.1 $second`r`n" +
+        [IO.File]::WriteAllText($hosts, $hostsBefore + "`r`n127.0.0.1 $ours`r`n" +
             (('github.com', 'raw.githubusercontent.com', 'api.github.com' | ForEach-Object { "127.0.0.2 $_`r`n" }) -join ''))
         ipconfig.exe /flushdns | Out-Null
         # Windows' own stack, which the app uses, takes the certificate.
-        WaitFor 'the second place answers here' 1 { (Invoke-WebRequest "https://$second/channels/nightly.sig.json" -TimeoutSec 5).StatusCode -eq 200 }
+        WaitFor 'our own address answers here' 1 { (Invoke-WebRequest "https://$ours/channels/nightly.sig.json" -TimeoutSec 5).StatusCode -eq 200 }
         $reached = try { Invoke-WebRequest 'https://raw.githubusercontent.com/' -TimeoutSec 5 | Out-Null; $true } catch { $false }
         Check "GitHub can't be reached" (-not $reached)
+    }
+    if ($WithoutOurs) {
+        [IO.File]::WriteAllText($hosts, $hostsBefore + "`r`n127.0.0.2 $ours`r`n")
+        ipconfig.exe /flushdns | Out-Null
+        $reached = try { Invoke-WebRequest "https://$ours/channels/nightly.sig.json" -TimeoutSec 5 | Out-Null; $true } catch { $false }
+        Check "our own address can't be reached" (-not $reached)
     }
 
     Write-Host "Installing this build ($built), which has to become $to"
@@ -162,7 +172,8 @@ server.serve_forever()
         (Get-FileHash (Join-Path $staged $name) -Algorithm SHA256).Hash -eq $file.sha256
     }
     WaitFor "it installs $to by itself" 20 { (DisplayVersion) -eq $to }
-    WaitFor 'setup finished' 5 { (Get-Content $updateLog -Tail 1) -eq 'setup finished' }
+    # The first is from this build's own setup. An updater may add a line after the second.
+    WaitFor 'setup finished' 5 { @(Get-Content $updateLog | Where-Object { $_ -eq 'setup finished' }).Count -ge 2 }
     $downloaded, $installing = (LineOf 'the update is downloaded and waits'), (LineOf 'installing the update at a quiet moment')
     Check "it was downloaded before the quiet moment (lines $downloaded and $installing of the log)" ($downloaded -ge 0 -and $installing -gt $downloaded)
     WaitFor "$to is opened again" 5 { (Get-Item (RunningApp).Path).VersionInfo.ProductVersion -eq $to -and (RunningApp).Id -ne $app.Id }
@@ -171,9 +182,9 @@ server.serve_forever()
     Check "it kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
     if ($WithoutGitHub) {
         $asked = Get-Content $serverLog -Raw
-        Check 'the feed and the file came from the second place' ($asked.Contains('GET /channels/nightly.sig.json') -and $asked.Contains("GET /v$to/$name"))
-        Check 'the app says so' ((LineOf 'GitHub gave no feed; the second place did') -ge 0 -and (LineOf 'the file came from the second place') -ge 0)
+        Check 'the feed and the file came from our own address' ($asked.Contains('GET /channels/nightly.sig.json') -and $asked.Contains("GET /v$to/$name"))
     }
+    if ($WithoutOurs) { Check 'the app says it asked GitHub for the file' ((LineOf "nectarlink.org didn't give the file; asking GitHub") -ge 0) }
     Write-Host "The update to $to arrived by itself$(if ($WithoutGitHub) { ', without GitHub' })."
 } catch {
     Write-Host "FAIL: $_"

@@ -13,6 +13,106 @@ pub enum ScreenLit {
     Alert,
 }
 
+/// Why another phone's screen isn't shown (docs/protocol/mirror.md §10), or
+/// this one isn't shown there any more. As `core::PhoneScreenEnd`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenEnd {
+    Refused,
+    NoAnswer,
+    Locked,
+    Stopped,
+    TimeUp,
+    Left,
+    NotLocal,
+    Failed,
+    Lost,
+    Paused,
+    Busy,
+    SeesYours,
+    CantAsk,
+    Off,
+    TooOld,
+}
+
+impl From<core::PhoneScreenEnd> for PhoneScreenEnd {
+    fn from(why: core::PhoneScreenEnd) -> Self {
+        use core::PhoneScreenEnd as End;
+        match why {
+            End::Refused => Self::Refused,
+            End::NoAnswer => Self::NoAnswer,
+            End::Locked => Self::Locked,
+            End::Stopped => Self::Stopped,
+            End::TimeUp => Self::TimeUp,
+            End::Left => Self::Left,
+            End::NotLocal => Self::NotLocal,
+            End::Failed => Self::Failed,
+            End::Lost => Self::Lost,
+            End::Paused => Self::Paused,
+            End::Busy => Self::Busy,
+            End::SeesYours => Self::SeesYours,
+            End::CantAsk => Self::CantAsk,
+            End::Off => Self::Off,
+            End::TooOld => Self::TooOld,
+        }
+    }
+}
+
+/// Why this phone ends showing its screen itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenStop {
+    /// Its user stopped it, or said no to Android's question.
+    Refused,
+    Stopped,
+    /// It's being locked.
+    Locked,
+    /// Android's capture failed.
+    Failed,
+}
+
+impl From<PhoneScreenStop> for core::PhoneScreenEnd {
+    fn from(why: PhoneScreenStop) -> Self {
+        match why {
+            PhoneScreenStop::Refused => Self::Refused,
+            PhoneScreenStop::Stopped => Self::Stopped,
+            PhoneScreenStop::Locked => Self::Locked,
+            PhoneScreenStop::Failed => Self::Failed,
+        }
+    }
+}
+
+/// Another phone or tablet asks for this one's screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneScreenQuestion {
+    /// The question's number, which its answer names.
+    pub ask: u64,
+    /// The picture's longer side, at most.
+    pub max_size: u32,
+    pub fps: u32,
+    pub bitrate: u32,
+}
+
+/// How this phone is right now, for showing its screen to another one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenLook {
+    Ready,
+    /// Locked, its screen off, or another of its users in front.
+    Locked,
+    /// Its sign that says who looks is turned off or silent.
+    NoSign,
+    /// Only the viewer touched it for as long as its screen stays on.
+    Untouched,
+}
+
+/// What became of a [`PhoneScreenQuestion`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PhoneScreenAsk {
+    Asking,
+    /// The screen is shared with a PC already.
+    Busy,
+    /// Nothing can be shown now.
+    CantAsk,
+}
+
 /// A button on a notification.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct NotificationAction {
@@ -159,6 +259,35 @@ impl std::fmt::Debug for NotificationConversation {
     }
 }
 
+/// What this device's lock screen shows of a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LockScreen {
+    Shown,
+    /// That there is one and whose, without its title and text.
+    Private,
+    Secret,
+}
+
+impl From<LockScreen> for core::LockScreen {
+    fn from(l: LockScreen) -> Self {
+        match l {
+            LockScreen::Shown => core::LockScreen::Shown,
+            LockScreen::Private => core::LockScreen::Private,
+            LockScreen::Secret => core::LockScreen::Secret,
+        }
+    }
+}
+
+impl From<core::LockScreen> for LockScreen {
+    fn from(l: core::LockScreen) -> Self {
+        match l {
+            core::LockScreen::Shown => LockScreen::Shown,
+            core::LockScreen::Private => LockScreen::Private,
+            core::LockScreen::Secret => LockScreen::Secret,
+        }
+    }
+}
+
 /// A notification, as mirrored between devices
 /// (docs/protocol/notifications.md).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
@@ -195,6 +324,9 @@ pub struct Notification {
     /// This post was accompanied by a notification sound on the sender.
     #[uniffi(default = false)]
     pub sounded: bool,
+    /// What the lock screen shows of it; `None` counts as all of it.
+    #[uniffi(default = None)]
+    pub lock_screen: Option<LockScreen>,
 }
 
 /// Something playing (or paused) on a device (docs/protocol/media.md).
@@ -352,14 +484,19 @@ impl From<core::PcOutput> for PcOutput {
     }
 }
 
+/// One of a paired PC's screens with its brightness.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcBacklight {
     pub id: String,
+    /// Empty when the PC doesn't know it.
     pub name: String,
+    /// A laptop's own screen.
     pub built_in: bool,
+    /// `0..=100`.
     pub brightness: u8,
 }
 
+/// Never prints the screen's name or system ID (protocol v0 §11).
 impl std::fmt::Debug for PcBacklight {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PcBacklight")
@@ -425,6 +562,18 @@ pub enum MirrorInputEvent {
         lt: u8,
         rt: u8,
     },
+    /// The PC's mouse as a mouse (#1856): where it is, the buttons held (1
+    /// left, 2 right, 4 middle), the notches its wheel turned (positive: right
+    /// / down) and whether it left the picture. Only a phone offering
+    /// `mirror.input.mouse` is sent it.
+    Mouse {
+        x: f32,
+        y: f32,
+        buttons: u8,
+        dx: f32,
+        dy: f32,
+        away: bool,
+    },
 }
 
 pub type MirrorInput = MirrorInputEvent;
@@ -438,6 +587,7 @@ impl std::fmt::Debug for MirrorInputEvent {
             MirrorInputEvent::Scroll { .. } => f.write_str("Scroll"),
             MirrorInputEvent::Key { key } => write!(f, "Key({key})"),
             MirrorInputEvent::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInputEvent::Mouse { buttons, .. } => write!(f, "Mouse({buttons:#04x})"),
         }
     }
 }
@@ -469,6 +619,9 @@ impl From<core::MirrorInput> for MirrorInputEvent {
             core::MirrorInput::Text { text } => MirrorInputEvent::Text { text },
             core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+            core::MirrorInput::Mouse { x, y, buttons, dx, dy, away } => {
+                MirrorInputEvent::Mouse { x, y, buttons, dx, dy, away }
             }
         }
     }
@@ -559,6 +712,9 @@ impl From<MirrorInputEvent> for core::MirrorInput {
             MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
             }
+            MirrorInputEvent::Mouse { x, y, buttons, dx, dy, away } => {
+                core::MirrorInput::Mouse { x, y, buttons, dx, dy, away }
+            }
         }
     }
 }
@@ -639,6 +795,8 @@ pub struct MirrorOptions {
     /// The notification (its `StatusBarNotification.key`) whose click on the
     /// PC opened `app`: its screen opens in the window once the app is there.
     pub notification_key: Option<String>,
+    /// Go on with what `app` has open on the phone, and give it back when the window closes.
+    pub continue_open: bool,
 }
 
 /// What a PC asked the phone's camera to stream (`docs/protocol/webcam.md`).

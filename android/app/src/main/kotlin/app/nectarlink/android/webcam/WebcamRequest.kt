@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.MainActivity
 
@@ -111,6 +112,7 @@ object WebcamRequests {
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, request.pcId))
             .build()
         return runCatching {
             NotificationManagerCompat.from(context).notify(TAG, request.pcId.hashCode(), notification)

@@ -20,15 +20,22 @@ pub const NEW: &[(&str, &str)] = &[
     ("font", "appearance"),
     ("text-drawing", "appearance"),
     ("reduce-motion", "appearance"),
+    #[cfg(target_os = "linux")]
+    ("system-title-bar", "appearance"),
     ("phone-picture", "appearance"),
     ("island-size", "general"),
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
+    ("mirror-mouse", "screen"),
+    ("phone-desktop", "screen"),
+    ("mirror-shortcuts", "shortcuts"),
     ("mark-read-on-phone", "messages"),
     #[cfg(windows)]
     ("clipboard-excluded-apps", "clipboard"),
     #[cfg(windows)]
     ("webcam-auto-start", "camera"),
+    #[cfg(any(windows, target_os = "linux"))]
+    ("mic-auto-start", "sound"),
     ("media-time", "sound"),
     ("tray-media", "general"),
     ("hide-tray-icon", "general"),
@@ -46,15 +53,20 @@ pub const NEW: &[(&str, &str)] = &[
     ("own-name", "devices"),
     ("pin-to-sidebar", "devices"),
     ("share-wifi", "devices"),
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     ("beside-this-pc", "control"),
+    #[cfg(windows)]
+    ("admin-prompts", "control"),
     #[cfg(any(windows, target_os = "linux"))]
     ("unlock-pc", "lock_wake"),
     ("frame-rate", "screen"),
+    #[cfg(windows)]
+    ("extra-monitor", "screen"),
     ("ring-sound", "sound"),
     ("keep-popups-paused", "notifications"),
     ("badge-counts", "notifications"),
     ("notification-media", "notifications"),
+    ("own-popups", "notifications"),
     ("disconnect-alerts", "notifications"),
     ("received-folder", "files"),
     ("daily-count", "storage"),
@@ -123,7 +135,7 @@ mod tests {
     #[test]
     fn upgrade_marks_only_available_device_settings() {
         let left = unseen(&[DECIDED.to_owned()]);
-        assert_eq!(left.iter().any(|u| u.key == "beside-this-pc"), cfg!(windows));
+        assert_eq!(left.iter().any(|u| u.key == "beside-this-pc"), cfg!(any(windows, target_os = "macos")));
         assert_eq!(left.iter().any(|u| u.key == "unlock-pc"), cfg!(any(windows, target_os = "linux")));
     }
 

@@ -369,6 +369,7 @@ fn note(key: &str, when: i64) -> Notification {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: Some(vec![1, 2, 3]),
         image: None,
         live: None,
@@ -734,6 +735,8 @@ fn a_removed_app_comes_back_new_with_its_next_notification() {
     let app = s.notifications[0].notification.app.clone();
     s.set_app_rule(&app, AppRule::Hidden);
     s.set_app_expanded(&app, true);
+    assert!(s.set_own_popups(&app, true).intersects(Changes::APPS), "Settings and the saved rules follow");
+    assert_eq!(s.set_own_popups(&app, true), Changes::NONE);
 
     let removed = s.forget_app(&app);
     assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
@@ -741,6 +744,7 @@ fn a_removed_app_comes_back_new_with_its_next_notification() {
     assert!(!s.app_names.contains_key(&app));
     assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
     assert!(!s.is_app_expanded(&app));
+    assert!(s.own_popup_apps.is_empty());
     assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
     assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
     assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);
@@ -1353,4 +1357,127 @@ fn evicting_a_cleared_download_signals_notifications_change_for_persistence() {
     let removed = s.apply(&NodeEvent::DeviceRemoved(phone));
     assert!(removed.intersects(Changes::NOTIFICATIONS));
     assert!(!s.cleared.contains_key(&(phone, "dl-4".into())));
+}
+
+/// A notification of `app`, whose name is the same.
+fn from_app(app: &str) -> Notification {
+    Notification { app: app.into(), app_name: app.into(), ..note(app, 10) }
+}
+
+fn listed(s: &AppState) -> Vec<&str> {
+    s.app_names.keys().map(String::as_str).collect()
+}
+
+#[test]
+fn unpairing_takes_the_apps_only_that_phone_sent() {
+    let (old, new) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut s = AppState::default();
+    s.set_devices(vec![paired(1, 10), paired(2, 20)]);
+    for app in ["bank", "mail", "whatsapp"] {
+        s.apply(&NodeEvent::NotificationPosted { device: old, notification: from_app(app) });
+    }
+    s.apply(&NodeEvent::NotificationPosted { device: new, notification: from_app("mail") });
+    s.set_app_rule("whatsapp", AppRule::Quiet);
+
+    assert!(s.apply(&NodeEvent::DeviceRemoved(old)).intersects(Changes::APPS));
+    assert_eq!(listed(&s), ["mail", "whatsapp"], "the other phone's, and the one with a rule");
+    assert_eq!(s.app_rule("whatsapp"), AppRule::Quiet);
+
+    // Paired again: back with what it sends next.
+    s.apply(&NodeEvent::DeviceAdded(paired(1, 30)));
+    s.apply(&NodeEvent::NotificationPosted { device: old, notification: from_app("bank") });
+    assert_eq!(listed(&s), ["bank", "mail", "whatsapp"]);
+}
+
+#[test]
+fn a_rule_a_newer_version_made_keeps_its_app() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState::default();
+    s.set_devices(vec![paired(1, 10)]);
+    s.apply(&NodeEvent::NotificationPosted { device: phone, notification: from_app("chat") });
+    s.newer_app_rules.insert("chat".into(), "future".into());
+    s.apply(&NodeEvent::DeviceRemoved(phone));
+    assert_eq!(listed(&s), ["chat"]);
+}
+
+#[test]
+fn apps_follow_a_phone_that_was_paired_again_as_a_new_device() {
+    let (old, new) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut s = AppState::default();
+    s.set_devices(vec![paired(1, 10), paired(2, 20)]);
+    s.apply(&NodeEvent::NotificationPosted { device: old, notification: from_app("bank") });
+    s.move_app_senders(old, new);
+    s.apply(&NodeEvent::DeviceRemoved(old));
+    assert_eq!(listed(&s), ["bank"]);
+    // Unpaired while the app wasn't there to hear of it.
+    assert_eq!(s.keep_apps_of(&[new]), Changes::NONE);
+    s.set_devices(Vec::new());
+    assert!(s.keep_apps_of(&[]).intersects(Changes::APPS));
+    assert!(s.app_names.is_empty());
+}
+
+/// Apps kept before their senders were: a phone paired at 100, and the icons' times.
+fn with_old_apps() -> AppState {
+    let mut s = AppState { history_enabled: true, history_whole: true, ..AppState::default() };
+    s.set_devices(vec![paired(2, 100)]);
+    for (app, icon) in [
+        ("gone", Some(50)),
+        ("in history", Some(50)),
+        ("on the phone", Some(50)),
+        ("ruled", Some(50)),
+        ("later", Some(150)),
+        ("no icon", None),
+    ] {
+        s.app_names.insert(app.into(), app.into());
+        if let Some(at) = icon {
+            s.old_app_icons.insert(app.into(), at);
+        }
+    }
+    s.set_app_rule("ruled", AppRule::Hidden);
+    s.history.push(HistoryEntry {
+        device: DeviceId([2; 32]),
+        notification: from_app("in history"),
+        removed_at: unix_ms(SystemTime::now()),
+    });
+    s.note_senders_from_history();
+    s
+}
+
+#[test]
+fn old_apps_go_only_when_no_paired_phone_can_have_brought_them() {
+    let phone = DeviceId([2; 32]);
+    let list = NodeEvent::NotificationsReset { device: phone, items: vec![from_app("on the phone")] };
+    let mut s = with_old_apps();
+    assert_eq!(s.keep_apps_of(&[phone]), Changes::NONE, "not before the phone said what it has");
+    assert_eq!(s.app_names.len(), 6);
+    assert!(s.apply(&list).intersects(Changes::APPS));
+    assert_eq!(listed(&s), ["in history", "later", "no icon", "on the phone", "ruled"]);
+    assert_eq!(s.app_rule("ruled"), AppRule::Hidden);
+
+    // Nothing to go by: all stay.
+    let unsure: [fn(&mut AppState); 5] = [
+        |s| {
+            s.set_history_enabled(false);
+        },
+        |s| s.history_whole = false,
+        |s| s.history.clear(),
+        // Another phone hasn't connected yet, or was there before the icons.
+        |s| {
+            s.set_devices(vec![paired(2, 100), paired(3, 100)]);
+        },
+        |s| {
+            s.set_devices(vec![paired(2, 40)]);
+        },
+    ];
+    for (i, change) in unsure.into_iter().enumerate() {
+        let mut s = with_old_apps();
+        change(&mut s);
+        s.apply(&list);
+        assert_eq!(s.app_names.len(), 6, "{i}");
+    }
+
+    // No device is left: none of them can be anybody's.
+    let mut s = with_old_apps();
+    s.apply(&NodeEvent::DeviceRemoved(phone));
+    assert_eq!(listed(&s), ["ruled"]);
 }

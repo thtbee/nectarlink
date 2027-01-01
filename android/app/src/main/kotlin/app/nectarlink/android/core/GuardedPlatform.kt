@@ -34,6 +34,7 @@ import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.UnlockRefusal
@@ -205,6 +206,18 @@ internal class GuardedPlatform internal constructor(
     override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
         guard("appManageRequested", app.nectarlink.core.AppManageResult.FAILED) { inner.appManageRequested(pcId, pkg, action) }
 
+    // A phone that can't say counts as locked, and one that can't ask doesn't show anything.
+    override fun phoneScreenLook(): app.nectarlink.core.PhoneScreenLook =
+        guard("phoneScreenLook", app.nectarlink.core.PhoneScreenLook.LOCKED) { inner.phoneScreenLook() }
+
+    override fun phoneScreenAsked(peerId: String, question: app.nectarlink.core.PhoneScreenQuestion): app.nectarlink.core.PhoneScreenAsk =
+        guard("phoneScreenAsked", app.nectarlink.core.PhoneScreenAsk.CANT_ASK) { inner.phoneScreenAsked(peerId, question) }
+
+    override fun phoneScreenOver(peerId: String, ask: ULong, why: app.nectarlink.core.PhoneScreenEnd) =
+        guard("phoneScreenOver", Unit) { inner.phoneScreenOver(peerId, ask, why) }
+
+    override fun phoneScreenInput(peerId: String, input: MirrorInputEvent) = guard("phoneScreenInput", Unit) { inner.phoneScreenInput(peerId, input) }
+
     override fun mirrorStopRequested(pcId: String, session: UInt) = guard("mirrorStopRequested", Unit) { inner.mirrorStopRequested(pcId, session) }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) = guard("mirrorKeyframeRequested", Unit) { inner.mirrorKeyframeRequested(pcId, session) }
@@ -339,6 +352,10 @@ internal class GuardedPlatform internal constructor(
     override fun storageList(path: String): List<StorageEntry> = guardStorage("storageList") {
         inner.storageList(path)
     }
+
+    override fun storageId(path: String): String? = guard("storageId", null) { inner.storageId(path) }
+
+    override fun storageSpace(path: String): StorageSpace? = guard("storageSpace", null) { inner.storageSpace(path) }
 
     override fun storageOpenRead(path: String): StorageReadFile = guardStorage("storageOpenRead") {
         inner.storageOpenRead(path)

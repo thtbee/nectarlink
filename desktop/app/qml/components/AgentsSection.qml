@@ -10,6 +10,10 @@ Column {
     spacing: Theme.gutter
 
     readonly property var clients: { try { return JSON.parse(Agents.clients) } catch (e) { return [] } }
+    // Those that may do something now. The local automation API is one of them, with its own switch
+    // under Connection.
+    readonly property var shownClients: clients.filter(c => c.api ? Preferences.localApiEnabled : Preferences.agentAccessEnabled)
+    readonly property bool inUse: Preferences.agentAccessEnabled || Preferences.localApiEnabled
     readonly property var sendFolders: { try { return JSON.parse(Agents.sendFolders) } catch (e) { return [] } }
     // The user wants to pick a folder agents may send from.
     signal sendFolderRequested()
@@ -372,13 +376,14 @@ Column {
 
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled && section.clients.length > 0
+        objectName: "agentClients"
+        visible: section.shownClients.length > 0
         Column {
             width: parent.width
             Glides {}
             Txt { text: qsTr("Agents"); role: "title"; bottomPadding: 8 }
             Repeater {
-                model: SyncModel { rows: section.clients }
+                model: SyncModel { rows: section.shownClients }
                 Column {
                     required property string json
                     required property int index
@@ -389,8 +394,9 @@ Column {
                     ListRow {
                         width: parent.width
                         iconPath: StrokeIcons.terminal
-                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused") : "")
-                        description: section.presetName(modelData.preset)
+                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused")
+                                                 : modelData.asksPaused ? " · " + qsTr("requests that ask you are paused") : "")
+                        description: (modelData.api ? qsTr("Scripts and tools on this PC") : section.presetName(modelData.preset))
                                      + (Array.isArray(modelData.devices) ? " · " + qsTr("chosen devices only") : "")
                                      + " · " + (modelData.lastUsed > 0
                                                 ? qsTr("last used %1").arg(new Date(modelData.lastUsed * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
@@ -400,24 +406,27 @@ Column {
                             Button {
                                 variant: "text"
                                 size: "sm"
+                                visible: !modelData.api
                                 text: qsTr("Connect")
                                 onClicked: section.showConnect(modelData.label, modelData.name)
                             }
                             Button {
                                 variant: "text"
                                 size: "sm"
+                                visible: !modelData.api || (modelData.remembered || []).length > 0
                                 text: qsTr("Permissions")
                                 onClicked: section.editing = section.editing === modelData.id ? "" : modelData.id
                             }
                             Button {
                                 variant: "text"
                                 size: "sm"
-                                text: modelData.paused ? qsTr("Resume") : qsTr("Pause")
-                                onClicked: Agents.setPaused(modelData.id, !modelData.paused)
+                                text: modelData.paused || modelData.asksPaused ? qsTr("Resume") : qsTr("Pause")
+                                onClicked: Agents.setPaused(modelData.id, !(modelData.paused || modelData.asksPaused))
                             }
                             Button {
                                 variant: "tonal"
                                 size: "sm"
+                                visible: !modelData.api
                                 text: qsTr("Remove")
                                 onClicked: Agents.remove(modelData.id)
                             }
@@ -439,7 +448,7 @@ Column {
                             text: qsTr("A device's own permissions still apply. Sensitive actions always ask you.")
                         }
                         Repeater {
-                            model: section.scopes
+                            model: modelData.api ? [] : section.scopes
                             Item {
                                 required property var modelData
                                 width: permissions.width
@@ -469,6 +478,7 @@ Column {
                             width: permissions.width
                             topPadding: 6
                             clientId: permissions.clientId
+                            choosesDevices: !modelData.api
                             allowed: modelData.devices
                             remembered: modelData.remembered || []
                         }
@@ -482,7 +492,7 @@ Column {
     // chooses: every file is asked about.
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled
+        visible: section.inUse
         Column {
             width: parent.width
             Glides {}
@@ -534,7 +544,7 @@ Column {
 
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled
+        visible: section.inUse
         Column {
             width: parent.width
             spacing: 6
@@ -552,9 +562,9 @@ Column {
                 }
             }
             Segmented {
-                visible: section.clients.length > 1
+                visible: section.shownClients.length > 1
                 options: [{ value: "", label: qsTr("All agents") }]
-                    .concat(section.clients.slice(0, 4).map(c => ({ value: c.id, label: c.name })))
+                    .concat(section.shownClients.slice(0, 4).map(c => ({ value: c.id, label: c.name })))
                 value: section.activityOf
                 onPicked: (value) => section.activityOf = value
             }

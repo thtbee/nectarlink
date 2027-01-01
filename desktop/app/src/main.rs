@@ -33,7 +33,7 @@ mod call_audio_test;
 mod call_output;
 mod call_volume;
 mod calls;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) use nectarlink_desktop_logic::camera_demand;
 mod camera_window;
 mod chat;
@@ -55,10 +55,7 @@ mod device_gone;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
-#[cfg(not(target_os = "macos"))]
-mod download_tries;
 mod drag_files;
-mod feed;
 mod folder_sync;
 pub(crate) use nectarlink_desktop_logic::fonts;
 mod gamepad;
@@ -105,6 +102,7 @@ mod notification_store;
 mod notifications;
 mod obs;
 mod otp;
+mod own_popups;
 pub(crate) use nectarlink_desktop_logic::palette;
 mod paste;
 mod pc_audio_stream;
@@ -128,19 +126,23 @@ mod photos;
 mod play_on_phone;
 pub(crate) use nectarlink_desktop_logic::pointer_desk;
 mod pointer_in;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 mod pointer_out;
-/// Only Windows takes the mouse to another device so far: elsewhere it's always here.
-#[cfg(not(any(windows, test)))]
+/// Linux has no hooks for it yet: there the mouse is always here.
+#[cfg(not(any(windows, target_os = "macos", test)))]
 mod pointer_out {
     pub(crate) fn asked_back() -> bool {
         false
     }
 
     pub(crate) fn bring_back() {}
+
+    pub(crate) fn is_on(_: nectarlink_core::DeviceId) -> bool {
+        false
+    }
 }
-// The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+// The arithmetic builds and is tested everywhere; Linux has no hooks for it yet.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(crate) use nectarlink_desktop_logic::pointer_flow;
 #[cfg(test)]
 mod qml_hints;
@@ -160,7 +162,6 @@ pub(crate) use nectarlink_desktop_logic::section_status;
 mod screen_icon;
 mod screen_on;
 mod second_phone;
-mod second_place;
 mod send_to;
 mod session_end;
 mod settings;
@@ -176,13 +177,14 @@ mod stored_data;
 pub(crate) use nectarlink_desktop_logic::switch_worker;
 mod texts_backup;
 mod transfers;
+mod trial;
 // The macOS menu bar item doesn't use it (yet).
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod tray_clicks;
 mod update_relay;
 mod updater;
 mod video_player;
-pub(crate) use nectarlink_desktop_logic::version;
+pub(crate) use nectarlink_update::version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod web_share;
@@ -261,7 +263,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("", "");
+    let (chosen, direction) = setup::chosen_language();
+    let language = i18n::install(&chosen, &direction);
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
@@ -299,6 +302,7 @@ pub extern "C" fn nectarlink_note_first_frame() {
         // Printed as `[PERF] cold_start_first_frame_ms=<ms>`.
         tracing::info!(cold_start_first_frame_ms = started.elapsed().as_millis(), "[PERF]");
     }
+    updater::is_on_screen();
 }
 
 /// When the main window was last asked for, and whether that was the start
@@ -374,6 +378,7 @@ static STARTED_MINIMIZED: AtomicBool = AtomicBool::new(false);
 /// a run, and only on such a start. Logged at info in debug and release
 /// builds, with nothing but the number.
 pub(crate) fn note_tray_ready() {
+    updater::is_on_screen();
     static NOTED: AtomicBool = AtomicBool::new(false);
     if STARTED_MINIMIZED.load(Ordering::Relaxed)
         && !NOTED.swap(true, Ordering::Relaxed)
@@ -419,6 +424,17 @@ fn main() -> ExitCode {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     #[cfg(windows)]
+    if std::env::args_os().skip(1).eq([std::ffi::OsString::from(nectarlink_update::older::APP_ARG)]) {
+        return if setup::ask_older_for_setup() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if let [arg, network] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
+        && arg == platform::doctor::SET_PRIVATE
+    {
+        let set = network.to_str().is_some_and(platform::doctor::set_network_private);
+        return if set { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
     if let [arg, instance] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
         && arg == platform::wifi_share::READ_ARG
     {
@@ -429,6 +445,9 @@ fn main() -> ExitCode {
     // apartment (#1099).
     #[cfg(windows)]
     platform::keep_mta();
+    #[cfg(windows)]
+    platform::http::name_as(env!("CARGO_PKG_VERSION"));
+    nectarlink_update::feed::keep_seq_in(|| core_host::try_data_dir().map(Path::to_path_buf));
     // Before any thread: programs started from here mustn't get this app's Qt.
     #[cfg(target_os = "linux")]
     // SAFETY: nothing above starts a thread on Linux.
@@ -493,7 +512,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
-        return run_setup_window(setup::Mode::Install { installer });
+        return run_setup_window(setup::Mode::Install { installer, everyone: options.setup_everyone });
     }
     if options.remove {
         let installed = options
@@ -506,18 +525,25 @@ fn main() -> ExitCode {
     if options.update_service {
         return updater::run_service();
     }
-    if let Some(channel) = &options.update_elevated {
-        return updater::run_elevated(Some(channel.as_str()), options.open_after);
+    #[cfg(windows)]
+    if options.secure_desktop_broker {
+        return ExitCode::from(platform::secure_desktop_service::run_broker() as u8);
     }
     #[cfg(windows)]
-    if options.set_up_update_choices {
-        return match platform::update_off::set_up() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("nectarlink: update choices: {e}");
-                ExitCode::FAILURE
-            }
-        };
+    if options.secure_desktop_helper {
+        return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
+    }
+    #[cfg(windows)]
+    if let Some((dev, pipe)) = &options.secure_desktop_enroll {
+        return ExitCode::from(platform::secure_desktop_service::run_enroll(dev, pipe) as u8);
+    }
+    #[cfg(windows)]
+    if let Some(dev) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(dev) as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_repair_task {
+        return ExitCode::from(platform::secure_desktop_service::run_repair_task() as u8);
     }
     if options.register_vcam {
         return match platform::vcam::register_hklm() {
@@ -556,9 +582,9 @@ fn main() -> ExitCode {
             }
         };
     }
-    // The check starts the whole app, so never on the user's own data.
-    if options.ui_check && options.data_dir.is_none() {
-        eprintln!("nectarlink: --ui-check needs --data-dir");
+    // The check starts the whole app, so never on the user's own data. Nor the trial, which upgrades it.
+    if (options.ui_check || options.trial) && options.data_dir.is_none() {
+        eprintln!("nectarlink: --ui-check and --trial need --data-dir");
         return ExitCode::FAILURE;
     }
     let data_dir = options.data_dir.clone().unwrap_or_else(default_data_dir);
@@ -578,6 +604,9 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
     }
+    if options.can_use_data {
+        return can_use(&data_dir);
+    }
     if let Err(e) = std::fs::create_dir_all(&data_dir) {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
@@ -592,6 +621,9 @@ fn main() -> ExitCode {
     // A thread Windows refused notes what the app held then (#1222).
     #[cfg(windows)]
     nectarlink_core::diag::crash::set_resource_probe(platform::resources::describe);
+    if options.trial {
+        return trial::run(&data_dir);
+    }
     // Home and the other phone pages only load with a paired phone, and a
     // page that fails to load must fail the check.
     if options.ui_check
@@ -676,6 +708,9 @@ fn main() -> ExitCode {
         }
     };
 
+    if options.data_dir.is_none() {
+        updater::starting(&data_dir);
+    }
     // Only the copy that runs marks the run: a second one would overwrite it.
     note_previous_run(&data_dir.join("diag"));
     // Before any window: toasts and the taskbar both go by this ID.
@@ -755,11 +790,12 @@ fn main() -> ExitCode {
         if options.reopened.is_none() {
             not_started = Some(e.to_string());
         }
-        // It opens all the same, to say so.
+        // It opens all the same, to say so, and its updater goes on.
         if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
             tracing::error!(error = %e, "can't open without the core either");
             return ExitCode::FAILURE;
         }
+        updater::core_cant_start();
     }
     #[cfg(debug_assertions)]
     if let Some(seconds) = options.stop_core_after {
@@ -780,6 +816,7 @@ fn main() -> ExitCode {
     // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
+            updater::core_is_up();
             platform::ble_beacon::start(node.clone());
             platform::bluetooth_link::start(node);
         }
@@ -853,6 +890,7 @@ fn main() -> ExitCode {
     );
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
+    adb_commands::register_shortcuts();
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
@@ -1131,6 +1169,7 @@ fn main() -> ExitCode {
     magnifier::reset();
     quit.at(Step::Webcam);
     webcam::shutdown();
+    phone_mic::shutdown();
     quit.at(Step::Storage);
     storage::shutdown();
     quit.at(Step::Network);
@@ -1246,6 +1285,20 @@ mod tests {
     }
 
     #[test]
+    fn parse_options_recognizes_the_question_about_the_data() {
+        assert!(parse_options_from([CAN_USE_DATA_ARG].into_iter().map(OsString::from)).can_use_data);
+        assert!(!parse_options_from(["--trial"].into_iter().map(OsString::from)).can_use_data);
+    }
+
+    #[test]
+    fn parse_options_recognizes_a_trial() {
+        let opts = parse_options_from(["--trial", "--data-dir", "t"].into_iter().map(OsString::from));
+        assert!(opts.trial && opts.share.is_none());
+        assert_eq!(opts.data_dir, Some(PathBuf::from("t")));
+        assert!(!parse_options_from(["--updated"].into_iter().map(OsString::from)).trial);
+    }
+
+    #[test]
     fn parse_options_says_why_it_was_opened_again() {
         let parse = |args: &[&str]| parse_options_from(args.iter().map(OsString::from));
         let opts = parse(&["--reopened", "resources", "--minimized"]);
@@ -1280,28 +1333,6 @@ mod tests {
             assert!(opts.share.is_none() && !opts.minimized, "{args:?}");
         }
         assert_eq!(parse_options_from(["--minimized"].into_iter().map(OsString::from)).qml_from, None);
-    }
-
-    #[test]
-    fn parse_options_recognizes_the_elevated_update_flag() {
-        let opts = parse_options_from([updater::ELEVATED_ARG, "nightly"].into_iter().map(OsString::from));
-        assert_eq!(opts.update_elevated.as_deref(), Some("nightly"));
-        assert!(!opts.update_service && !opts.open_after);
-        let args = [updater::ELEVATED_ARG, "stable", updater::OPEN_AFTER_ARG];
-        let opts = parse_options_from(args.into_iter().map(OsString::from));
-        assert_eq!((opts.update_elevated.as_deref(), opts.open_after), (Some("stable"), true));
-        assert!(
-            parse_options_from(["--minimized"].into_iter().map(OsString::from)).update_elevated.is_none()
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn parse_options_recognizes_the_update_choices_step() {
-        let opts = parse_options_from([platform::update_off::SET_UP_ARG].into_iter().map(OsString::from));
-        assert!(opts.set_up_update_choices);
-        assert!(!opts.update_service);
-        assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).set_up_update_choices);
     }
 
     #[test]

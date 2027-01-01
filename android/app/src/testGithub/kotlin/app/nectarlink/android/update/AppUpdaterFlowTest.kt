@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.settings.CopiedSettings
 import app.nectarlink.android.settings.SettingsImport
 import org.junit.Assert.assertEquals
@@ -29,7 +30,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
-import org.robolectric.shadows.ShadowSystemClock
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -37,7 +37,6 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Checking, downloading and installing, with a made-up GitHub and installer. */
@@ -66,7 +65,10 @@ class AppUpdaterFlowTest {
         @Volatile var used = false
         val installed = CopyOnWriteArrayList<ByteArray>()
         val asked = CopyOnWriteArrayList<Triple<String, Long, String?>>()
-        val second get() = asked.filter { it.first.startsWith(SECOND) }
+        val own get() = asked.filter { it.first.startsWith(OWN) }
+        val github get() = asked.filter { !it.first.startsWith(OWN) }
+        val githubApk get() = github.filter { it.first.endsWith(".apk") }
+        val ownApk get() = own.filter { it.first.endsWith(".apk") }
         @Volatile var gate: CompletableDeferred<Unit>? = null
         @Volatile var onPause: () -> Unit = {}
 
@@ -79,12 +81,12 @@ class AppUpdaterFlowTest {
         override fun connect(url: String, from: Long, etag: String?, direct: Boolean): HttpURLConnection {
             gate?.let { runBlocking { it.await() } }
             asked += Triple(url, from, etag)
-            assertEquals("only the second place is asked directly", url.startsWith(SECOND), direct)
+            assertEquals("only our own address is asked directly", url.startsWith(OWN), direct)
             val aFeed = url.endsWith(".sig.json")
             val answer = when {
-                !url.startsWith(SECOND) -> if (aFeed) feedAnswer(url, etag) else apkAnswer(from)
-                aFeed -> secondFeed()
-                else -> secondApk(from)
+                !url.startsWith(OWN) -> if (aFeed) feedAnswer(url, etag) else apkAnswer(from)
+                aFeed -> ownFeed()
+                else -> ownApk(from)
             }
             return Connection(url, answer)
         }
@@ -123,9 +125,9 @@ class AppUpdaterFlowTest {
             Answer(206, apk.copyOfRange(from.toInt(), apk.size), mapOf("Content-Range" to "bytes $from-999/1000"))
         }
     }
-    /** The second place has nothing, unless a test says so. */
-    private var secondFeed: () -> Answer = { Answer(404) }
-    private var secondApk: (Long) -> Answer = { Answer(404) }
+    /** Our own address has nothing, unless a test says so. */
+    private var ownFeed: () -> Answer = { Answer(404) }
+    private var ownApk: (Long) -> Answer = { Answer(404) }
 
     /** All of the file from [from] on, as a server that goes on gives it. */
     private fun rest(bytes: ByteArray, from: Long): Answer = when (from) {
@@ -179,6 +181,18 @@ class AppUpdaterFlowTest {
     private fun mayNotify() = shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
 
     @Test
+    fun anUpdateWaitsWhileAnotherDeviceSeesThisScreen() {
+        val context = RuntimeEnvironment.getApplication()
+        val seen = PhoneScreenShare.Question(1, "tablet", "Tab S9", canUse = true, maxSize = 1920, fps = 60, bitrate = 8_000_000)
+        PhoneScreenShare.started(context, seen)
+        try {
+            assertTrue(AndroidUpdateSystem(context).inUse())
+        } finally {
+            PhoneScreenShare.over(context, seen.ask)
+        }
+    }
+
+    @Test
     fun `an update is found, downloaded, checked and installed`() = run {
         updater.updateIfDue()
         assertTrue(system.installed.single().contentEquals(apk))
@@ -229,7 +243,7 @@ class AppUpdaterFlowTest {
         }
         tapUpdate(found())
         handedOver()
-        assertEquals(listOf(0L, 400L), system.asked.filter { it.first.endsWith(".apk") }.map { it.second })
+        assertEquals(listOf(0L, 400L), system.githubApk.map { it.second })
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
@@ -420,16 +434,17 @@ class AppUpdaterFlowTest {
         feed = null
         updater.updateIfDue()
         val tried = system.asked.size
+        assertEquals("both places", 2, tried)
         updater.updateIfDue()
         assertEquals(tried, system.asked.size)
 
         feed = "signed:" + feedText()
         system.clock += 3600L * 1000
         updater.updateIfDue()
-        assertEquals(tried + 1, system.asked.size)
+        assertEquals(tried + 2, system.asked.size)
         system.clock += 2 * 3600L * 1000
         updater.updateIfDue()
-        assertEquals(tried + 1, system.asked.size)
+        assertEquals(tried + 2, system.asked.size)
         assertFalse(updater.state.value is AppUpdater.State.Failed)
     }
 
@@ -448,29 +463,61 @@ class AppUpdaterFlowTest {
         assertEquals(1, system.installed.size)
     }
 
+    private fun signed(text: String) = Answer(200, ("signed:$text").toByteArray(), mapOf("ETag" to "\"theirs\""))
+
+    /** Our own address has the feed and the file. */
+    private fun ownWorks() {
+        ownFeed = { signed(feedText()) }
+        ownApk = { from -> rest(apk, from) }
+    }
+
     @Test
-    fun `the second place isn't asked while GitHub works`() = run {
+    fun `GitHub is asked once a day and for a tap while our own address works`() = run {
+        updater.setAutoInstall(false)
+        ownWorks()
+        feed = null
         updater.updateIfDue()
-        assertEquals(1, system.installed.size)
-        assertTrue(system.second.isEmpty())
-    }
+        assertTrue(updater.state.value is AppUpdater.State.Available)
+        assertEquals(1, system.github.size)
+        // A check that isn't due by itself, as an install makes one.
+        system.clock += 3600L * 1000
+        tapUpdate((updater.state.value as AppUpdater.State.Available).update)
+        handedOver()
+        assertEquals("it didn't answer, and isn't waited for again", 1, system.github.size)
+        assertTrue(system.installed.single().contentEquals(apk))
+        assertEquals(1, system.ownApk.size)
 
-    @Test
-    fun `the second place isn't asked when GitHub serves an old feed`() = run {
-        updater.setAutoInstall(false)
-        feed = "signed:" + feedText(seq = 1_800_000_000)
+        while (updater.installRuns) delay(1)
+        updater.installCancelled()
         found()
-        feed = "signed:" + feedText(version = "99.0.2", seq = 1_700_000_000)
-        updater.checkNow()
-        await<AppUpdater.State.UpToDate>()
-        assertTrue(system.second.isEmpty())
+        assertEquals("somebody waits for the newest", 2, system.github.size)
+        while (updater.state.value !is AppUpdater.State.Available) delay(1)
+        system.clock += 24L * 3600 * 1000
+        updater.updateIfDue()
+        assertEquals(3, system.github.size)
     }
 
     @Test
-    fun `the second place's feed is read when GitHub has no usable one`() = run {
+    fun `the feed signed last counts wherever it came from`() = run {
         updater.setAutoInstall(false)
-        secondFeed = { Answer(200, ("signed:" + feedText()).toByteArray(), mapOf("ETag" to "\"theirs\"")) }
-        val github: List<() -> Answer> = listOf(
+        ownFeed = { signed(feedText(version = "99.0.1", seq = 1_800_000_000)) }
+        feed = "signed:" + feedText(version = "99.0.2", seq = 1_800_000_060)
+        assertEquals("99.0.2", found().version)
+        // Ours is older than that now, and GitHub's servers have a still older copy.
+        feed = "signed:" + feedText(version = "99.0.0", seq = 1_700_000_000)
+        val before = system.github.size
+        updater.checkNow()
+        updater.state.first { it is AppUpdater.State.UpToDate && system.github.size > before }
+        // One that was taken back: the newer feed names an older version.
+        ownFeed = { signed(feedText(version = "99.0.1", seq = 1_800_000_120)) }
+        assertEquals("99.0.1", found().version)
+    }
+
+    @Test
+    fun `GitHub's feed is read when our own address has no usable one`() = run {
+        updater.setAutoInstall(false)
+        val old = JSONObject(feedText()).put("signed_at", 1_000_000_000L).toString()
+        val own: List<() -> Answer> = listOf(
             { throw IOException("offline") },
             { throw java.net.SocketTimeoutException() },
             { Answer(301) },
@@ -480,144 +527,130 @@ class AppUpdaterFlowTest {
             { Answer(200, "<html>moved</html>".toByteArray()) },
             { Answer(200, feedText(version = "99.9.9").toByteArray()) },
             { Answer(200, "signed:{}".toByteArray()) },
+            { signed(old) },
         )
-        for (answer in github) {
-            feedAnswer = { _, _ -> answer() }
+        for (answer in own) {
+            ownFeed = answer
             system.asked.clear()
-            assertEquals("99.0.0", found().version)
-            // GitHub first, each time anew and without the other's ETag.
-            assertEquals(listOf("$GITHUB_FEEDS/stable.sig.json", "${SECOND}channels/stable.sig.json"), system.asked.map { it.first })
-            assertTrue(system.asked.all { it.third == null })
+            system.clock += 25L * 3600 * 1000
+            // Not a tap, which asks both. GitHub was asked just now, so that isn't why either.
+            prefs.edit().putLong("githubAsked.stable", system.clock).commit()
+            updater.updateIfDue()
+            assertEquals("99.0.0", (updater.state.value as AppUpdater.State.Available).update.version)
+            assertEquals(listOf("${OWN}channels/stable.sig.json", "$GITHUB_FEEDS/stable.sig.json"), system.asked.map { it.first })
         }
     }
 
     @Test
-    fun `the second place's feed is held to the same rules`() = run {
+    fun `a feed that's worse than ours changes nothing`() = run {
         updater.setAutoInstall(false)
-        feed = "signed:" + feedText(version = "0.0.1", seq = 1_800_000_000)
-        updater.checkNow()
-        await<AppUpdater.State.UpToDate>()
-        feed = null
-        val old = JSONObject(feedText(seq = 1_800_000_001)).put("signed_at", 1_000_000_000L).toString()
-        for (bad in listOf("signed:" + feedText(seq = 1_700_000_000), feedText(seq = 1_800_000_001), "signed:$old", "<html></html>")) {
-            secondFeed = { Answer(200, bad.toByteArray()) }
-            val before = system.second.size
+        ownFeed = { signed(feedText(seq = 1_800_000_000)) }
+        val old = JSONObject(feedText(version = "99.0.5", seq = 1_800_000_001)).put("signed_at", 1_000_000_000L).toString()
+        for (bad in listOf("signed:" + feedText(version = "99.0.4", seq = 1_700_000_000), feedText(version = "99.0.6"), "<html></html>")) {
+            feed = bad
+            val before = system.github.size
             updater.checkNow()
-            // What GitHub's failure says, whatever the second place sent.
-            val failed = updater.state.first { it is AppUpdater.State.Failed && system.second.size > before }
-            assertEquals(AppUpdater.Reason.Offline, (failed as AppUpdater.State.Failed).reason)
+            val state = updater.state.first { it is AppUpdater.State.Available && system.github.size > before }
+            assertEquals("99.0.0", (state as AppUpdater.State.Available).update.version)
         }
-        // And what it does give counts from then on.
-        secondFeed = { Answer(200, ("signed:" + feedText(seq = 1_800_000_100)).toByteArray()) }
-        found()
-        feed = "signed:" + feedText(version = "99.0.3", seq = 1_800_000_050)
+        // Without ours, one signed long ago offers nothing.
+        ownFeed = { Answer(503) }
+        feed = "signed:$old"
         updater.checkNow()
         await<AppUpdater.State.UpToDate>()
         Unit
     }
 
     @Test
-    fun `a check without internet waits for the second place once`() = run {
+    fun `a check without internet waits for our own address once`() = run {
         prefs.edit().putString("channel", "nightly").commit()
         val nightly = AppUpdater(app, system)
         feedAnswer = { _, _ -> throw IOException("offline") }
-        secondFeed = { throw IOException("offline") }
+        ownFeed = { throw IOException("offline") }
         nightly.checkNow()
         nightly.state.first { it is AppUpdater.State.Failed }
-        assertEquals(3, system.asked.size)
-        assertEquals(1, system.second.size)
+        assertEquals(1, system.own.size)
+        assertEquals(2, system.github.size)
     }
 
     @Test
-    fun `an APK GitHub doesn't give comes from the second place, on from where it stopped`() = run {
+    fun `an APK our own address doesn't give whole comes from GitHub, on from where it stopped`() = run {
+        ownWorks()
         val update = found()
-        apkAnswer = { from ->
+        ownApk = { from ->
             if (from == 0L) Answer(206, apk.copyOf(400), mapOf("Content-Range" to "bytes 0-999/1000")) else Answer(404)
         }
-        secondApk = { from -> rest(apk, from) }
         tapUpdate(update)
         handedOver()
-        assertEquals(listOf(Triple("${SECOND}v99.0.0/Nectarlink-99.0.0-android.apk", 400L, null)), system.second)
+        assertEquals(
+            listOf("v99.0.0/Nectarlink-99.0.0-android.apk" to 0L, "v99.0.0/Nectarlink-99.0.0-android.apk" to 400L),
+            system.ownApk.map { it.first.removePrefix(OWN) to it.second },
+        )
+        assertEquals(listOf(400L), system.githubApk.map { it.second })
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
-    private fun githubApkAsked() = system.asked.count { it.first.endsWith(".apk") && !it.first.startsWith(SECOND) }
-
     @Test
-    fun `the second place is asked soon when nothing comes from GitHub`() = run {
+    fun `GitHub is asked at once when our own address gives nothing`() = run {
         val update = found()
-        apkAnswer = { throw java.net.SocketTimeoutException() }
-        secondApk = { from -> rest(apk, from) }
-        // Where GitHub is blocked, the address Android checks the internet with often is too.
-        system.net = UpdateNetwork.Unchecked
         var pauses = 0
         system.onPause = { pauses++ }
+        for ((times, answer) in listOf<() -> Answer>({ throw java.net.SocketTimeoutException() }, { Answer(503) }, { Answer(302) }).withIndex()) {
+            ownApk = { answer() }
+            system.asked.clear()
+            File(app.cacheDir, "updates").deleteRecursively()
+            tapUpdate(update)
+            while (system.installed.size <= times) delay(1)
+            assertEquals(1, system.ownApk.size)
+            assertEquals(1, system.githubApk.size)
+            while (updater.installRuns) delay(1)
+            updater.installCancelled()
+        }
+        assertEquals(0, pauses)
+    }
+
+    @Test
+    fun `a download that got somewhere keeps all its tries at our own address`() = run {
+        ownWorks()
+        val update = found()
+        var tries = 0
+        ownApk = { from ->
+            when {
+                from == 0L -> Answer(206, apk.copyOf(400), mapOf("Content-Range" to "bytes 0-999/1000"))
+                ++tries < 6 -> throw IOException("reset")
+                else -> rest(apk, from)
+            }
+        }
         tapUpdate(update)
         handedOver()
-        assertEquals(2, githubApkAsked())
-        assertEquals("only between the tries", 1, pauses)
+        assertEquals(7, system.ownApk.size)
+        assertTrue(system.githubApk.isEmpty())
+    }
+
+    @Test
+    fun `GitHub gets all its tries when nothing came from our own address`() = run {
+        val update = found()
+        var tries = 0
+        apkAnswer = { from -> if (++tries <= 6) throw IOException("no route") else rest(apk, from) }
+        ownApk = { throw IOException("no route") }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(7, system.githubApk.size)
+        assertEquals(1, system.ownApk.size)
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
     @Test
-    fun `one long try at GitHub is enough when nothing comes`() = run {
-        val update = found()
-        apkAnswer = {
-            ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
-            throw java.net.SocketTimeoutException()
-        }
-        secondApk = { from -> rest(apk, from) }
-        tapUpdate(update)
-        handedOver()
-        assertEquals(1, githubApkAsked())
-    }
-
-    @Test
-    fun `GitHub is tried once when its feed didn't come either`() = run {
-        feed = null
-        secondFeed = { Answer(200, ("signed:" + feedText()).toByteArray()) }
+    fun `our own address is asked once more where GitHub is blocked`() = run {
+        ownWorks()
         val update = found()
         apkAnswer = { throw java.net.SocketTimeoutException() }
-        secondApk = { from -> rest(apk, from) }
-        tapUpdate(update)
-        handedOver()
-        assertEquals(1, githubApkAsked())
-    }
-
-    @Test
-    fun `a download that got somewhere, or an answer, keeps all the tries at GitHub`() = run {
-        val update = found()
-        secondApk = { from -> rest(apk, from) }
-        apkAnswer = { from ->
-            if (from == 0L) Answer(206, apk.copyOf(400), mapOf("Content-Range" to "bytes 0-999/1000")) else throw IOException("reset")
-        }
-        tapUpdate(update)
-        handedOver()
-        assertEquals(7, githubApkAsked())
-
-        File(app.cacheDir, "updates").deleteRecursively()
-        updater.installCancelled()
-        system.asked.clear()
-        apkAnswer = { Answer(503) }
-        tapUpdate(update)
-        while (system.installed.size < 2) delay(1)
-        assertEquals(7, githubApkAsked())
-    }
-
-    @Test
-    fun `GitHub gets all its tries when nothing comes from the second place either`() = run {
-        val update = found()
         var tries = 0
-        // The network is there, and only works some seconds later.
-        system.net = UpdateNetwork.Unchecked
-        apkAnswer = { from -> if (++tries <= 6) throw IOException("no route") else rest(apk, from) }
-        secondApk = { throw IOException("no route") }
-        var pauses = 0
-        system.onPause = { if (++pauses == 10) system.net = UpdateNetwork.Unmetered }
+        ownApk = { from -> if (++tries == 1) throw IOException("no route") else rest(apk, from) }
         tapUpdate(update)
         handedOver()
-        assertEquals(7, githubApkAsked())
-        assertEquals(3, system.second.size)
+        assertEquals(2, system.ownApk.size)
+        assertEquals(7, system.githubApk.size)
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
@@ -625,49 +658,28 @@ class AppUpdaterFlowTest {
     fun `an update neither place gives ends after all the tries`() = run {
         val update = found()
         apkAnswer = { throw IOException("no route") }
-        secondApk = { throw IOException("no route") }
+        ownApk = { throw IOException("no route") }
         tapUpdate(update)
         assertEquals(AppUpdater.Reason.Offline, await<AppUpdater.State.Failed>().reason)
-        // Two, and then the seven it has when it's the only place.
-        assertEquals(9, githubApkAsked())
-        assertEquals(3, system.second.size)
-    }
+        assertEquals(7, system.githubApk.size)
+        assertEquals(2, system.ownApk.size)
 
-    @Test
-    fun `a corrupt partial file retried patiently at GitHub starts over without re-asking the failing second place`() = run {
-        val update = found()
-        val updates = File(app.cacheDir, "updates").apply { mkdirs() }
-        File(updates, "nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
-        var tries = 0
-        apkAnswer = { from -> if (++tries <= 2) throw IOException("no route") else rest(apk, from) }
-        secondApk = { throw IOException("no route") }
+        // An answer that it isn't there isn't asked for again, nor is a redirect followed.
+        ownApk = { Answer(302) }
+        system.asked.clear()
+        while (updater.installRuns) delay(1)
         tapUpdate(update)
-        handedOver()
-        assertEquals(3, system.second.size)
-        assertEquals(listOf(300L, 300L, 300L, 0L), system.asked.filter { it.first.endsWith(".apk") && !it.first.startsWith(SECOND) }.map { it.second })
-        assertTrue(system.installed.single().contentEquals(apk))
-    }
-
-    @Test
-    fun `corrupt bytes from the patient GitHub fallback report Damaged rather than Offline`() = run {
-        val update = found()
-        val updates = File(app.cacheDir, "updates").apply { mkdirs() }
-        File(updates, "nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
-        var tries = 0
-        apkAnswer = { from -> if (++tries <= 2) throw IOException("no route") else rest(ByteArray(1000), from) }
-        secondApk = { throw IOException("no route") }
-        tapUpdate(update)
-        assertEquals(AppUpdater.Reason.Damaged, await<AppUpdater.State.Failed>().reason)
-        assertEquals(3, system.second.size)
+        updater.state.first { it is AppUpdater.State.Failed && system.githubApk.size >= 7 }
+        assertEquals(1, system.ownApk.size)
         assertTrue(system.installed.isEmpty())
-        assertTrue(updates.listFiles().orEmpty().isEmpty())
     }
 
     @Test
-    fun `tries without a network don't count against GitHub`() = run {
+    fun `tries without a network don't count against our own address`() = run {
+        ownWorks()
         val update = found()
         var tries = 0
-        apkAnswer = { from ->
+        ownApk = { from ->
             if (++tries <= 3) {
                 system.net = UpdateNetwork.None
                 throw IOException("offline")
@@ -677,39 +689,38 @@ class AppUpdaterFlowTest {
         system.onPause = { system.net = UpdateNetwork.Unmetered }
         tapUpdate(update)
         handedOver()
-        assertEquals(4, githubApkAsked())
-        assertTrue(system.second.isEmpty())
+        assertEquals(4, system.ownApk.size)
+        assertTrue(system.githubApk.isEmpty())
     }
 
     @Test
-    fun `an APK that's wrong at GitHub is loaded whole from the second place`() = run {
+    fun `a wrong APK is loaded whole from the other place`() = run {
         val update = found()
-        apkAnswer = { Answer(200, ByteArray(1000)) }
-        secondApk = { from -> rest(apk, from) }
+        ownApk = { Answer(200, ByteArray(1000)) }
         tapUpdate(update)
         handedOver()
-        assertEquals(listOf(0L), system.second.map { it.second })
+        assertEquals(listOf(0L), system.githubApk.map { it.second })
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
     @Test
-    fun `a wrong start from GitHub is loaded again once`() = run {
+    fun `a wrong start is loaded again once`() = run {
         val update = found()
-        apkAnswer = { from ->
-            if (from == 0L) Answer(206, ByteArray(400), mapOf("Content-Range" to "bytes 0-999/1000")) else Answer(404)
-        }
-        secondApk = { from -> rest(apk, from) }
+        File(app.cacheDir, "updates").mkdirs()
+        File(app.cacheDir, "updates/nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
+        ownWorks()
         tapUpdate(update)
         handedOver()
-        assertEquals(listOf(400L, 0L), system.second.map { it.second })
+        assertEquals(listOf(300L, 0L), system.ownApk.map { it.second })
+        assertTrue(system.githubApk.isEmpty())
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
     @Test
-    fun `bytes from the second place that don't match the feed never install`() = run {
+    fun `bytes that don't match the feed never install from either place`() = run {
         val update = found()
         apkAnswer = { Answer(503) }
-        secondApk = { Answer(200, ByteArray(1000)) }
+        ownApk = { Answer(200, ByteArray(1000)) }
         tapUpdate(update)
         assertEquals(AppUpdater.Reason.Damaged, await<AppUpdater.State.Failed>().reason)
         assertTrue(system.installed.isEmpty())
@@ -717,41 +728,29 @@ class AppUpdaterFlowTest {
     }
 
     @Test
-    fun `an APK neither place gives is a failed download`() = run {
-        val update = found()
-        apkAnswer = { throw IOException("offline") }
-        // A redirect isn't followed, nor asked for again.
-        secondApk = { Answer(302) }
-        tapUpdate(update)
-        assertEquals(AppUpdater.Reason.Offline, await<AppUpdater.State.Failed>().reason)
-        assertEquals(1, system.second.size)
-        assertTrue(system.installed.isEmpty())
-    }
-
-    @Test
-    fun `an automatic download doesn't go on at the second place over mobile data`() = run {
-        apkAnswer = {
+    fun `an automatic download doesn't go on at GitHub over mobile data`() = run {
+        ownFeed = { signed(feedText()) }
+        ownApk = {
             system.net = UpdateNetwork.Metered
             Answer(404)
         }
-        secondApk = { from -> rest(apk, from) }
         updater.updateIfDue()
         assertTrue(updater.state.value is AppUpdater.State.Available)
-        assertTrue(system.second.isEmpty())
+        assertTrue(system.githubApk.isEmpty())
         assertTrue(system.installed.isEmpty())
     }
 
     @Test
-    fun `only published versions and plain names have an address at the second place`() {
-        assertEquals("${SECOND}v0.1.8-nightly.11/a_b.apk", AppUpdater.secondUrl("0.1.8-nightly.11", "a_b.apk"))
+    fun `only published versions and plain names have an address of our own`() {
+        assertEquals("${OWN}v0.1.8-nightly.11/a_b.apk", AppUpdater.ownUrl("0.1.8-nightly.11", "a_b.apk"))
         for (version in listOf("", "0.1", "0.1.8-beta", "0.1.8+x", "0.1.8/..", "0.1.8\n")) {
-            assertNull(version, AppUpdater.secondUrl(version, "a.apk"))
+            assertNull(version, AppUpdater.ownUrl(version, "a.apk"))
         }
-        for (name in listOf("", "../a.apk", "a/b.apk", "a?b", "a%2fb")) assertNull(name, AppUpdater.secondUrl("0.1.8", name))
+        for (name in listOf("", "../a.apk", "a/b.apk", "a?b", "a%2fb")) assertNull(name, AppUpdater.ownUrl("0.1.8", name))
     }
 
     private companion object {
-        const val SECOND = "https://downloads.nectarlink.org/"
+        const val OWN = "https://downloads.nectarlink.org/"
         const val GITHUB_FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels"
     }
 }

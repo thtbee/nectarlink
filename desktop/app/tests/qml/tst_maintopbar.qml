@@ -127,6 +127,17 @@ Item {
             tryVerify(() => root.problem() === "", 1000, what + ": " + root.problem())
         }
 
+        // The desktop's title bar has buttons of its own (#1847): ours make room.
+        function test_the_systems_title_bar_takes_the_buttons() {
+            const shown = Qt.platform.os !== "osx"
+            compare(captionButtons.visible, shown)
+            fake.systemTitleBar = true
+            verify(!captionButtons.visible)
+            compare(captionButtons.width, 0)
+            fake.systemTitleBar = false
+            compare(captionButtons.visible, shown)
+        }
+
         function test_its_height_and_the_buttons() {
             setDevices(["Pixel 9", "Desk PC"])
             compare(Theme.topBarHeight, 48)
@@ -170,6 +181,22 @@ Item {
             }
             setDevices(["Pixel 9"])
             verify(!root.find(bar, "devicePillBar").visible, "one device: nothing to pick")
+        }
+
+        // The smallest window with a phone and a PC: the red pill had only "Stop".
+        function test_the_sharing_pill_says_what_it_is() {
+            setDevices(["Testphone", "instabox-kde"])
+            Prompts.pcMirrorDeviceName = "instabox-kde"
+            Prompts.pcMirrorActive = true
+            const label = root.find(bar, "sharingLabel")
+            const title = root.find(bar, "pageTitle")
+            for (let width = 1600; width >= root.smallest; width -= 25) {
+                root.width = width
+                verify(label.visible && !label.truncated, width + ": " + label.text)
+                compare(title.width, bar.titleWidth, width + ": the title is whole")
+            }
+            compare(label.text, "Sharing screen")
+            settled("smallest")
         }
 
         function test_what_gives_way_first() {

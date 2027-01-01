@@ -94,6 +94,28 @@ pub(crate) fn show_page(page: &str) -> bool {
     qt.queue(move |mut object| object.as_mut().set_current_page(page)).is_ok()
 }
 
+/// Brings up a notification with its reply field ready (from any thread), as a desktop
+/// widget's Reply does. Sending it is up to the user.
+pub(crate) fn ask_for_reply(device: DeviceId, key: String) {
+    // It can be inside its app's closed group.
+    core_host::host().hub.update(|s| {
+        let app = s
+            .notifications
+            .iter()
+            .find(|n| n.device == device && n.notification.key == key)
+            .map(|n| n.notification.app.clone());
+        app.map_or(crate::state::Changes::NONE, |app| s.set_app_expanded(&app, true))
+    });
+    if let Some(qt) = controller() {
+        let asked = QString::from(&format!("{device}|{key}"));
+        let _ = qt.queue(move |mut object| {
+            object.as_mut().set_reply_asked(asked);
+            object.as_mut().set_current_page(QString::from("notifications"));
+            object.activate_requested();
+        });
+    }
+}
+
 /// Brings up the Messages page for `device` (from any thread). The
 /// conversation is opened by the caller.
 pub(crate) fn show_messages(device: DeviceId) {

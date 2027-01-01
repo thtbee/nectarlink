@@ -29,6 +29,7 @@ Item {
             Preferences.mediaTray = false
             Preferences.mediaTrayKeep = false
             Preferences.mediaTrayHover = "flyout"
+            Preferences.mediaTrayWheel = "none"
             rows.hoverAvailable = true
         }
 
@@ -133,6 +134,21 @@ Item {
             compare(Preferences.mediaTrayHover, "flyout")
         }
 
+        function test_the_wheel_does_nothing_until_skipping_is_picked() {
+            verify(!rows.wheelRow.visible, "hidden with the icon off")
+            Preferences.mediaTray = true
+            waitForPolish(rows)
+            verify(rows.wheelRow.visible)
+            const option = (label) => findNamed(rows.wheelRow, Accessible.PageTab, label)
+            verify(option("Nothing").Accessible.selected, "as before the setting")
+            mouseClick(option("Skip in the track"))
+            compare(Preferences.mediaTrayWheel, "skip")
+            verify(option("Skip in the track").Accessible.selected)
+            compare(Preferences.trayWheel, "none", "the main icon's wheel is its own")
+            mouseClick(option("Nothing"))
+            compare(Preferences.mediaTrayWheel, "none")
+        }
+
         function test_no_hover_row_where_tray_icons_have_no_hover() {
             // Linux: Qt's tray icons don't report hover.
             rows.hoverAvailable = false
@@ -141,6 +157,7 @@ Item {
             verify(!rows.hoverRow.visible)
             verify(rows.keepVisible)
             verify(rows.clickRows.visible, "the clicks still show")
+            verify(rows.wheelRow.visible, "and the wheel, which panels report")
         }
 
         function test_the_description_leaves_the_clicks_to_their_rows() {

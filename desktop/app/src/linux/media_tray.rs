@@ -9,8 +9,8 @@
 //! `crate::media_tray::Event`s on a thread of their own, which tells one
 //! click from two with a `tray_clicks::Dispatcher` of its own, as the main
 //! icon's thread does (#914), with the media icon's choices of what each
-//! click does (#1100). Qt reports clicks but not scrolling over tray icons on
-//! Linux.
+//! click does (#1100). The item also reports the wheel (#1854); Qt's icon,
+//! where there's no tray watcher, reports only clicks.
 
 use std::{
     path::{Path, PathBuf},
@@ -92,13 +92,15 @@ fn parse_click(line: &str) -> Option<Click> {
     }
 }
 
-/// A menu pick as the Qt side queues it.
+/// A menu pick as the Qt side queues it, or a notch of the wheel over the item.
 fn parse_action(line: &str) -> Option<Event> {
     match line.trim() {
         "PREVIOUS" => Some(Event::Menu(MenuCommand::Previous)),
         "PLAY_PAUSE" => Some(Event::Menu(MenuCommand::PlayPause)),
         "NEXT" => Some(Event::Menu(MenuCommand::Next)),
         "OPEN" => Some(Event::OpenNowPlaying),
+        "WHEEL_UP" => Some(Event::Wheel(1)),
+        "WHEEL_DOWN" => Some(Event::Wheel(-1)),
         _ => None,
     }
 }
@@ -515,6 +517,8 @@ mod tests {
         assert_eq!(parse_action("PLAY_PAUSE"), Some(Event::Menu(MenuCommand::PlayPause)));
         assert_eq!(parse_action("NEXT"), Some(Event::Menu(MenuCommand::Next)));
         assert_eq!(parse_action("OPEN"), Some(Event::OpenNowPlaying));
+        assert_eq!(parse_action("WHEEL_UP"), Some(Event::Wheel(1)));
+        assert_eq!(parse_action("WHEEL_DOWN"), Some(Event::Wheel(-1)));
         assert_eq!(parse_action(""), None);
         assert_eq!(parse_action("QUIT"), None, "the main icon's actions aren't this one's");
     }

@@ -34,6 +34,7 @@ pub enum TrayEvent {
     FindPhone,
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    ClearNotifications,
     ShowIsland,
     Quit,
     Resumed,
@@ -66,6 +67,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub clear_notifications: String,
     pub show_island: String,
     pub quit: String,
 }
@@ -187,6 +189,7 @@ fn parse_tray_action(action: &str) -> Option<TrayEvent> {
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
+        "CLEAR_NOTIFICATIONS" => Some(TrayEvent::ClearNotifications),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "QUIT" => Some(TrayEvent::Quit),
         // From `mac_system.mm`.
@@ -217,6 +220,7 @@ impl Tray {
             &labels.find_phone,
             &labels.open_link,
             &labels.pause_notifications,
+            &labels.clear_notifications,
             &labels.show_island,
             &labels.quit,
             is_hidden(),
@@ -255,6 +259,10 @@ impl Tray {
         ffi::linux_tray_set_find_phone_enabled(enabled);
     }
 
+    pub fn set_can_clear_notifications(&self, can: bool) {
+        ffi::linux_tray_set_can_clear(can);
+    }
+
     pub fn set_island_hidden(&self, hidden: bool) {
         ffi::linux_tray_set_island_hidden(hidden);
     }
@@ -280,6 +288,8 @@ impl Drop for Tray {
 pub fn update_hotkeys(_photo_spec: &str, _scan_spec: &str, _palette_spec: &str, _shelf_spec: &str) {}
 
 pub fn set_beside_hotkeys(_keys: crate::beside_shortcuts::Keys) {}
+
+pub fn set_adb_hotkeys(_shortcuts: Vec<crate::adb_commands::Shortcut>) {}
 
 /// Makes the window titled `title` an overlay: above other windows, on every
 /// Space, and still shown when NectarLink isn't the active app. Runs on the
@@ -426,6 +436,7 @@ mod tests {
         assert_eq!(parse_tray_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
         assert_eq!(parse_tray_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
         assert_eq!(parse_tray_action("PAUSE_NOTIFICATIONS"), Some(TrayEvent::ToggleNotificationsPause));
+        assert_eq!(parse_tray_action("CLEAR_NOTIFICATIONS"), Some(TrayEvent::ClearNotifications));
         assert_eq!(parse_tray_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
         assert_eq!(parse_tray_action("QUIT"), Some(TrayEvent::Quit));
         assert_eq!(parse_tray_action("APPEARANCE"), Some(TrayEvent::AppearanceChanged));

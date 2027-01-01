@@ -79,6 +79,9 @@ pub(super) struct FuseState {
     /// has forgotten it as often.
     lookups: HashMap<u64, u64>,
     dir_cache: HashMap<String, (Instant, Arc<Vec<StorageEntry>>)>,
+    /// How much room the phone said each storage has, by the folder at the top it's in. An SD card
+    /// is one of those.
+    space: HashMap<String, StorageSpace>,
     pub(super) handles: HashMap<u64, OpenFileHandle>,
     /// The files being changed, by inode.
     pub(super) edits: HashMap<u64, Edit>,
@@ -107,6 +110,7 @@ impl FuseState {
             meta_by_ino,
             lookups: HashMap::new(),
             dir_cache: HashMap::new(),
+            space: HashMap::new(),
             handles: HashMap::new(),
             edits: HashMap::new(),
             changes: 0,
@@ -142,6 +146,20 @@ impl FuseState {
         {
             self.path_to_ino.remove(&path);
         }
+    }
+
+    /// What the phone said about the room where `dir_rel` is.
+    pub(super) fn note_space(&mut self, dir_rel: &str, space: Option<StorageSpace>) {
+        let top = top_of(dir_rel).to_owned();
+        match space {
+            Some(space) => self.space.insert(top, space),
+            None => self.space.remove(&top),
+        };
+    }
+
+    /// The room where `ino` is, if the phone said so.
+    pub(super) fn space_at(&self, ino: u64) -> Option<StorageSpace> {
+        self.space.get(top_of(self.ino_to_path.get(&ino)?)).copied()
     }
 
     pub(super) fn cache_dir(&mut self, dir_rel: &str, entries: Arc<Vec<StorageEntry>>) {
@@ -423,6 +441,11 @@ fn join_rel_path(parent: &str, name: &str) -> String {
     if parent.is_empty() { name.to_owned() } else { format!("{parent}/{name}") }
 }
 
+/// The folder at the top that `rel_path` is in, `""` for the top itself.
+fn top_of(rel_path: &str) -> &str {
+    rel_path.split('/').next().unwrap_or(rel_path)
+}
+
 pub(super) fn parent_and_name(rel_path: &str) -> (&str, &str) {
     match rel_path.rsplit_once('/') {
         Some((p, n)) => (p, n),
@@ -440,9 +463,10 @@ fn fetch_dir_entries(state: &mut FuseState, dir_rel: &str) -> Result<Arc<Vec<Sto
         return Err(-libc::ENOTCONN);
     };
     let link = &state.link;
-    let mut entries = link.ask(End::Stopping, async {
-        node.storage_list(link.device, dir_rel).await.map_err(|e| storage_errno(&e))
+    let StorageFolder { mut entries, space, .. } = link.ask(End::Stopping, async {
+        node.storage_list_folder(link.device, dir_rel).await.map_err(|e| storage_errno(&e))
     })?;
+    state.note_space(dir_rel, space);
     entries.retain(|entry| !crate::storage::in_trash(entry));
     let entries = Arc::new(entries);
     state.cache_dir(dir_rel, entries.clone());
@@ -575,7 +599,7 @@ pub(super) fn handle_fuse_request(
         FUSE_ACCESS | FUSE_FSYNCDIR | FUSE_RELEASEDIR => {
             send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
         }
-        FUSE_STATFS => fuse_statfs(fuse_fd, &hdr),
+        FUSE_STATFS => fuse_statfs(fuse_fd, state_arc, &hdr),
         FUSE_LOOKUP => fuse_lookup(fuse_fd, state_arc, &hdr, body),
         FUSE_GETATTR => fuse_getattr(fuse_fd, state_arc, &hdr),
         FUSE_SETATTR => fuse_setattr(fuse_fd, state_arc, &hdr, body),
@@ -619,21 +643,32 @@ fn fuse_init(fuse_fd: i32, hdr: &FuseInHeader, body: &[u8]) {
     send_fuse_reply(fuse_fd, hdr.unique, 0, as_bytes(&reply));
 }
 
-/// Reports fixed, roomy file system sizes: the phone's own free space isn't asked.
-fn fuse_statfs(fuse_fd: i32, hdr: &FuseInHeader) {
-    let kstat = FuseKStatfs {
-        blocks: 16 * 1024 * 1024,
-        bfree: 8 * 1024 * 1024,
-        bavail: 8 * 1024 * 1024,
+/// Says how much room there is where the asked file or folder is, as the phone said when it was
+/// listed last. The phone isn't asked for this: `df` goes through every mount and would wait for it.
+fn fuse_statfs(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader) {
+    let space = lock(state_arc).space_at(hdr.nodeid);
+    send_fuse_reply(fuse_fd, hdr.unique, 0, as_bytes(&statfs_of(space)));
+}
+
+/// `None`: a phone from before 0.1.9, or one that can't say. File managers refuse a copy that's
+/// larger than what's free, so it's more than any phone has. One that's full says so itself.
+pub(super) fn statfs_of(space: Option<StorageSpace>) -> FuseKStatfs {
+    const BLOCK: u32 = 4096;
+    const UNKNOWN: u64 = 1 << 50;
+    let StorageSpace { free, total } = space.unwrap_or(StorageSpace { free: UNKNOWN, total: UNKNOWN });
+    let (free, total) = (free / u64::from(BLOCK), total / u64::from(BLOCK));
+    FuseKStatfs {
+        blocks: total,
+        bfree: free,
+        bavail: free,
         files: 1_000_000,
         ffree: 900_000,
-        bsize: 4096,
+        bsize: BLOCK,
         namelen: 255,
-        frsize: 4096,
+        frsize: BLOCK,
         padding: 0,
         spare: [0; 6],
-    };
-    send_fuse_reply(fuse_fd, hdr.unique, 0, as_bytes(&kstat));
+    }
 }
 
 // ---- Names and attributes
@@ -1213,6 +1248,16 @@ pub(super) fn copies_a_file(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) 
         }),
         _ => false,
     }
+}
+
+/// The folder a request removes. That can take long: each photo of it in the phone's trash is
+/// moved out of it first.
+pub(super) fn removes_a_folder(state: &FuseState, hdr: &FuseInHeader, body: &[u8]) -> Option<u64> {
+    if hdr.opcode != FUSE_RMDIR {
+        return None;
+    }
+    // The kernel looked it up before it asks for this.
+    paths_changed(state, hdr, body).first().and_then(|path| state.path_to_ino.get(path)).copied()
 }
 
 /// Deletes a file, or an empty folder, on the phone.

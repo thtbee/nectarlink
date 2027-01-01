@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
+//! The brightness of a PC's screens, on a phone (`docs/protocol/deck.md` §2.9).
+//!
+//! It works as the audio outputs do ([`super::outputs`]): a phone asks with
+//! `pc.backlights.watch` while it shows the sliders, and the PC sends
+//! `pc.backlights` right away and after every change. `pc.backlight.set` sets
+//! one screen's brightness.
 
 use std::sync::Arc;
 
@@ -16,6 +22,7 @@ use crate::{
     session::{REQUEST_TIMEOUT, Session},
 };
 
+/// The PC's screens with a brightness to set, as a list phones look at ([`watched`]).
 pub(crate) struct Backlights;
 
 impl Watched for Backlights {
@@ -34,21 +41,27 @@ impl Watched for Backlights {
     }
 }
 
+/// Whether `id` is one of this PC's screens now. The list the phones look at is
+/// kept up to date; without one it's read.
 async fn has_backlight(shared: &Shared, id: &str) -> bool {
     let known = |list: PcBacklights| list.backlights.iter().any(|d| d.id == id);
     shared.deck.backlights.latest().is_some_and(known)
         || watched::read::<Backlights>(shared).await.is_some_and(known)
 }
 
+/// PC: its screens changed, or one's brightness. They're read and sent to the
+/// phones that look, in the background; nothing happens while none does.
 pub(crate) fn changed(shared: &Arc<Shared>) {
     watched::changed::<Backlights>(shared);
 }
 
+/// Phone: asks a PC for its screens now and after every change (`on`), or to stop.
 pub(crate) async fn watch(shared: &Arc<Shared>, session: &Arc<Session>, on: bool) -> Result<()> {
     let request = Envelope::new(types::PC_BACKLIGHTS_WATCH, &PcBacklightsWatch { on })?;
     watched::watch::<Backlights>(shared, session, request, on).await
 }
 
+/// Phone: sets the brightness (`0..=100`) of one of a PC's screens.
 pub(crate) async fn set(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
@@ -67,6 +80,8 @@ pub(crate) async fn set(
     Ok(())
 }
 
+/// Handles `pc.backlights.watch` and `pc.backlight.set` (on a PC) and
+/// `pc.backlights` (on a phone).
 pub(super) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
     match env.t.as_str() {

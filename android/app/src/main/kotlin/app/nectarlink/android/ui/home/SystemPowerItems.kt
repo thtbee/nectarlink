@@ -38,7 +38,8 @@ private fun featureOf(itemId: String): String? = when (itemId) {
 /**
  * Why the System & power card can't show [itemId] for [device], or null when it can (or when
  * the PC hasn't said yet). "Choose what it shows" greys such items out with the reason, so an
- * item is never ticked and then silently missing from the card.
+ * item is never ticked and then silently missing from the card. [displays] are the screens the PC
+ * can set the brightness of, or null while it hasn't said.
  */
 internal fun systemPowerItemBlock(device: Device, itemId: String, displays: List<PcBacklight>? = null): ItemBlock? {
     if (itemId == HomeCardItemIds.RADIOS) {
@@ -92,11 +93,14 @@ internal fun systemPowerItemReady(device: Device, itemId: String, displays: List
 internal fun systemPowerShown(device: Device, ticked: List<String>, displays: List<PcBacklight>? = null): List<String> =
     ticked.filter { systemPowerItemReady(device, it, displays) }
 
+/** Whether to ask [device] for its screens: it can still have none with a brightness to set. */
 internal fun brightnessOffered(device: Device): Boolean =
     device.online && device.has(PC_ACTIONS) && device.has("device.pc_brightness")
 
+/** The items that are switches or sliders rather than tiles. */
 internal val SYSTEM_POWER_CONTROLS = setOf(HomeCardItemIds.RADIOS, HomeCardItemIds.BRIGHTNESS)
 
+/** [shown] in its order, with each of [SYSTEM_POWER_CONTROLS] on a row of its own and the tiles between them together. */
 internal fun systemPowerRows(shown: List<String>): List<List<String>> =
     shown.fold(emptyList()) { rows, id ->
         val last = rows.lastOrNull()

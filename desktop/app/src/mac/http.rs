@@ -37,7 +37,7 @@ fn curl_get_args(url: &str) -> [&str; 14] {
     ]
 }
 
-/// [`curl_get_args`] for the second place: a redirect is an error (`-f` alone
+/// [`curl_get_args`] for our own place: a redirect is an error (`-f` alone
 /// takes one for an answer), and it gives up soon.
 fn curl_direct_args(url: &str) -> [&str; 16] {
     [
@@ -60,7 +60,7 @@ fn curl_direct_args(url: &str) -> [&str; 16] {
     ]
 }
 
-/// What a download from the second place has beside [`curl_download_args`]. The
+/// What a download from our own place has beside [`curl_download_args`]. The
 /// last of an option given twice counts.
 const DIRECT_DOWNLOAD: [&str; 4] = ["--max-redirs", "0", "--connect-timeout", "8"];
 
@@ -129,7 +129,12 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     get_by(&curl_get_args(url), url, limit)
 }
 
-/// Fetches an `https://` URL from the second place: a redirect is an error like
+/// [`get`] for a check somebody waits for. Only Windows' update task has those.
+pub fn get_soon(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    get(url, limit)
+}
+
+/// Fetches an `https://` URL from our own place: a redirect is an error like
 /// any answer but 200, and it gives up soon.
 pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     get_by(&curl_direct_args(url), url, limit)
@@ -216,17 +221,20 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
 /// How often a download looks at how far it is.
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag. Never on the Mac yet: its
-    /// `get_fresh` is a plain fetch while the preview doesn't update itself,
-    /// but callers match on the same variants as on the other platforms.
-    #[allow(dead_code)]
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
+pub use nectarlink_update::http::Fresh;
+
+/// The requests an update needs (`nectarlink_update`).
+#[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
+pub const HTTP: nectarlink_update::http::Http = nectarlink_update::http::Http {
+    get_fresh,
+    get_soon,
+    get_direct,
+    download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
+    download_first: |url, file, limit, silent, go_on, progress| {
+        download_first(url, file, limit, silent, go_on, progress)
+    },
+    download_direct: |url, file, limit, go_on, progress| download_direct(url, file, limit, go_on, progress),
+};
 
 /// A plain fetch for now: the Mac preview doesn't update itself yet.
 pub fn get_fresh(url: &str, limit: usize, _etag: Option<&str>) -> Result<Fresh, String> {
@@ -256,7 +264,7 @@ pub fn download(
     download_by(&[], url, file, limit, go_on, progress)
 }
 
-/// [`download`] of a file that's at the second place too. It tries once either way.
+/// [`download`] of a file that's at our own place too. It tries once either way.
 pub fn download_first(
     url: &str,
     file: &Path,
@@ -268,7 +276,7 @@ pub fn download_first(
     download(url, file, limit, go_on, progress)
 }
 
-/// [`download`] from the second place, never through a redirect.
+/// [`download`] from our own place, never through a redirect.
 pub fn download_direct(
     url: &str,
     file: &Path,
@@ -368,7 +376,7 @@ mod tests {
         assert!(!dl_args.contains(&"--max-time"));
         assert!(dl_args.windows(2).any(|w| w == ["--speed-time", "60"]));
 
-        // The second place's redirects end it with an error.
+        // Our own place's redirects end it with an error.
         let direct = curl_direct_args("https://example.com/a");
         assert_eq!(direct[0], "-q");
         assert!(direct.windows(2).any(|w| w == ["--max-redirs", "0"]));

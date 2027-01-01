@@ -35,6 +35,7 @@ import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import java.io.File
 import java.io.FileInputStream
@@ -525,8 +526,37 @@ class PhoneStorage(
         val volumes = volumeNames(removable.map { (volume, dir) -> volume.getDescription(context) to dir }) { name ->
             File(internal, name).exists()
         }
+            // In the same order. An ID of its own tells a card from another with its name.
+            .zip(removable) { named, (volume, _) -> named.copy(id = volume.uuid?.takeIf { it.isNotBlank() }?.uppercase(Locale.ROOT)) }
         noteVolumes(volumes.map { it.name })
         return volumes
+    }
+
+    /**
+     * What tells the storage the folder [path] is on from another (`storage.entries`): the
+     * card's own ID, or [INTERNAL_ID]. `null` when Android doesn't say.
+     */
+    fun idOf(path: String): String? {
+        if (!isValidDirPath(path)) return null
+        if (hasAllFilesAccess(context)) {
+            val volume = removableVolumes().firstOrNull { it.name == path.substringBefore('/') } ?: return INTERNAL_ID
+            return volume.id
+        }
+        if (path.isEmpty()) return null
+        val folder = runCatching { splitSafPath(safFolders(context), path).first }.getOrNull() ?: return null
+        return treeStorageId(folder.uri)
+    }
+
+    /** How much room the storage has that [path] is on, or `null` when it isn't known which one that is. */
+    fun spaceOf(path: String): StorageSpace? {
+        if (!isValidDirPath(path)) return null
+        val root = if (hasAllFilesAccess(context)) {
+            removableVolumes().firstOrNull { it.name == path.substringBefore('/') }?.dir ?: sharedRoot()
+        } else {
+            if (idOf(path) != INTERNAL_ID) return null
+            sharedRoot()
+        }
+        return spaceOn(root)
     }
 
     /** [locate], where a card that was here before and isn't now is gone, not a folder to make. */
@@ -1294,6 +1324,30 @@ class PhoneStorage(
             return folder to parts.drop(1)
         }
 
+        /** The ID of the phone's own storage: it's always the same one. */
+        internal const val INTERNAL_ID = "internal"
+
+        /** The room on the disk [root] is on. A disk that says nothing has 0 bytes in all. */
+        internal fun spaceOn(root: File): StorageSpace? {
+            val total = root.totalSpace
+            if (total <= 0L) return null
+            return StorageSpace(free = root.usableSpace.coerceIn(0L, total).toULong(), total = total.toULong())
+        }
+
+        /**
+         * The ID of the storage a picked folder is on. Android's own file provider names it
+         * first in the folder's ID (`1A2B-3C4D:Films`); of another app's folder it can't be told.
+         */
+        internal fun treeStorageId(tree: Uri): String? {
+            if (tree.authority != "com.android.externalstorage.documents") return null
+            val id = DocumentsContract.getTreeDocumentId(tree).substringBefore(':', missingDelimiterValue = "")
+            return when (id) {
+                "" -> null
+                "primary", "home" -> INTERNAL_ID
+                else -> id.uppercase(Locale.ROOT)
+            }
+        }
+
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
 
@@ -1520,5 +1574,5 @@ class PhoneStorage(
     }
 }
 
-/** An SD card or USB drive, shown as the folder `name` at the root. */
-internal data class Volume(val name: String, val dir: File)
+/** An SD card or USB drive, shown as the folder `name` at the root, and its own [id] if it has one. */
+internal data class Volume(val name: String, val dir: File, val id: String? = null)

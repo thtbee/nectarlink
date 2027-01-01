@@ -257,7 +257,7 @@ class SecondPlace(unittest.TestCase):
 
     def test_the_apps_ask_for_what_this_writes(self):
         root = HERE.parents[1]
-        rust = (root / "desktop/app/src/second_place.rs").read_text(encoding="utf-8")
+        rust = (root / "desktop/update/src/own_place.rs").read_text(encoding="utf-8")
         kotlin = (root / "android/app/src/github/kotlin/app/nectarlink/android/update/AppUpdater.kt").read_text(encoding="utf-8")
         for text in ("channels/{}.sig.json", "v{version}/{name}"):
             self.assertIn(text, rust)

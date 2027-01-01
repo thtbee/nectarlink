@@ -175,7 +175,7 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card: Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
+ * System & power card: Wi-Fi/Bluetooth radios, brightness, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
  * Shutdown, Restart, Screen off. Supports S (icon row), M (full layout), and Choose item
  * filtering/order: it shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
@@ -192,6 +192,7 @@ internal fun SystemPowerCardBody(
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
+    // At Small only when there's nothing else: a row of icons has no place for switches and sliders.
     val controls = size == CardSize.M || systemPowerShown(device, active - SYSTEM_POWER_CONTROLS).isEmpty()
     val displays = if (controls && HomeCardItemIds.BRIGHTNESS in active && brightnessOffered(device)) {
         rememberPcBacklights(device.id)
@@ -259,9 +260,18 @@ internal fun PeerDeviceCardBody(
     val clipLabel = stringResource(R.string.action_send_clipboard)
     val chatLabel = stringResource(R.string.action_chat)
     val controlLabel = stringResource(R.string.peer_control)
+    val screenLabel = stringResource(R.string.see_screen)
 
     val tiles = active.mapNotNull { id ->
         when (id) {
+            HomeCardItemIds.PEER_SCREEN -> HomeTile(
+                id = id,
+                label = screenLabel,
+                icon = NectarIcons.Pref.Phone,
+                // An older app over there: it opens all the same, and says what to update.
+                enabled = device.online,
+                onClick = { context.startActivity(app.nectarlink.android.ui.phonescreen.PhoneScreenActivity.intent(context, device.id)) },
+            )
             HomeCardItemIds.PEER_RING -> HomeTile(
                 id = id,
                 label = ringLabel,
@@ -294,7 +304,7 @@ internal fun PeerDeviceCardBody(
                 HomeTile(
                     id = id,
                     label = controlLabel,
-                    icon = NectarIcons.Desktop,
+                    icon = NectarIcons.Touchpad,
                     enabled = device.online,
                     onClick = { onRemote(device.id) },
                 )
@@ -491,7 +501,7 @@ internal fun TimelineCardBody(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                        text = if (concealed) stringResource(R.string.clip_hidden) else entryTitle(entry),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

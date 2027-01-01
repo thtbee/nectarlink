@@ -328,6 +328,25 @@ async fn a_phone_file_that_changes_during_a_pass_is_left_for_the_next() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_update_waits_between_two_files_of_a_pass() {
+    let two = Two::start().await;
+    let mut s = Folders::new(&two, "update", MODE_TWO_WAY, true);
+    write(&s.pc, "to the phone.txt", "from the PC");
+    write(&s.phone, "to the PC.txt", "from the phone");
+    let moving = std::cell::Cell::new(false);
+    let report = s
+        .run(read_dir, |_| {
+            // Asked before each file: the first has gone across by the second.
+            moving.set(SYNC.is_moving(two.pc.storage_moved_at(), Instant::now()));
+            GoOn::Yes
+        })
+        .await;
+    assert_eq!((report.copied, report.failed), (2, 0));
+    assert!(moving.get());
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn deletions_go_across_only_while_the_rule_says_so() {
     let two = Two::start().await;
     let mut s = Folders::new(&two, "deletes", MODE_TWO_WAY, true);
@@ -830,4 +849,28 @@ fn a_row_says_first_what_needs_the_user() {
     assert!(lines.len() == 2 && lines[0].starts_with("Folders that couldn't be read: 1."), "{lines:?}");
     let paused = RuleNotes::stopped("Paused".into());
     assert_eq!(RuleNotes { too_deep: 2, ..paused }.text(), "Paused");
+}
+
+/// The card is pulled out in the middle of a pass: no more files are sent for it, nothing is
+/// deleted for that, and the rest goes once it's back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pass_stops_when_the_phones_card_is_pulled_out() {
+    let two = Two::start().await;
+    let mut s = Folders::new(&two, "Card", MODE_TWO_WAY, true);
+    s.both("synced.txt", "both have it");
+    assert_eq!(s.sync().await, SyncReport::default());
+    for name in ["1/a.txt", "2/b.txt", "3/c.txt", "4/d.txt", "e.txt"] {
+        write(&s.pc, name, name);
+    }
+    two.pulled.lock().unwrap().insert("Card".into(), 2);
+    let report = s.sync().await;
+    assert_eq!((report.copied, report.failed, report.unreadable, report.removed), (2, 0, 1, 0));
+    assert_eq!(files(&s.phone).len(), 3);
+    assert_eq!(files(&s.pc).len(), 6, "all of them are still here");
+
+    two.pulled.lock().unwrap().clear();
+    let report = s.sync().await;
+    assert_eq!((report.copied, report.failed, report.unreadable, report.removed), (3, 0, 0, 0));
+    assert_eq!(files(&s.phone), files(&s.pc));
+    two.stop().await;
 }

@@ -35,6 +35,7 @@ QtObject {
     function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
     property bool smoothMotion: true
+    property bool systemTitleBar: false
     property string firstPhoneOff: ""
     property bool backdrop: true
     property string fluentBackdrop: "mica"
@@ -78,6 +79,7 @@ QtObject {
     property bool mediaTray: false
     property bool mediaTrayKeep: false
     property string mediaTrayHover: "flyout"
+    property string mediaTrayWheel: "none"
     property string mediaTrayLeftClick: "play_pause"
     property string mediaTrayDoubleClick: "play_pause"
     property string mediaTrayMiddleClick: "next"
@@ -86,6 +88,7 @@ QtObject {
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
     property string notificationMedia: "nothing"
+    property int ownPopupSeconds: 0
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
@@ -184,6 +187,19 @@ QtObject {
         hidden = next
         pinsRevision++
     }
+    // Groups of apps that open together (#1085).
+    property var groups: []
+    function appGroups() { return JSON.stringify(groups) }
+    function saveAppGroup(id, device, name, apps) {
+        const group = { id: id || "g" + (groups.length + 1), device: device, name: name, apps: JSON.parse(apps) }
+        groups = id ? groups.map(g => g.id === id ? group : g) : groups.concat([group])
+        pinsRevision++
+        return group.id
+    }
+    function removeAppGroup(id) {
+        groups = groups.filter(g => g.id !== id)
+        pinsRevision++
+    }
     function hideOffApps(device) { return hideOff[device] === true }
     function setHideOffApps(device, on) {
         const next = Object.assign({}, hideOff)
@@ -204,6 +220,12 @@ QtObject {
     property bool hideFromScreenCaptureSupported: false
     property bool clearPhotoThumbnailsOnDisconnect: false
     property bool rightClickLongPress: false
+    property bool mirrorMouse: false
+    property bool phoneDesktop: false
+    property string mirrorBackHotkey: ""
+    property string mirrorHomeHotkey: ""
+    property string mirrorRecentsHotkey: ""
+    property string mirrorNotificationsHotkey: ""
     property bool hideMirrorToolbar: false
     property bool mirrorToolbarBottom: false
     property bool mirrorToolbarLeft: false
@@ -551,6 +573,7 @@ QtObject {
     property int batteryLowThreshold: 20
     property bool bluetoothLink: false
     function chooseReceivedFolder(url) {}
+    function choosePhonesFolder(url) {}
     function chooseRecordingsFolder(url) {}
     function chooseRingSound(url) {}
     property bool clearCopiedOtp: false
@@ -593,6 +616,7 @@ QtObject {
     property bool openSharedFiles: false
     property string ownName: ""
     property int pcScreenFps: 30
+    property bool extraMonitorFollows: true
     property int pcScreenResolution: 1080
     property string besidePlaces: "[]"
     // Three monitors as in the design: 2 is the main one, 1 to its left, 3 above it.
@@ -633,6 +657,7 @@ QtObject {
             p.device === deviceId ? { device: p.device, monitor: p.monitor, side: p.side } : p))
     }
     property bool hideCursorOnPhone: true
+    property bool mouseStaysHere: false
     property string besideOptions: "{}"
     property int besidePreviewCalls: 0
     signal besideZonePreviewRequested(string device)
@@ -653,6 +678,10 @@ QtObject {
     property string receivedFolder: ""
     property bool receivedFolderIsDefault: true
     property bool receivedFolderUnavailable: false
+    property string phonesFolder: ""
+    property bool phonesFolderIsDefault: true
+    property bool phonesFolderUnavailable: false
+    property string phonesFolderNeeds: ""
     property string recordingsFolder: ""
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
@@ -665,6 +694,7 @@ QtObject {
     function removeFolderSyncRule(ruleId) {}
     function resetAllHomeLayouts() { return false }
     function resetReceivedFolder() {}
+    function resetPhonesFolder() {}
     function resetRecordingsFolder() {}
     function resetRingSound() {}
     function restartWalkthrough() {}
@@ -771,6 +801,7 @@ QtObject {
     property string besideLeftHotkey: ""
     property string besideRightHotkey: ""
     property string besideTopHotkey: ""
+    property string mouseStaysHotkey: ""
     property string lockPhoneHotkey: ""
     property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }

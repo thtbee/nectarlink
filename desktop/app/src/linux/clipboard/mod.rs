@@ -52,7 +52,7 @@ static NOT_TAKEN: Mutex<Option<Fingerprint>> = Mutex::new(None);
 static EMPTIED: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// What the PC's clipboard held before a write that may not have reached it. Without
-/// focus on GNOME's Wayland, Qt reports success for a write that goes nowhere, so the
+/// focus on GNOME's Wayland, and with no XWayland to write through, Qt reports success for a write that goes nowhere, so the
 /// old text is still there, and seeing it again isn't the user copying it.
 static MAYBE_STALE: Mutex<Option<Fingerprint>> = Mutex::new(None);
 
@@ -240,6 +240,14 @@ where
     if is_wayland() && super::data_control::start(on_data_control_change) {
         // What was already on the clipboard stays where it is. Qt couldn't see it.
         seed_initial_clipboard();
+        return;
+    }
+    if is_gnome_wayland() {
+        // Not here: GNOME may have to start XWayland first.
+        let follow = || super::x11_clipboard::follow(seed_initial_clipboard, on_data_control_change);
+        if let Err(e) = std::thread::Builder::new().name("clipboard-x11".into()).spawn(follow) {
+            tracing::warn!(error = %e, "can't start the X11 clipboard watcher");
+        }
         return;
     }
     if wayland_helpers() {

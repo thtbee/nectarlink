@@ -24,6 +24,7 @@ use crate::{
     session::{REQUEST_TIMEOUT, Session},
 };
 
+/// The PC's audio outputs, as a list phones look at ([`watched`]).
 pub(crate) struct Outputs;
 
 impl Watched for Outputs {
@@ -42,6 +43,8 @@ impl Watched for Outputs {
     }
 }
 
+/// Whether `id` is one of this PC's outputs now. The list the phones look
+/// at is kept up to date; without one it's read.
 async fn has_output(shared: &Shared, id: &str) -> bool {
     let known = |list: PcOutputs| list.outputs.iter().any(|o| o.id == id);
     shared.deck.outputs.latest().is_some_and(known)

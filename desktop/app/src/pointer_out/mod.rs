@@ -9,33 +9,36 @@
 //! `pointer_flow`.
 
 // Built everywhere for its tests; only the systems with hooks use it.
-#![cfg_attr(not(windows), allow(dead_code))]
+#![cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 
 use std::path::PathBuf;
 use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
+    Arc, LazyLock, Mutex,
+    atomic::{AtomicBool, AtomicU32, Ordering},
     mpsc,
 };
+use std::time::{Duration, Instant};
 
 use nectarlink_core::{DeviceId, PointerScreen};
 
 use crate::pointer_flow::{Answer, AtEdge, Bounds, Edge, Edges, Monitor, MouseOwner, Stroke, Typed};
 
 mod around;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod beside;
 mod flow;
 mod send;
 #[cfg(test)]
 mod tests;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub use beside::*;
 #[cfg(all(test, windows))]
 pub(crate) use flow::Mods;
 
 /// What the hooks saw, and what came back from the phone.
+// A Mac has no shortcuts of ours, nor file drops at the edge.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) enum Event {
     /// The PC's mouse moved (while it's on the PC), at `ms` (hook clock).
     Moved(i32, i32, u32, bool),
@@ -63,6 +66,11 @@ pub(crate) enum Event {
         extended: bool,
         down: bool,
     },
+    /// What the next [`Event::Key`] types, where the system says so with the key (a Mac).
+    #[cfg_attr(windows, allow(dead_code))]
+    Typed(String),
+    /// The hooks let go of the mouse and keyboard by themselves, for this reason.
+    LetGo(&'static str),
     /// The phone's answer to the handoff with this number.
     Entered(u32, DeviceId, Result<PointerScreen, String>),
     /// The device didn't answer in time during the handoff with this number.
@@ -90,6 +98,8 @@ pub(crate) enum Event {
     Switch,
     /// A phone moves or clicks this PC's mouse, or types here, while it's over there.
     Wanted,
+    /// The mouse stays on this PC from now on ([`crate::settings::mouse_stays_here`]).
+    StayHere,
     /// The shortcut that locks the phone, while the mouse is on it (#1633).
     LockPhone,
     /// Asks nothing: whether there's a flow to hear it.
@@ -100,6 +110,35 @@ pub(crate) enum Event {
 static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
 /// The device the mouse is on.
 static ON: Mutex<Option<DeviceId>> = Mutex::new(None);
+/// Whether a window or a taskbar is at the edge where the mouse is, as the flow saw it at
+/// the last move there. The hook asks for it and can't look itself: Explorer has to
+/// answer, and every move of the mouse waits for the hook.
+static EDGE_IN_USE: AtomicBool = AtomicBool::new(false);
+
+/// Since when the flow is at the same event ([`clock`]), 0 while it waits for one.
+static AT_IT_SINCE: AtomicU32 = AtomicU32::new(0);
+
+/// Milliseconds of a steady clock, never 0.
+fn clock() -> u32 {
+    static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+    (START.elapsed().as_millis() as u32).max(1)
+}
+
+/// How long the flow has been at the same event: it hangs when that's long.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+pub(crate) fn stuck_for() -> Duration {
+    match AT_IT_SINCE.load(Ordering::Acquire) {
+        0 => Duration::ZERO,
+        since => Duration::from_millis(clock().wrapping_sub(since).into()),
+    }
+}
+
+/// As if the flow had been at the same event for `ago`, or were waiting for one.
+#[cfg(all(test, windows))]
+pub(crate) fn stuck_since(ago: Option<Duration>) {
+    let since = ago.map_or(0, |ago| clock().wrapping_sub(ago.as_millis() as u32).max(1));
+    AT_IT_SINCE.store(since, Ordering::Release);
+}
 
 /// Tells the flow, if there is one.
 pub(crate) fn queue(event: Event) {
@@ -121,6 +160,11 @@ fn gone_to(device: DeviceId) {
     ASKED_BACK.store(false, Ordering::Release);
     GAVE_UP.store(false, Ordering::Release);
     *lock(&ON) = Some(device);
+}
+
+/// Whether the mouse is on `device` now.
+pub(crate) fn is_on(device: DeviceId) -> bool {
+    *lock(&ON) == Some(device)
 }
 
 /// Before a phone uses this PC's mouse: asks it back when it's on another device, once a
@@ -178,6 +222,8 @@ pub(crate) enum Stays {
     Guest,
     /// It shows this PC's screen.
     ShowsThisPc,
+    /// The system keeps the keyboard for a password field.
+    KeysKept,
 }
 
 /// What only the system can tell or do. Everything is in the pixels its hooks
@@ -203,6 +249,11 @@ pub(crate) trait Os {
     /// Why the mouse should stay here though it's pushed against the edge, or
     /// `None` when it may go.
     fn has_the_mouse(&self) -> Option<&'static str>;
+
+    /// Whether that's because the system keeps the keyboard for a password field.
+    fn keeps_the_keys(&self) -> bool {
+        false
+    }
 
     /// Has the keyboard watched too, or not any more.
     fn watch_keys(&self, on: bool);
@@ -236,6 +287,7 @@ pub(crate) trait Os {
         match why {
             Stays::NotThere => crate::beside_shortcuts::say_not_there(device_is_there(device)),
             Stays::Guest => crate::beside_shortcuts::tell_another_mouse_is_here(device),
+            Stays::KeysKept => crate::beside_shortcuts::tell_keys_are_kept(device),
             Stays::ShowsThisPc => crate::beside_shortcuts::say_it_shows_this_pc(device),
         }
     }
@@ -248,15 +300,38 @@ pub(crate) trait Os {
     fn ask(&self, ask: send::Enter, events: mpsc::Sender<Event>) {
         send::enter(ask, events);
     }
+    /// Pre-warms an idle link when the cursor approaches an edge facing `device`.
+    fn warm_link(&self, device: DeviceId) {
+        send::warm(device);
+    }
     /// What goes to `device` during this handoff.
     fn way_to(&self, device: DeviceId, handoff: u32) -> tokio::sync::mpsc::UnboundedSender<send::Out> {
         send::sender(device, handoff)
     }
 
+    /// Whether the user keeps the mouse on this PC for now.
+    fn stays_here(&self) -> bool {
+        crate::settings::mouse_stays_here()
+    }
+    /// The mouse of `device` isn't on this PC any more: this one's is on `device` now.
+    fn guest_leaves(&self, device: DeviceId) {
+        crate::pointer_in::leave(&device);
+    }
+
+    /// Whether this is a Mac's keyboard: Command comes as Ctrl, so Ctrl+Tab switches
+    /// windows, and Alt alone, which is Option, types characters too.
+    fn has_mac_keys(&self) -> bool {
+        false
+    }
+    /// Whether the Windows key is Home on a phone.
+    fn win_is_home(&self) -> bool {
+        true
+    }
+
     /// Takes the mouse and keyboard: nothing here sees them until
-    /// [`Os::give_back`]. Where on `screen` the cursor is held: moves are
-    /// measured from there.
-    fn hold(&self, screen: Bounds) -> (i32, i32);
+    /// [`Os::give_back`]. Where the cursor is held, on `screen` where the system
+    /// measures moves from there. `None` when the system doesn't allow it.
+    fn hold(&self, screen: Bounds) -> Option<(i32, i32)>;
     /// Puts the cursor back where it's held, if it isn't there: how far off it was.
     fn hold_again(&self) -> Option<(i32, i32)>;
     /// Gives them back, with the cursor at `at`.

@@ -25,7 +25,66 @@ impl Node {
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::pointer::before_other_input(&session).await?;
-        crate::remote::input(&self.shared, &session, input).await
+        crate::remote::input(&self.shared, &session, input, None).await
+    }
+
+    /// Sends a key or text pressed at `typed` on this device's own keyboard to a paired
+    /// PC, which doesn't type it any more when it comes more than
+    /// [`TYPED_TOO_LATE`](crate::TYPED_TOO_LATE) late (`docs/protocol/remote.md` §2.3).
+    pub async fn remote_typed(
+        &self,
+        peer: DeviceId,
+        input: crate::RemoteInput,
+        typed: std::time::Instant,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
+        crate::remote::input(&self.shared, &session, input, Some(typed)).await
+    }
+
+    /// Phone side: the owner's answer to the administrator prompt. `yes` is the
+    /// answer key's signature over the bytes the prompt's event gave; without it
+    /// it's a No. `Denied` when there's no live picture.
+    pub async fn answer_secure_desktop(
+        &self,
+        pc: DeviceId,
+        session_id: [u8; 16],
+        yes: Option<Vec<u8>>,
+    ) -> Result<()> {
+        crate::secure_desktop::answer(&self.shared, pc, session_id, yes).await
+    }
+
+    /// Phone side: stops the active secure-desktop session with `pc`.
+    pub async fn stop_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
+        crate::secure_desktop::stop(&self.shared, pc, session_id).await
+    }
+
+    /// Phone side: the owner opened the code box for `pc`. `NotFound` when it isn't asking.
+    pub async fn open_secure_desktop_code(&self, pc: DeviceId) -> Result<()> {
+        crate::secure_desktop::open_code(&self.shared, pc).await
+    }
+
+    /// Phone side: the user typed the code `pc` shows. `answer_key` is the public
+    /// half of a new keystore key that signs this phone's Yes. `Denied` when the
+    /// code isn't six digits, `NotFound` when `pc` isn't asking.
+    pub async fn submit_secure_desktop_code(
+        &self,
+        pc: DeviceId,
+        code: String,
+        answer_key: [u8; 65],
+    ) -> Result<()> {
+        crate::secure_desktop::submit_code(&self.shared, pc, &code, &answer_key).await
+    }
+
+    /// Phone side: the user cancelled the enrollment code dialog for `pc`.
+    pub async fn cancel_secure_desktop_enroll(&self, pc: DeviceId) -> Result<()> {
+        crate::secure_desktop::cancel_enroll(&self.shared, pc).await
+    }
+
+    /// PC side: relays one `sd.*` message from the SYSTEM helper or the
+    /// elevated setup step to `peer`, unread. Only PC-to-phone types pass.
+    pub async fn relay_secure_desktop(&self, peer: DeviceId, env: Envelope) -> Result<()> {
+        crate::secure_desktop::relay_to_phone(&self.shared, peer, env).await
     }
 
     /// Sends relative pointer motion `(dx, dy)` in a QUIC datagram (never on
@@ -46,6 +105,14 @@ impl Node {
     pub async fn remote_pad(&self, peer: DeviceId, pad: crate::PadState) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::remote::pad(&self.shared, &session, pad).await
+    }
+
+    /// Tells a paired phone that offers [`crate::INPUT_RUMBLE`] how its controller on this PC
+    /// vibrates now. Never waits. To be called on every change and again a few times a second
+    /// while either motor runs: the phone stops a second after the last one.
+    pub fn remote_rumble(&self, peer: DeviceId, rumble: crate::PadRumble) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::remote::rumble(&self.shared, &session, rumble)
     }
 
     /// Tells a paired PC every key ([`crate::held_keys`]) and mouse button this
@@ -371,16 +438,24 @@ impl Node {
         crate::deck::outputs::changed(&self.shared);
     }
 
+    /// Phone: asks a paired PC that offers `pc.brightness` for its screens, each
+    /// with its brightness, now and after every change (`on`), or to stop. What
+    /// comes is [`NodeEvent::PcBacklights`]. The PC forgets it when the session ends.
     pub async fn watch_pc_backlights(&self, peer: DeviceId, on: bool) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::deck::backlights::watch(&self.shared, &session, on).await
     }
 
+    /// Asks a paired PC to set the brightness (`0..=100`) of one of its screens
+    /// (by its `id` in [`NodeEvent::PcBacklights`]), and of no other one
+    /// (`pc.backlight.set`).
     pub async fn set_pc_backlight(&self, peer: DeviceId, display: String, brightness: u8) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::deck::backlights::set(&self.shared, &session, display, brightness).await
     }
 
+    /// PC: its screens changed, or the brightness of one. The phones that look at
+    /// them get the new list; with none, nothing happens.
     pub fn pc_backlights_changed(&self) {
         crate::deck::backlights::changed(&self.shared);
     }

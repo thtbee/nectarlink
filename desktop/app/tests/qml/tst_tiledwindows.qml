@@ -40,10 +40,12 @@ Item {
             Webcam.lastPlace = null
             Mirror.savedGeometry = null
             AppController.hyprlandSizes = []
+            AppController.hyprlandSizesFrom = []
         }
         function cleanup() {
             AppController.onHyprland = false
             AppController.onNiri = false
+            AppController.niriFloatingForTest = null
             Mirror.windows = windowsBefore
         }
 
@@ -161,6 +163,39 @@ Item {
             verify(has(tile), win.width + "x" + win.height)
         }
 
+        // Niri says which windows float. One that does is the user's to resize: the picture's
+        // shape follows, and the size is kept. In a tile again, it's niri's.
+        function test_niri_floating_data() { return windows_data().filter(w => w.tag !== "app") }
+        function test_niri_floating(data) {
+            AppController.onNiri = true
+            AppController.niriFloatingForTest = true
+            open(data.tag)
+            view(win.contentItem).frameSize = data.upright
+            tryVerify(() => fits(data.upright.width / data.upright.height), 2000)
+            settle()
+            Mirror.savedGeometry = null
+            Webcam.lastPlace = null
+            // By hand, wider than the picture.
+            give(Qt.size(900, 700))
+            tryVerify(() => fits(data.upright.width / data.upright.height), 2000, win.width + "x" + win.height)
+            settle()
+            const saved = data.tag === "camera" ? Webcam.lastPlace : Mirror.savedGeometry
+            verify(saved !== null, "the size is kept")
+            compare(saved.width, win.width)
+            compare(saved.height, win.height)
+            // The phone turns: the window with it.
+            view(win.contentItem).frameSize = data.turned
+            tryVerify(() => fits(data.turned.width / data.turned.height), 2000)
+            settle()
+            AppController.niriFloatingForTest = false
+            give(tile)
+            settle()
+            verify(has(tile), "tiled: " + win.width + "x" + win.height)
+            view(win.contentItem).frameSize = data.upright
+            settle()
+            verify(has(tile), "tiled, turned: " + win.width + "x" + win.height)
+        }
+
         // On Hyprland the window never resizes itself, not even a floating one: Hyprland is
         // asked, and does it while the window floats.
         function test_hyprland_data() { return windows_data().filter(w => w.tag !== "app") }
@@ -175,6 +210,8 @@ Item {
             settle()
             verify(has(tile), "turned: " + win.width + "x" + win.height)
             verify(AppController.hyprlandSizes.length > 0)
+            const from = AppController.hyprlandSizesFrom[AppController.hyprlandSizesFrom.length - 1]
+            verify(from.width === tile.width && from.height === tile.height, "which window asks")
             // It floats now, so Hyprland does what's asked.
             give(AppController.hyprlandSizes[AppController.hyprlandSizes.length - 1])
             verify(fits(data.turned.width / data.turned.height), win.width + "x" + win.height)

@@ -42,6 +42,9 @@ first, each with a new token.
 The phone connects to the helper on its own loopback address and that port, and
 the two check each other with the token, as when it starts the helper itself. The helper runs while the PC holds its adb shell:
 until the phone asks again, the adb connection ends, or the PC's node stops.
+When the session goes on without the cable, the phone keeps the video and sound
+streams that helper fed open for up to 15 seconds and goes on in them, with a
+new `config` packet for video, once a helper started another way.
 
 ## 3. What the PC accepts
 

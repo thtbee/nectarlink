@@ -40,12 +40,6 @@ pub fn machine_channel() -> Option<Channel> {
     read_service_channel()
 }
 
-/// Where the app tells the update task which channel to follow.
-#[cfg(windows)]
-fn service_channel_file() -> PathBuf {
-    staging_dir().with_file_name("update-channel")
-}
-
 #[cfg(windows)]
 fn write_service_channel(channel: Channel) {
     let path = service_channel_file();
@@ -64,71 +58,17 @@ fn write_service_channel(channel: Channel) {
 #[cfg(not(windows))]
 fn write_service_channel(_channel: Channel) {}
 
-/// The channel for the update task: any user may set it, and it only picks
-/// between this repository's own builds, which the task checks as always.
-/// Anything but `stable` or `nightly` is ignored.
-#[cfg(windows)]
-pub(super) fn read_service_channel() -> Option<Channel> {
-    Channel::parse(&read_small_file(&service_channel_file())?)
-}
-
-/// The file where versions before per-account choices kept whether updates
-/// install by themselves: `on` or `off`, the last choice anyone made. Its
-/// `off` still counts; no app writes it any more, and a choice clears it. Setup
-/// may, to keep 0.1.7 from trying again and again (`nectarlink.nsi`, `HoldAutoUpdates`).
-#[cfg(windows)]
-fn legacy_auto_file() -> PathBuf {
-    staging_dir().with_file_name("update-auto")
-}
-
-/// Whether updates may install by themselves on this PC, as the update task
-/// finds it. The app reads it the same way, and asks for an administrator
-/// when the task wouldn't install.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct MachineAuto {
-    /// The place for each account's "off" is there, and set up so that
-    /// only that account or an administrator can lift it.
-    pub(super) trusted: bool,
-    /// Some account turned automatic installs off.
-    pub(super) someone_off: bool,
-    /// The shared file from earlier versions: `Some(false)` is an "off" from then.
-    pub(super) legacy: Option<bool>,
-}
-
-impl MachineAuto {
-    /// Why the task installs nothing, for its log; `None` when it may install.
-    /// Without a trusted place for them, an account's "off" could have been
-    /// lifted by another account, so nothing installs by itself.
-    pub(super) fn refusal(self) -> Option<&'static str> {
-        if !self.trusted {
-            Some("the place for each account's choice isn't set up; updates wait for an administrator")
-        } else if self.someone_off || self.legacy == Some(false) {
-            Some("automatic updates are off on this PC")
-        } else {
-            None
-        }
+/// Whether this copy is installed only for this account: it updates with the account's own rights,
+/// and some of what needs an administrator isn't there (`nectarlink_update::win::scope`).
+pub fn only_me() -> bool {
+    #[cfg(windows)]
+    {
+        crate::platform::scope::only_me()
     }
-
-    pub(super) fn task_installs(self) -> bool {
-        self.refusal().is_none()
+    #[cfg(not(windows))]
+    {
+        false
     }
-}
-
-#[cfg(windows)]
-pub(super) fn machine_auto() -> MachineAuto {
-    let marked = crate::platform::update_off::state();
-    MachineAuto {
-        trusted: marked.trusted,
-        someone_off: marked.anyone_off,
-        legacy: read_small_file(&legacy_auto_file()).and_then(|v| parse_service_auto(&v)),
-    }
-}
-
-/// No update task elsewhere: the service only runs when an administrator
-/// starts it.
-#[cfg(not(windows))]
-pub(super) fn machine_auto() -> MachineAuto {
-    MachineAuto { trusted: true, someone_off: false, legacy: None }
 }
 
 /// Whether the update task would install now.
@@ -176,42 +116,6 @@ fn write_machine_auto(on: bool, chosen: bool) {
 #[cfg(not(windows))]
 fn write_machine_auto(_on: bool, _chosen: bool) {}
 
-/// `on` or `off`; anything else is no choice at all.
-#[cfg_attr(not(any(windows, test)), allow(dead_code))]
-pub(super) fn parse_service_auto(value: &str) -> Option<bool> {
-    match value.trim() {
-        "on" => Some(true),
-        "off" => Some(false),
-        _ => None,
-    }
-}
-
-/// A short regular file's text: never through a link, and never more than a
-/// few bytes, since any user may write in the shared folder.
-#[cfg_attr(not(any(windows, test)), allow(dead_code))]
-pub(super) fn read_small_file(path: &Path) -> Option<String> {
-    use std::io::Read;
-    let file = open_staged(path).ok()?;
-    if !is_plain_file(&file).unwrap_or(false) {
-        return None;
-    }
-    const MOST: u64 = 16;
-    let mut text = String::new();
-    file.take(MOST + 1).read_to_string(&mut text).ok()?;
-    (text.len() as u64 <= MOST).then_some(text)
-}
-
-pub(super) fn is_regular_file(path: &Path) -> bool {
-    std::fs::symlink_metadata(path)
-        .is_ok_and(|meta| !meta.file_type().is_symlink() && meta.file_type().is_file())
-}
-
-#[cfg(not(windows))]
-pub(super) fn read_service_channel() -> Option<Channel> {
-    None
-}
-
-/// Whether to look for updates by itself. Turned on again, it looks soon.
 pub fn set_auto(on: bool) {
     if !AUTO.swap(on, Ordering::Relaxed) && on {
         check_soon();

@@ -32,8 +32,11 @@ import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequest
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PhoneScreenService
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.mirror.PcTyping
+import app.nectarlink.android.mirror.LostViews
 import app.nectarlink.android.mirror.ScreenYes
 import app.nectarlink.android.mirror.ShareStops
 import app.nectarlink.android.mirror.SoundFallback
@@ -68,6 +71,7 @@ import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
@@ -115,6 +119,7 @@ internal class PhonePlatform(
     private val appWindows: AppWindows,
     /** Resolves a paired PC's display name by ID. */
     private val nameOf: (String) -> String = { "" },
+    private val modelOf: (String) -> String? = { null },
     /** Notifies when a PC starts or stops typing on this phone without mirroring. */
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
     /** A PC ended session 0, which this phone's view of its screen is too. */
@@ -297,7 +302,9 @@ internal class PhonePlatform(
         AppManage.run(context, pcId, pkg, action)
 
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
-        if (options.app != null) {
+        if (options.noPrompt && !options.soundOnly) {
+            comesBack(pcId, options)
+        } else if (options.app != null) {
             openAppWindow(pcId, options)
         } else {
             // Kept within what the encoder can take: a zero or huge value from
@@ -335,6 +342,32 @@ internal class PhonePlatform(
             }
         }
 
+    /**
+     * [pcId] is back after a lost connection and asks by itself for what it saw until then
+     * (#1877): it gets that without a question, or a no ([LostViews]).
+     */
+    private fun comesBack(pcId: String, options: MirrorOptions): Boolean {
+        val app = options.app
+        val view = if (app == null) LostViews.SCREEN else LostViews.View(options.session, app, options.appUser?.toInt() ?: 0)
+        // The stops are read first ([ShareStops]).
+        val stops = ShareStops.count(pcId, view.sight)
+        val open = if (app == null) MirrorService.sharesScreenWith(pcId) else appWindows.shows(pcId, view)
+        if (!LostViews.comesBack(context, pcId, view, open)) return false
+        // An app that somebody has in front on the phone by now stays with them.
+        if (app != null) return appWindows.open(pcId, options, stops, unlessInFront = !PhoneScreenShare.locked(context))
+        val request = MirrorRequest(
+            pcId,
+            options.maxSize.coerceIn(320u, 4096u).toInt(),
+            options.fps.coerceIn(1u, 120u).toInt(),
+            options.bitrate.coerceIn(500_000u, 50_000_000u).toInt(),
+            options.audio,
+            options.stayAwake,
+            options.screenOff,
+            noPrompt = true,
+        )
+        return Elevated.running && MirrorService.startElevated(context, request, stops)
+    }
+
     /** An app in a window on [pcId]: at once, or after a tap when this PC has to ask for the screen. */
     private fun openAppWindow(pcId: String, options: MirrorOptions): Boolean {
         val stops = ShareStops.count(pcId, ScreenYes.Sight.APP_WINDOWS)
@@ -343,16 +376,47 @@ internal class PhonePlatform(
         if (!ask) return appWindows.open(pcId, options, stops)
         val pkg = options.app
         if (pkg == null || !appWindows.mayOpen(options)) return false
-        val label = runCatching {
-            val manager = context.packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
-        }.getOrDefault(pkg)
+        val label = if (pkg == app.nectarlink.android.elevated.DesktopMode.APP) {
+            context.getString(R.string.app_window_ask_desktop)
+        } else {
+            runCatching {
+                val manager = context.packageManager
+                manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
         // The PC waits for a picture: it's told when there won't be one, and why.
         val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, why) }
         AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) { stopsThen ->
             if (!appWindows.open(pcId, options, stopsThen)) refused(null)
         }
         return true
+    }
+
+    // ---- This phone's screen on another phone or tablet (#1775) ----
+
+    override fun phoneScreenLook(): app.nectarlink.core.PhoneScreenLook = PhoneScreenShare.look(context)
+
+    override fun phoneScreenAsked(peerId: String, question: app.nectarlink.core.PhoneScreenQuestion): app.nectarlink.core.PhoneScreenAsk =
+        PhoneScreenShare.ask(
+            context,
+            peerId,
+            nameOf(peerId),
+            question,
+            // Only where this phone knows what's in front, to keep it off Android's own questions:
+            // through Assist, or the helper. The system service alone doesn't say.
+            canUse = InputService.running || Elevated.supportsMultiTouch,
+            model = modelOf(peerId),
+        )
+
+    override fun phoneScreenOver(peerId: String, ask: ULong, why: app.nectarlink.core.PhoneScreenEnd) =
+        PhoneScreenShare.over(context, ask.toLong())
+
+    // Real events when Elevated runs, gestures through Assist otherwise: they only do the touching.
+    override fun phoneScreenInput(peerId: String, input: MirrorInputEvent) {
+        if (!PcInput.takesFromViewer(context, peerId, input)) return
+        // Who hears it when the phone refuses the helper's taps ([Core.onElevatedInputBlocked]).
+        lastMirrorInput = peerId to SCREEN
+        typeOrTouch(input, viewer = true)
     }
 
     /**
@@ -393,7 +457,12 @@ internal class PhonePlatform(
     }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
-        if (session == SCREEN) MirrorService.keyframe(pcId) else appWindows.keyframe(pcId, session)
+        if (session == SCREEN) {
+            MirrorService.keyframe(pcId)
+            PhoneScreenService.keyframe(pcId)
+        } else {
+            appWindows.keyframe(pcId, session)
+        }
 
     override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) {
         appWindows.openNotification(pcId, session, key)
@@ -509,15 +578,20 @@ internal class PhonePlatform(
                 }
             }
         }
+        typeOrTouch(input)
+    }
+
+    /** Text by Assist where it writes it better, everything else in order after it. */
+    private fun typeOrTouch(input: MirrorInputEvent, viewer: Boolean = false) {
         if (input is MirrorInputEvent.Text && PcTyping.assistFirst(input.text, InputService.running)) {
             // A word from the PC's input method, an emoji, an accented letter: Assist writes it
             // into the field. Where it can't, the helper pastes it, as with Assist off (#1249), or
             // Assist pastes it when the phone refuses the helper's input (#1509).
             val typed: MirrorInputEvent.Text = input
-            InputService.typeOr(typed.text) { Elevated.takesInput(InputService.running) && Elevated.handle(typed) }
+            InputService.typeOr(typed.text) { Elevated.takesInput(InputService.running) && Elevated.handle(typed, viewer) }
             return
         }
-        InputService.behindEdits { screenInput(input) }
+        InputService.behindEdits { screenInput(input, viewer) }
     }
 
     /**
@@ -534,17 +608,19 @@ internal class PhonePlatform(
         }
     }
 
-    /** The PC's input on the phone's screen, by the helper or Assist. */
-    private fun screenInput(input: MirrorInputEvent) {
+    /** The PC's input on the phone's screen, or a [viewer]'s, by the helper or Assist. */
+    private fun screenInput(input: MirrorInputEvent, viewer: Boolean) {
+        if (viewer && !InputService.running && !Elevated.supportsMultiTouch) return
         // A phone that refuses the helper's taps (Xiaomi without USB debugging (Security
         // settings), #1288) gets them through Assist when it's on.
-        if (!Elevated.takesInput(InputService.running) || !Elevated.handle(input)) {
+        if (!Elevated.takesInput(InputService.running) || !Elevated.handle(input, viewer)) {
             // Assist plays one finger's finished gesture: another finger (#739) would
             // only spoil it, and the PC sends them only while the helper runs.
             if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
             InputService.handle(input)
         } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
-            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
+            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN) ||
+            (input is MirrorInputEvent.Mouse && input.buttons.toInt() != 0)
         ) {
             // Text the helper types never reaches Assist's typing cache, which
             // would otherwise write over it with the next accented letter.
@@ -820,6 +896,10 @@ internal class PhonePlatform(
         app.nectarlink.android.wallpaper.PhoneWallpaper.read(context)
 
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
+
+    override fun storageId(path: String): String? = storage().idOf(path)
+
+    override fun storageSpace(path: String): StorageSpace? = storage().spaceOf(path)
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 

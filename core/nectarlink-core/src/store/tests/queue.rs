@@ -484,19 +484,24 @@ fn a_send_whose_files_changed_goes_on_as_they_are_now() {
     let payload =
         |file: &QueuedFileSpec| QueuePayload::Files { files: vec![file.clone()], share_on_arrival: false };
     store.enqueue_send_item("q", &peer, &payload(&queued), None, 1_000).unwrap();
-    assert!(store.note_changed_files("q", &payload(&now), None).unwrap());
+    assert!(store.note_changed_files("q", &payload(&now), false).unwrap());
     let (item, noted, _, _) = store.get_queue_item("q").unwrap().unwrap();
     assert_eq!((item.bytes_total, item.started, noted), (15, false, payload(&now)));
 
-    // Begun already: from now on it has another ID, and nothing of it is over there.
+    // Begun already: it begins once more, and nothing of it is over there.
     assert!(store.mark_files_sending("q", 1).unwrap());
     store.update_queue_progress("q", 7, 0).unwrap();
-    assert!(store.note_changed_files("q", &payload(&now), Some("fresh")).unwrap());
-    assert!(store.get_queue_item("q").unwrap().is_none());
-    let (item, ..) = store.get_queue_item("fresh").unwrap().unwrap();
-    assert_eq!((item.bytes_done, item.started), (0, false));
+    assert_eq!(store.begun_anew("q").unwrap(), 0);
+    for times in [1, 2] {
+        assert!(store.note_changed_files("q", &payload(&now), true).unwrap());
+        assert!(store.mark_files_sending("q", 1).unwrap());
+        assert_eq!(store.begun_anew("q").unwrap(), times);
+    }
+    let (item, ..) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.bytes_done, item.started), (0, true));
+    assert_eq!(store.begun_anew("none").unwrap(), 0);
     let two = QueuePayload::Files { files: vec![now.clone(), now], share_on_arrival: false };
-    assert!(!store.note_changed_files("fresh", &two, None).unwrap(), "one was taken out since");
+    assert!(!store.note_changed_files("q", &two, false).unwrap(), "one was taken out since");
 }
 
 #[test]
@@ -553,15 +558,31 @@ fn files_and_messages_wait_in_lanes_of_their_own() {
     store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
     assert!(store.has_active_messages_for_peer(&peer).unwrap());
 
-    let mut lanes = store.lanes_with_waiting_items(0).unwrap();
+    let mut lanes = store.lanes_with_waiting_items(0, &std::collections::HashSet::new()).unwrap();
     lanes.sort_by_key(|(_, lane)| *lane == QueueLane::Messages);
     assert_eq!(lanes, [(peer, QueueLane::Files), (peer, QueueLane::Messages)]);
-    let head = |lane| match store.head_waiting_item_for_peer(&peer, lane, 0).unwrap()? {
+    let head = |lane| match store
+        .head_waiting_item_for_peer(&peer, lane, 0, &std::collections::HashSet::new())
+        .unwrap()?
+    {
         QueueHead::Item(row) => Some(row.0.id),
         QueueHead::Unreadable { id, .. } => panic!("{id} can't be read"),
     };
     assert_eq!(head(QueueLane::Files).as_deref(), Some("q-file"));
     assert_eq!(head(QueueLane::Messages).as_deref(), Some("q-clip"), "oldest first within a lane");
+
+    // One that's paused is passed over, by itself and as the lane's only one.
+    let paused = std::collections::HashSet::from(["q-file".to_owned()]);
+    let file = store.head_waiting_item_for_peer(&peer, QueueLane::Files, 0, &paused).unwrap();
+    assert!(file.is_none());
+    assert_eq!(store.lanes_with_waiting_items(0, &paused).unwrap(), [(peer, QueueLane::Messages)]);
+    assert!(store.mark_queue_retry_or_wait("q-file", 1, 500, None).unwrap());
+    let none = std::collections::HashSet::new();
+    let wakes =
+        |aside: &std::collections::HashSet<String>| store.next_queue_wake_ms(&[peer], &none, aside).unwrap();
+    assert_eq!(wakes(&std::collections::HashSet::new()), Some(500));
+    assert_ne!(wakes(&paused), Some(500), "or it would be looked for all the time");
+    assert!(store.mark_queue_retry_or_wait("q-file", 0, 0, None).unwrap());
 
     // The file on its way doesn't stop the next message.
     assert!(store.mark_queue_sending("q-file").unwrap());
@@ -660,18 +681,31 @@ fn send_queue_wake_ms_ignores_offline_peer_retries_and_clears_retry_delays() {
 
     // When offline_peer is not in online_peers, next_queue_wake_ms ignores its next_retry_ms
     // and returns only min(expires_at).
-    let wake_no_online = store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap();
+    let wake_no_online = store
+        .next_queue_wake_ms(&[], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+        .unwrap();
     assert_eq!(wake_no_online, Some(item_off.expires_at));
 
     // When offline_peer IS in online_peers, its next_retry_ms is returned.
-    let wake_with_online =
-        store.next_queue_wake_ms(&[offline_peer], &std::collections::HashSet::new()).unwrap();
+    let wake_with_online = store
+        .next_queue_wake_ms(
+            &[offline_peer],
+            &std::collections::HashSet::new(),
+            &std::collections::HashSet::new(),
+        )
+        .unwrap();
     assert_eq!(wake_with_online, Some(now_ms + 1_000));
 
     // clear_send_queue_retry_delays resets next_retry_ms to 0 for the disconnected peer.
     assert_eq!(store.clear_send_queue_retry_delays(&offline_peer).unwrap(), 1);
     assert_eq!(
-        store.next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new()).unwrap(),
+        store
+            .next_queue_wake_ms(
+                &[offline_peer, online_peer],
+                &std::collections::HashSet::new(),
+                &std::collections::HashSet::new()
+            )
+            .unwrap(),
         Some(item_off.expires_at)
     );
 }
@@ -888,17 +922,29 @@ fn a_busy_lanes_retries_dont_wake_the_queue_coordinator() {
     let item = store.enqueue_send_item("l1", &peer, &link, None, now_ms).unwrap();
     store.mark_queue_retry_or_wait("l1", 1, now_ms + 500, Some("retry")).unwrap();
     let none = std::collections::HashSet::new();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &none).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &none, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
 
     // The messages lane has a worker: its retry is the worker's, only the expiry is left.
     let messages_busy: std::collections::HashSet<_> = [(peer, QueueLane::Messages)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &messages_busy).unwrap(), Some(item.expires_at));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &messages_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(item.expires_at)
+    );
     // A worker in the other lane changes nothing.
     let files_busy: std::collections::HashSet<_> = [(peer, QueueLane::Files)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &files_busy).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &files_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
     // Another device's busy lane neither.
     let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &other_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
 }
 
 #[test]
@@ -1034,7 +1080,12 @@ fn offline_clipboard_expiry_reapplies_and_drops_expired_items() {
             OfflineClipboardExpiry::UntilSent.expires_at(t0),
         )
         .unwrap();
-    assert_eq!(store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap(), None);
+    assert_eq!(
+        store
+            .next_queue_wake_ms(&[], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+            .unwrap(),
+        None
+    );
     assert_eq!(store.expire_stale_queue_items(t0 + 365 * 24 * hour).unwrap(), 0);
     assert_eq!(store.list_send_queue(Some(&peer)).unwrap().len(), 1);
 
@@ -1319,7 +1370,8 @@ fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
     write(r#"{"type":"from_a_newer_version"}"#);
 
     let lane = QueueLane::Messages;
-    let head = |now| store.head_waiting_item_for_peer(&peer, lane, now).unwrap();
+    let head =
+        |now| store.head_waiting_item_for_peer(&peer, lane, now, &std::collections::HashSet::new()).unwrap();
     let Some(QueueHead::Unreadable { id, attempts: 0 }) = head(now) else { panic!("it's first") };
     assert_eq!(id, "newer");
     store.put_off_unreadable(&id, 0, now).unwrap();
@@ -1327,9 +1379,11 @@ fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
     assert!(matches!(head(now), Some(QueueHead::Item(row)) if row.0.id == "fine"));
     store.complete_queue_item("fine").unwrap();
     assert!(head(now).is_none());
-    assert!(store.lanes_with_waiting_items(now).unwrap().is_empty());
+    assert!(store.lanes_with_waiting_items(now, &std::collections::HashSet::new()).unwrap().is_empty());
     assert_eq!(
-        store.next_queue_wake_ms(&[peer], &std::collections::HashSet::new()).unwrap(),
+        store
+            .next_queue_wake_ms(&[peer], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+            .unwrap(),
         Some(now + 60_000)
     );
     // A connection that comes and goes doesn't use up its tries.

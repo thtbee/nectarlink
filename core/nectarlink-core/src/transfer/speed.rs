@@ -36,7 +36,7 @@ impl Speed {
             bytes,
             ms = took.as_millis() as u64,
             mb_per_s = mb_per_s(bytes, took),
-            path = ?session.path(),
+            path = ?session.carried_by(),
             rtt_ms = now.rtt.as_millis() as u64,
             mtu = now.current_mtu,
             window = now.cwnd,

@@ -26,6 +26,12 @@ impl Shared {
         }
     }
 
+    /// This device's key, for what it signs beside the connection itself
+    /// (`crate::secure_desktop`).
+    pub(crate) fn secret_key(&self) -> &iroh::SecretKey {
+        &self.secret
+    }
+
     /// What this device and `peer` are to each other: a phone or a PC.
     fn roles(&self, peer: &DeviceId) -> (Option<features::Role>, Option<features::Role>) {
         let here = features::role_of(&self.local.read().unwrap_or_else(|e| e.into_inner()).device);
@@ -37,12 +43,20 @@ impl Shared {
     pub(crate) fn takes_message(&self, peer: &DeviceId, t: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_message(here, there, t)
+            || (features::are_phones(here, there) && self.phone_screen_takes(peer, t))
+    }
+
+    /// Whether this device and `peer` are phones or tablets both.
+    pub(crate) fn both_phones(&self, peer: &DeviceId) -> bool {
+        let (here, there) = self.roles(peer);
+        features::are_phones(here, there)
     }
 
     /// Whether this device takes a stream of service `svc` from a device of `peer`'s kind.
     pub(crate) fn takes_stream(&self, peer: &DeviceId, svc: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_stream(here, there, svc)
+            || (features::are_phones(here, there) && self.phone_screen_takes_stream(peer, svc))
     }
 
     /// The capabilities this device offers right now.
@@ -106,7 +120,7 @@ impl Shared {
     fn say_online(&self, session: &Session, new_session: bool) {
         // Worked out first: it can read this device's networks, and everything that
         // looks for a session waits for the lock.
-        let link = LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() };
+        let link = LinkState::Online { path: session.shown_path(), rtt_ms: session.rtt_ms() };
         let sessions = lock(&self.sessions);
         if sessions
             .get(&session.peer)
@@ -156,7 +170,7 @@ impl Shared {
         let Ok(peers) = self.store.list_peers() else { return false };
         let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
         let paths: Vec<Option<ConnectionPath>> =
-            kept.iter().map(|id| self.session(id).map(|s| s.path())).collect();
+            kept.iter().map(|id| self.session(id).map(|s| s.shown_path())).collect();
         all_local(&paths)
     }
 

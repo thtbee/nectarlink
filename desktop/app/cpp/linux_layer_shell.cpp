@@ -111,7 +111,29 @@ void syncLaserLayer(QWindow *win, QObject *ls)
     commitLayer(win);
 }
 
-// Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
+// The pop-ups' corner, and whether they take the keyboard: only while the
+// pointer is on them or they were gone to, so a new one never takes it.
+void syncPopupsLayer(QWindow *win, QObject *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const bool atTop = win->property("atTop").toBool();
+    const int edge = win->property("edgeMargin").toInt();
+    const int side = win->property("sideMargin").toInt();
+    const int keys = win->property("layerKeys").toInt();
+    const int anchors = kAnchorRight | (atTop ? kAnchorTop : kAnchorBottom);
+    const QMargins margins(0, atTop ? edge : 0, side, atTop ? 0 : edge);
+    if (ls->property("anchors").toInt() == anchors && ls->property("margins").value<QMargins>() == margins
+        && ls->property("keyboardInteractivity").toInt() == keys)
+        return;
+    setLayerProperty(ls, "anchors", anchors);
+    setLayerProperty(ls, "margins", QVariant::fromValue(margins));
+    setLayerProperty(ls, "keyboardInteractivity", keys);
+    commitLayer(win);
+}
+
+// Promotes NectarLink's overlay windows (Island, Shelf, Laser, pop-ups) to native
 // wlr-layer-shell surfaces on Wayland compositors that advertise
 // zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
 void attachLayerShellOverlay(QWindow *win)
@@ -124,7 +146,8 @@ void attachLayerShellOverlay(QWindow *win)
     const bool isIsland = name == QLatin1String("nectarIsland");
     const bool isShelf = name == QLatin1String("nectarShelf");
     const bool isLaser = name == QLatin1String("nectarLaser");
-    if (!isIsland && !isShelf && !isLaser)
+    const bool isPopups = name == QLatin1String("nectarPopups");
+    if (!isIsland && !isShelf && !isLaser && !isPopups)
         return;
 
     if (win->property("_nl_ls_attached").toBool()) {
@@ -132,6 +155,8 @@ void attachLayerShellOverlay(QWindow *win)
             syncIslandLayer(win, layerWindow(win));
         else if (isLaser)
             syncLaserLayer(win, layerWindow(win));
+        else if (isPopups)
+            syncPopupsLayer(win, layerWindow(win));
 #if NECTARLINK_HAS_SHELF_FOCUS_GRAB
         else if (isShelf)
             syncShelfFocusGrab(win);
@@ -183,6 +208,12 @@ void attachLayerShellOverlay(QWindow *win)
         setLayerProperty(ls, "scope", QStringLiteral("nectarlink-laser"));
         win->setProperty("_nl_ls_attached", true);
         syncLaserLayer(win, ls);
+    } else if (isPopups) {
+        // Under a full-screen window, which the overlay layer isn't.
+        setLayerProperty(ls, "layer", kLayerTop);
+        setLayerProperty(ls, "scope", QStringLiteral("nectarlink-popups"));
+        win->setProperty("_nl_ls_attached", true);
+        syncPopupsLayer(win, ls);
     }
 
     if (wasVisible)
@@ -204,6 +235,8 @@ protected:
                         syncIslandLayer(win, layerWindowGetter()(win));
                     else if (name == QLatin1String("nectarLaser"))
                         syncLaserLayer(win, layerWindowGetter()(win));
+                    else if (name == QLatin1String("nectarPopups"))
+                        syncPopupsLayer(win, layerWindowGetter()(win));
                 }
             }
         }
@@ -383,6 +416,7 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str clear_notifications_label,
     rust::Str show_island_label,
     rust::Str quit_label,
     bool hidden)
@@ -399,6 +433,7 @@ void linux_tray_setup(
     const QString findPhoneStr = QString::fromUtf8(find_phone_label.data(), static_cast<qsizetype>(find_phone_label.size()));
     const QString openLinkStr = QString::fromUtf8(open_link_label.data(), static_cast<qsizetype>(open_link_label.size()));
     const QString pauseStr = QString::fromUtf8(pause_notifications_label.data(), static_cast<qsizetype>(pause_notifications_label.size()));
+    const QString clearStr = QString::fromUtf8(clear_notifications_label.data(), static_cast<qsizetype>(clear_notifications_label.size()));
     const QString showIslandStr = QString::fromUtf8(show_island_label.data(), static_cast<qsizetype>(show_island_label.size()));
     const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
     {
@@ -422,7 +457,8 @@ void linux_tray_setup(
         }
 
         // Menu order matches win/tray.rs:
-        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link,
+        // Pause and Clear notifications, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
         // First, while a phone views this PC (linux_tray_set_sharing).
@@ -465,6 +501,10 @@ void linux_tray_setup(
         QAction *pause = menu->addAction(pauseStr);
         QObject::connect(pause, &QAction::triggered, menu, []() { pushTrayAction("PAUSE_NOTIFICATIONS"); });
 
+        QAction *clear = menu->addAction(clearStr);
+        clear->setEnabled(st.canClear);
+        QObject::connect(clear, &QAction::triggered, menu, []() { pushTrayAction("CLEAR_NOTIFICATIONS"); });
+
         menu->addSeparator();
         QObject::connect(menu->addAction(quitStr), &QAction::triggered, menu, []() { pushTrayAction("QUIT"); });
 
@@ -475,6 +515,7 @@ void linux_tray_setup(
         st.findPhoneAction = findPhone;
         st.openLinkAction = openLink;
         st.pauseAction = pause;
+        st.clearAction = clear;
         st.showIslandAction = showIsland;
         st.setupIconPath = iconPath;
         st.tooltip = tooltipStr;
@@ -512,6 +553,7 @@ void linux_tray_setup(
     (void)find_phone_label;
     (void)open_link_label;
     (void)pause_notifications_label;
+    (void)clear_notifications_label;
     (void)show_island_label;
     (void)quit_label;
     (void)hidden;
@@ -779,6 +821,20 @@ void linux_tray_set_find_phone_enabled(bool enabled)
 #endif
 }
 
+void linux_tray_set_can_clear(bool can)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([can]() {
+        auto &st = linuxTray();
+        st.canClear = can;
+        if (auto *act = st.clearAction.data())
+            act->setEnabled(can);
+    });
+#else
+    (void)can;
+#endif
+}
+
 void linux_tray_set_island_hidden(bool hidden)
 {
 #if defined(__linux__) || defined(__APPLE__)
@@ -814,6 +870,7 @@ void linux_tray_teardown()
         s.findPhoneAction = nullptr;
         s.openLinkAction = nullptr;
         s.pauseAction = nullptr;
+        s.clearAction = nullptr;
         s.showIslandAction = nullptr;
     });
 #endif

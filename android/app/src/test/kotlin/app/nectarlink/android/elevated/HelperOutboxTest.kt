@@ -78,6 +78,19 @@ class HelperOutboxTest {
     }
 
     @Test
+    fun theMirrorsMouseIsWhereItWasLastAndKeepsItsPresses() {
+        post("MB 1.0 1.0 0 0.0 0.0 0", "MB 2.0 1.0 0 0.0 1.0 0", "MB 3.0 1.0 0 0.0 1.0 0")
+        post("MB 3.0 1.0 1 0.0 0.0 0", "MB 3.0 1.0 0 0.0 0.0 0", "MB 3.0 1.0 0 0.0 0.0 1")
+        assertEquals(
+            listOf(
+                "MB 1.0 1.0 0 0.0 0.0 0", "MB 3.0 1.0 0 0.0 2.0 0", "MB 3.0 1.0 1 0.0 0.0 0",
+                "MB 3.0 1.0 0 0.0 0.0 0", "MB 3.0 1.0 0 0.0 0.0 1",
+            ),
+            sent(),
+        )
+    }
+
+    @Test
     fun pressesLiftsAndKeysAreNeverPutTogether() {
         val lines = arrayOf("FM 1 0 0 0", "FM 0 0 1 0", "FM 4 0 1 0", "FM 0 0 0 0", "G 1 0 0 0 0 0 0", "G 0 0 0 0 0 0 0", "K 66", "K 66", "FM 0 0 0 1", "FM 0 0 0 1")
         post(*lines)

@@ -31,9 +31,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use nectarlink_update::own_place;
 use sha2::{Digest, Sha256};
 
-use crate::{core_host, platform::http, second_place, state::Changes, version};
+use crate::{core_host, platform::http, state::Changes, version};
 
 /// The phone app's package.
 pub const PACKAGE: &str = "app.nectarlink";
@@ -115,6 +116,61 @@ pub enum PhoneState {
     NoPermissions,
     /// adb sees it, but it doesn't answer; replugging usually helps.
     Offline,
+}
+
+/// What adb and Windows see on the USB cable, for the Connection Doctor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Cable {
+    /// No phone, or one that only charges or has USB debugging off.
+    Empty,
+    /// Every phone on it can be used.
+    Ready,
+    /// A phone (its name, or its serial number) that can't be used yet.
+    NotReady { name: String, state: PhoneState },
+    /// An Android phone whose USB debugging Windows has no driver for.
+    NoDriver,
+}
+
+/// What's on the cable now, from the running adb server (blocking). `None`
+/// when adb didn't say.
+pub fn on_cable() -> Option<Cable> {
+    let devices = block_on(nectarlink_adb::list_devices(server())).ok()?;
+    Some(cable(&devices, driver_missing))
+}
+
+fn cable(devices: &[nectarlink_adb::AdbDevice], driver_missing: impl Fn() -> bool) -> Cable {
+    let phones: Vec<_> = devices.iter().filter_map(|d| Some((d, cable_state(d)?))).collect();
+    // The question on the phone goes first: answering it is all that's left to do.
+    let waiting = phones
+        .iter()
+        .find(|(_, state)| *state == PhoneState::Unauthorized)
+        .or_else(|| phones.iter().find(|(_, state)| *state != PhoneState::Ready));
+    match waiting {
+        Some((device, state)) => Cable::NotReady { name: adb_name_of(device), state: *state },
+        None if !phones.is_empty() => Cable::Ready,
+        None if driver_missing() => Cable::NoDriver,
+        None => Cable::Empty,
+    }
+}
+
+/// How a phone on a cable (or the emulator) stands with adb; `None` for phones adb
+/// reaches over Wi-Fi, and for states that aren't a phone's to use.
+fn cable_state(device: &nectarlink_adb::AdbDevice) -> Option<PhoneState> {
+    if nectarlink_adb::is_network_serial(&device.serial) {
+        return None;
+    }
+    match device.state.as_str() {
+        "device" => Some(PhoneState::Ready),
+        "unauthorized" | "authorizing" => Some(PhoneState::Unauthorized),
+        "no permissions" => Some(PhoneState::NoPermissions),
+        "offline" | "connecting" => Some(PhoneState::Offline),
+        _ => None,
+    }
+}
+
+/// What adb calls a phone: its model, or its serial number until it has said.
+fn adb_name_of(device: &nectarlink_adb::AdbDevice) -> String {
+    device.model.as_deref().unwrap_or(&device.serial).replace('_', " ")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -310,19 +366,9 @@ fn look(started_server_at: &mut Option<Instant>) {
     let devices = block_on(nectarlink_adb::list_devices(server())).unwrap_or_default();
     let mut phones: Vec<Phone> = Vec::new();
     for device in devices {
-        // Phones on a cable, and the emulator; not phones adb reaches over Wi-Fi.
-        if nectarlink_adb::is_network_serial(&device.serial) {
-            continue;
-        }
-        let state = match device.state.as_str() {
-            "device" => PhoneState::Ready,
-            "unauthorized" | "authorizing" => PhoneState::Unauthorized,
-            "no permissions" => PhoneState::NoPermissions,
-            "offline" | "connecting" => PhoneState::Offline,
-            _ => continue,
-        };
+        let Some(state) = cable_state(&device) else { continue };
         let known = status().phones.into_iter().find(|p| p.serial == device.serial && p.known);
-        let fallback_name = device.model.as_deref().unwrap_or(&device.serial).replace('_', " ");
+        let fallback_name = adb_name_of(&device);
         let mut phone = known.unwrap_or(Phone {
             serial: device.serial.clone(),
             state,
@@ -488,7 +534,7 @@ fn tools_archive(repository: &str, host: &str) -> Option<Archive> {
             let file = element(body, "url")?;
             let size = element(body, "size")?.parse().ok()?;
             let sha1 = element(body, "checksum")?.to_ascii_lowercase();
-            if !crate::feed::is_plain_name(file)
+            if !nectarlink_update::feed::is_plain_name(file)
                 || sha1.len() != 40
                 || !sha1.bytes().all(|b| b.is_ascii_hexdigit())
             {
@@ -680,9 +726,9 @@ fn crc32(data: &[u8]) -> u32 {
 // ---- The phone app ----
 
 /// The newest phone app on this PC's update channel: (version, file).
-fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
+fn latest_apk() -> Result<(String, nectarlink_update::feed::FeedFile), String> {
     let channel = crate::updater::channel();
-    let feed = crate::feed::fetch(channel, &mut Default::default())?.ok_or("no release feed")?;
+    let feed = crate::updater::read_feed(channel, &mut Default::default())?.ok_or("no release feed")?;
     if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
         return Err(format!("the release feed offers {}, older than this app", feed.version));
     }
@@ -719,14 +765,14 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
     }
     let total = file.size;
     let mut last = Instant::now();
-    let wanted = second_place::Wanted {
+    let wanted = own_place::Wanted {
         version: &version,
         name: &file.name,
         url: &file.url,
         sha256: &file.sha256,
         size: file.size,
     };
-    second_place::download(&wanted, &path, MAX_APK, &|| true, |done, of| {
+    own_place::download(&wanted, &path, MAX_APK, http::HTTP, &|| true, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };
@@ -734,8 +780,8 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
         }
     })
     .map_err(|e| match e {
-        second_place::Failed::Damaged => Problem::Damaged,
-        second_place::Failed::Network(e) | second_place::Failed::Disk(e) => Problem::Download(e),
+        own_place::Failed::Damaged => Problem::Damaged,
+        own_place::Failed::Network(e) | own_place::Failed::Disk(e) => Problem::Download(e),
     })?;
     Ok((version, path))
 }
@@ -891,6 +937,28 @@ fn driver_missing() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_cable_shows_the_phone_that_needs_something() {
+        let see = |list: &str, driver: bool| cable(&nectarlink_adb::parse_devices_l(list), || driver);
+        let not_ready = |name: &str, state| Cable::NotReady { name: name.into(), state };
+
+        assert_eq!(see("", false), Cable::Empty);
+        assert_eq!(see("", true), Cable::NoDriver);
+        assert_eq!(see("192.168.1.40:5555 device model:Pixel_9", false), Cable::Empty, "that's over Wi-Fi");
+        assert_eq!(
+            see("SERIAL1 device model:Pixel_9", true),
+            Cable::Ready,
+            "a phone that works needs no driver"
+        );
+        let waiting = "SERIAL1 device model:Pixel_9\nSERIAL2 offline\nSERIAL3 unauthorized transport_id:3";
+        assert_eq!(see(waiting, false), not_ready("SERIAL3", PhoneState::Unauthorized));
+        assert_eq!(see("SERIAL2 offline", false), not_ready("SERIAL2", PhoneState::Offline));
+        assert_eq!(
+            see("SERIAL2 no permissions (user is not in the plugdev group)", false),
+            not_ready("SERIAL2", PhoneState::NoPermissions)
+        );
+    }
 
     #[test]
     fn an_old_feed_on_this_builds_channel_is_refused() {

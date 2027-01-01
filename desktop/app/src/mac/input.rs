@@ -35,9 +35,9 @@ pub use held::*;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-struct CGPoint {
-    x: f64,
-    y: f64,
+pub(super) struct CGPoint {
+    pub(super) x: f64,
+    pub(super) y: f64,
 }
 
 #[repr(C)]
@@ -238,6 +238,23 @@ fn main_display_bounds() -> Option<Rect> {
     Some(to_rect(unsafe { CGDisplayBounds(id) }))
 }
 
+/// Where a display is, in points.
+#[allow(unsafe_code)]
+pub(super) fn display_bounds(display: u32) -> Rect {
+    // SAFETY: a read-only query; one that's gone has no size.
+    to_rect(unsafe { CGDisplayBounds(display) })
+}
+
+/// Where the cursor is, in points.
+pub(super) fn cursor_at() -> Option<(f64, f64)> {
+    current_cursor_location().map(|at| (at.x, at.y))
+}
+
+/// (`x`, `y`), or the nearest point that's on a display.
+pub(super) fn on_a_display(x: f64, y: f64) -> (f64, f64) {
+    clamp_to_displays(x, y, &active_display_bounds())
+}
+
 #[allow(unsafe_code)]
 fn active_display_bounds() -> Vec<Rect> {
     const MAX_DISPLAYS: usize = 32;
@@ -395,6 +412,11 @@ pub fn pointer_screens() -> Vec<Screen> {
             Some(Screen::new(bounds.x.round() as i32, bounds.y.round() as i32, width, height, 1.0))
         })
         .collect()
+}
+
+/// Where the cursor is, in the same points.
+pub fn pointer_at() -> Option<(i32, i32)> {
+    cursor_at().map(|(x, y)| (x.round() as i32, y.round() as i32))
 }
 
 /// Puts the cursor on the point (`x`, `y`) of the displays' shared space (D432).

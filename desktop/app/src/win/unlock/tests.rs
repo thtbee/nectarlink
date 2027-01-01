@@ -4,7 +4,7 @@
 use super::*;
 
 #[test]
-fn only_program_files_counts_as_protected() {
+fn a_file_the_user_can_change_isnt_protected() {
     let exe = std::env::current_exe().unwrap();
     // Tests run from the build folder, which any user can write.
     assert!(!protected(&exe));
@@ -12,17 +12,16 @@ fn only_program_files_counts_as_protected() {
 }
 
 #[test]
-fn a_folder_below_program_files_counts_only_when_nobody_else_can_swap_it() {
-    // The user's own temporary folder stands in for an open folder in Program Files.
-    let mine = tempfile::tempdir().unwrap();
-    let base = mine.path();
-    assert!(!protected_dir(&base.join("Some Game").join("Nectarlink"), base));
-    assert!(protected_dir(&base.join("nectarlink"), base), "setup's default folder");
-    assert!(!protected_dir(&base.join("Nectarlink2"), base));
-
-    let program_files = crate::platform::install_dir::default_dir().parent().unwrap().to_path_buf();
-    assert!(protected_dir(&program_files.join("Tools").join("Nectarlink"), &program_files));
-    assert!(!protected_dir(Path::new(r"C:\Program Files Extra\Nectarlink"), &program_files));
+fn a_folder_counts_as_setups_own_by_its_whole_path_and_others_when_theyre_safe() {
+    let base = Path::new(r"C:\Program Files");
+    assert!(is_default_dir(Path::new(r"c:\program files\nectarlink"), base));
+    for other in [r"C:\Program Files\Nectarlink2", r"C:\Program Files\Tools\Nectarlink", r"D:\Nectarlink"] {
+        assert!(!is_default_dir(Path::new(other), base), "{other}");
+    }
+    // Nobody but administrators can change what's in there, wherever that is.
+    let system = nectarlink_update::win::admin_folder::windows_dir().unwrap().join("System32");
+    assert!(protected(&system.join("kernel32.dll")));
+    assert!(!protected(&system.join("no-such.dll")));
 }
 
 #[test]

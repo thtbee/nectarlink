@@ -138,6 +138,12 @@ pub mod ffi {
         /// without it when its driver gives nothing to draw with (not on Windows,
         /// where Qt goes over to Windows' own renderer).
         fn choose_drawing(without_card: bool);
+        /// Whether Qt Quick can draw here: loads the graphics driver as the
+        /// first window does, with no window (`--trial`).
+        fn graphics_work() -> bool;
+        /// Loads the QML at `url`, whose window isn't shown, and runs the event
+        /// loop for a second. Whether it made anything (`--trial`).
+        fn loads_hidden(engine: Pin<&mut QQmlApplicationEngine>, url: &str) -> bool;
         /// Debug builds only (`dev_qml`): makes `engine` load the app's QML
         /// from `dir` instead of the compiled module, with the module's
         /// qmldir written into `gen_dir`. Before the engine's first load.
@@ -260,6 +266,7 @@ pub mod ffi {
             find_phone_label: &str,
             open_link_label: &str,
             pause_notifications_label: &str,
+            clear_notifications_label: &str,
             show_island_label: &str,
             quit_label: &str,
             hidden: bool,
@@ -293,6 +300,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_set_find_phone_enabled(enabled: bool);
+
+        #[allow(dead_code)]
+        fn linux_tray_set_can_clear(can: bool);
 
         #[allow(dead_code)]
         fn linux_tray_set_island_hidden(hidden: bool);

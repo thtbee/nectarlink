@@ -23,25 +23,44 @@ pub fn sound_path(mp4_path: &Path) -> PathBuf {
 }
 
 /// The bytes before the samples of a WAV file.
-pub(super) const WAV_HEADER: usize = 44;
+pub(super) const WAV_HEADER: usize = 80;
 
-/// The header of a WAV file with `bytes` of 16-bit samples; as many as there
-/// are, for players that find `u32::MAX`.
-fn wav_header(rate: u32, channels: u8, bytes: u32) -> [u8; WAV_HEADER] {
+/// The header of a WAV file with `bytes` of 16-bit samples, or (`None`) with as many as
+/// there are, for players that find `u32::MAX`.
+///
+/// Over 4 GB, about 6 hours of stereo, the lengths don't fit a WAV file's 32 bits. They go into
+/// the room kept for them behind `WAVE` then, which makes it an RF64 file (EBU Tech 3306);
+/// players skip that room otherwise.
+pub(super) fn wav_header(rate: u32, channels: u8, bytes: Option<u64>) -> [u8; WAV_HEADER] {
+    const RIFF_REST: u64 = WAV_HEADER as u64 - 8;
     let frame = u32::from(channels) * 2;
+    let riff = bytes.map(|bytes| bytes.saturating_add(RIFF_REST));
+    let short = riff.and_then(|riff| u32::try_from(riff).ok());
     let mut out = [0u8; WAV_HEADER];
     out[..4].copy_from_slice(b"RIFF");
-    out[4..8].copy_from_slice(&bytes.saturating_add(36).to_le_bytes());
-    out[8..16].copy_from_slice(b"WAVEfmt ");
-    out[16..20].copy_from_slice(&16u32.to_le_bytes());
-    out[20..22].copy_from_slice(&1u16.to_le_bytes()); // PCM
-    out[22..24].copy_from_slice(&u16::from(channels).to_le_bytes());
-    out[24..28].copy_from_slice(&rate.to_le_bytes());
-    out[28..32].copy_from_slice(&rate.saturating_mul(frame).to_le_bytes());
-    out[32..34].copy_from_slice(&(frame as u16).to_le_bytes());
-    out[34..36].copy_from_slice(&16u16.to_le_bytes());
-    out[36..40].copy_from_slice(b"data");
-    out[40..].copy_from_slice(&bytes.to_le_bytes());
+    out[4..8].copy_from_slice(&short.unwrap_or(u32::MAX).to_le_bytes());
+    out[8..12].copy_from_slice(b"WAVE");
+    out[12..16].copy_from_slice(b"JUNK");
+    out[16..20].copy_from_slice(&28u32.to_le_bytes());
+    if let (Some(bytes), Some(riff), None) = (bytes, riff, short) {
+        out[..4].copy_from_slice(b"RF64");
+        out[12..16].copy_from_slice(b"ds64");
+        out[20..28].copy_from_slice(&riff.to_le_bytes());
+        out[28..36].copy_from_slice(&bytes.to_le_bytes());
+        out[36..44].copy_from_slice(&(bytes / u64::from(frame.max(1))).to_le_bytes());
+        // No table of other long chunks: its length, 0, ends this one.
+    }
+    out[48..52].copy_from_slice(b"fmt ");
+    out[52..56].copy_from_slice(&16u32.to_le_bytes());
+    out[56..58].copy_from_slice(&1u16.to_le_bytes()); // PCM
+    out[58..60].copy_from_slice(&u16::from(channels).to_le_bytes());
+    out[60..64].copy_from_slice(&rate.to_le_bytes());
+    out[64..68].copy_from_slice(&rate.saturating_mul(frame).to_le_bytes());
+    out[68..70].copy_from_slice(&(frame as u16).to_le_bytes());
+    out[70..72].copy_from_slice(&16u16.to_le_bytes());
+    out[72..76].copy_from_slice(b"data");
+    let data = short.map_or(u32::MAX, |riff| riff - RIFF_REST as u32);
+    out[76..].copy_from_slice(&data.to_le_bytes());
     out
 }
 
@@ -221,6 +240,7 @@ impl MirrorRecorder {
         let samples = frames.len() as u32;
 
         if self.file.is_none() {
+            remove_half_copies(self.path.parent().unwrap_or(Path::new("")), SystemTime::now());
             let file = create_new(&self.path).map_err(|e| format!("create {}: {e}", self.path.display()))?;
             self.file = Some(file);
         }
@@ -337,7 +357,7 @@ impl MirrorRecorder {
                 let (rate, channels) = self.audio_cfg.unwrap_or((48_000, 2));
                 let mut file = std::io::BufWriter::new(create_new(path).map_err(failed)?);
                 // The real length comes at the end, if it's kept.
-                file.write_all(&wav_header(rate, channels, u32::MAX)).map_err(failed)?;
+                file.write_all(&wav_header(rate, channels, None)).map_err(failed)?;
                 none.insert(file)
             }
         };
@@ -423,11 +443,10 @@ impl MirrorRecorder {
             if has_sound {
                 let _ = fs::remove_file(&self.audio_path);
             } else {
-                let bytes = u32::try_from(self.audio_bytes).unwrap_or(u32::MAX);
                 let length = fs::OpenOptions::new()
                     .write(true)
                     .open(&self.audio_path)
-                    .and_then(|mut wav| wav.write_all(&wav_header(rate, channels, bytes)));
+                    .and_then(|mut wav| wav.write_all(&wav_header(rate, channels, Some(self.audio_bytes))));
                 if let Err(e) = length {
                     tracing::warn!(error = %e, "couldn't finish the sound beside a recording");
                 }
@@ -482,11 +501,49 @@ fn ffmpeg() -> &'static str {
         .unwrap_or("ffmpeg")
 }
 
+/// How the copies end that [`mux_audio_with_ffmpeg`] works on.
+const HALF_COPY: &str = ".sound.mp4";
+/// How long nothing has been written to such a copy before it counts as left behind: `ffmpeg`
+/// may still be at one, for this app or after it quit.
+const LEFT_BEHIND: Duration = Duration::from_secs(60 * 60);
+
+/// Whether `name` is one of [`mux_audio_with_ffmpeg`]'s copies: `.<recording>.<process>.sound.mp4`.
+pub(super) fn is_half_copy(name: &str) -> bool {
+    name.strip_prefix('.')
+        .and_then(|rest| rest.strip_suffix(HALF_COPY))
+        .and_then(|rest| rest.rsplit_once('.'))
+        .is_some_and(|(recording, process)| {
+            !recording.is_empty() && !process.is_empty() && process.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
+/// Removes the copies in `dir` that NectarLink quit in the middle of. They're hidden, so nobody
+/// would find what fills the drive; the recordings themselves are complete without them.
+pub(super) fn remove_half_copies(dir: &Path, now: SystemTime) {
+    let dir = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        if !entry.file_name().to_str().is_some_and(is_half_copy) {
+            continue;
+        }
+        let left = entry
+            .metadata()
+            .ok()
+            .filter(fs::Metadata::is_file)
+            .and_then(|meta| meta.modified().ok())
+            .and_then(|at| now.duration_since(at).ok())
+            .is_some_and(|age| age >= LEFT_BEHIND);
+        if left && let Err(e) = fs::remove_file(entry.path()) {
+            tracing::debug!(error = %e, "can't remove a recording's half-made copy");
+        }
+    }
+}
+
 /// Puts the sound at `wav` in the recording, with the [`ffmpeg`] there is: in a
 /// copy, which takes the recording's place once it's complete. Whether it did.
 fn mux_audio_with_ffmpeg(mp4_path: &Path, wav: &Path) -> bool {
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
-    let with_sound = mp4_path.with_file_name(format!(".{stem}.{}.sound.mp4", std::process::id()));
+    let with_sound = mp4_path.with_file_name(format!(".{stem}.{}{HALF_COPY}", std::process::id()));
     if open_private_temp_file(&with_sound).is_err() {
         return false;
     }

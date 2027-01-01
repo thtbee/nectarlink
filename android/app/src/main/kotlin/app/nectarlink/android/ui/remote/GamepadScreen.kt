@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,16 +82,33 @@ import kotlin.math.roundToInt
 import java.util.concurrent.atomic.AtomicReference
 
 /** How often the controller is sent again while nothing changes, so the PC knows it's still held. */
-private const val PAD_REPEAT_MS = 100L
+internal const val PAD_REPEAT_MS = 100L
 
 /** Where the PC's controller driver comes from: its last release, there's no other. */
-private const val DRIVER_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
+internal const val DRIVER_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
 
 /** What the hands feel when the link is [lost], or back. */
 private fun linkClick(lost: Boolean): Int = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> if (lost) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM
     lost -> HapticFeedbackConstants.LONG_PRESS
     else -> HapticFeedbackConstants.CLOCK_TICK
+}
+
+/**
+ * Someone in a game doesn't look at the phone: a lost link to the PC [pcId] and its return are felt,
+ * by what the pad got for an answer ([access]).
+ */
+@Composable
+internal fun FeelLostLink(pcId: String, access: Core.PadAccess?, felt: Boolean) {
+    val view = LocalView.current
+    var lost by remember(pcId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(access) {
+        val away = access == Core.PadAccess.Offline || access == Core.PadAccess.OnlyBluetooth
+        // Null until it played once: opening the Gamepad on a PC that's away is no loss.
+        val before = lost
+        if (access == Core.PadAccess.Allowed) lost = false else if (away && before != null) lost = true
+        if (before != null && lost != before && felt) view.performHapticFeedback(linkClick(lost = !before))
+    }
 }
 
 /**
@@ -138,6 +156,9 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     var controlsHidden by remember { mutableStateOf(false) }
     var autoHidden by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    // The parts as somebody arranges them now, as they'd be saved; null while nobody does.
+    var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    val arranging = draft != null
     var revealedManuallyAtMs by remember { mutableLongStateOf(0L) }
     val autoHide by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
     val options by remember(context) { GamepadPrefs.options(context) }.collectAsStateWithLifecycle()
@@ -147,9 +168,19 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val blocked = padBlockedBy(device.link)
-    LaunchedEffect(device.id, blocked, attempt, lifecycle) {
+    // Arranging the pad leaves a controller that's plugged in where it is, so the game doesn't pause,
+    // and plugs none in.
+    val mayPlugIn = !arranging || access == Core.PadAccess.Allowed
+    /** What the PC's controller has down now: nothing while the pad is arranged. */
+    fun held(): PadSnapshot = if (draft != null) PadSnapshot() else touchRef.get().merge(physicalRef.get())
+    LaunchedEffect(device.id, blocked, attempt, lifecycle, mayPlugIn) {
         if (blocked != null) {
             access = blocked
+            return@LaunchedEffect
+        }
+        if (!mayPlugIn) {
+            // One may be on its way still.
+            core.remotePadOff(device.id)
             return@LaunchedEffect
         }
         // After a lost link it goes on from "offline" to playing, without a word in between.
@@ -157,7 +188,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         // Back on screen, the last answer stays up while it plugs in again (no flash).
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             keepPadPluggedIn(
-                plugIn = { core.remotePadPlugIn(device.id, touchRef.get().merge(physicalRef.get())) },
+                plugIn = { core.remotePadPlugIn(device.id, held()) },
                 check = { core.remoteCheck(device.id) },
                 onAccess = { access = it },
             )
@@ -178,6 +209,13 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         }
     }
 
+    LaunchedEffect(arranging) {
+        if (!arranging) return@LaunchedEffect
+        touchRef.set(PadSnapshot())
+        shown = PadSnapshot()
+        if (sending) core.remotePad(device.id, PadSnapshot(), coalesce = false)
+    }
+
     // Physical USB-C / Bluetooth controller attached to the phone (#1308).
     val physicalBridge = rememberPhysicalGamepadBridge(
         enabled = true,
@@ -186,7 +224,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             if (PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHide,
                     currentlyHidden = currentControlsHidden,
-                    choosing = choosing,
+                    choosing = choosing || arranging,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedManuallyAtMs,
@@ -201,7 +239,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             physicalRef.set(nextPhysical)
             val nextMerged = touchRef.get().merge(nextPhysical)
             if (!currentControlsHidden) shown = nextMerged
-            if (sending && nextMerged != prevMerged) {
+            if (sending && draft == null && nextMerged != prevMerged) {
                 core.remotePad(device.id, nextMerged, coalesce = !(urgent || nextMerged.isUrgentAfter(prevMerged)))
             }
         },
@@ -211,16 +249,13 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         onDispose {}
     }
     // With the link lost too: it comes back by itself, and so should the game.
-    GamepadBackHandler(physicalBridge, playing = allowed || access == Core.PadAccess.Offline, alwaysTwice = true)
-    // Someone in a game doesn't look at the phone: a lost link and its return are felt.
-    var lost by remember(device.id) { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(access) {
-        val away = access == Core.PadAccess.Offline || access == Core.PadAccess.OnlyBluetooth
-        // Null until it played once: opening the Gamepad on a PC that's away is no loss.
-        val before = lost
-        if (access == Core.PadAccess.Allowed) lost = false else if (away && before != null) lost = true
-        if (before != null && lost != before && options.vibration && onScreen) view.performHapticFeedback(linkClick(lost = !before))
-    }
+    GamepadBackHandler(physicalBridge, playing = !arranging && (allowed || access == Core.PadAccess.Offline), alwaysTwice = true)
+    val rumbling = rememberPadRumble(
+        core, device.id,
+        on = allowed && options.rumble && !arranging,
+        controllerId = physicalBridge.connectedDevices.firstOrNull()?.id,
+    )
+    FeelLostLink(device.id, access, felt = options.vibration && onScreen)
     // Keep the phone awake while playing with a physical controller (even without touching the screen).
     val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)
     KeepScreenOn(device.online && physicalRecent)
@@ -239,7 +274,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     LaunchedEffect(device.id, allowed) {
         if (!allowed) return@LaunchedEffect
         while (true) {
-            core.remotePad(device.id, touchRef.get().merge(physicalRef.get()), coalesce = true)
+            core.remotePad(device.id, held(), coalesce = true)
             delay(PAD_REPEAT_MS)
         }
     }
@@ -303,6 +338,9 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             }
         },
         onClose = onClose,
+        rumbling = rumbling,
+        draft = draft?.let(PadArrangement::read),
+        onDraft = { draft = it?.write() },
     )
 }
 
@@ -331,6 +369,9 @@ internal fun GamepadContent(
     onRetry: () -> Unit,
     onOpenDownload: () -> Unit,
     onClose: () -> Unit,
+    rumbling: () -> Boolean = { false },
+    draft: PadArrangement? = null,
+    onDraft: (PadArrangement?) -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
@@ -339,7 +380,7 @@ internal fun GamepadContent(
     val latestChoosing by rememberUpdatedState(choosing)
     val latestHidden by rememberUpdatedState(controlsHidden)
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val layout = rememberPadLayout(size, options.size / 100f)
+    val layout = rememberPadLayout(size, options.size / 100f, arrangement = options.arrangement)
     val padDesc = stringResource(R.string.gamepad_title, pcName)
     BackHandler(enabled = choosing) { onChoosing(false) }
 
@@ -349,6 +390,21 @@ internal fun GamepadContent(
             modifier = Modifier.fillMaxSize(),
         ) {}
         if (size == IntSize.Zero) return@Box
+        if (draft != null) {
+            PadArranger(
+                draft = draft,
+                onDraft = onDraft,
+                saved = options.arrangement,
+                scale = options.size / 100f,
+                overPicture = null,
+                onDone = {
+                    onOptions(options.copy(arrangement = draft))
+                    onDraft(null)
+                },
+                onClose = { onDraft(null) },
+            )
+            return@Box
+        }
 
         AnimatedVisibility(
             visible = !controlsHidden,
@@ -368,9 +424,16 @@ internal fun GamepadContent(
                     partway = options.partway,
                     vibration = options.vibration,
                     onFirstTouch = { if (live && !options.introSeen) onOptions(options.copy(introSeen = true)) },
+                    rumbling = rumbling,
                     modifier = Modifier.fillMaxSize(),
                 )
-                PadMessage(access, pcName, intro = controllerName == null && !options.introSeen, layout, Modifier.align(Alignment.TopCenter))
+                // Where Home is while it plays, and under it for the line that goes with playing.
+                val wordsAt = if (live) layout.guide.y + 32f * layout.u else layout.guide.y - 20f * layout.dp
+                PadMessage(
+                    access, pcName,
+                    intro = controllerName == null && !options.introSeen,
+                    Modifier.align(Alignment.TopCenter).offset { IntOffset(0, wordsAt.roundToInt()) },
+                )
                 GamepadPill(
                     name = when {
                         controllerName == null -> pcName
@@ -417,6 +480,10 @@ internal fun GamepadContent(
                 },
                 onLeave = onClose,
                 onDone = { onChoosing(false) },
+                onCustomize = {
+                    onChoosing(false)
+                    onDraft(options.arrangement)
+                },
             )
         }
     }
@@ -424,10 +491,7 @@ internal fun GamepadContent(
 
 /** What the pad says between the thumbs: that it plugs in, that the PC is gone, or once, how to hold it. */
 @Composable
-private fun PadMessage(access: Core.PadAccess?, pcName: String, intro: Boolean, layout: PadLayout, modifier: Modifier) {
-    // Where Home is while it plays, and under it for the line that goes with playing.
-    val at = if (access == Core.PadAccess.Allowed) layout.guide.y + 32f * layout.u else layout.guide.y - 20f * layout.dp
-    val place = modifier.offset { IntOffset(0, at.roundToInt()) }
+internal fun PadMessage(access: Core.PadAccess?, pcName: String, intro: Boolean, place: Modifier) {
     when (access) {
         null -> GamepadMessage(stringResource(R.string.gamepad_connecting, pcName), null, waiting = true, place)
         Core.PadAccess.Offline ->

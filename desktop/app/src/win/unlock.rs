@@ -4,7 +4,7 @@
 //! half on Windows:
 //!
 //! - registers the credential provider (`nectarlink_credprov.dll`, next to the
-//!   app in Program Files) when the user turns it on, with one administrator
+//!   app) when the user turns it on, with one administrator
 //!   prompt, and removes it when it's off;
 //! - serves the unlock pipe the provider asks on: only SYSTEM can open it, only
 //!   LogonUI in this session is answered, and only while the session is locked;
@@ -36,9 +36,7 @@ use windows::{
             Authentication::Identity::{
                 EXTENDED_NAME_FORMAT, GetUserNameExW, NameDisplay, NameSamCompatible,
             },
-            Authorization::{
-                ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-            },
+            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
             GetTokenInformation, IsWellKnownSid, LOGON32_LOGON_INTERACTIVE, LOGON32_LOGON_NETWORK,
             LOGON32_PROVIDER_DEFAULT, LogonUserW, PSECURITY_DESCRIPTOR, RevertToSelf, SECURITY_ATTRIBUTES,
             TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
@@ -67,9 +65,7 @@ use windows::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,
                 WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSUserName,
             },
-            Threading::{
-                GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenProcessToken, OpenThreadToken,
-            },
+            Threading::{GetCurrentProcessId, GetCurrentThread, OpenThreadToken},
         },
     },
     core::{HSTRING, PCWSTR, PWSTR},
@@ -107,9 +103,12 @@ mod setup;
 pub use account::*;
 use first_unlock::*;
 use machine_key::*;
+pub use nectarlink_update::win::current_user_sid;
 pub use pipe::*;
 pub use session::*;
 pub use setup::*;
+
+use crate::platform::unlock_users;
 
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
@@ -169,7 +168,7 @@ pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal
     let mut starts = PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner());
     if locked_out || !may_start(&mut starts, now) {
         tracing::info!(locked_out, "unlock: a phone asks too often");
-        return Err(FromPhoneRefusal::NotReady);
+        return Err(FromPhoneRefusal::TooOften);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
     Ok(())

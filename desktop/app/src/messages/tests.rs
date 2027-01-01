@@ -62,6 +62,29 @@ fn an_open_conversation_that_could_not_be_read_is_told_from_an_empty_one() {
 }
 
 #[test]
+fn a_list_the_phone_is_late_with_leaves_the_one_shown_usable() {
+    let after = |threads: Vec<SmsThread>, status, error| {
+        let mut s = State { status, threads, ..State::default() };
+        note_unlisted(&mut s, error);
+        assert!(s.threads_error.is_some(), "asked for again when that can help");
+        s.status
+    };
+    let listed = || vec![sms_thread("1", "Ada", "+100", "Hi", 10)];
+    for error in [Error::Timeout, Error::Busy, Error::Protocol("no answer".into())] {
+        assert_eq!(after(listed(), Status::Ready, error), Status::Ready);
+    }
+    // Connected again, and late with the first list since.
+    assert_eq!(after(listed(), Status::Offline, Error::Timeout), Status::Ready);
+    // These are about the phone, not about one answer.
+    assert_eq!(after(listed(), Status::Ready, Error::Denied), Status::Off);
+    assert_eq!(after(listed(), Status::Ready, Error::Unsupported), Status::Unsupported);
+    assert_eq!(after(listed(), Status::Ready, Error::Offline), Status::Offline);
+    // With nothing shown, the page says why.
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Timeout), Status::Offline);
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Busy), Status::Failed);
+}
+
+#[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
     let message = super::SmsMessage {
@@ -818,6 +841,31 @@ fn a_conversation_is_found_only_by_its_own_numbers() {
     // A group, in any order.
     assert!(same_people(&people(&["+12125550100", "+13125550100"]), &people(&["3125550100", "2125550100"])));
     assert!(!same_people(&people(&["+12125550100"]), &people(&["2125550100", "3125550100"])));
+}
+
+/// A number saved without its country can end like a stranger's from another one.
+#[test]
+fn a_contacts_number_never_opens_another_contacts_conversation() {
+    let phone = DeviceId([31; 32]);
+    let threads = vec![
+        sms_thread("es", "Lucía", "+34612345678", "", 2),
+        sms_thread("unknown", "", "+44612345679", "", 1),
+    ];
+    let with = |number: &str, name: &str| conversation_with_person(&threads, number, name);
+    assert_eq!(with("06 12 34 56 78", "Marie"), None);
+    for name in ["Lucía", " lucía", "", "0612345678"] {
+        assert_eq!(with("06 12 34 56 78", name).as_deref(), Some("es"), "{name}");
+    }
+    assert_eq!(with("+34 612 345 678", "Lu").as_deref(), Some("es"), "the same number, another name for it");
+    assert_eq!(with("0612345679", "Marie").as_deref(), Some("unknown"), "it has no name to go by");
+
+    // A new message instead, and it isn't offered the stranger's later either.
+    let mut s = State { device: Some(phone), threads, ..State::default() };
+    assert_eq!(select_chat(&mut s, phone, "0612345678".into(), "Marie".into()), None);
+    assert_eq!(s.settle_awaited(), Settled::Nothing);
+    s.threads.push(sms_thread("fr", "Marie", "+33612345678", "hi", 3));
+    assert_eq!(s.settle_awaited(), Settled::Offered);
+    assert_eq!(s.arrived.as_ref().unwrap().thread, "fr");
 }
 
 #[test]

@@ -161,7 +161,7 @@ async fn received(dev: &mut TestDevice) -> Vec<u8> {
 
 /// Files and text both ways, then again after each side restarted, and files that changed
 /// while the old one was away: one that hadn't begun, and one it already had a part of,
-/// which goes on under a new ID (0.1.7 never saw that done).
+/// which begins anew under another ID there (0.1.7 never saw that done).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs the 0.1.7 program in NECTARLINK_0_1_7, and NECTARLINK_LOOPBACK_ONLY=0 as it isn't on loopback"]
 async fn files_and_text_go_both_ways_with_0_1_7_also_after_restarts() {
@@ -217,22 +217,24 @@ async fn files_and_text_go_both_ways_with_0_1_7_also_after_restarts() {
     std::fs::write(src.path().join("queued.txt"), b"as it is by now").unwrap();
 
     let running = old.daemon().await;
-    let (mut let_go, mut under, mut queued_there) = (false, None, false);
-    while under.is_none() || !queued_there {
+    let (mut begun_there, mut queued_there) = (false, false);
+    while !begun_there || !queued_there {
         let t = wait_for(&mut phone, "both files on their way again", |e| match e {
             NodeEvent::Transfer(t) if t.direction == Direction::Outgoing => Some(t.clone()),
             _ => None,
         })
         .await;
         match &t.state {
-            TransferState::Cancelled if t.id == begun_id => let_go = true,
+            TransferState::Cancelled => panic!("nobody cancelled {:?}", t.names),
             TransferState::Failed(why) => panic!("{:?} failed: {why:?}", t.names),
             TransferState::Done { .. } if t.id == queued_id => queued_there = true,
-            TransferState::Done { .. } => under = Some(t.id.clone()),
+            TransferState::Done { .. } => {
+                assert_eq!(t.id, begun_id, "here it's still the same send");
+                begun_there = true;
+            }
             _ => {}
         }
     }
-    assert!(let_go && under != Some(begun_id), "it went on under a new ID");
     assert!(std::fs::read(old.inbox().join("begun.bin")).unwrap() == begun_now, "0.1.7 has the new contents");
     assert_eq!(std::fs::read(old.inbox().join("queued.txt")).unwrap(), b"as it is by now");
     let mut names: Vec<String> = std::fs::read_dir(old.inbox())

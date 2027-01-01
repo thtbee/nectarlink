@@ -51,7 +51,8 @@ pub mod qobject {
         /// Keep a day of history.
         #[qproperty(bool, history_enabled, cxx_name = "historyEnabled", READ, NOTIFY)]
         /// Apps that sent notifications, as JSON sorted by name:
-        /// [{ "app", "name", "icon", "rule": see `appRule`, "onPc": see `runsOnPc` }].
+        /// [{ "app", "name", "icon", "rule": see `appRule`, "onPc": see `runsOnPc`,
+        /// "ownPopups": see `setOwnPopups` }].
         #[qproperty(QString, apps, READ, NOTIFY)]
         /// Non-empty when a recent dismissal can be undone in the feed.
         #[qproperty(QString, undo_label, cxx_name = "undoLabel", READ, NOTIFY)]
@@ -144,6 +145,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "countFor"]
         fn count_for(self: &NotificationModel, device: &QString) -> i32;
+        /// The row that shows a notification, or -1.
+        #[qinvokable]
+        #[cxx_name = "rowOf"]
+        fn row_of(self: &NotificationModel, device: &QString, key: &QString) -> i32;
         /// Dismisses it here and on the phone.
         #[qinvokable]
         fn dismiss(self: &NotificationModel, device: &QString, key: &QString);
@@ -197,6 +202,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppRule"]
         fn set_app_rule(self: &NotificationModel, app: &QString, rule: &QString);
+        /// Whether the app's notifications pop up as NectarLink's own (`OwnPopups`).
+        #[qinvokable]
+        #[cxx_name = "setOwnPopups"]
+        fn set_own_popups(self: &NotificationModel, app: &QString, on: bool);
         /// Whether the app has a version for this PC, so "notWhenOpen" can work.
         #[qinvokable]
         #[cxx_name = "runsOnPc"]
@@ -409,6 +418,7 @@ fn apps_json(s: &AppState) -> String {
                     "icon": s.app_icons.get(app).map(|p| icons::file_url(p)).unwrap_or_default(),
                     "rule": rule_name(s.app_rule(app)),
                     "onPc": crate::desktop_apps::known(app),
+                    "ownPopups": s.own_popup_apps.contains(app),
                 })
             })
             .collect::<Vec<_>>(),
@@ -673,18 +683,6 @@ fn latest(s: &AppState) -> (String, String, String, String, String) {
         .unwrap_or_default()
 }
 
-fn dismissible_for(s: &AppState, device: Option<DeviceId>) -> Vec<NotificationView> {
-    s.notifications
-        .iter()
-        .filter(|n| {
-            device.is_none_or(|id| n.device == id)
-                && !n.notification.ongoing
-                && s.app_rule(&n.notification.app) != AppRule::Hidden
-        })
-        .cloned()
-        .collect()
-}
-
 fn key_of(row: &Row) -> (DeviceId, String) {
     (row.view.device, row.view.notification.key.clone())
 }
@@ -881,27 +879,18 @@ impl qobject::NotificationModel {
         self.device_counts.get(&String::from(device)).copied().unwrap_or(0)
     }
 
+    pub fn row_of(&self, device: &QString, key: &QString) -> i32 {
+        let (device, key) = (String::from(device), String::from(key));
+        self.rows
+            .iter()
+            .position(|r| r.view.notification.key == key && r.view.device.to_string() == device)
+            .map_or(-1, |row| row as i32)
+    }
+
     pub fn dismiss(&self, device: &QString, key: &QString) {
-        let dev_str = String::from(device);
-        let key_str = String::from(key);
-        if let Ok(dev_id) = dev_str.parse::<DeviceId>() {
-            let found = core_host::host().hub.read(|s| {
-                s.notifications.iter().find(|n| n.device == dev_id && n.notification.key == key_str).cloned()
-            });
-            // The phone won't dismiss these, so it would only come back.
-            if found.as_ref().is_some_and(|v| v.notification.ongoing) {
-                return;
-            }
-            if let Some(view) = found {
-                let label = if view.notification.app_name.is_empty() {
-                    tr!("Notifications", "Notification dismissed")
-                } else {
-                    tr!("Notifications", "Dismissed from %1", view.notification.app_name)
-                };
-                core_host::host().hub.update(|s| s.record_dismissed(vec![view], label));
-            }
+        if let Ok(device) = String::from(device).parse::<DeviceId>() {
+            crate::notifications::dismiss_with_undo(device, String::from(key));
         }
-        crate::notifications::dismiss(&dev_str, key_str);
     }
 
     pub fn dismiss_group(&self, device: &QString, app: &QString) {
@@ -940,22 +929,7 @@ impl qobject::NotificationModel {
             let Ok(dev_id) = dev_str.parse::<DeviceId>() else { return };
             Some(dev_id)
         };
-        let views = core_host::host().hub.read(|s| dismissible_for(s, filter_dev));
-        if views.is_empty() {
-            return;
-        }
-        let count = views.len();
-        let label = if count == 1 {
-            tr!("Notifications", "Notification dismissed")
-        } else {
-            tr!("Notifications", "Dismissed %1 notifications", count)
-        };
-        let targets: Vec<(String, String)> =
-            views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
-        core_host::host().hub.update(|s| s.record_dismissed(views, label));
-        for (target_dev, key) in targets {
-            crate::notifications::dismiss(&target_dev, key);
-        }
+        crate::notifications::dismiss_all(filter_dev);
     }
 
     pub fn toggle_group(&self, app: &QString) {
@@ -994,6 +968,10 @@ impl qobject::NotificationModel {
             _ => AppRule::Show,
         };
         crate::notifications::set_app_rule(&String::from(app), rule);
+    }
+
+    pub fn set_own_popups(&self, app: &QString, on: bool) {
+        crate::notifications::set_own_popups(&String::from(app), on);
     }
 
     pub fn runs_on_pc(&self, app: &QString) -> bool {
@@ -1109,6 +1087,7 @@ mod tests {
                     silent: false,
                     ongoing: false,
                     sounded: false,
+                    lock_screen: Default::default(),
                     icon: None,
                     image: None,
                     live: Some(nectarlink_core::NotificationLive {
@@ -1166,6 +1145,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1235,6 +1215,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1282,7 +1263,7 @@ mod tests {
     }
 
     #[test]
-    fn dismissible_for_filters_by_device_or_clears_all() {
+    fn clear_all_takes_one_device_or_every_one() {
         let phone_a = DeviceId([1; 32]);
         let phone_b = DeviceId([2; 32]);
         let mut s = AppState::default();
@@ -1298,6 +1279,7 @@ mod tests {
             silent: false,
             ongoing,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1321,11 +1303,10 @@ mod tests {
         });
         s.set_app_rule("com.hidden", AppRule::Hidden);
 
-        let only_a: Vec<String> =
-            dismissible_for(&s, Some(phone_a)).into_iter().map(|v| v.notification.key).collect();
+        let only_a: Vec<String> = s.dismissible(Some(phone_a)).map(|v| v.notification.key.clone()).collect();
         assert_eq!(only_a, ["a1"]);
 
-        let all: Vec<String> = dismissible_for(&s, None).into_iter().map(|v| v.notification.key).collect();
+        let all: Vec<String> = s.dismissible(None).map(|v| v.notification.key.clone()).collect();
         assert_eq!(all.len(), 2);
         assert!(all.iter().any(|k| k == "a1"));
         assert!(all.iter().any(|k| k == "b1"));
@@ -1348,6 +1329,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1475,6 +1457,7 @@ mod tests {
             silent: false,
             ongoing: n.is_multiple_of(11),
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: if n % 50 == 49 {

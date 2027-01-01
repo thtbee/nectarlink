@@ -152,6 +152,7 @@ fn round_trips_and_defaults() {
         fluent_backdrop: "mica_alt".into(),
         comb_motion: false,
         smooth_motion: !cfg!(windows),
+        system_title_bar: true,
         first_phone_off: "calls,messages".into(),
         close_to_tray: false,
         close_choice_made: true,
@@ -167,6 +168,7 @@ fn round_trips_and_defaults() {
         media_tray: true,
         media_tray_keep: true,
         media_tray_hover: "off".into(),
+        media_tray_wheel: "skip".into(),
         media_tray_left_click: "player_app".into(),
         media_tray_double_click: "flyout".into(),
         media_tray_middle_click: "previous".into(),
@@ -195,6 +197,7 @@ fn round_trips_and_defaults() {
         boost_phone_speaker: true,
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
+        extra_monitor_follows: false,
         own_name: "Study PC".into(),
         language: "zh_CN".into(),
         layout_direction: "ltr".into(),
@@ -208,9 +211,12 @@ fn round_trips_and_defaults() {
         media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
         sync_dnd: true,
         notification_media: "pause".into(),
+        own_popup_seconds: 60,
         enter_sends: true,
         enter_sends_asked: true,
         right_click_long_press: true,
+        mirror_mouse: true,
+        phone_desktop: true,
         hide_mirror_toolbar: true,
         mirror_toolbar_bottom: true,
         mirror_toolbar_left: true,
@@ -248,6 +254,12 @@ fn round_trips_and_defaults() {
         )]),
         shared_hidden_apps: Some(vec!["com.example.shop".to_owned()]),
         shared_pinned_apps: Some(vec!["com.example.mail".to_owned()]),
+        app_groups: vec![AppGroup {
+            id: "updates".into(),
+            device: "abc".into(),
+            name: "Updates".into(),
+            apps: vec!["com.example.store".into(), "com.example.radio".into()],
+        }],
         apps_hide_off: vec!["abc".to_owned()],
         incognito_until: Some(1_800_000_000),
         home_layouts: {
@@ -296,6 +308,7 @@ fn round_trips_and_defaults() {
         webcam_file: Some(r"C:\Videos\clip.mp4".into()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         phone_mic_gain: 250,
+        phone_mic_auto_start: true,
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
         call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         timeline_retention_days: 30,
@@ -311,7 +324,12 @@ fn round_trips_and_defaults() {
         beside_left_hotkey: "Ctrl+Alt+[".into(),
         beside_right_hotkey: "Ctrl+Alt+]".into(),
         beside_top_hotkey: "Ctrl+Alt+'".into(),
+        mouse_stays_hotkey: "Ctrl+Alt+L".into(),
         lock_phone_hotkey: "Ctrl+Alt+K".into(),
+        mirror_back_hotkey: "Alt+B".into(),
+        mirror_home_hotkey: "Alt+H".into(),
+        mirror_recents_hotkey: "Alt+R".into(),
+        mirror_notifications_hotkey: "Alt+N".into(),
         local_api_enabled: true,
         local_api_port: 54321,
         local_api_private: true,
@@ -320,6 +338,7 @@ fn round_trips_and_defaults() {
         clipboard_auto_copy_received_files: false,
         open_shared_files: true,
         received_folder: Some(PathBuf::from(r"D:\Phone")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         screen_edge_drop: true,
         screen_edge_drop_side: "left".into(),
         sync_wifi_only: true,
@@ -335,6 +354,8 @@ fn round_trips_and_defaults() {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         bluetooth_link: true,
         notification_history_days: 7,
@@ -348,6 +369,7 @@ fn round_trips_and_defaults() {
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),
         hide_cursor_on_phone: false,
+        mouse_stays_here: true,
         beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),
             BesideDeviceOptions {
@@ -789,6 +811,19 @@ fn window_geometry_sanitization_and_persistence() {
 }
 
 #[test]
+fn own_pop_ups_stay_until_closed_unless_a_time_was_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(Settings::default().own_popup_seconds, 0);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "files from before the setting");
+    fs::write(dir.path().join(FILE_NAME), r#"{ "ownPopupSeconds": 300 }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "a time from a newer build");
+    let minute = Settings { own_popup_seconds: 60, ..Settings::default() };
+    minute.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 60);
+}
+
+#[test]
 fn notification_media_defaults_to_nothing_and_round_trips() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(Settings::default().notification_media, "nothing", "left alone unless chosen (#1090)");
@@ -920,6 +955,19 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
     assert_eq!(normalize_island_show("always"), "always");
     assert_eq!(normalize_island_show("brief"), "brief");
     assert_eq!(normalize_island_show(""), "activity");
+}
+
+#[test]
+fn a_macs_keys_on_a_pc_are_as_on_the_mac_unless_picked() {
+    use crate::pointer_flow::PcKeys;
+    let read = |json: &str| {
+        let mut options: BesideDeviceOptions = serde_json::from_str(json).unwrap();
+        options.normalize();
+        options
+    };
+    assert_eq!(read("{}").pc_keys(), PcKeys::AsOnAMac);
+    assert_eq!(read(r#"{ "pcKeys": "amiga" }"#), BesideDeviceOptions::default());
+    assert_eq!(read(r#"{ "pcKeys": "pc" }"#).pc_keys(), PcKeys::AsOnAPc);
 }
 
 #[test]
@@ -1066,6 +1114,8 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
         // As before the media icon's clicks and hover were settings (#1100, #1241):
         // one click never waits for a second one.
         ("mediaTrayHover", json!("flyout"), Some("bogus"), json!("off")),
+        // It did nothing before it was a setting (#1854).
+        ("mediaTrayWheel", json!("none"), Some("bogus"), json!("skip")),
         ("mediaTrayLeftClick", json!("play_pause"), Some("bogus"), json!("player_app")),
         ("mediaTrayDoubleClick", json!("play_pause"), Some(""), json!("flyout")),
         ("mediaTrayMiddleClick", json!("next"), Some("bogus"), json!("play_pause")),

@@ -11,6 +11,259 @@ line is in [CHANGELOG.md](../CHANGELOG.md).
 `python .github/scripts/whats_new_zh.py --update` adds the lines that are
 missing.
 
+## 0.1.9
+
+### New
+
+- Play over your PC's picture
+  在电脑画面上直接使用手柄玩游戏
+- Move the Gamepad's buttons where you want them
+  手柄按键可自由移动、缩放和隐藏
+- Games make the phone rumble
+  游戏振动时手机也会振动
+- Answer administrator prompts from the phone
+  可在手机上回应 Windows 的管理员提示
+- The phone's screen and app windows come back by themselves
+  连接短暂中断后，手机屏幕和应用窗口会自动恢复
+- A real mouse in the phone's apps
+  在手机应用中使用真正的鼠标
+- Continue what's open on the phone
+  在电脑上接着使用手机上打开的应用
+- Open a group of apps with one click
+  一次点击即可打开一组手机应用
+- Your own shortcuts for the phone's buttons
+  可为手机的返回、主屏幕等按键设置自己的快捷键
+- Your phone's own desktop in a window (trial)
+  在窗口中显示手机自带的桌面（试用）
+- One pointer for two computers
+  两台电脑共用一个指针
+- Keep the mouse on this PC
+  可让鼠标留在这台电脑上
+- Keys on that PC
+  从 Mac 控制电脑时，按键可按电脑键盘的位置排列
+- Pop-ups that stay
+  通知弹窗可以停留在屏幕上，直到你关闭
+- Clear your phone's notifications from the tray
+  从托盘图标清除手机通知
+- Your phone's notifications in the KDE widget
+  在 KDE 小部件中查看和清除手机通知
+- The phone's microphone starts when an app opens it
+  电脑应用打开麦克风时，手机麦克风自动启动
+- Skip in a track with the mouse wheel over the media tray icon
+  在媒体托盘图标上滚动滚轮即可快进快退
+- Home-screen widgets with the app's colors and the buttons you pick
+  手机主屏幕小组件可跟随应用颜色，按钮也可自选
+- Restart your PC from the phone's home screen
+  从手机主屏幕重启电脑
+- Elevated starts through Shevery too
+  Elevated 现在也可以通过 Shevery 启动
+- Get back the space of phone files you opened in File Explorer
+  可释放在文件资源管理器中打开过的手机文件所占的空间
+- Choose the folder your phones show in on Linux
+  在 Linux 上可选择手机文件夹的显示位置
+- Lists of adb commands
+  可将多条 adb 命令保存为列表，依次运行
+- Shortcuts for saved adb commands
+  已保存的 adb 命令和列表可设快捷键
+- Connect adb from the adb page
+  可在 adb 页面通过 Wi-Fi 连接和配对 adb
+- The adb page finds file names the phone may not take
+  adb 页面会在复制前列出手机可能不接受的文件名
+- Install NectarLink on Windows without an administrator
+  在 Windows 上无需管理员即可安装 NectarLink
+- A new version that doesn't run on your PC goes back by itself
+  新版本在你的电脑上无法运行时，会自动退回旧版本
+- See how the last update went
+  可以查看上次更新的结果
+- Set a network to Private from the pairing screen
+  可在配对界面将网络设为“专用”
+- The clipboard syncs in the background on GNOME with Wayland
+  在使用 Wayland 的 GNOME 上，剪贴板可在后台同步
+- Your desktop's own title bar on Linux
+  在 Linux 上可使用桌面自带的标题栏
+- Connection Doctor says when macOS doesn't let NectarLink find devices on your network
+  macOS 不允许 NectarLink 查找网络设备时，连接诊断会指出
+
+### Changed
+
+- Tools that use the local API ask you first
+  使用本地自动化 API 的工具会先询问你
+- While a Mac's mouse is on another device, its cursor waits at the right edge of the screen
+  Mac 的鼠标在其他设备上时，指针停在屏幕右边缘
+- The extra monitor goes when nobody looks at it
+  没人看时，额外的显示器会自动关闭
+- Files you downloaded from the phone's folder in File Explorer stay on the PC
+  从手机文件夹下载的文件，在关闭或取消配对手机后会保留
+- Updates come from nectarlink.org first
+  更新会优先从 nectarlink.org 获取，其次是 GitHub
+- An update is tried on your PC before it's installed
+  在 Windows 上，更新会先在你的电脑上试运行，然后才安装
+- Updates on Windows are done by a small program of their own
+  Windows 上的更新由一个独立的小程序完成
+- Going back to an older version is safe from this one on
+  从此版本开始，可以安全地退回旧版本
+- The daily count also says whether an update of the PC app worked
+  每日计数还会说明电脑应用的更新是否成功
+- Crash reports from Windows also say where the thread began
+  Windows 的崩溃报告还会说明线程从哪里开始
+- The skip buttons in Now playing go as far as you set
+  “正在播放”的快进快退时长可自行设置
+- Keys that would come more than 2 seconds late aren't typed any more
+  连接卡顿时，迟到 2 秒以上的按键不再输入到旁边的设备
+- The KDE widget on the desktop can be smaller
+  桌面上的 KDE 小部件可以缩得更小
+- The questions about a star on GitHub and about Discord show only on Home
+  关于 GitHub 点星和 Discord 的提示只在首页显示
+- The webcam and phone unlock also work in a folder you chose for NectarLink on Windows
+  NectarLink 装在自选文件夹时，也可设置摄像头和手机解锁
+
+### Fixed
+
+- Show in folder on Android opens the received folder directly
+  Android 上的“在文件夹中显示”直接打开收到的文件夹
+- Instant is instant at the top and bottom edges too
+  边缘延迟选“即时”时，在屏幕上下边缘也会立即过去
+- Control PC no longer says that sharing failed while the PC still asks
+  电脑仍在询问时，“控制电脑”不再提示共享失败
+- Messages at the bottom of Control PC and Webcam
+  “控制电脑”和摄像头页面底部的消息不再被导航按钮挡住
+- The Gamepad's A button looks like the others
+  手柄的 A 键与其他按键外观一致
+- Opening an app on the phone while its window is open on the PC
+  应用在电脑窗口中打开时，在手机上打开会接着刚才的位置
+- An app that allows only one copy goes back to the phone when its window closes
+  只允许运行一份的应用，在窗口关闭后会回到手机上
+- After you pull the cable, an app you have open on the phone stays there
+  拔掉数据线后，手机上正在使用的应用会留在手机上
+- A PC can mirror the phone while another device asks to see its screen
+  其他设备请求查看手机屏幕时，电脑仍可镜像手机
+- A PC that starts playing the phone's sound
+  电脑播放手机声音时，不再中断其他设备对屏幕的查看
+- The phone says that its screen was seen only when something was sent
+  只有真正发送过画面，手机才会提示屏幕被查看过
+- A PC that can't show its screen says why
+  电脑无法显示屏幕时会说明原因
+- Linux and Mac: recordings over 13 hours show their whole length
+  Linux 和 Mac：超过 13 小时的录制会显示完整时长
+- The mouse and keyboard come back when NectarLink hangs on Windows
+  NectarLink 在 Windows 上卡住时，鼠标和键盘会自动恢复
+- Another PC's mouse reaches every monitor on GNOME and KDE Plasma with Wayland
+  另一台电脑的鼠标可到达 GNOME 和 KDE（Wayland）的所有显示器
+- NectarLink no longer holds up everything else on Linux
+  Linux 桌面询问是否允许控制时，NectarLink 不再卡住
+- An update puts the new webcam in place without restarting the PC
+  更新后无需重启电脑即可使用新的摄像头
+- A phone you start as the webcam by hand takes over
+  手动启动的手机摄像头优先于仅因应用而被询问的手机
+- When another phone is already the webcam or microphone, the phone says so
+  电脑正在使用另一部手机的摄像头或麦克风时，手机会说明
+- The webcam's picture stays on Home when you switch phones
+  以窗口或视频作为摄像头时，切换手机后首页仍显示画面
+- Photos you look at on the PC no longer show up in the phone's chat
+  在电脑上查看的照片不再显示为你在手机聊天中发送的
+- Ask on phone opens the phone's settings at the right switch
+  “在手机上请求”会直接打开对应的开关
+- A request and a chat note that wait together keep their own notifications
+  同时等待的请求和聊天消息各有自己的通知
+- A chat notification on the phone follows when the note is changed or deleted
+  聊天消息被修改或删除后，手机上的通知会随之更新
+- A notification that stays up for days keeps its picture
+  停留数天的通知不再丢失图片
+- The apps of a phone you unpaired leave Settings › Notifications
+  取消配对的手机的应用会从“设置 › 通知”中移除
+- The same words written again in a chat app show up again
+  对方在聊天应用中再次发送相同内容时会再次显示
+- A number saved without its country
+  未带国家代码保存的号码不再打开其他联系人的对话
+- When phone rings and When call ends run once for each call
+  “手机响铃时”和“通话结束时”每次通话只运行一次
+- Mac: a reply you type in a pop-up from before NectarLink was restarted isn't sent
+  Mac：重启前留下的弹窗中输入的回复不会发送，并会提示
+- Files you send while another one is paused
+  暂停一个文件的传输后，之后发送的文件会立即传输
+- Files that wait to be sent and change meanwhile
+  等待发送的文件发生更改时，不再显示为已取消
+- When you pull the cable away from home in the middle of a file
+  在外拔掉数据线后，文件剩余部分不再通过移动数据发送
+- Renaming a file in the phone's folder in File Explorer
+  在文件资源管理器中重命名手机文件时，不再重新下载和发送
+- A document from the phone's folder that you save while NectarLink is closed
+  NectarLink 关闭时保存的手机文档会替换手机上的原文件
+- Lines that a program adds to a file from the phone's folder reach the phone
+  程序在手机文件末尾添加的内容会同步到手机
+- A folder with folders in it goes at once when you delete it in the phone's folder in File Explorer
+  在文件资源管理器中删除含子文件夹的手机文件夹时，会一次删除
+- A folder of the phone's that another program deletes without looking inside
+  其他程序未查看内容就删除的手机文件夹会连同文件恢复
+- Hidden files go back to the phone with a restored folder
+  重启 NectarLink 后，恢复文件夹时隐藏文件也会回到手机上
+- Files you downloaded from the phone's folder stay on the PC when its SD card is out
+  取出手机的 SD 卡后，已下载到电脑的文件会保留
+- Folder sync stops when the phone's SD card is pulled out
+  取出手机的 SD 卡后，文件夹同步会停止
+- A file you had in a folder you picked on the phone no longer stays hidden
+  保存到手机所选文件夹中途中断时，旧文件不再被隐藏
+- Photo backup fetches a photo again that the PC couldn't save at that moment
+  照片备份会重新获取电脑当时无法保存的照片
+- Linux: file managers show the phone's real free space
+  Linux：文件管理器会显示手机的实际可用空间
+- Linux: removing a folder with many photos
+  Linux：删除有大量照片的文件夹时，其他文件夹不再等待
+- Linux: Settings and Open say when fuse3 is missing
+  Linux：缺少 fuse3 时，设置和“打开”会给出提示
+- A double click on Run on the adb page runs the command once
+  在 adb 页面双击“运行”时，命令只运行一次
+- NectarLink looks about every 15 minutes whether its connection still runs on the phone
+  NectarLink 会定期检查手机上的连接，被关闭时重新启动
+- Stop in Android's list of active apps also works on phones that note it late
+  在记录较慢的手机上，Android 活动应用列表中的“停止”也有效
+- A pairing that worked on the PC no longer shows as failed on the phone
+  电脑上已成功的配对不会再在手机上显示为失败
+- Two PCs with a copy of the same Windows both stay paired with your phone
+  使用同一 Windows 副本的两台电脑可以同时保持配对
+- Connection Doctor on Linux says when the firewall is open for home networks only
+  Linux 上的连接诊断会说明防火墙是否只对家庭网络开放
+- NectarLink's firewall rules on Linux go before ones that deny
+  Linux 上，NectarLink 的防火墙规则会排在拒绝规则之前
+- Turning off Unlock this PC with the phone in one Windows account
+  在一个 Windows 账户中关闭手机解锁，不再影响其他账户
+- After too many tries to unlock the PC, the phone says to wait
+  解锁尝试次数过多时，手机会提示等待
+- Setup on Windows opens in the middle of the screen
+  Windows 安装程序在屏幕中央打开，按钮文字更清晰
+- Only one setup runs at a time on Windows
+  Windows 上同一时间只会运行一个安装程序
+- An update that was cut off goes back to the version you had
+  更新中断且新程序被杀毒软件移走时，会恢复到原来的版本
+- An automatic update no longer waits for days while files are copied in the phone's folder
+  在手机文件夹中复制文件时，自动更新不再等待多日
+- Uninstalling NectarLink with a very full phone's folder
+  手机文件夹很满时卸载并重新安装，重启后不再缺少文件
+- Cut-off texts on the PC's Home
+  电脑首页上的文字不再被截断
+- In Persian and Arabic, letters are no longer cut off below while you type on the PC
+  使用波斯语或阿拉伯语输入时，字母下方不再被截断
+- Arabic and Persian: headings on Apps and Calls
+  阿拉伯语和波斯语：标题和空文本框中的光标位于右侧
+- Nectar Island's menu no longer has a square shadow on Windows
+  Windows 上 Nectar Island 的菜单不再有方形阴影
+- Setup on the phone says how Elevated was really started
+  手机设置的最后一页会显示 Elevated 的实际启动方式
+- On Plasma, the app takes its colors from Plasma's default wallpaper too
+  在 Plasma 上，应用也会从默认壁纸取色
+- A floating window on niri keeps the shape of the picture
+  niri 上的浮动窗口在调整大小时保持画面比例
+- With two windows of the same name on Hyprland
+  Hyprland 上有两个同名窗口时，不再调整错误的窗口
+- The tray menu on Linux keeps the _ in a phone's name
+  Linux 托盘菜单不再丢失手机名称中的下划线
+- This PC's key says when you have to make a wallet or keyring first
+  需要先创建钱包或密钥环时，“这台电脑的密钥”会提示
+- Show desktop and F11 from a phone work on a Mac
+  从手机使用“显示桌面”和 F11 在 Mac 上有效
+- Deck uses a Mac's words on a Mac
+  Deck 在 Mac 上使用 Mac 的说法
+
 ## 0.1.8
 
 ### New
@@ -21,8 +274,6 @@ missing.
   自定义“控制电脑”
 - Share a Wi-Fi network between your phone and PC
   在手机和电脑之间共享 Wi-Fi 网络
-- Set your PC's brightness from the phone
-  可在手机上调节电脑屏幕的亮度
 - Paste files and pictures into Chat
   可在聊天中粘贴文件和图片，确认后再发送
 - Choose what each PC can use on your phone
@@ -31,10 +282,12 @@ missing.
   将手机屏幕固定到任务栏
 - Use a laptop as one more monitor for your PC
   把笔记本电脑用作 PC 的另一台显示器
+- See and use one of your phones on another phone or tablet
+  在一部手机或平板上查看并使用你的另一部手机
 - Several devices around your monitors
   显示器周围可以放置多台设备
-- Devices below a monitor
-  设备也可以放在显示器下方
+- A Mac's mouse and keyboard can go over to a PC or phone beside it
+  Mac 的鼠标和键盘可移到旁边的电脑或手机上使用
 - NectarLink in Persian
   新增波斯语界面
 - Copy the phone app's settings to another phone
@@ -51,7 +304,9 @@ missing.
   通过托盘图标快退和快进
 - Hold keys down on your PC from the phone
   在手机上按住电脑的按键
-- See how far an adb command is
+- Run adb commands on the phone you picked, from the PC
+  可在电脑上对所选手机运行 adb 命令，默认关闭
+- Track an adb command's progress
   可以查看 adb 命令的进度
 - Your phone's battery and what's playing in your own desktop panel
   在你自己的桌面面板中显示手机电量和正在播放的内容
@@ -93,8 +348,6 @@ missing.
   在旁边的电脑上打字时，使用那台电脑的键盘语言
 - Pick which key is which on a Mac beside your PC
   可选择 Ctrl、Win 和 Alt 在旁边的 Mac 上对应哪个键
-- Put the phone or PC above your screen
-  手机或电脑也可放在屏幕上方，鼠标从顶部边缘移过去
 - The laser dot shows on Hyprland, KDE Plasma, Sway and Niri
   激光点现可在 Hyprland、KDE Plasma、Sway 和 Niri 上显示
 - Ask the phone to share its files, from the PC
@@ -211,8 +464,6 @@ missing.
   手机应用新增许可证页面，列出所用的软件及其许可
 - Play the phone's videos in Photos
   在照片查看器中直接播放手机里的视频，无需先复制
-- Run adb commands on the phone you picked, from the PC
-  可在电脑上对所选手机运行 adb 命令，默认关闭
 - An Update button at the top of the PC app
   有新版本时，电脑应用顶部会显示“更新”按钮
 - Open a received file from its notification
@@ -260,8 +511,6 @@ missing.
   命令面板 (Ctrl+K) 可以查找设置和聊天
 - Setting up unlock with the phone on Windows says which password it needs
   设置手机解锁 Windows 时，会说明需要哪个密码
-- The apps no longer name the folders of the machine that built them
-  安装包中不再包含构建机器的文件夹路径
 - Chats from apps are encrypted on the PC's disk
   来自应用的聊天在电脑上加密保存
 - A PC's notification history is encrypted on the disk
@@ -340,6 +589,8 @@ missing.
   “添加文件夹”不再预先选中手机文件夹
 - Updates of the PC app arrive sooner
   电脑应用会更快收到并安装更新
+- The Shelf's latest photo and screenshot are sent with their Send button
+  Shelf 中的最新照片和截图改用发送按钮发送，不再支持上滑发送
 
 ### Fixed
 
@@ -347,8 +598,14 @@ missing.
   电脑上切换页面不再卡顿
 - Pairing gets through more often, and says what's wrong when it can't
   配对更容易成功，失败时会说明原因
+- NectarLink says when Android blocks its network or a phone on a cable isn't ready
+  Android 阻止联网或 USB 手机未就绪时会明确提示
 - A USB cable is used as soon as it's plugged in
   插入 USB 线后立即通过 USB 传输
+- NectarLink says USB only when the cable carries the connection
+  只有真正通过数据线传输时才显示 USB
+- A mirrored screen and app windows go on when you pull the cable
+  拔下数据线后，屏幕镜像和应用窗口会继续
 - A phone on a cable no longer disconnects every minute
   用数据线连接的手机不再每分钟断开一次
 - NectarLink always comes back after an update on Windows
@@ -383,6 +640,8 @@ missing.
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
   你刚回到电脑前时，自动更新不再关闭电脑应用
+- An automatic update waits while files are copied from or to the phone's folder in File Explorer
+  在文件资源管理器中与手机文件夹互相复制文件时，自动更新会等待
 - The phone goes on looking for updates when Android never finished one
   安卓未完成某次更新时，手机仍会继续检查更新
 - After an update, the phone reconnects by itself also when its first start takes long
@@ -421,6 +680,8 @@ missing.
   文件夹同步不再处理手机回收站中的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
   在 Steam 游戏模式下，点按电脑画面时会准确落在点按的位置
+- In Steam's Game Mode, closing the PC's screen on the phone ends the capture cleanly
+  在 Steam 游戏模式下，手机关闭电脑屏幕时会正常结束捕获
 - The phone app no longer crashes when a menu closes during a back swipe
   返回手势过程中菜单关闭时，手机应用不再崩溃
 - In Russian, the text about Elevated names the right Android versions
@@ -501,6 +762,8 @@ missing.
   在 Mac 上，登录时启动的 NectarLink 会留在菜单栏中
 - On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back
   在 Mac 上，Cmd+M 可最小化窗口，Ctrl+Cmd+F 可进入或退出全屏
+- The PC says why a phone's or another PC's mouse stands still
+  手机或另一台电脑的鼠标不动时，电脑会说明原因
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
   USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission
@@ -597,16 +860,16 @@ missing.
   “在文件夹中显示”和“打开文件夹”会使用已打开该文件夹的资源管理器窗口，不再重复打开新窗口
 - A photo or file with an impossible date no longer interrupts photo backup, folder sync or a download
   日期异常的照片或文件不再中断照片备份、文件夹同步或下载
-- A rare crash of the PC app while it draws its icons
-  修复电脑端绘制图标时的偶发崩溃
+- The PC app no longer crashes now and then while it draws its icons
+  修复电脑端绘制图标时偶尔崩溃的问题
 - A PC short of memory no longer stops a transfer or the phone's screen
   电脑内存不足时，文件传输和手机画面不再因此中断
 - Home's picture of your phone has the phone's own shape
   首页上的手机图片现在与手机的真实形状一致
 - On Linux, NectarLink no longer crashes now and then as it starts
   在 Linux 上启动时不再偶尔崩溃
-- The animation that moves Home's cards no longer loses its values
-  首页卡片的移动动画不再丢失数值
+- The PC app no longer closes now and then as it opens
+  电脑应用打开时不再偶尔自行关闭
 - What another PC may do is yours to see and take back
   可查看并收回授予另一台电脑的权限
 - Translated texts name switches and buttons as they're written
@@ -657,8 +920,8 @@ missing.
   Windows 系统资源耗尽时，NectarLink 会自动重新打开
 - Page Up and Page Down go to the next Reel
   Page Up 和 Page Down 可完整切换 Reels 视频
-- Dragging from the Files app to the screen's edge brings out the pill
-  从 Files 应用拖到屏幕边缘也会显示投放胶囊
+- Dragging a file from the Files app for Windows to the screen's edge works
+  从 Windows 的 Files 应用拖文件到屏幕边缘现在有效
 - Pair with the phone's camera before setup is done
   设置完成前也可用手机相机扫码配对
 - No black strip on top of other apps while something is shared to NectarLink
@@ -683,8 +946,8 @@ missing.
   安全芯片无法读取自身密钥的手机也可以解锁电脑了
 - The phone says that unlocking a Linux PC needs a one-time setup first
   手机会提示：解锁 Linux 电脑需要先做一次性设置
-- A crash report from Windows says where the PC app ran out of stack
-  Windows 崩溃报告现在会记录电脑应用堆栈溢出的位置
+- Crash reports from Windows cover a kind of crash that left no trace before
+  Windows 崩溃报告现在也包含以前不留痕迹的一类崩溃
 - The Connection Doctor says when a phone is connected over the internet instead of your Wi-Fi
   手机通过互联网而不是 Wi-Fi 连接时，连接诊断会说明
 - Mirroring and file transfers go on when the network changes for a moment
@@ -737,8 +1000,8 @@ missing.
   在没有显示环境的 Linux 上启动时，会给出明确提示
 - The press highlight on the phone's Home cards has room around the title
   手机首页卡片按下时的高亮不再紧贴标题
-- Files in a phone's folder that Windows calls corrupt are made again
-  手机文件夹中被 Windows 判为损坏的文件会重新生成
+- Files in a phone's folder that Windows calls corrupt are made again if none of their data is on the PC
+  手机文件夹中被 Windows 判为损坏的文件，若电脑上没有其数据，会重新生成
 - With Flex mode off, app windows use the phone's own size and density
   关闭“灵活模式”后，应用窗口会使用手机自身的尺寸和密度
 - USB only takes hold at once when it's on only on the phone
@@ -819,8 +1082,8 @@ missing.
   关闭手机应用后，录音不会丢失
 - Closing a PC video right after seeking no longer freezes the phone app
   修复拖动进度后立即关闭电脑视频时手机应用卡死的问题
-- The volume buttons turn slides only in Presentation
-  音量键仅在演示模式下用于翻页
+- The volume buttons turn slides only in Slides
+  音量键仅在“幻灯片”（原“演示”）页面用于翻页
 - Unplugging headphones mutes the PC's sound on your phone
   拔下耳机后，手机上播放的电脑声音会自动静音
 - A photo or scan your PC didn't get is kept on the phone
@@ -905,8 +1168,8 @@ missing.
   修复稍后发送的问题报告始终发不出去的问题
 - Report a problem keeps what you're writing
   填写问题报告时，切换界面不会再丢失内容
-- Your reports shows the team's answers and your own replies
-  “你的报告”会显示团队的答复和你的回复
+- Your reports shows the answers and your own replies
+  “你的报告”会显示收到的答复和你的回复
 - Share by QR code says when nothing is shared
   通过二维码分享时，未分享任何内容会给出提示
 - Clearing the Timeline no longer deletes chat messages
@@ -975,20 +1238,20 @@ missing.
   降低了在 Linux 上的内存占用
 - The phone's screen, its camera and another PC's screen fill their tile on Hyprland, Sway and niri
   在 Hyprland、Sway 和 niri 上，手机屏幕、相机和其他电脑的画面窗口会填满平铺区域
-- Nectar Island works on Hyprland without layer-shell
-  Nectar Island 在缺少 layer-shell 的 Hyprland 上也能正常显示
+- Nectar Island no longer takes half the screen on Hyprland
+  在 Hyprland 上，Nectar Island 不再占据半个屏幕
 - Messages shows which SIM a text goes out on by name
   “消息”会显示发送短信所用 SIM 卡的运营商名称
 - One device leaving no longer cuts off another device's control of the PC
   一台设备断开时，不再影响另一台设备对电脑的控制
 - A link you send to a paired device opens once
   修复发送到已配对设备的链接被重复打开的问题
-- The Linux installer adds the libraries Qt needs to open a window
-  Linux 安装程序会自动补齐打开窗口所需的 Qt 依赖库
+- The Linux installer adds the libraries NectarLink needs to open its window
+  Linux 安装程序会自动补齐 NectarLink 打开窗口所需的库
 - The AppImage opens on X11 desktops without libxcb-cursor
   在没有 libxcb-cursor 的 X11 桌面上也能打开 AppImage
-- App windows now match your PC's display scaling and window pixels
-  应用窗口会匹配电脑的显示缩放和实际像素，显示更清晰
+- Phone apps in their own windows are sharp and as large as PC apps
+  独立窗口中的手机应用显示清晰，大小与电脑应用一致
 - The phone's Desk clock reads correctly in Arabic, Hebrew, Persian and Urdu
   修复桌面时钟在阿拉伯语、希伯来语等语言下显示反向的问题
 - Mirroring your phone's screen no longer raises the phone's own volume to 100%
@@ -1011,22 +1274,20 @@ missing.
   智能体可以将手机上的大文件复制到电脑
 - The phone app no longer stops responding when mobile signal changes on some phones
   修复部分手机在移动信号变化时应用无响应的问题
-- Problem-report logs keep useful activity instead of repeating network warnings
-  问题报告日志保留更多有用记录，不再重复网络警告
-- Unplugging a USB cable while on Wi-Fi keeps the connection up
-  使用 Wi-Fi 时拔下 USB 数据线，连接不再中断
-- Problem reports reach us on networks that block Cloudflare's workers.dev
+- Problem reports have more room for what matters
+  问题报告能容纳更多有用的内容
+- Problem reports arrive from networks that block Cloudflare's workers.dev
   在屏蔽 Cloudflare workers.dev 的网络中也能提交问题报告
 - Clean text in the Fluent sidebar over Mica and Acrylic
   Fluent 主题启用 Mica 或亚克力效果时，侧边栏文字更清晰
 - The phone entry in the sidebar stays visible in short windows
   窗口较矮时，侧边栏中的手机仍会显示
-- Large phone file selections send without hitting the 10 GB copy cap, and queue refusals stay visible
-  从手机发送大量文件时不再受 10 GB 限制，无法排队时会持续提示
-- Incoming transfers and Photos saves check free space on the save folder's drive
-  接收文件和保存照片时，会检查保存位置所在磁盘的空间
-- The Mac virtual camera shows the phone's video, full-frame in portrait
-  Mac 虚拟摄像头可正常显示手机画面，竖屏时也能铺满
+- Send more than 10 GB from the phone at once
+  可从手机一次发送超过 10 GB 的文件
+- Incoming files usually go straight to the drive you save them on
+  收到的文件通常会直接写入你选择的保存磁盘
+- Using the phone as a webcam on a Mac isn't in this preview yet
+  此 Mac 预览版尚不支持将手机用作摄像头
 - Nectar Island stays in its place during calls
   通话时 Nectar Island 会保持在原来的位置
 - App windows say when the phone refuses their taps
@@ -1067,10 +1328,10 @@ missing.
   修复在手机上输入时占位文字混入内容的问题
 - Open and Show in folder work for photos saved to your gallery folder
   修复移到图库文件夹的照片无法打开或定位的问题
-- AI agents can't pin or delete clips they aren't allowed to see
-  AI 智能体不能再固定或删除无权查看的剪贴内容
-- Folder sync stays inside the synced folder
-  文件夹同步不会再通过链接改动同步文件夹以外的文件
+- Clipboard permissions also apply when an AI agent pins or deletes a clip
+  AI 智能体固定或删除剪贴内容时，同样受剪贴板权限限制
+- Folder sync skips links to other folders
+  文件夹同步会跳过指向其他文件夹的链接
 - Stopping a mirror with Elevated stays stopped
   使用 Elevated 时，停止镜像后不再重新请求或误停新镜像
 - Elevated connects again after pairing on Android 17
@@ -1081,8 +1342,8 @@ missing.
   停止或切换手机摄像头后，状态显示不再出错
 - Live notifications keep their pace
   进度和媒体等实时通知的更新节奏更稳定
-- Saving files from the phone never overwrites or writes through a link
-  保存手机文件时，不再覆盖同名文件或写入链接指向的位置
+- Files saved from your phone get separate names even when only the capitalization differs
+  保存手机文件时，仅大小写不同的文件也会分别命名
 - Crash reports say more
   崩溃报告包含更多有助于排查的信息
 - On Linux laptops, the NVIDIA graphics card can stay asleep while you use the webcam, mirroring or screen sharing
@@ -1109,13 +1370,13 @@ missing.
   重新配对已连接的电脑后不再显示为离线
 - A pairing that fails says why
   配对失败时会显示正确的原因
-- Another program can no longer cut NectarLink off from the desktop on Linux
-  在 Linux 上，其他程序不再能让 NectarLink 与桌面断开连接
+- On Linux, media keys and Bluetooth no longer stop working until you restart NectarLink
+  在 Linux 上，媒体键和蓝牙不再失效到重启 NectarLink 为止
 - Stop in Android's list of active apps keeps NectarLink off
   在 Android 的活动应用列表中停止 NectarLink 后，它会保持关闭
 - Open this PC's folders in setup lets the phone see them
   在设置向导中开启“打开这台电脑的文件夹”后，手机现在能看到它们
-- Pair a new phone in the command palette shows the code
+- Pair a new phone in the Command palette shows the code
   命令面板中的“配对新手机”现在会直接显示配对码
 - A Mac no longer offers what it can't do yet
   Mac 上不再显示暂不支持的选项
@@ -1173,8 +1434,8 @@ missing.
   同一规则对同一部手机 5 秒内最多运行一次
 - An AI agent asks for each Deck tile, and before it replaces a file on your phone
   AI 智能体会按每个 Deck 磁贴分别询问，替换手机文件前也会询问
-- The local API says when it isn't running
-  本地 API 未运行时会如实显示；端口曾被其他程序占用时会更换令牌，工具需重新读取
+- Settings now shows when the local API couldn't start because another program was using its port
+  端口被其他程序占用导致本地 API 无法启动时，设置中会显示
 - An AI agent's request to delete or copy photos shows them
   AI 智能体请求删除或复制照片时，会显示具体是哪些照片
 - The PC no longer says a phone has no contacts or calls when it only couldn't read them
@@ -1207,7 +1468,33 @@ missing.
   从“消息”或 Ctrl+K 拨打电话时，会使用“拨号使用”中选定的 SIM 卡
 - Ctrl+K no longer changes what the Calls page shows
   按 Ctrl+K 不再改变“通话”页面显示的内容
-- Calls and texts you clear on the phone also go on the PC
-  在手机上清空的通话记录和短信，电脑上也会一并消失
+- Clearing your call history or deleting all the texts in a conversation on the phone now clears them on the PC too
+  在手机上清空通话记录或某个对话的短信后，电脑上也会清除
 - Pairing goes on while you check the Wi-Fi
   配对连接过程中切换到 Wi-Fi 设置，配对也会继续
+- With two or more devices, a page stays on the one you opened
+  有多台设备时，页面会停留在你打开的那一台
+- Long messages at the bottom of the PC's window show in full
+  电脑窗口底部的长消息会完整显示
+- Sending texts works while the phone is slow to list its conversations
+  手机较慢列出对话时，也能发送短信
+- An automatic update waits for Save and Send on the Files page
+  自动更新会等待“文件”页面上的保存和发送完成
+- Photo backup counts a photo only once it's on the disk
+  照片写入磁盘后才算已备份
+- Uninstalling on Windows says when a backup of texts and calls goes too
+  在 Windows 上卸载时，会提示短信和通话的备份也会被删除
+- On the Files page, what you pick or name no longer goes to another phone
+  在“文件”页面选好的文件不再发送到另一部手机
+- In right-to-left languages, the arrow keys follow the photos
+  在从右到左的语言中，方向键与照片顺序一致
+- Setup shows its steps when your Windows user name has an apostrophe
+  Windows 用户名带撇号时，安装程序也会显示步骤
+- Turning the phone no longer cancels the photo a PC asked for
+  旋转手机不再取消电脑请求的照片
+- Editing an older chat note on the phone keeps the new one you were writing
+  在手机上编辑旧消息时，正在写的新消息会保留
+- Sharing text with half an emoji no longer closes NectarLink on the phone
+  分享含有半个表情符号的文字时，手机应用不再闪退
+- Find phone rings on Android 17 also after a restart or an update
+  在 Android 17 上，重启或更新后“查找手机”也会响铃

@@ -7,6 +7,9 @@
 //! ([`CameraDemand::beat`]); in between, the app looks at the clock
 //! ([`CameraDemand::tick`]). An app that ends without a word just stops, so
 //! nothing here waits for a goodbye.
+//!
+//! The phone's microphone follows the same rules, with "an app records from it"
+//! in place of the frames (the app's `phone_mic::auto_start`).
 
 use std::time::{Duration, Instant};
 

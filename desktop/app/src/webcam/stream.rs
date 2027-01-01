@@ -56,11 +56,11 @@ pub(super) fn spawn_remote_stop(remote: Option<RemoteStop>) {
 pub fn start(device: Option<DeviceId>) {
     #[cfg(windows)]
     auto_start::started_by_hand();
-    start_source(device);
+    start_source(device, false);
 }
 
-/// [`start`], for the user or for an app that opened the virtual camera.
-pub(super) fn start_source(device: Option<DeviceId>) {
+/// [`start`], for the user or, with `by_itself`, for an app that opened the virtual camera.
+pub(super) fn start_source(device: Option<DeviceId>, by_itself: bool) {
     let source = match effective_source() {
         chosen if device.is_some() && !chosen.uses_phone() => Source::Camera,
         chosen => chosen,
@@ -78,7 +78,7 @@ pub(super) fn start_source(device: Option<DeviceId>) {
         });
     if running {
         if source == Source::Camera {
-            start_phone_camera(target, None);
+            start_phone_camera(target, None, by_itself);
         }
         return;
     }
@@ -88,7 +88,7 @@ pub(super) fn start_source(device: Option<DeviceId>) {
     }
     match source {
         // The phone hears the old stop before the new start.
-        Source::Camera => start_phone_camera(target, remote),
+        Source::Camera => start_phone_camera(target, remote, by_itself),
         Source::PhoneScreen => start_phone_screen(target, remote),
         Source::VideoFile => {
             spawn_remote_stop(remote);
@@ -108,7 +108,7 @@ static ASKS: AtomicU64 = AtomicU64::new(0);
 /// A phone shows the request for two minutes. One before 0.1.7 doesn't say when it's over.
 const ASK_TIMEOUT: Duration = Duration::from_secs(130);
 
-fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
+fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>, by_itself: bool) {
     let Some(device) = device else {
         spawn_remote_stop(before);
         return;
@@ -117,6 +117,7 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>) {
     let already_on = state(|s| {
         let on = matches!(s.phase, Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == device);
         s.phase = Phase::Asking { source: Source::Camera, device: Some(device) };
+        s.asked_by_itself = by_itself;
         s.owns_mirror = false;
         sync_mirror_tap(s);
         on
@@ -401,13 +402,15 @@ pub(super) fn stop_source() {
     core_host::host().hub.changed(Changes::WEBCAM);
 }
 
-/// Whether another phone than `device` is the webcam now, or was asked to be.
-/// It stays that until the user picks another one here.
+/// Whether another phone than `device` is the webcam now, or its user was asked for it.
+/// It stays that until the user picks another one here. A phone that was only asked because
+/// an app opened the camera gives way: nobody picked it, and it may lie in another room.
 pub(super) fn another_phone_is_on(s: &State, device: DeviceId) -> bool {
-    matches!(
-        s.phase,
-        Phase::Asking { device: Some(d), .. } | Phase::Streaming { device: Some(d), .. } if d != device
-    )
+    match s.phase {
+        Phase::Asking { source: Source::Camera, device: Some(d) } => d != device && !s.asked_by_itself,
+        Phase::Asking { device: Some(d), .. } | Phase::Streaming { device: Some(d), .. } => d != device,
+        _ => false,
+    }
 }
 
 /// Goes from the phone that's the webcam now to `device`'s camera: the user said so.
@@ -418,14 +421,21 @@ pub fn switch_to(device: DeviceId) {
     if let Some(sig) = local {
         sig.stop();
     }
-    start_phone_camera(Some(device), remote);
+    start_phone_camera(Some(device), remote, false);
 }
 
 /// `device`'s camera stream started: a local source's worker or the webcam's
-/// own share of the phone's screen ends, so only one feeds the camera.
-/// Another phone's never comes to this ([`another_phone_is_on`]).
-pub(super) fn yield_to_camera(s: &mut State) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
+/// own share of the phone's screen ends, so only one feeds the camera, and so does
+/// the request on another phone that gives way. Any other phone's never comes to this
+/// ([`another_phone_is_on`]).
+pub(super) fn yield_to_camera(
+    s: &mut State,
+    device: DeviceId,
+) -> (Option<RemoteStop>, Option<Arc<StopSignal>>) {
     let other = match s.phase {
+        Phase::Asking { source: Source::Camera, device: Some(d) } if d != device => {
+            Some(RemoteStop::Camera(d))
+        }
         Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
         | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
             if s.owns_mirror =>
@@ -436,6 +446,17 @@ pub(super) fn yield_to_camera(s: &mut State) -> (Option<RemoteStop>, Option<Arc<
     };
     s.owns_mirror = false;
     (other, s.local_stop.take())
+}
+
+/// Stops what [`yield_to_camera`] ended on a phone.
+pub(super) fn spawn_yielded(before: Option<RemoteStop>) {
+    // Somebody started this phone's camera in place of the one an app asked for: it's
+    // theirs, and doesn't stop with that app.
+    #[cfg(windows)]
+    if matches!(before, Some(RemoteStop::Camera(_))) {
+        auto_start::by_hand();
+    }
+    spawn_remote_stop(before);
 }
 
 /// `device`'s video from `source` can't be decoded here: the session ends with
@@ -470,7 +491,7 @@ pub fn on_event(event: &NodeEvent) {
                     return None;
                 }
                 s.preferred_phone = Some(*device);
-                let yielded = yield_to_camera(s);
+                let yielded = yield_to_camera(s, *device);
                 if !matches!(
                     s.phase,
                     Phase::Streaming { source: Source::Camera, device: Some(d), .. } if d == *device
@@ -486,11 +507,11 @@ pub fn on_event(event: &NodeEvent) {
                 sync_mirror_tap(s);
                 Some(yielded)
             });
-            let Some((screen, local_stop)) = yielded else { return };
+            let Some((before, local_stop)) = yielded else { return };
             if let Some(sig) = local_stop {
                 sig.stop();
             }
-            spawn_remote_stop(screen);
+            spawn_yielded(before);
             core_host::host().hub.changed(Changes::WEBCAM);
         }
         NodeEvent::Webcam { device, on: false } => {

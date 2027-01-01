@@ -35,6 +35,9 @@ internal object ChannelNames {
         "peer_notifications" to R.string.channel_peer_notifications,
         "permission_asks" to R.string.channel_permission_asks,
         "phone_battery_limits" to R.string.channel_battery_limits,
+        "phone_screen" to R.string.channel_phone_screen,
+        "phone_screen_asks" to R.string.channel_phone_screen_asks,
+        "phone_screen_seen" to R.string.channel_phone_screen_seen,
         "project" to R.string.star_channel,
         "proximity_asks" to R.string.channel_proximity_asks,
         "proximity_requests" to R.string.channel_proximity_requests,
@@ -43,6 +46,7 @@ internal object ChannelNames {
         "report_replies" to R.string.channel_report_replies,
         "report_requests" to R.string.channel_report_requests,
         "ringing" to R.string.channel_ringing,
+        "ringing_alarm" to R.string.channel_ringing,
         "screen_seen" to R.string.channel_screen_seen,
         "transfers" to R.string.channel_transfers,
         "unlock_requests" to R.string.channel_unlock_requests,
@@ -55,7 +59,7 @@ internal object ChannelNames {
     fun refresh(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         for (channel in manager.notificationChannels) {
-            val name = context.getString(names[channel.id] ?: continue)
+            val name = context.getString(names[channel.id.substringBefore(':')] ?: continue)
             if (channel.name?.toString() == name) continue
             channel.name = name
             manager.createNotificationChannel(channel)

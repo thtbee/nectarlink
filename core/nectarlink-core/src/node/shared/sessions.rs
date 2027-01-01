@@ -79,11 +79,12 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
-        // Before 0.1.8 no pairing said which account on the computer it was for.
-        if let Some(account) = remote.account()
-            && let Err(e) = self.store.learn_account(&peer, account)
-        {
-            tracing::warn!(error = %e, "failed to store the peer's account");
+        // Before 0.1.8 no pairing said which account on the computer it was for, and before
+        // 0.1.9 none said which computer.
+        let place =
+            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
+        if let Err(e) = self.store.learn_place(&peer, &place) {
+            tracing::warn!(error = %e, "failed to store the peer's account and computer");
         }
         let remote_device = remote.device.sanitized();
         if let Err(e) = self.update_peer_info(&peer, &remote_device) {
@@ -123,6 +124,9 @@ impl Shared {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
             lock(&self.remote).session_over(&peer);
+            // A phone's question or view was for that connection alone. Said here on both sides:
+            // the one that asked would wait for an answer that no longer comes.
+            self.end_phone_screen_with(&peer, crate::PhoneScreenEnd::Lost);
         }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
@@ -155,7 +159,7 @@ impl Shared {
         }
         self.dialed_as_paired(peer);
 
-        tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
+        tracing::info!(peer = %peer.short(), path = ?session.carried_by(), "connected");
         let allow_wan = self.away_mode();
         let addrs: Vec<SocketAddr> = session
             .remote_ip_addrs()
@@ -284,11 +288,13 @@ impl Shared {
     pub(in crate::node) fn forget_session_state(&self, peer: &DeviceId) {
         self.clear_remote_ring(*peer, None);
         self.lose_one_time_view(peer, self.store.is_paired(peer).unwrap_or(false));
+        self.end_phone_screen_with(peer, crate::PhoneScreenEnd::Lost);
         lock(&self.pc_views).remove(peer);
         lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.pc_camera_views).remove(peer);
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
+        self.secure_desktop.on_peer_disconnected(self, peer);
         lock(&self.storage).remove_peer(peer);
         lock(&self.remote).session_over(peer);
         self.toggles.remove_peer(peer);
@@ -318,7 +324,7 @@ impl Shared {
 
     /// Ends what this device was sending `peer` (its screen, app windows,
     /// sound) on the platform's side.
-    fn stop_outgoing_mirrors(&self, peer: DeviceId) {
+    pub(crate) fn stop_outgoing_mirrors(&self, peer: DeviceId) {
         let outgoing = self.take_outgoing_mirror_sessions(&peer);
         if outgoing.is_empty() {
             return;

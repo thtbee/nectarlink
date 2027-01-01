@@ -37,7 +37,8 @@ pub mod qobject {
         #[qproperty(bool, busy)]
         /// What the page shows of its phone, as JSON (see `state_json`).
         #[qproperty(QString, state)]
-        /// The saved commands, as JSON: `[{ "id", "name", "command" }]`.
+        /// The saved commands, as JSON: `[{ "id", "name", "command", "commands", "keys" }]`;
+        /// only a list has `commands`, and its `command` is "", and only one with a shortcut `keys`.
         #[qproperty(QString, saved)]
         /// The commands run on the page since the app started, the oldest first, as JSON.
         #[qproperty(QString, history)]
@@ -62,6 +63,28 @@ pub mod qobject {
         fn run(self: &AdbCommands, phone: &QString, line: &QString) -> QString;
         #[qinvokable]
         fn stop(self: &AdbCommands, phone: &QString);
+        /// Runs the saved command or list `id` on `phone`. Why it can't, or "".
+        #[qinvokable]
+        #[cxx_name = "runSaved"]
+        fn run_saved(self: &AdbCommands, phone: &QString, id: &QString) -> QString;
+        /// Runs what `ended.kind` "names" is about, whatever the file names. Why it can't, or "".
+        #[qinvokable]
+        #[cxx_name = "runAnyway"]
+        fn run_anyway(self: &AdbCommands, phone: &QString) -> QString;
+        /// Has adb connect to `phone`, at `address` or for "" where it can be found. What's
+        /// wrong with the address, or "".
+        #[qinvokable]
+        #[cxx_name = "connectPhone"]
+        fn connect_phone(self: &AdbCommands, phone: &QString, address: &QString) -> QString;
+        /// Pairs adb with `phone` by the `code` it shows, then connects. What's wrong with what
+        /// was typed, or "".
+        #[qinvokable]
+        #[cxx_name = "pairPhone"]
+        fn pair_phone(self: &AdbCommands, phone: &QString, code: &QString, address: &QString) -> QString;
+        /// Commands reach `phone` over Wi-Fi, or by the cable, when adb has both.
+        #[qinvokable]
+        #[cxx_name = "useWireless"]
+        fn use_wireless(self: &AdbCommands, phone: &QString, wireless: bool);
         #[qinvokable]
         #[cxx_name = "clearOutput"]
         fn clear_output(self: &AdbCommands, phone: &QString);
@@ -71,6 +94,15 @@ pub mod qobject {
         /// Saves `line` as `name`. Why it can't, or "".
         #[qinvokable]
         fn save(self: &AdbCommands, name: &QString, line: &QString) -> QString;
+        /// Saves `text`, a command on each line, as `name`: in the place of the saved command
+        /// `id`, or as a new one for "". Why it can't, or "".
+        #[qinvokable]
+        #[cxx_name = "saveList"]
+        fn save_list(self: &AdbCommands, id: &QString, name: &QString, text: &QString) -> QString;
+        /// Gives the saved command `id` a global shortcut (`"Ctrl+Alt+1"`), or none for "".
+        #[qinvokable]
+        #[cxx_name = "setKeys"]
+        fn set_keys(self: &AdbCommands, id: &QString, keys: &QString);
         /// Removes a saved command.
         #[qinvokable]
         fn remove(self: &AdbCommands, id: &QString);
@@ -173,10 +205,29 @@ impl qobject::AdbCommands {
     }
 
     pub fn run(&self, phone: &QString, line: &QString) -> QString {
-        let Some(phone) = super::parse_device(phone).filter(is_phone) else {
-            return QString::from(&tr!("AdbCommands", "adb commands are for Android phones."));
-        };
-        reason(adb_commands::run(phone, &String::from(line)))
+        on_phone(phone, |phone| adb_commands::run(phone, &String::from(line)))
+    }
+
+    pub fn run_saved(&self, phone: &QString, id: &QString) -> QString {
+        on_phone(phone, |phone| adb_commands::run_from_page(phone, &String::from(id)))
+    }
+
+    pub fn run_anyway(&self, phone: &QString) -> QString {
+        on_phone(phone, adb_commands::run_anyway)
+    }
+
+    pub fn connect_phone(&self, phone: &QString, address: &QString) -> QString {
+        on_phone(phone, |phone| adb_commands::connect(phone, &String::from(address)))
+    }
+
+    pub fn pair_phone(&self, phone: &QString, code: &QString, address: &QString) -> QString {
+        on_phone(phone, |phone| adb_commands::pair(phone, &String::from(code), &String::from(address)))
+    }
+
+    pub fn use_wireless(&self, phone: &QString, wireless: bool) {
+        if let Some(phone) = super::parse_device(phone).filter(is_phone) {
+            adb_commands::use_wireless(phone, wireless);
+        }
     }
 
     pub fn stop(&self, phone: &QString) {
@@ -205,6 +256,14 @@ impl qobject::AdbCommands {
 
     pub fn save(&self, name: &QString, line: &QString) -> QString {
         reason(adb_commands::save(&String::from(name), &String::from(line)))
+    }
+
+    pub fn save_list(&self, id: &QString, name: &QString, text: &QString) -> QString {
+        reason(adb_commands::save_list(&String::from(id), &String::from(name), &String::from(text)))
+    }
+
+    pub fn set_keys(&self, id: &QString, keys: &QString) {
+        adb_commands::set_keys(&String::from(id), &String::from(keys));
     }
 
     pub fn remove(&self, id: &QString) {
@@ -259,6 +318,14 @@ impl qobject::AdbCommands {
     }
 }
 
+/// Does something with a phone adb can reach. Why it couldn't, or "".
+fn on_phone(phone: &QString, act: impl FnOnce(DeviceId) -> Result<(), String>) -> QString {
+    match super::parse_device(phone).filter(is_phone) {
+        Some(phone) => reason(act(phone)),
+        None => QString::from(&tr!("AdbCommands", "adb commands are for Android phones.")),
+    }
+}
+
 fn reason(result: Result<(), String>) -> QString {
     QString::from(&result.err().unwrap_or_default())
 }
@@ -270,10 +337,13 @@ fn is_phone(device: &DeviceId) -> bool {
     })
 }
 
-/// `{ phone, status: { kind, text, action }, run, running, started, printed, cut, saving,
-/// progress: { step, done, total, speed }, ended: { kind, code, text } }`.
-/// `run` is another number for each command; `ended.kind` is "", "exit", "stopped" or
-/// "failed"; a code of -1 is none. `progress.step` is "", "toPhone", "toPc" or
+/// `{ phone, status: { kind, text, action }, reach: { linked, wireless, both, connecting,
+/// problem }, run, running, started, printed, cut, saving, at, of,
+/// progress: { step, done, total, speed }, ended: { kind, code, text, names, count } }`.
+/// `run` is another number for each command; `at` of `of` is where in a list it is, both 0
+/// when it isn't one; `ended.kind` is "", "exit", "stopped", "failed", or "names" when the
+/// phone may not take `count` file names, the first of them in `names`, and nothing ran yet;
+/// a code of -1 is none. `progress.step` is "", "toPhone", "toPc" or
 /// "installing"; a `total` or `speed` of 0 isn't known. `saving` is the file that gets the
 /// output, or "".
 fn state_json(phone: DeviceId) -> Value {
@@ -284,7 +354,10 @@ fn state_json(phone: DeviceId) -> Value {
         Last::Exit(code) => json!({ "kind": "exit", "code": code.unwrap_or(-1) }),
         Last::Stopped => json!({ "kind": "stopped" }),
         Last::Failed(text) => json!({ "kind": "failed", "text": text }),
+        Last::Names(bad) => json!({ "kind": "names", "names": bad.shown, "count": bad.count }),
     };
+    let reach = adb_commands::reach(&phone);
+    let (at, of) = view.step.unwrap_or_default();
     let progress = match view.progress {
         None => json!({ "step": "" }),
         Some(shown) => json!({
@@ -301,6 +374,15 @@ fn state_json(phone: DeviceId) -> Value {
     json!({
         "phone": phone.to_string(),
         "status": { "kind": status.kind, "text": status.text, "action": status.action },
+        "reach": {
+            "linked": reach.linked,
+            "wireless": reach.wireless,
+            "both": reach.both,
+            "connecting": reach.connecting,
+            "problem": reach.problem,
+        },
+        "at": at,
+        "of": of,
         "run": view.number,
         "running": view.running,
         "started": view.started,

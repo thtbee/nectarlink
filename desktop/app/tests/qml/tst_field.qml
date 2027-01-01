@@ -28,6 +28,23 @@ Item {
             Button { id: done; text: "Done" }
         }
     }
+    // The letters the app draws Arabic and Persian with, whatever this machine has.
+    FontLoader { id: letters; source: Qt.resolvedUrl("../../../../assets/fonts/VazirmatnNL.ttf") }
+    // As a search box has it: as tall as its line, in the middle.
+    component Typed: Rectangle {
+        property alias field: typed
+        width: 200
+        height: 40
+        color: "white"
+        Field {
+            id: typed
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            color: "black"
+        }
+    }
+    Typed { id: search; y: 200 }
     // Every sheet with something to type in: its box is in the Tab order.
     DeckPageNameSheet { id: pageName; page: root }
     RelaySheet { id: relays }
@@ -42,6 +59,45 @@ Item {
                 s.close()
             line.text = ""
             area.text = ""
+            search.field.text = ""
+            search.field.clip = true
+            Preferences.uiLanguage = "en"
+            Preferences.fontFamily = ""
+        }
+
+        function test_letters_that_reach_below_the_line_arent_cut_data() {
+            return [
+                { tag: "Persian", language: "fa", text: "چچ ج ع ح" },
+                { tag: "Arabic", language: "ar", text: "ي في ج ع" },
+            ]
+        }
+        function test_letters_that_reach_below_the_line_arent_cut(row) {
+            tryCompare(letters, "status", FontLoader.Ready)
+            Preferences.uiLanguage = row.language
+            Preferences.fontFamily = letters.name
+            compare(search.field.font.family, letters.name)
+            search.field.text = row.text
+            search.field.clip = false
+            const lineEnd = Math.ceil(search.field.y + search.field.topPadding + search.field.contentHeight)
+            tryVerify(() => inkBelow(grabImage(search), lineEnd), 1000, "they reach below the line")
+            const whole = grabImage(search)
+            search.field.clip = true
+            waitForRendering(search, 200)
+            verify(grabImage(search).equals(whole), "the same with its edge")
+        }
+        // Whether anything is drawn from row `y` down.
+        function inkBelow(picture, y) {
+            for (; y < picture.height; y++) {
+                for (let x = 0; x < picture.width; x++) {
+                    if (picture.red(x, y) < 200)
+                        return true
+                }
+            }
+            return false
+        }
+
+        function test_other_languages_have_the_box_they_had() {
+            compare(search.field.implicitHeight, search.field.contentHeight)
         }
 
         function test_tab_goes_through_text_boxes() {

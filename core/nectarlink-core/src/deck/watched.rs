@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
+//! A list of a PC's that phones look at: its audio outputs ([`super::outputs`])
+//! or its screens with their brightness ([`super::backlights`]).
+//!
+//! A phone asks for it when its user opens it, and the PC sends it right away
+//! and after every change until the phone asks it to stop or the session ends.
+//! With no phone looking, the PC reads and sends nothing.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -17,18 +23,29 @@ use crate::{
     session::{REQUEST_TIMEOUT, Session},
 };
 
+/// The least time between two lists: a slider that's dragged changes the
+/// level many times a second.
 const SEND_EVERY: Duration = Duration::from_millis(100);
 
+/// One such list: what's in it, and how it's asked for, read and followed.
 pub(crate) trait Watched: Sized + 'static {
+    /// The body of [`Self::MESSAGE`].
     type List: Clone + PartialEq + Serialize + Send + Sync + 'static;
+    /// What a PC that has this list offers.
     const CAPABILITY: &'static str;
+    /// The type of the message the list goes in, PC to phone.
     const MESSAGE: &'static str;
 
+    /// Where this device keeps who looks at it.
     fn state(shared: &Shared) -> &Arc<State<Self>>;
+    /// PC: the list as it is now, cleaned. Can take a while: never on an async thread.
     fn read(platform: &dyn Platform) -> Self::List;
+    /// PC: the first phone looks (`on`), or none does any more. Blocking as well.
     fn follow(platform: &dyn Platform, on: bool);
 }
 
+/// Who looks at this PC's list (PC side), and which PCs this phone asked
+/// (phone side).
 pub(crate) struct State<W: Watched> {
     looking: Mutex<Looking<W::List>>,
     /// Held while the platform is told, so it hears the newest last.
@@ -43,6 +60,7 @@ struct Looking<L> {
     /// The phones that look but may not at the moment: their switch was turned
     /// off since they asked. They get the list again once it's back on.
     denied: HashSet<DeviceId>,
+    /// The list as last read for them; `None` while nobody looks.
     latest: Option<L>,
     /// A list is being read and sent.
     sending: bool,
@@ -119,6 +137,8 @@ impl<W: Watched> State<W> {
         gone
     }
 
+    /// Tells the platform when the first phone looks, or none does any more,
+    /// so it follows the changes only meanwhile.
     pub(crate) fn tell(self: &Arc<Self>, platform: &Arc<dyn Platform>) {
         {
             let looking = lock(&self.looking);
@@ -152,21 +172,26 @@ impl<W: Watched> State<W> {
         }
     }
 
+    /// Phone: whether `pc`'s list is open here.
     pub(super) fn was_asked(&self, pc: &DeviceId) -> bool {
         lock(&self.asked).contains(pc)
     }
 
+    /// PC: the list as last read, while a phone looks.
     pub(super) fn latest(&self) -> Option<W::List> {
         lock(&self.looking).latest.clone()
     }
 }
 
 impl Shared {
+    /// Whether `peer` may see and change what's in these lists: what the PC's
+    /// volume needs, PC actions or remote input on for that phone.
     pub(super) fn may_use_controls(&self, peer: &DeviceId) -> bool {
         self.toggle_on(peer, crate::actions::POWER_TOGGLE) || self.toggle_on(peer, INPUT_TOGGLE)
     }
 }
 
+/// PC: reads the list, off the async threads. `None` when reading it panicked.
 pub(super) async fn read<W: Watched>(shared: &Shared) -> Option<W::List> {
     let platform = shared.platform.clone();
     tokio::task::spawn_blocking(move || W::read(&*platform)).await.ok()
@@ -195,6 +220,8 @@ async fn send<W: Watched>(shared: &Shared, list: &W::List) {
     }
 }
 
+/// PC: something in the list changed. It's read and sent to the phones that
+/// look, in the background; nothing happens while none does.
 pub(crate) fn changed<W: Watched>(shared: &Arc<Shared>) {
     {
         let mut looking = lock(&W::state(shared).looking);
@@ -224,6 +251,8 @@ pub(crate) fn changed<W: Watched>(shared: &Arc<Shared>) {
     });
 }
 
+/// PC: a switch that lets `peer` use the list was turned on or off. Off, a
+/// phone that looks doesn't count, so nothing is read for it.
 pub(crate) fn permission_changed<W: Watched>(shared: &Arc<Shared>, peer: &DeviceId) {
     let state = W::state(shared);
     if state.set_allowed(peer, || shared.may_use_controls(peer)) {
@@ -234,6 +263,8 @@ pub(crate) fn permission_changed<W: Watched>(shared: &Arc<Shared>, peer: &Device
     }
 }
 
+/// Phone: sends `request`, which asks a PC for its list now and after every
+/// change (`on`), or to stop.
 pub(super) async fn watch<W: Watched>(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
@@ -255,6 +286,8 @@ pub(super) async fn watch<W: Watched>(
     answer
 }
 
+/// PC: `peer` opened the list (`on`) or closed it. The answer to send; the list
+/// follows by itself.
 pub(super) fn answer_watch<W: Watched>(shared: &Arc<Shared>, peer: &DeviceId, on: bool) -> Envelope {
     if !shared.we_offer(W::CAPABILITY) {
         return Envelope::error(ErrorCode::Unsupported, "this device doesn't have that list");

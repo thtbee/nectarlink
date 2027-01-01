@@ -124,7 +124,10 @@ shape these:
     and a fallback to MediaProjection asks Android. On Android 13 and older the
     shell can't capture the screen, so unless Elevated started with root, every
     screen share there takes the fallback and Android asks. It puts the app-op
-    back to Android's rule as its helper starts, in case a GitHub build allowed it;
+    back to Android's rule as its helper starts, in case a GitHub build allowed it.
+    A view of the screen from another phone or tablet always goes through
+    MediaProjection, in every build, after NectarLink's own question, so on Play
+    Android asks each time;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once
@@ -256,7 +259,7 @@ lint and builds the bundle without banking pause. The script checks:
   writing SMS, outgoing calls, device admin), what it needs is there, and the
   app isn't debuggable;
 - Assist's accessibility service config doesn't set `isAccessibilityTool`;
-- the code: no update feed, release download (at GitHub or the second place), donation page or GitHub release
+- the code: no update feed, release download (at GitHub or `downloads.nectarlink.org`), donation page or GitHub release
   or issue addresses, no self-updater classes, and no `WRITE_SMS` (the shell
   writing the phone's messages);
 - the native libraries: `arm64-v8a` ones are there, and every 64-bit one has

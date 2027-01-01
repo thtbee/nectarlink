@@ -162,6 +162,17 @@ fn the_pcs_secure_desktop_comes_and_goes_on_its_screen_only() {
         notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_CAPTURE_FAILED),
         Some(Event::PcMirrorCaptureFailed { id: id.to_string() })
     );
+    assert_eq!(
+        notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_REFUSED),
+        Some(Event::PcMirrorRefused { id: id.to_string() })
+    );
+    for (code, camera) in [(core::MIRROR_NOTICE_WEBCAM_IN_USE, true), (core::MIRROR_NOTICE_MIC_IN_USE, false)]
+    {
+        assert_eq!(
+            notice(core::MIRROR_SCREEN, code),
+            Some(Event::OtherPhoneInUse { id: id.to_string(), camera })
+        );
+    }
     // An app window's session, or a code this phone doesn't know, says nothing.
     assert_eq!(notice(3, core::MIRROR_NOTICE_PC_SECURE_SCREEN), None);
     assert_eq!(notice(core::MIRROR_SCREEN, "something_new"), None);

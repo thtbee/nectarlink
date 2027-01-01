@@ -10,6 +10,9 @@ Sheet {
     id: sheet
     // The paired devices, as in SettingsLogic.
     property var devices: []
+    property bool onMac: false
+    // Whether macOS lets NectarLink take the mouse.
+    property bool allowed: true
     readonly property int tileWidth: 84
     readonly property int tileHeight: 68
     readonly property int gap: 9
@@ -32,6 +35,7 @@ Sheet {
     property bool picking: false
 
     function refresh() {
+        allowed = !onMac || AppController.accessibilityGranted()
         layoutJson = Preferences.besideLayout()
     }
     // Opens with `deviceId` picked, if it's given.
@@ -44,6 +48,13 @@ Sheet {
         open()
     }
 
+    // The user is in System Settings meanwhile, and macOS doesn't say.
+    Timer {
+        interval: 1000
+        repeat: true
+        running: sheet.opened && sheet.onMac && !sheet.allowed
+        onTriggered: sheet.allowed = AppController.accessibilityGranted()
+    }
     Connections {
         target: Preferences
         function onBesidePlacesChanged() { sheet.refresh() }
@@ -346,6 +357,31 @@ Sheet {
                 muted: true
                 wrapMode: Text.WordWrap
                 text: qsTranslate("SettingsPage", "Drag a device to the edge it sits at. Your mouse goes over there.")
+            }
+
+            // Sending from a Mac is new (#1807): off until a device is put here.
+            Txt {
+                objectName: "macIsNew"
+                width: parent.width
+                visible: sheet.onMac
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTranslate("SettingsPage", "This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.")
+            }
+            ListRow {
+                objectName: "macMouseNotAllowed"
+                width: parent.width
+                visible: sheet.onMac && !sheet.allowed
+                title: qsTranslate("SettingsPage", "Mouse and keyboard permission")
+                description: qsTranslate("SettingsPage", "macOS has to let NectarLink use the mouse and keyboard first.")
+                Button {
+                    objectName: "macMouseAllow"
+                    size: "sm"
+                    variant: "tonal"
+                    text: qsTranslate("SettingsPage", "Allow…")
+                    onClicked: AppController.openAccessibilitySettings()
+                }
             }
 
             Item {

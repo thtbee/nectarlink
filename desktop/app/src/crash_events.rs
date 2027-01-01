@@ -16,7 +16,7 @@ use nectarlink_core::diag::crash::{self, CrashRecord};
 const NOTE_FILE: &str = "native-crash.txt";
 /// The note's first line.
 const NOTE_HEADER: &str = "nectarlink-native-crash 1";
-/// The most frames a record keeps.
+/// The most frames a record keeps: all that a note has (`win::crash_note`).
 const MAX_FRAMES: usize = 16;
 /// The longest `cause` line kept on a native crash record.
 const MAX_CAUSE: usize = 200;
@@ -140,6 +140,8 @@ pub struct FaultNote {
     /// `null+0x…` or `elsewhere`, with an optional ` ×N` repeat count for
     /// collapsed recursive runs.
     frames: Vec<String>,
+    /// How many frames of `frames` come before a gap, and how many are missing there.
+    gap: Option<(usize, usize)>,
 }
 
 fn parse_note(text: &str) -> Option<FaultNote> {
@@ -148,8 +150,15 @@ fn parse_note(text: &str) -> Option<FaultNote> {
         return None;
     }
     let (mut at, mut code) = (None, None);
-    let mut note =
-        FaultNote { at: 0, code: String::new(), access: None, cause: None, thread: None, frames: Vec::new() };
+    let mut note = FaultNote {
+        at: 0,
+        code: String::new(),
+        access: None,
+        cause: None,
+        thread: None,
+        frames: Vec::new(),
+        gap: None,
+    };
     for line in lines {
         let Some((key, value)) = line.trim_end().split_once(' ') else { continue };
         match key {
@@ -167,6 +176,9 @@ fn parse_note(text: &str) -> Option<FaultNote> {
             "thread" if thread_name_ok(value) => note.thread = Some(value.to_owned()),
             "frame" if note.frames.len() < MAX_FRAMES => {
                 note.frames.push(checked_frame(value).unwrap_or_else(|| "<unknown>".to_owned()));
+            }
+            "skipped" if value.len() <= 5 => {
+                note.gap = value.parse().ok().map(|missing| (note.frames.len(), missing));
             }
             _ => {}
         }
@@ -356,7 +368,7 @@ pub fn crashed_inside(record: &CrashRecord) -> Option<&'static str> {
         return None;
     }
     let mut inside = None;
-    for frame in record.frames.as_deref()?.split(", ") {
+    for frame in record.frames.as_deref()?.split(", ").filter(|frame| !frame.starts_with('+')) {
         let module = frame_module(frame);
         if is_sink_module(module) {
             continue;
@@ -388,7 +400,8 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
         native_record(frame_module(top), top_place, &note.code, note.at, version)
     });
     if is_sink_module(frame_module(&record.location))
-        && let Some(blame) = first_non_sink_module(&note.frames)
+        // Past a gap are the frames the thread began with, whatever it did since.
+        && let Some(blame) = first_non_sink_module(&note.frames[..note.gap.map_or(note.frames.len(), |gap| gap.0)])
     {
         record.sig = native_signature(blame, &note.code);
     }
@@ -396,7 +409,11 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
         record.message = format!("{} ({access})", record.message);
     }
     if !note.frames.is_empty() {
-        record.frames = Some(note.frames.join(", "));
+        let mut frames = note.frames;
+        if let Some((at, missing)) = note.gap {
+            frames.insert(at, format!("+{missing} more"));
+        }
+        record.frames = Some(frames.join(", "));
     }
     if note.cause.is_some() {
         record.cause = note.cause;
@@ -709,6 +726,29 @@ mod tests {
 
         assert_eq!(combine(None, None, "v"), None);
         assert_eq!(combine(event.clone(), None, "v"), event);
+    }
+
+    #[test]
+    fn frames_left_out_of_the_middle_are_counted_and_never_blamed() {
+        let note = "nectarlink-native-crash 1\nat 5\ncode c0000005\nframe ntdll.dll+0x1\n\
+                    frame ucrtbase.dll+0x2\nskipped 240\nframe nectarlink-desktop.exe+0x3\nframe ntdll.dll+0x4\n";
+        let record = combine(None, parse_note(note), "v").unwrap();
+        assert_eq!(
+            record.frames.as_deref(),
+            Some("ntdll.dll+0x1, ucrtbase.dll+0x2, +240 more, nectarlink-desktop.exe+0x3, ntdll.dll+0x4")
+        );
+        assert_eq!(record.sig, native_signature("ntdll.dll", "c0000005"));
+        assert_eq!(crashed_inside(&record), None);
+        // Between them, the module that's next to Windows' own is.
+        let note = note.replace("ucrtbase.dll", "Qt6Gui.dll");
+        let record = combine(None, parse_note(&note), "v").unwrap();
+        assert_eq!(record.sig, native_signature("Qt6Gui.dll", "c0000005"));
+        // Another program's own thread stays that program's, however deep.
+        let hook =
+            note.replace("Qt6Gui.dll", "windhawk.dll").replace("nectarlink-desktop.exe", "kernel32.dll");
+        let record = combine(None, parse_note(&hook), "v").unwrap();
+        assert_eq!(crashed_inside(&record), Some("Windhawk"));
+        assert_eq!(parse_note(&note.replace("skipped 240", "skipped C:\\x")).unwrap().gap, None);
     }
 
     #[test]

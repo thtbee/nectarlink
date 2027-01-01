@@ -725,7 +725,8 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
             mirror_keys::NOTIFICATIONS => platform::input::press_key("n", &[KeyMod::Win]),
             _ => {}
         },
-        MirrorInput::Gamepad { .. } => {}
+        // Nor does it offer to take a mouse this way: phones have `remote.*`.
+        MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => {}
     };
     #[cfg(windows)]
     inject();
@@ -1393,10 +1394,13 @@ impl<'a> ScreenShare<'a> {
         #[cfg(windows)]
         let selected_display = if chosen_window.is_none() && options.watch.is_none() {
             platform::browser::use_physical_pixels();
-            let Some(display) = platform::displays::for_capture(options.display) else {
+            let Some(display) = platform::extra_monitor::for_capture(options.display, stop) else {
                 sender.close();
                 return Err("the selected screen is unavailable");
             };
+            if options.monitor.is_some() {
+                platform::extra_monitor::used(display);
+            }
             Some(display)
         } else {
             None
@@ -1778,10 +1782,12 @@ impl<'a> ScreenShare<'a> {
                         self.dxgi_capture = None;
                         self.dxgi_wait_started = None;
                         self.gpu_nv12 = None;
+                        let _ = crate::remote::show_prompt_on(&self.peer);
                     }
                     Some(platform::secure_desktop::Change::Gone) => {
                         tracing::info!(peer = %self.peer.short(), "the desktop is back; sharing it again");
                         self.told_locked = None;
+                        platform::secure_desktop_service::relay::desktop_is_back();
                         self.tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
                         self.dxgi_capture = None;
                         self.dxgi_retry_after = None;
@@ -1791,7 +1797,10 @@ impl<'a> ScreenShare<'a> {
                     }
                     None => {}
                 }
-                if self.secure_desktop.shown() {
+                // While the phone sees the prompt itself, it needs no notice.
+                // It gets one as soon as that ends with the prompt still up.
+                let sees_prompt = platform::secure_desktop_service::relay::is_active_for(&self.peer);
+                if self.secure_desktop.shown() && !sees_prompt {
                     // Asked at each look: Windows can mark the session
                     // locked a moment after the lock screen shows.
                     let locked = platform::unlock::this_session_locked();
@@ -2144,7 +2153,7 @@ impl<'a> ScreenShare<'a> {
                         session: nectarlink_core::MIRROR_SCREEN,
                         // Which screen, so a phone that swiped on can drop it (#826).
                         #[cfg(windows)]
-                        display: self.selected_display.map(platform::displays::Display::id),
+                        display: self.selected_display.map(platform::extra_monitor::id_of),
                         #[cfg(not(windows))]
                         display: self.wayland_display,
                     });

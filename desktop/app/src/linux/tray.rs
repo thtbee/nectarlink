@@ -42,12 +42,16 @@ pub enum TrayEvent {
     ShelfDismiss,
     /// A shortcut for the phone beside the PC: here, only locking it.
     Beside(crate::beside_shortcuts::Action),
+    /// The shortcut of the saved adb command with this number.
+    AdbCommand(u64),
     TakePhoto,
     ScanDocument,
     FindPhone,
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    /// Clear every phone's notifications: the Notifications page asks first.
+    ClearNotifications,
     ShowIsland,
     /// A phone views this PC: end it.
     StopSharing,
@@ -81,6 +85,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub clear_notifications: String,
     pub show_island: String,
     pub quit: String,
 }
@@ -96,10 +101,10 @@ static LAST_EXTERNAL_WINDOW: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static WINDOW_ID_MAP: OnceLock<Mutex<HashMap<isize, String>>> = OnceLock::new();
 const MAX_WINDOW_IDS: usize = 256;
 /// The keys to take a photo, scan a document, open the Command Palette and
-/// the Shelf, and lock the phone.
-type HotkeySpecs = (String, String, String, String, String);
+/// the Shelf, and lock the phone, and those of saved adb commands.
+type HotkeySpecs = (String, String, String, String, String, Vec<crate::adb_commands::Shortcut>);
 static HOTKEY_SPECS: Mutex<HotkeySpecs> =
-    Mutex::new((String::new(), String::new(), String::new(), String::new(), String::new()));
+    Mutex::new((String::new(), String::new(), String::new(), String::new(), String::new(), Vec::new()));
 static HOTKEY_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 fn window_id_map() -> &'static Mutex<HashMap<isize, String>> {
@@ -463,8 +468,24 @@ pub fn set_one_colour(on: bool) {
 /// PC; `None` when none does.
 pub(crate) fn set_sharing(stop: Option<String>) {
     if !cfg!(test) {
-        crate::bridge::native::ffi::linux_tray_set_sharing(stop.as_deref().unwrap_or_default());
+        crate::bridge::native::ffi::linux_tray_set_sharing(&menu_text(&stop.unwrap_or_default(), sni_tray()));
     }
+}
+
+/// Whether the desktop draws the menu itself, from what Qt sends it over D-Bus. Qt decides
+/// it the same way, once.
+fn sni_tray() -> bool {
+    static SNI: OnceLock<bool> = OnceLock::new();
+    *SNI.get_or_init(|| {
+        super::session_bus()
+            .is_ok_and(|conn| super::dbus_name_has_owner(&conn, "org.kde.StatusNotifierWatcher"))
+    })
+}
+
+/// A menu entry with a name in it. Sent over D-Bus, `_` marks the next letter as the one to
+/// press, where Qt has `&`, and Qt doesn't tell them apart: "Pixel_9" would lose its `_`.
+fn menu_text(text: &str, sni: bool) -> String {
+    if sni { text.replace('_', "__") } else { text.to_owned() }
 }
 
 /// Puts the icon in the user's hicolor theme, where the panel finds it by
@@ -546,6 +567,7 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
+        "CLEAR_NOTIFICATIONS" => Some(TrayEvent::ClearNotifications),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "STOP_SHARING" => Some(TrayEvent::StopSharing),
         "QUIT" => Some(TrayEvent::Quit),
@@ -649,6 +671,7 @@ impl Tray {
                 &labels.find_phone,
                 &labels.open_link,
                 &labels.pause_notifications,
+                &labels.clear_notifications,
                 &labels.show_island,
                 &labels.quit,
                 is_hidden(),
@@ -731,7 +754,9 @@ impl Tray {
 
     pub fn set_batteries(&self, rows: &[String]) {
         if !cfg!(test) {
-            crate::bridge::native::ffi::linux_tray_set_batteries(rows);
+            let sni = sni_tray();
+            let rows: Vec<String> = rows.iter().map(|row| menu_text(row, sni)).collect();
+            crate::bridge::native::ffi::linux_tray_set_batteries(&rows);
         }
     }
 
@@ -758,6 +783,13 @@ impl Tray {
         }
         if !cfg!(test) {
             crate::bridge::native::ffi::linux_tray_set_find_phone_enabled(enabled);
+        }
+    }
+
+    /// Whether "Clear phone notifications" is offered (there are some).
+    pub fn set_can_clear_notifications(&self, can: bool) {
+        if !cfg!(test) {
+            crate::bridge::native::ffi::linux_tray_set_can_clear(can);
         }
     }
 

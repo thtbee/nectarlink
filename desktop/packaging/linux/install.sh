@@ -16,7 +16,7 @@
 #
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
-#   --no-extras        Install the app only (no webcam or firewall setup)
+#   --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
 #   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -135,7 +135,7 @@ Installs NectarLink on Linux, with everything it needs.
 
 Options:
   --uninstall        Remove NectarLink and the system settings this added
-  --no-extras        Install the app only (no webcam or firewall setup)
+  --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
   --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -387,7 +387,7 @@ install_tarball_dependencies() {
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
             xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxkbcommon-x11 libsm libice \
-            fuse3 openh264 libpulse libxtst libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
+            fuse3 openh264 libpulse libxtst libxi libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
             || note "$missing"
     elif has apt-get; then
         admin apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
@@ -475,6 +475,32 @@ install_app() {
 # Whether the kernel can load modules here (not in most containers).
 can_load_modules() {
     [ -d "/lib/modules/$(uname -r)" ] && has modprobe
+}
+
+# The .deb and .rpm recommend these themselves; the tarball can't.
+setup_screen() {
+    [ "$PACKAGE" = tarball ] || return 0
+    step "This PC's screen on your other devices"
+    if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+        return 0
+    fi
+    if has pacman; then
+        admin pacman -S --needed --noconfirm gstreamer gst-plugins-base gst-plugin-pipewire || true
+    elif has apt-get; then
+        admin env DEBIAN_FRONTEND=noninteractive apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base \
+            gstreamer1.0-pipewire || true
+    elif has dnf; then
+        admin dnf install -y gstreamer1 gstreamer1-plugins-base pipewire-gstreamer || true
+    elif has zypper; then
+        admin zypper --non-interactive install gstreamer-utils gstreamer-plugins-base gstreamer-plugin-pipewire || true
+    fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+    else
+        note "On Wayland, showing this PC's screen needs GStreamer's PipeWire plugin, which isn't installed."
+    fi
 }
 
 setup_webcam() {
@@ -595,7 +621,9 @@ ports_for() {
     esac
 }
 
-# Prints the commands that open (or with $1 = delete, close) the ports.
+# Prints the commands that open (with $1 = prepend) or close (delete) the ports.
+# In front of the rules that are there: the first that fits decides, and that
+# may be one that denies.
 ufw_rules() {
     for net in $PRIVATE_NETS fe80::/10; do
         for port in $(ports_for "$net"); do
@@ -610,13 +638,14 @@ ufw_rules() {
 firewalld_rules() {
     for zone in $ZONES; do
         for net in $PRIVATE_NETS fe80::/10; do
-            case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+            # IPv6 rules are refused where IPv6 is off, and then nothing comes in that way.
+            case "$net" in fe80::*) family=ipv6 may_fail=" || true" ;; *) family=ipv4 may_fail="" ;; esac
             for port in $(ports_for "$net"); do
                 for proto in tcp udp; do
-                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'$may_fail"
                 done
             done
-            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'$may_fail"
         done
     done
 }
@@ -660,15 +689,22 @@ firewall_kind() {
 }
 
 # Tells the app which ports were opened (it can't read the rules itself). Ones
-# noted before stay, on lines of their own, for the uninstaller to close.
+# noted before stay, on lines of their own, for the uninstaller to close. With
+# $1 = opening, before the first rule, all of them are such: if a step fails,
+# some may be open.
 remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
     dir="$(app_data)"
     opened="$(numbers "$OPEN_PORTS $IPV6_PORTS")"
+    noted_before="$(read_file "$dir/firewall_verified")"
+    if [ "$1" = opening ]; then
+        noted_before="$noted_before $opened"
+        opened=""
+    fi
     noted="$opened"
-    for port in $(numbers "$(read_file "$dir/firewall_verified")"); do
-        printf '%s\n' "$opened" | grep -qx "$port" || noted="$noted
-earlier $port"
+    for port in $(numbers "$noted_before"); do
+        printf '%s\n' "$opened" | grep -qx "$port" || noted="${noted:+$noted
+}earlier $port"
     done
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
@@ -687,21 +723,23 @@ setup_firewall() {
     case "$(firewall_kind)" in
         ufw)
             say "Opening NectarLink's ports to your local network only"
-            ufw_rules "" | while IFS= read -r rule; do
+            remember_firewall opening
+            ufw_rules prepend | while IFS= read -r rule; do
                 # IPv6 rules fail where ufw has IPv6 turned off; that's fine.
                 # shellcheck disable=SC2086
                 admin $rule || case "$rule" in *fe80::*) ;; *) exit 1 ;; esac
             done || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
             find_zones
+            remember_firewall opening
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
             admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         *)
@@ -941,6 +979,7 @@ main() {
     find_release
     download
     install_app
+    setup_screen
     setup_webcam
     setup_input
     setup_firewall

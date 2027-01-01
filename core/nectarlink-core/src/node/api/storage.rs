@@ -234,6 +234,14 @@ impl Node {
         .await
     }
 
+    /// When part of a file last went across in [`Node::storage_fetch`], [`Node::storage_save`],
+    /// [`Node::storage_write_over`] and the other uploads of a file, or
+    /// [`Node::storage_same_content`]: one that hangs moves nothing. What's read from
+    /// [`Node::storage_read_stream`] isn't counted.
+    pub fn storage_moved_at(&self) -> Option<std::time::Instant> {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).moved
+    }
+
     /// Creates a directory at `path` on a connected phone (`storage.mkdir`).
     pub async fn storage_mkdir(&self, peer: DeviceId, path: impl Into<String>) -> Result<()> {
         let session = self.connected(&peer)?;

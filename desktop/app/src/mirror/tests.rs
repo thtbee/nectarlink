@@ -173,6 +173,58 @@ fn an_app_window_nobody_answered_for_says_what_to_do() {
     assert!(reason.contains("Telefon") && !reason.contains("Tap Allow"), "{reason}");
 }
 
+/// A phone's desktop that doesn't come up says which part didn't, in this PC's words.
+#[test]
+fn a_desktop_that_doesnt_come_up_says_why() {
+    use super::{Phase, Shown, Window, on_event, state};
+    use nectarlink_core::{DeviceId, MIRROR_DESKTOP_APP, NodeEvent};
+    let (device, session) = (DeviceId([0xa8; 32]), 32);
+    let window = Window { device, session };
+    let shown = Shown {
+        phase: Phase::Asking,
+        app: Some("Desktop".into()),
+        pkg: Some(MIRROR_DESKTOP_APP.into()),
+        restarting: false,
+        pending_notification: None,
+    };
+    state(|s| s.windows.insert(window, shown));
+    let said = |reason: &str| {
+        on_event(&NodeEvent::MirrorEnded { device, session, reason: reason.into() });
+        state(|s| s.end_reasons.remove(&window)).unwrap()
+    };
+    // The words the phone sends (`DesktopMode.kt`).
+    let codes = ["desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked"];
+    let texts: std::collections::HashSet<String> = codes.iter().map(|code| said(code)).collect();
+    assert_eq!(texts.len(), codes.len(), "each its own: {texts:?}");
+    assert!(texts.iter().all(|text| !text.contains("desktop_")), "{texts:?}");
+    // One from a newer phone.
+    assert!(said("desktop_other").contains("didn't open"));
+    state(|s| s.windows.remove(&window));
+}
+
+/// The cable was pulled and Elevated can't start without it: that's why the
+/// window ended, not the app. (#1877)
+#[test]
+fn an_app_window_that_ended_with_elevated_says_so() {
+    use super::ended_with_elevated;
+    use nectarlink_core::{FeatureState, MIRROR_SCREEN};
+    let gone = Some(FeatureState::Locked {
+        upgrade: nectarlink_core::features::Upgrade {
+            action: nectarlink_core::features::UpgradeAction::RaisePower(
+                nectarlink_core::PowerLevel::Elevated,
+            ),
+            effort: nectarlink_core::features::Effort::Minutes(1),
+        },
+    });
+    assert!(ended_with_elevated(3, true, gone));
+    // The app was closed, or the phone is no longer known.
+    assert!(!ended_with_elevated(3, true, Some(FeatureState::Available)));
+    assert!(!ended_with_elevated(3, true, None));
+    // It never opened, or it's the phone's screen, which goes without Elevated.
+    assert!(!ended_with_elevated(3, false, gone));
+    assert!(!ended_with_elevated(MIRROR_SCREEN, true, gone));
+}
+
 #[test]
 fn only_controllers_count_as_gamepads() {
     use super::{BTN_GAMEPAD, has_key};
@@ -685,7 +737,8 @@ fn an_unpaired_phones_windows_are_forgotten() {
         saved.zoom.insert(app.clone(), 120);
         saved.fixed_zoom.insert(app.clone(), 90);
         saved.fixed.insert(app.clone());
-        saved.dark.insert(app);
+        saved.dark.insert(app.clone());
+        saved.continues.insert(app);
         let monitor = super::SavedMonitor { screen: "Dell".into(), width: 1920, height: 1080, theirs: None };
         saved.monitors.insert(device.to_string(), monitor);
         saved.copy_hints.insert(device.to_string());
@@ -697,6 +750,18 @@ fn an_unpaired_phones_windows_are_forgotten() {
     assert!(json.contains(&kept.to_string()));
     assert_eq!((saved.recent.len(), saved.geometry.len(), saved.zoom.len()), (1, 1, 1));
     assert!(!saved.forget(&gone), "nothing left of it");
+}
+
+/// Windows start apps anew unless that was chosen, and a file from before it still loads.
+#[test]
+fn going_on_with_whats_open_is_off_until_chosen() {
+    use super::state::SavedWindows;
+    let mut saved: SavedWindows = serde_json::from_str(r#"{"dark": ["phone/com.example.chat"]}"#).unwrap();
+    assert!(saved.continues.is_empty());
+    assert!(!serde_json::to_string(&saved).unwrap().contains("continues"));
+    saved.continues.insert("phone/com.example.chat".into());
+    let again: SavedWindows = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+    assert!(again.continues.contains("phone/com.example.chat"));
 }
 
 /// Turning Flex mode off is what makes taps land right in a game that goes by the

@@ -58,6 +58,21 @@ Item {
             Messages.asked = []
         }
 
+        // Letters such as those of Arabic and Persian reach below their line.
+        function test_the_box_has_room_below_the_line_in_arabic_and_persian() {
+            const input = root.find(page, "composeBodyInput")
+            const scroll = input.parent.parent
+            input.text = "x"
+            compare(scroll.height, input.contentHeight)
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                verify(scroll.height >= input.contentHeight + 0.21 * input.font.pixelSize, language)
+                compare(scroll.contentHeight, scroll.height, "nothing to scroll")
+            }
+            Preferences.uiLanguage = "en"
+            input.text = ""
+        }
+
         function kept(id, to, name, body, state) {
             return JSON.stringify([{ id: id, to: to, name: name, body: body, attachment: false, state: state }])
         }

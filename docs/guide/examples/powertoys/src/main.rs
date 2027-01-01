@@ -199,7 +199,9 @@ fn api_request(cfg: &ApiTokenFile, method: &str, path: &str, body: Option<&Value
     let addr = SocketAddr::from(([127, 0, 0, 1], cfg.port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))
         .map_err(|e| format!("can't connect to NectarLink Local API at {addr}: {e}"))?;
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    // NectarLink may ask you about a file or a link first, and answers once you have.
+    let wait = if path == "/v1/send" { 60 } else { 3 };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(wait)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
 
     let body_bytes = body.map(|v| serde_json::to_vec(v).unwrap_or_default()).unwrap_or_default();

@@ -886,6 +886,16 @@ Item {
     }
 
     OnDemand {
+        id: phonesFolderPicker
+        FolderPicker {
+            what: "phones_folder"
+            title: qsTr("Show the phones' folders in")
+            currentFolder: Preferences.folderUrl(Preferences.phonesFolder)
+            onAccepted: Preferences.choosePhonesFolder(selectedFolder.toString())
+        }
+    }
+
+    OnDemand {
         id: sendFolderPicker
         FolderPicker {
             what: "agent_send_folder"
@@ -1422,6 +1432,7 @@ Item {
             SettingsNotificationsSection {
                 page: page
                 settingsLogic: settingsLogic
+                ownPopupAppsSheet: ownPopupAppsSheet
             }
 
             // ================================================================
@@ -1441,6 +1452,7 @@ Item {
                 settingsLogic: settingsLogic
                 receivedFolderPicker: receivedFolderPicker
                 recordingsFolderPicker: recordingsFolderPicker
+                phonesFolderPicker: phonesFolderPicker
                 folderSyncSheet: folderSyncSheet
             }
 
@@ -1671,6 +1683,8 @@ Item {
                 objectName: "besideThisPcRow"
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                // A Mac's own names for the keys. Not Format.withKeys: Ctrl isn't Command here.
+                property bool macKeys: page.onMac
                 visible: !platformExcluded && deviceCard.peerCanTakePointer
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
@@ -1680,7 +1694,11 @@ Item {
                         ? qsTr("Update NectarLink on that PC to use this edge.")
                         : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
-                    ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.")
+                    ? (macKeys
+                        ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.")
+                        : qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time."))
+                    : macKeys
+                    ? qsTr("Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.")
                     : qsTr("Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Row {
                     spacing: 10
@@ -1736,7 +1754,7 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 readonly property string howLong: qsTr("How long to push against the edge.")
-                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                description: deviceCard.isLevel && deviceCard.besideDwellMs > 0 && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 Row {
@@ -1771,15 +1789,16 @@ Item {
                     }
                 }
             }
-            // Which key is which on a Mac (Discussion #432).
+            // Which key is which on a Mac (Discussion #432). From another Mac
+            // they are what they are.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && deviceCard.isBeside && deviceCard.isMac
+                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside && deviceCard.isMac
             }
             ListRow {
                 objectName: "besideMacKeysRow"
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.keyboard
                 title: qsTr("Keys on that Mac")
@@ -1810,7 +1829,7 @@ Item {
                     id: macKeyRow
                     required property var modelData
                     width: deviceCard.width
-                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                         || deviceCard.macKeys !== "own"
                     visible: !platformExcluded && deviceCard.isBeside
                     subRow: true
@@ -1825,6 +1844,34 @@ Item {
                         value: deviceCard.besideOpts[macKeyRow.modelData.option] || macKeyRow.modelData.usual
                         onPicked: (key) => deviceCard.saveBeside({ [macKeyRow.modelData.option]: key })
                     }
+                }
+            }
+            // The other way round: a Mac's own keys on a PC (#1807).
+            Divider {
+                width: parent.width
+                visible: pcKeysRow.visible
+            }
+            ListRow {
+                id: pcKeysRow
+                objectName: "besidePcKeysRow"
+                width: parent.width
+                property bool fromAMac: page.onMac
+                readonly property bool asOnAPc: deviceCard.besideOpts.pcKeys === "pc"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !fromAMac || !deviceCard.isPc || deviceCard.isMac
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.keyboard
+                title: qsTr("Keys on that PC")
+                description: asOnAPc
+                    ? qsTr("In the same places as on a PC's keyboard: Control is Ctrl, Option is Win and Command is Alt.")
+                    : qsTr("Command is Ctrl, Control is Win and Option is Alt, so Command+C copies there too.")
+                Segmented {
+                    objectName: "besidePcKeys"
+                    options: [
+                        { value: "mac", label: qsTr("As on a Mac") },
+                        { value: "pc", label: qsTr("As on a PC") }
+                    ]
+                    value: pcKeysRow.asOnAPc ? "pc" : "mac"
+                    onPicked: (keys) => deviceCard.saveBeside({ pcKeys: keys })
                 }
             }
             // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).
@@ -1847,6 +1894,7 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
+            // macOS lets only the app in front hide it: there it waits at the right edge.
             Divider {
                 width: parent.width
                 visible: settingsLogic.sendsMouse && deviceCard.isBeside
@@ -1855,6 +1903,9 @@ Item {
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside
+                description: page.onMac
+                    ? qsTr("On a Mac it waits at the right edge of the screen, almost out of sight.")
+                    : ""
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
@@ -1865,6 +1916,30 @@ Item {
                         : qsTr("Hide the PC pointer while it's on the phone")
                     checked: Preferences.hideCursorOnPhone
                     onToggled: (on) => Preferences.hideCursorOnPhone = on
+                }
+            }
+            SecureDesktopControlRow {
+                deviceId: deviceCard.deviceId
+                isPc: deviceCard.isPc
+                width: parent.width
+            }
+            // For every device beside this PC (Discussion #432).
+            Divider {
+                width: parent.width
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.settingsPointer
+                title: qsTr("Keep the mouse on this PC")
+                description: qsTr("It goes over to no device until you turn this off. Another PC's mouse can still come over here.")
+                Toggle {
+                    objectName: "besideMouseStays"
+                    label: qsTr("Keep the mouse on this PC")
+                    checked: Preferences.mouseStaysHere
+                    onToggled: (on) => Preferences.mouseStaysHere = on
                 }
             }
         }
@@ -2515,6 +2590,11 @@ Item {
     TrayActionSheet { id: trayActionSheet }
 
     OnDemand {
+        id: ownPopupAppsSheet
+        OwnPopupAppsSheet {}
+    }
+
+    OnDemand {
         id: clipboardExcludedAppsSheet
         ClipboardExcludedAppsSheet {}
     }
@@ -2615,6 +2695,7 @@ Item {
     OnDemand {
         id: monitorsSheet
         MonitorsSheet {
+            onMac: page.onMac
             devices: settingsLogic.devices.filter((d) => {
                 void settingsLogic.revision
                 return d.role !== "pc" || Preferences.besidePlaces.indexOf(d.id) >= 0 || AppController.peerTakesPointer(d.id)
@@ -3073,6 +3154,10 @@ Item {
             id: sheet
         property string deviceId
         property string deviceName
+        // This phone answers this PC's administrator prompts: that goes too.
+        readonly property bool answersPrompts: Qt.platform.os === "windows" && deviceId.length > 0
+                                               && AppController.togglesRevision >= 0
+                                               && AppController.secureDesktopEnabled(deviceId)
         cardWidth: 400
         Column {
             width: parent.width
@@ -3085,6 +3170,15 @@ Item {
                 muted: true
                 text: qsTr("Both devices forget each other. You can pair them again any time.")
             }
+            Txt {
+                objectName: "unpairPromptsNote"
+                width: parent.width
+                visible: sheet.answersPrompts
+                wrapMode: Text.WordWrap
+                role: "body"
+                muted: true
+                text: qsTr("This phone can also answer this PC's administrator prompts. That ends too, and Windows asks for permission.")
+            }
             Row {
                 anchors.right: parent.right
                 spacing: 10
@@ -3093,6 +3187,8 @@ Item {
                     variant: "danger"
                     text: qsTr("Unpair")
                     onClicked: {
+                            if (sheet.answersPrompts)
+                                AppController.setSecureDesktopEnabled(sheet.deviceId, false)
                             AppController.unpair(sheet.deviceId)
                             sheet.close()
                         }
@@ -3100,6 +3196,19 @@ Item {
                 }
             }
         }
+    }
+
+    // Settings, Updates: the version before said what it could do with the data.
+    Connections {
+        target: Updater
+        function onGoBackAsked(keeps) {
+            goBackSheet.load().keeps = keeps
+            goBackSheet.open()
+        }
+    }
+    OnDemand {
+        id: goBackSheet
+        GoBackSheet {}
     }
 
     // Asks before clearing one kind of history: it can't be brought back.

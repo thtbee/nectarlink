@@ -61,50 +61,64 @@ internal fun VideoSurface(
                 translationY = z.y * size.height
             },
     ) {
-        AndroidView(
-            factory = { ctx ->
-                TextureView(ctx).apply {
-                    textureRef.view = this
-                    isOpaque = false
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        private var activeSt: SurfaceTexture? = null
-                        private var activeTarget: DecoderTarget<Surface>? = null
-
-                        override fun onSurfaceTextureAvailable(
-                            st: SurfaceTexture,
-                            width: Int,
-                            height: Int,
-                        ) {
-                            if (activeSt === st && activeTarget?.output?.isValid == true) return
-                            activeTarget?.retire()
-                            activeSt = st
-                            activeTarget = DecoderTarget(Surface(st)) { it.release() }
-                            surface.value = activeTarget
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(
-                            st: SurfaceTexture,
-                            width: Int,
-                            height: Int,
-                        ) = Unit
-
-                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            if (activeSt !== st) return true
-                            val old = activeTarget ?: return true
-                            activeSt = null
-                            activeTarget = null
-                            if (surface.value === old) surface.value = null
-                            // TextureView must leave the texture to the last decoder.
-                            old.retire { st.release() }
-                            return false
-                        }
-
-                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-                    }
-                }
-            },
-            onRelease = { if (textureRef.view === it) textureRef.view = null },
-            modifier = Modifier.fillMaxSize(),
-        )
+        DecoderTexture(surface, textureRef, Modifier.fillMaxSize())
     }
+}
+
+/**
+ * The TextureView a decoder draws into. Its SurfaceTexture becomes [surface] while it's there: a
+ * new texture retires the old target, and a destroyed one is left to the last decoder to release.
+ * [textureRef] holds the view.
+ */
+@Composable
+internal fun DecoderTexture(
+    surface: MutableState<DecoderTarget<Surface>?>,
+    textureRef: TextureRef,
+    modifier: Modifier = Modifier,
+) {
+    AndroidView(
+        factory = { ctx ->
+            TextureView(ctx).apply {
+                textureRef.view = this
+                isOpaque = false
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    private var activeSt: SurfaceTexture? = null
+                    private var activeTarget: DecoderTarget<Surface>? = null
+
+                    override fun onSurfaceTextureAvailable(
+                        st: SurfaceTexture,
+                        width: Int,
+                        height: Int,
+                    ) {
+                        if (activeSt === st && activeTarget?.output?.isValid == true) return
+                        activeTarget?.retire()
+                        activeSt = st
+                        activeTarget = DecoderTarget(Surface(st)) { it.release() }
+                        surface.value = activeTarget
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(
+                        st: SurfaceTexture,
+                        width: Int,
+                        height: Int,
+                    ) = Unit
+
+                    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                        if (activeSt !== st) return true
+                        val old = activeTarget ?: return true
+                        activeSt = null
+                        activeTarget = null
+                        if (surface.value === old) surface.value = null
+                        // TextureView must leave the texture to the last decoder.
+                        old.retire { st.release() }
+                        return false
+                    }
+
+                    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                }
+            }
+        },
+        onRelease = { if (textureRef.view === it) textureRef.view = null },
+        modifier = modifier,
+    )
 }

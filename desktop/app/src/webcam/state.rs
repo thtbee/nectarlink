@@ -6,6 +6,8 @@ use super::*;
 #[derive(Debug, Default)]
 pub(super) struct State {
     pub(super) phase: Phase,
+    /// With [`Phase::Asking`]: an app opened the virtual camera, and nobody picked this phone.
+    pub(super) asked_by_itself: bool,
     pub(super) source: Source,
     pub(super) preferred_phone: Option<DeviceId>,
     /// Selected local video file path for `Source::VideoFile`.

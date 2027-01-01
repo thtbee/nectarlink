@@ -16,6 +16,8 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.settings.DeviceAccess
+import app.nectarlink.android.ui.settings.SettingRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -141,7 +143,7 @@ object PermissionAsks {
      */
     fun rowFor(what: String, play: Boolean = app.nectarlink.android.BuildConfig.PLAY): String? = when {
         what == "power" -> "power.levels"
-        what.startsWith("allow:") -> app.nectarlink.android.ui.settings.DeviceAccess.rowKeyFor(what.removePrefix("allow:"))
+        what.startsWith("allow:") -> switchFor(what)?.key
         else -> when (what.removePrefix("permission:").takeIf { what.startsWith("permission:") }) {
             "notification_access" -> "perm.notif"
             "phone" -> "perm.calls"
@@ -154,6 +156,10 @@ object PermissionAsks {
             else -> null
         }
     }
+
+    /** The switch an `allow:` ask is about. */
+    private fun switchFor(what: String): SettingRow? =
+        what.removePrefix("allow:").takeIf { what.startsWith("allow:") }?.let { DeviceAccess.rowFor(it) }
 
     /** Shows [pcName]'s ask; false if it's unknown or notifications are off. */
     fun show(context: Context, pcId: String, pcName: String, what: String): Boolean {
@@ -172,6 +178,8 @@ object PermissionAsks {
             what.startsWith("allow:") -> R.string.permission_ask_allow_title to R.string.permission_ask_allow_text
             else -> R.string.permission_ask_permission_title to R.string.permission_ask_permission_text
         }
+        // Which switch it's about, first: the page has many.
+        val name = switchFor(what)?.let { context.getString(it.title) }
         val open = PendingIntent.getActivity(
             context,
             (pcId + what).hashCode(),
@@ -185,11 +193,12 @@ object PermissionAsks {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(title, from))
-            .setContentText(context.getString(text))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(text)))
+            .setContentText(name ?: context.getString(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(name, context.getString(text)).joinToString("\n")))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, pcId))
             .build()
         return runCatching { NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification) }.isSuccess
     }

@@ -35,7 +35,7 @@ use windows::Win32::{
     },
 };
 
-use super::tray::{WM_FLYOUT_DISMISS, WM_SHELF_DISMISS, WM_TRAY_WHEEL};
+use super::tray::{WM_FLYOUT_DISMISS, WM_MEDIA_WHEEL, WM_SHELF_DISMISS, WM_TRAY_WHEEL};
 
 /// What the tray watches the mouse for, in physical screen pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,6 +49,8 @@ pub struct Watch {
     /// The media tray icon (#911), if it's showing: a click there plays or
     /// pauses, and leaves the flyout open (#1067).
     pub media_icon: RECT,
+    /// The wheel over the media tray icon (#1854).
+    pub media_wheel: bool,
     /// A click outside the Shelf and the main icon, while the Shelf is open
     /// without focus (over a full-screen app, or Windows refused it focus).
     pub shelf_outside: bool,
@@ -64,12 +66,13 @@ impl Watch {
         icon: NO_RECT,
         flyout: NO_RECT,
         media_icon: NO_RECT,
+        media_wheel: false,
         shelf_outside: false,
         shelf: NO_RECT,
     };
 
     fn any(&self) -> bool {
-        self.wheel || self.outside || self.shelf_outside
+        self.wheel || self.media_wheel || self.outside || self.shelf_outside
     }
 }
 
@@ -78,6 +81,8 @@ impl Watch {
 pub enum Hit {
     /// The wheel turned over the icon, by this delta (120 a notch).
     Wheel(i32),
+    /// The same over the media tray icon.
+    MediaWheel(i32),
     /// A button went down outside the flyout and the icon.
     Outside,
 }
@@ -116,6 +121,9 @@ pub fn classify(watch: &Watch, msg: u32, pt: POINT, mouse_data: u32) -> Option<H
     match msg {
         WM_MOUSEWHEEL if watch.wheel && point_in_rect(pt, watch.icon) => {
             Some(Hit::Wheel(i32::from((mouse_data >> 16) as i16)))
+        }
+        WM_MOUSEWHEEL if watch.media_wheel && point_in_rect(pt, watch.media_icon) => {
+            Some(Hit::MediaWheel(i32::from((mouse_data >> 16) as i16)))
         }
         WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN
             if watch.outside
@@ -251,6 +259,7 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
     {
         let (msg, arg) = match hit {
             Hit::Wheel(delta) => (WM_TRAY_WHEEL, delta as isize as usize),
+            Hit::MediaWheel(delta) => (WM_MEDIA_WHEEL, delta as isize as usize),
             Hit::Outside => (WM_FLYOUT_DISMISS, 0),
         };
         // SAFETY: posting never waits on the UI thread.
@@ -262,8 +271,8 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
     }
     // SAFETY: passes every event on along the hook chain.
     let next = unsafe { CallNextHookEx(None, code, wparam, lparam) };
-    // The wheel over our icon is ours: the taskbar under it doesn't get it too.
-    if matches!(hit, Some(Hit::Wheel(_))) { LRESULT(1) } else { next }
+    // The wheel over our icons is ours: the taskbar under them doesn't get it too.
+    if matches!(hit, Some(Hit::Wheel(_) | Hit::MediaWheel(_))) { LRESULT(1) } else { next }
 }
 
 #[cfg(test)]
@@ -321,6 +330,23 @@ mod tests {
         // The wheel there isn't the main icon's.
         let wheel = Watch { wheel: true, ..with };
         assert_eq!(classify(&wheel, WM_MOUSEWHEEL, on_media, wheel_data(120)), None);
+    }
+
+    #[test]
+    fn the_wheel_over_the_media_icon_is_its_own() {
+        let media = RECT { left: 130, top: 100, right: 154, bottom: 124 };
+        let (on_media, on_icon) = (POINT { x: 140, y: 110 }, POINT { x: 110, y: 110 });
+        let watch = Watch { media_wheel: true, media_icon: media, icon: ICON, ..Watch::NONE };
+        assert!(watch.any(), "the mouse is hooked for it alone");
+        assert_eq!(classify(&watch, WM_MOUSEWHEEL, on_media, wheel_data(-120)), Some(Hit::MediaWheel(-120)));
+        assert_eq!(classify(&watch, WM_MOUSEWHEEL, on_icon, wheel_data(120)), None);
+        let both = Watch { wheel: true, ..watch };
+        assert_eq!(classify(&both, WM_MOUSEWHEEL, on_icon, wheel_data(120)), Some(Hit::Wheel(120)));
+        assert_eq!(classify(&both, WM_MOUSEWHEEL, on_media, wheel_data(120)), Some(Hit::MediaWheel(120)));
+        // A click there is still no wheel, and the icon may be gone.
+        assert_eq!(classify(&watch, WM_LBUTTONDOWN, on_media, 0), None);
+        let gone = Watch { media_icon: NO_RECT, ..watch };
+        assert_eq!(classify(&gone, WM_MOUSEWHEEL, on_media, wheel_data(120)), None);
     }
 
     #[test]

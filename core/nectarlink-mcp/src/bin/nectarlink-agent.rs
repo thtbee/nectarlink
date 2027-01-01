@@ -80,7 +80,11 @@ enum Command {
         /// Wait until something is different from this `revision` (up to 20 seconds).
         #[arg(long, conflicts_with = "action")]
         since: Option<String>,
-        /// ring, stop_ring, send_clipboard, play, pause, next, previous, open or send.
+        /// The phones' notifications too. Needs Notifications and messages on, under Local automation API.
+        #[arg(long, conflicts_with = "action")]
+        notifications: bool,
+        /// ring, stop_ring, send_clipboard, clear_notifications, dismiss, reply, play, pause, next, previous,
+        /// open or send. reply opens it in NectarLink, where it's written.
         action: Option<String>,
         /// For send: the files and folders.
         #[arg(requires = "action")]
@@ -91,6 +95,9 @@ enum Command {
         /// The player, for play, pause, next and previous.
         #[arg(long, requires = "action")]
         player: Option<String>,
+        /// The notification's key, for dismiss and reply.
+        #[arg(long, requires = "action")]
+        key: Option<String>,
     },
 }
 
@@ -111,18 +118,27 @@ fn main() -> anyhow::Result<()> {
             Command::Events { agent, kinds, since, once } => {
                 nectarlink_mcp::cli::events(agent, kinds, *since, *once).await
             }
-            Command::Widget { follow: true, .. } => nectarlink_mcp::widget::follow().await,
+            Command::Widget { follow: true, notifications, .. } => {
+                nectarlink_mcp::widget::follow(*notifications).await
+            }
             Command::Widget { action: Some(action), files, device, .. } if action == "send" => {
                 nectarlink_mcp::widget::send_files(device.as_deref(), files).await
             }
             Command::Widget { action: Some(action), files, .. } if !files.is_empty() => {
                 anyhow::bail!("only send takes files, not {action}")
             }
-            Command::Widget { action: Some(action), device, player, .. } => {
-                let (device, player) = (device.as_deref(), player.as_deref());
-                nectarlink_mcp::widget::press(nectarlink_mcp::widget::Press { action, device, player }).await
+            Command::Widget { action: Some(action), device, player, key, .. } => {
+                nectarlink_mcp::widget::press(nectarlink_mcp::widget::Press {
+                    action,
+                    device: device.as_deref(),
+                    player: player.as_deref(),
+                    key: key.as_deref(),
+                })
+                .await
             }
-            Command::Widget { since, .. } => nectarlink_mcp::widget::show(since.as_deref()).await,
+            Command::Widget { since, notifications, .. } => {
+                nectarlink_mcp::widget::show(since.as_deref(), *notifications).await
+            }
         }
     })?;
     std::process::exit(code);

@@ -73,14 +73,23 @@ class PadLayoutTest {
         for ((w, h) in screens) for (dp in cutouts(w.toFloat(), h.toFloat())) for (scale in PadLayout.SIZES) for (density in listOf(1f, 2.75f)) {
             val size = IntSize((w * density).toInt(), (h * density).toInt())
             val px = dp.map { Rect(it.left * density, it.top * density, it.right * density, it.bottom * density) }
-            check("${w}x$h, $dp, size $scale, density $density", PadLayout(size, density, scale, px), size, px, density)
+            for (over in listOf(false, true)) {
+                val layout = PadLayout(size, density, scale, px, overPicture = over)
+                check("${w}x$h, $dp, size $scale, density $density, over the picture $over", layout, size, px, density)
+            }
         }
     }
 
     @Test
     fun `nothing drawn overlaps, leaves the screen or lies under the camera`() = everywhere { where, layout, size, cutouts, density ->
         val pill = layout.freeAtTop.coerceAtMost(220f * density) / 2f
-        val all = drawn(layout) + ("pill" to Shape.Box(Rect(size.width / 2f - pill, 8f * density, size.width / 2f + pill, 48f * density)))
+        val top = if ("picture true" in where) {
+            val bar = 2f * PadLayout.BAR_HEIGHT * density
+            "bar" to Shape.Box(Rect(size.width / 2f - bar, layout.barTop, size.width / 2f + bar, layout.barTop + bar / 2f))
+        } else {
+            "pill" to Shape.Box(Rect(size.width / 2f - pill, 8f * density, size.width / 2f + pill, 48f * density))
+        }
+        val all = drawn(layout) + top
         val shapes = all.entries.toList()
         for (i in shapes.indices) {
             val (name, shape) = shapes[i]
@@ -137,6 +146,25 @@ class PadLayoutTest {
         assertNear(Offset(436.5f, 150f), l.guide)
         assertNear(Offset(16f, 12f), l.leftTray.topLeft)
         assertEquals(60f, l.stickRadius, 0.01f)
+    }
+
+    @Test
+    fun `over the picture the thumbs find everything where the Gamepad has it, and the middle is free`() {
+        val (usual, over) = listOf(false, true).map { PadLayout(IntSize(873, 393), 1f, overPicture = it) }
+        assertNear(usual.leftStick, over.leftStick)
+        assertNear(usual.face, over.face)
+        assertNear(usual.dpad, over.dpad)
+        assertNear(usual.rightStick, over.rightStick)
+        assertEquals(usual.lt, over.lt)
+        assertEquals(usual.rb, over.rb)
+        assertNear(Offset(312.5f, 32f), over.back)
+        assertNear(Offset(560.5f, 32f), over.start)
+        assertNear(Offset(436.5f, 359f), over.guide)
+        // A small phone has no room beside the bar: they go under it.
+        val small = PadLayout(IntSize(640, 360), 1f, overPicture = true)
+        assertNear(Offset(288f, 86f), small.back)
+        assertNear(Offset(352f, 86f), small.start)
+        assertNear(Offset(320f, 326f), small.guide)
     }
 
     @Test

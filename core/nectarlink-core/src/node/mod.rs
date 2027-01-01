@@ -42,7 +42,7 @@ use crate::{
         self, HomeRelay, RelayEdit, RelayEditError, RelayProbe, RelayRoute, RelaySettings, RelaySnapshot,
     },
     session::{self, CLOSE_DUPLICATE, CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
-    store::Store,
+    store::{Place, Store},
     transfer,
 };
 
@@ -175,6 +175,8 @@ pub(crate) struct LocalState {
     pub install_key: Option<crate::identity::InstallKey>,
     /// The account this app runs in, on a computer.
     pub account: Option<crate::identity::Account>,
+    /// The computer this app runs on, by its hardware.
+    pub computer: Option<crate::identity::Computer>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -192,6 +194,11 @@ impl LocalState {
     /// The account this app runs in as `peer` sees it, if the app named one.
     pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
         Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
+    }
+
+    /// The computer this app runs on as `peer` sees it, if the app named one.
+    pub fn computer_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.computer_for(peer, self.computer.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.
@@ -423,6 +430,8 @@ pub(crate) struct Shared {
     /// The PCs whose screen this PC asked for or shows, each with the number
     /// of its newest ask, so the end of an older view doesn't end a newer one.
     pub(crate) pc_views: Mutex<HashMap<DeviceId, u64>>,
+    /// This phone's screen asked for or shown on another one, and the other way round.
+    pub(crate) phone_screens: Mutex<crate::phone_screen::PhoneScreens>,
     /// Phones allowed to view this PC's webcam for this connection only.
     pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,
@@ -456,8 +465,12 @@ pub(crate) struct Shared {
     pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
+    /// What the requests being handled hold, over all sessions.
+    pub(crate) message_memory: crate::session::MessageMemory,
     /// Pens going to PCs and coming in from phones (`crate::pen`).
     pub(crate) pens: Mutex<crate::pen::Pens>,
+    /// Phone side: administrator prompts of PCs shown here (`crate::secure_desktop`).
+    pub(crate) secure_desktop: crate::secure_desktop::State,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
     pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
     /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't
@@ -548,6 +561,10 @@ pub(crate) struct Shared {
     pub(crate) clipboard_expiry: Arc<Notify>,
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
+    /// Paused sends, which let the ones after them go ([`LaneTurn`]).
+    queue_aside: Mutex<std::collections::HashSet<String>>,
+    /// The lanes whose next turn is for sends that were paused and go on, with how many.
+    queue_going_on: Mutex<HashMap<(DeviceId, crate::store::QueueLane), usize>>,
     /// The devices whose waiting notes are being sent now, and whether to look for more
     /// once that's done (`crate::chat::send_waiting`).
     pub(crate) chat_senders: Mutex<HashMap<DeviceId, bool>>,
@@ -594,6 +611,9 @@ pub(crate) struct Shared {
     /// checked under `transfers` -> `cancelled_transfers` lock order so a cancel
     /// and a new offer/delivery can never race past each other.
     cancelled_transfers: Mutex<std::collections::HashSet<(DeviceId, String)>>,
+    /// Sends that began anew, as their files had changed, and how often
+    /// ([`Shared::id_over_there`]).
+    begun_anew: Mutex<HashMap<String, u8>>,
     /// The node's runtime, for work started from non-async callers.
     pub(crate) runtime: tokio::runtime::Handle,
     /// One Away mode change at a time.

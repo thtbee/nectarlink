@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">O PC não respondeu. Verifique o firewall dele com o Diagnóstico de conexão no NectarLink. O Wi-Fi para convidados e alguns roteadores também bloqueiam. Nesse caso, um cabo USB funciona.</string>
     <string name="pair_unreached_vpn">Uma VPN está ativa. Se ainda não funcionar, desative-a durante o pareamento.</string>
     <string name="pair_open_wifi">Configurações de Wi-Fi</string>
+    <string name="pair_blocked_vpn">O Android está bloqueando a rede do NectarLink. Isso acontece quando a VPN está desativada e “Bloquear conexões sem VPN” está ativado. Ative a VPN ou desative essa opção nas configurações de VPN.</string>
+    <string name="pair_open_vpn">Configurações de VPN</string>
+    <string name="network_permission_off">Este celular não deixa o NectarLink usar a rede. Em Informações do app, abra Permissões e permita “Network”.</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
     <string name="pair_failed_other">Não foi possível parear. Abra a tela de pareamento no PC e tente de novo.</string>
     <string name="your_pc">seu PC</string>
@@ -116,10 +119,10 @@
     <string name="media_seek">Posição na faixa</string>
     <string name="action_send_files">Enviar arquivos</string>
     <string name="action_send_folder">Enviar uma pasta</string>
-    <string name="input_service_label">NectarLink: controle pelo PC</string>
-    <string name="input_service_description">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular enquanto você compartilha a tela dele com um PC pareado ou digita nele pelo PC. Para digitar, ele lê o campo de texto em que você está digitando e encontra o botão Enviar. Ele não coleta nem compartilha o que está na tela.</string>
+    <string name="input_service_label">NectarLink: controle pelos seus dispositivos</string>
+    <string name="input_service_description">Permite que seu próprio PC, celular ou tablet pareado toque, deslize e digite neste celular enquanto você compartilha a tela com ele, ou digita nele pelo PC. Para digitar, ele lê o campo de texto em que você está digitando e encontra o botão Enviar. Ele não coleta nem compartilha o que está na tela.</string>
     <string name="control_title">Usar o mouse e o teclado do PC</string>
-    <string name="control_off">Ative o Assist para tocar, deslizar e digitar aqui pelo PC. Em Acessibilidade, o nome é “NectarLink: controle pelo PC”.</string>
+    <string name="control_off">Ative o Assist para tocar, deslizar e digitar aqui pelo PC, ou pelo seu outro celular ou tablet. Em Acessibilidade, o nome é “NectarLink: controle pelos seus dispositivos”.</string>
     <string name="control_harmony_blocked">O HarmonyOS não deixa apps Android controlarem a tela.</string>
     <string name="elevated_harmony_unavailable">Precisa da Depuração por Wi-Fi do Android, que o HarmonyOS não oferece a apps Android.</string>
     <string name="dnd_access_title">Não perturbe e modo silencioso</string>
@@ -149,13 +152,13 @@
     <string name="elevated_running_root">Iniciado pelo root.</string>
     <string name="elevated_root_failed">O root não foi permitido, ou o seu gerenciador de root não consegue iniciar o Elevated. No KernelSU ou APatch, adicione o NectarLink à lista de Superusuário e tente de novo. Ou use a depuração por Wi-Fi.</string>
     <string name="elevated_root_no_groups">O seu gerenciador de root não deu ao auxiliar do NectarLink o acesso necessário. Atualize o Magisk para a versão 26 ou mais recente e tente de novo, ou configure pela depuração por Wi-Fi.</string>
-    <string name="elevated_shizuku_hint">Sem pareamento próprio, e continua funcionando fora do Wi-Fi enquanto o Shizuku estiver rodando. As mesmas permissões da depuração por Wi-Fi.</string>
-    <string name="elevated_running_shizuku">Iniciado pelo Shizuku.</string>
-    <string name="elevated_shizuku_waiting">Aguardando o Shizuku. Inicie-o no app Shizuku e abra o NectarLink.</string>
-    <string name="elevated_shizuku_not_running">O Shizuku não está em execução. Inicie-o no app Shizuku e tente de novo.</string>
-    <string name="elevated_shizuku_denied">O Shizuku não autorizou o NectarLink. Permita o acesso no Shizuku (e atualize o app se estiver desatualizado) e tente de novo.</string>
-    <string name="elevated_shizuku_root">Não funcionou com o Shizuku rodando como root. Inicie o Shizuku pela depuração por Wi-Fi ou escolha Root.</string>
-    <string name="elevated_open_shizuku">Abrir Shizuku</string>
+    <string name="elevated_shizuku_hint">Sem pareamento próprio, e continua funcionando fora do Wi-Fi enquanto o %1$s estiver rodando. As mesmas permissões da depuração por Wi-Fi.</string>
+    <string name="elevated_running_shizuku">Iniciado pelo %1$s.</string>
+    <string name="elevated_shizuku_waiting">Aguardando o %1$s. Inicie-o no app %1$s e abra o NectarLink.</string>
+    <string name="elevated_shizuku_not_running">O %1$s não está em execução. Inicie-o no app %1$s e tente de novo.</string>
+    <string name="elevated_shizuku_denied">O %1$s não autorizou o NectarLink. Permita o acesso no %1$s (e atualize o app se estiver desatualizado) e tente de novo.</string>
+    <string name="elevated_shizuku_root">Não funcionou com o %1$s rodando como root. Inicie o %1$s pela depuração por Wi-Fi ou escolha Root.</string>
+    <string name="elevated_open_shizuku">Abrir %1$s</string>
     <string name="elevated_turn_off">Desligar</string>
     <string name="elevated_try_again">Tentar de novo</string>
     <string name="elevated_steps_title">Configurar a depuração por Wi-Fi</string>
@@ -193,6 +196,67 @@
     <string name="mirror_since">Desde %1$s</string>
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
+    <string name="channel_phone_screen_asks">Sua tela em outro celular: perguntas</string>
+    <string name="channel_phone_screen">Sua tela em outro celular</string>
+    <string name="channel_phone_screen_seen">Quem viu sua tela</string>
+    <string name="phone_screen_a_device">Outro dispositivo</string>
+    <string name="phone_screen_ask_use">Deixar sua tela ser vista e usada por %1$s?</string>
+    <string name="phone_screen_ask_see">Deixar sua tela ser vista por %1$s?</string>
+    <string name="phone_screen_ask_text">Tudo o que está nela aparece lá, até você parar ou bloquear este celular.</string>
+    <string name="phone_screen_add_sign">Mostrar um sinal na tela</string>
+    <string name="phone_screen_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso a tela dele não pode ser mostrada.</string>
+    <string name="phone_screen_shown_use">Sua tela está sendo vista e usada por %1$s</string>
+    <string name="phone_screen_shown_see">Sua tela está sendo vista por %1$s</string>
+    <string name="phone_screen_shown_text">Bloquear este celular também encerra.</string>
+    <string name="phone_screen_sign">Vista por %1$s · Parar</string>
+    <string name="phone_screen_sign_stop">Esta tela está sendo vista por %1$s. Parar</string>
+    <string name="phone_screen_seen_use">Sua tela foi vista e usada por %1$s</string>
+    <string name="phone_screen_seen_see">Sua tela foi vista por %1$s</string>
+    <string name="phone_screen_seen_text">De %1$s a %2$s</string>
+    <string name="phone_screen_never">Não deixar perguntar de novo</string>
+    <string name="phone_screen_tap_here">Isto precisa ser tocado no próprio celular, por quem está com ele na mão.</string>
+    <string name="phone_screen_toggle">Pode pedir para ver esta tela</string>
+    <string name="phone_screen_toggle_hint">Você responde a cada vez, neste celular. Desativado, ele não pode pedir.</string>
+    <string name="timeline_your_screen">Sua tela em outro dispositivo</string>
+    <string name="timeline_their_screen">A tela de outro dispositivo</string>
+    <string name="see_screen">Ver tela</string>
+    <string name="see_screen_waiting">Toque em Permitir em %1$s</string>
+    <string name="see_screen_picture">A tela de %1$s</string>
+    <string name="see_screen_back">Voltar</string>
+    <string name="see_screen_home">Início</string>
+    <string name="see_screen_recents">Recentes</string>
+    <string name="see_screen_keyboard">Teclado</string>
+    <string name="see_screen_close">Fechar</string>
+    <string name="see_screen_type">Digite em %1$s</string>
+    <string name="see_screen_view_only">Só visualização. Para usar, ative o Assist em %1$s e pergunte de novo</string>
+    <string name="see_screen_ask_again">Perguntar de novo</string>
+    <string name="see_screen_stop_mine">Parar de compartilhar</string>
+    <string name="see_screen_refused">%1$s disse não</string>
+    <string name="see_screen_refused_text">Nada foi mostrado.</string>
+    <string name="see_screen_no_answer">Ninguém respondeu em %1$s</string>
+    <string name="see_screen_locked">%1$s está bloqueado</string>
+    <string name="see_screen_locked_text">Desbloqueie lá e pergunte de novo.</string>
+    <string name="see_screen_stopped">%1$s parou de compartilhar</string>
+    <string name="see_screen_time_up">%1$s parou sozinho</string>
+    <string name="see_screen_time_up_text">Isso acontece depois de 30 minutos, ou quando ninguém toca nele por um tempo. Pergunte de novo para continuar.</string>
+    <string name="see_screen_left">Você saiu da tela de %1$s</string>
+    <string name="see_screen_lost">Conexão com %1$s perdida</string>
+    <string name="see_screen_again_text">É preciso permitir de novo lá.</string>
+    <string name="see_screen_far">Use o mesmo Wi-Fi</string>
+    <string name="see_screen_far_text">Isso só funciona enquanto os dois estão na mesma rede.</string>
+    <string name="see_screen_failed">%1$s não conseguiu mostrar a tela</string>
+    <string name="see_screen_paused">Espere antes de perguntar de novo</string>
+    <string name="see_screen_paused_text">Depois de um não ou de Parar, %1$s fica um tempo sem perguntar.</string>
+    <string name="see_screen_busy">%1$s está ocupado</string>
+    <string name="see_screen_busy_text">Está mostrando a tela a outro dispositivo, ou vendo a de outro.</string>
+    <string name="see_screen_sees_yours">%1$s vê sua tela</string>
+    <string name="see_screen_sees_yours_text">Só um pode olhar por vez. Pare aqui primeiro.</string>
+    <string name="see_screen_cant_ask">%1$s não pode perguntar agora</string>
+    <string name="see_screen_cant_ask_text">As notificações do NectarLink precisam estar ativadas lá, e não silenciosas.</string>
+    <string name="see_screen_off">%1$s não aceita essa pergunta</string>
+    <string name="see_screen_off_text">Está desativado lá para este dispositivo, em Configurações › Seus dispositivos.</string>
+    <string name="see_screen_old">Atualize o NectarLink em %1$s</string>
+    <string name="see_screen_old_text">A versão dele ainda não consegue mostrar a tela em um celular.</string>
     <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
     <string name="mirror_already_shared">Já compartilhado com %1$s. Pare isso primeiro.</string>
     <string name="mirror_no_prompt">O compartilhamento de tela deste celular não existe ou está desativado, por isso um PC não pode mostrar a tela dele.</string>
@@ -204,6 +268,7 @@
     </plurals>
     <string name="app_windows_text">Aparecem em %1$s. Rodam neste celular.</string>
     <string name="app_window_ask_title">%1$s quer abrir %2$s</string>
+    <string name="app_window_ask_desktop">a área de trabalho deste celular</string>
     <string name="app_window_no_answer">O celular pergunta antes. Toque em Permitir na notificação dele e abra o app de novo.</string>
     <string name="app_window_cant_ask">O celular não conseguiu perguntar. Ative as notificações do NectarLink nele ou abra o NectarLink nele e abra o app de novo.</string>
     <string name="app_window_allowed_late">Permitido. Abra o app de novo em %1$s.</string>
@@ -406,6 +471,7 @@
     <string name="pc_unlock_not_enrolled">O desbloqueio com este celular não está configurado para a conta em %1$s. Ative no NectarLink no PC.</string>
     <string name="pc_unlock_not_ready">Não é possível desbloquear %1$s daqui agora. Reinicie o NectarLink no PC e tente novamente.</string>
     <string name="pc_unlock_busy">%1$s já está sendo desbloqueado. Tente novamente em alguns segundos.</string>
+    <string name="pc_unlock_too_often">O desbloqueio de %1$s foi pedido vezes demais. Espere 15 minutos ou desbloqueie no PC.</string>
     <string name="action_sleep_pc">Suspender</string>
     <string name="action_hibernate_pc">Hibernar</string>
     <string name="action_phone_sound_on_pc">Tocar o som do celular no PC</string>
@@ -568,6 +634,20 @@
     <string name="gamepad_vibration">Vibração</string>
     <string name="gamepad_partway">Apertar os gatilhos parcialmente</string>
     <string name="gamepad_partway_hint">Deslize para baixo para apertar mais</string>
+    <string name="gamepad_rumble">Vibração do jogo</string>
+    <string name="gamepad_rumble_hint">Vibra junto com o jogo</string>
+    <string name="gamepad_visibility">Visibilidade</string>
+    <string name="gamepad_visibility_faint">Fraca</string>
+    <string name="gamepad_visibility_medium">Média</string>
+    <string name="gamepad_visibility_strong">Forte</string>
+    <string name="gamepad_left_stick">Analógico esquerdo</string>
+    <string name="gamepad_right_stick">Analógico direito</string>
+    <string name="gamepad_dpad">Direcional</string>
+    <string name="gamepad_customize_hint">Arraste uma parte para movê-la. Toque nela para mudar o tamanho ou ocultá-la.</string>
+    <string name="gamepad_move_left">Mover para a esquerda</string>
+    <string name="gamepad_move_right">Mover para a direita</string>
+    <string name="gamepad_save_changes">Salvar as alterações?</string>
+    <string name="gamepad_discard">Descartar</string>
     <string name="gamepad_leave">Sair</string>
     <string name="gamepad_reconnects">A conexão volta sozinha.</string>
     <string name="gamepad_intro">Polegares nos analógicos, indicadores em cima. Toque duas vezes em um analógico e segure para clicar.</string>
@@ -617,6 +697,30 @@
     <string name="pc_mirror_source_unavailable">Esta fonte não está disponível. Escolha novamente o que compartilhar.</string>
     <string name="pc_mirror_secure_screen">O Windows está pedindo permissão no PC. Responda lá para o controle voltar.</string>
     <string name="pc_mirror_pc_locked">O PC está bloqueado. Desbloqueie lá para o controle voltar.</string>
+    <string name="pc_secure_desktop_prompt_title">Pedido de administrador em %1$s</string>
+    <string name="pc_secure_desktop_yes">Sim</string>
+    <string name="pc_secure_desktop_no">Não</string>
+    <string name="pc_secure_desktop_check_hint">Confira se é o pedido que você espera e responda.</string>
+    <string name="pc_secure_desktop_finger_title">Dizer Sim em %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Isso permite que o app da imagem faça alterações como administrador. Vale só para este pedido.</string>
+    <string name="pc_secure_desktop_finger_touch">Toque no sensor de digitais para dizer Sim em %1$s. Isso permite que o app da imagem faça alterações como administrador.</string>
+    <string name="pc_secure_desktop_answered">Enviado ao PC.</string>
+    <string name="pc_secure_desktop_key_gone">Este celular não pode mais dizer Sim porque as digitais dele mudaram. Desative e ative isso de novo em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s mostra um código para que este celular possa responder aos pedidos de administrador dele. Só continue se você acabou de ativar isso lá.</string>
+    <string name="pc_secure_desktop_enroll_open">Digitar código</string>
+    <string name="pc_secure_desktop_waiting">Aguardando a imagem do PC.</string>
+    <string name="pc_secure_desktop_stale_hint">A imagem parou de atualizar. O controle fica pausado até ela voltar.</string>
+    <string name="pc_secure_desktop_stop">Parar</string>
+    <string name="pc_secure_desktop_enroll_title">Responder pedidos de administrador em %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Digite o código mostrado em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Esse código não confere. Digite o novo que %1$s mostra.</string>
+    <string name="pc_secure_desktop_enroll_field">Código</string>
+    <string name="pc_secure_desktop_enroll_debugging">Primeiro desative a depuração USB e a depuração por Wi-Fi neste celular. Depois você pode ativá-las de novo.</string>
+    <string name="pc_secure_desktop_enroll_hint">Só continue se você acabou de ativar isso em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Este celular já responde a pedidos de administrador em um PC com este nome. Continuar substitui isso. Só continue se você acabou de ativar isso em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">Este celular agora pode responder pedidos de administrador em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">O código não confere, então nada mudou. Tente de novo em %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Nada mudou. Tente de novo em %1$s.</string>
     <string name="pc_mirror_fullscreen">Tela inteira</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Sair da tela inteira</string>
@@ -811,6 +915,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolução</string>
     <string name="webcam_denied_text">O uso da webcam está desativado para este celular em %1$s.</string>
+    <string name="webcam_other_phone">Outro celular é a webcam em %1$s. Você pode trocar por lá.</string>
+    <string name="mic_other_phone">Outro celular é o microfone em %1$s. Você pode trocar por lá.</string>
     <string name="webcam_offline_hint">Conecte %1$s à mesma rede para transmitir.</string>
 
     <!-- Timeline -->
@@ -918,7 +1024,6 @@
     <string name="continuity_camera_shutter_scan">Digitalizar documento</string>
     <string name="continuity_camera_preview_desc">Prévia da captura</string>
     <string name="continuity_camera_corners_desc">Arraste os cantos para ajustar as bordas do documento</string>
-    <string name="continuity_camera_permission_denied">Permissão da câmera negada no celular</string>
     <string name="continuity_camera_not_sent">Imagem não enviada</string>
     <string name="continuity_camera_kept">%1$s não recebeu a imagem. Ela está neste celular, em Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s não recebeu a imagem, e não foi possível salvá-la neste celular.</string>
@@ -1057,6 +1162,11 @@
     <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
     <string name="widget_unlock_asking">Desbloqueando %1$s… Confirme com sua digital quando for pedido.</string>
     <string name="widget_unlock_offline">%1$s não está conectado, então não dá para desbloquear agora.</string>
+    <string name="widget_settings_title">Widgets da tela inicial</string>
+    <string name="widget_settings_hint">Escolha as cores e as ações de cada widget.</string>
+    <string name="widget_look_app">Igual ao app</string>
+    <string name="widget_actions_order">Nesta ordem, quantas couberem no widget.</string>
+    <string name="widget_settings_empty">Ainda não há widgets do NectarLink. Toque e segure um espaço vazio na tela inicial e escolha Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Ativar quando o PC estiver por perto</string>
@@ -1094,7 +1204,7 @@
     <string name="mirror_allow_pc_control">Permitir controle pelo mouse do PC</string>
     <string name="action_open_controls">Controles</string>
     <string name="remote_input_requested_title">Seu PC tentou controlar este celular</string>
-    <string name="remote_input_requested_text">Ative o Assist para permitir. Em Acessibilidade, o nome é “NectarLink: controle pelo PC”.</string>
+    <string name="remote_input_requested_text">Ative o Assist para permitir. Em Acessibilidade, o nome é “NectarLink: controle pelos seus dispositivos”.</string>
     <string name="permissions_setup_title">Permissões e configuração (faltam %1$d)</string>
     <string name="permissions_setup_subtitle">Notificações, chamadas, mensagens, fotos e acesso em segundo plano</string>
     <string name="permissions_setup_optional_title">Permissões opcionais</string>
@@ -1453,6 +1563,7 @@
     <string name="guide_mirror_phone_1">Quando o PC iniciar o espelhamento, toque em “Permitir sempre” e depois em Iniciar agora no aviso do Android.</string>
     <string name="guide_mirror_phone_2">Toque em Parar na tela Início ou na notificação para encerrar.</string>
     <string name="guide_mirror_pc_1">Inicie o Espelhamento de tela no PC.</string>
+    <string name="guide_mirror_phone_3">Ver tela: mostra este celular no seu outro celular ou tablet, ou o contrário. Fica no cartão desse dispositivo na tela Início, e alguém permite a cada vez.</string>
     <string name="guide_mirror_privacy">Com um PC novo, o celular pergunta até você tocar em “Permitir sempre”. Sem o Elevated, o Android também pergunta. Você pode mudar isso em “Perguntar antes de compartilhar a tela”.</string>
     <string name="guide_mirror_limits">Apps que bloqueiam capturas de tela, como os de banco, aparecem em preto.</string>
 
@@ -1503,11 +1614,11 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Permite que o mouse e o teclado do PC toquem, deslizem e digitem neste celular.</string>
+    <string name="guide_assist_summary">Permite que o mouse e o teclado do PC, ou seu outro celular ou tablet, toquem, deslizem e digitem neste celular.</string>
     <string name="guide_assist_where">Configurações › Acesso e permissões › Assist</string>
     <string name="guide_assist_phone_1">Abra Configurações › Acesso e permissões e toque em Permitir em Assist.</string>
     <string name="guide_assist_pc_1">Clique, role e digite na janela do celular no PC.</string>
-    <string name="guide_assist_privacy">Lê o campo de texto em que você está digitando, para colocar o texto ali e tocar em Enviar. Ele só age conforme o que você faz no PC e não coleta nem compartilha o que está na tela.</string>
+    <string name="guide_assist_privacy">Lê o campo de texto em que você está digitando, para colocar o texto ali e tocar em Enviar. Ele só age conforme o que você faz nos seus próprios dispositivos e não coleta nem compartilha o que está na tela.</string>
     <string name="guide_assist_limits">Se você instalou o app por um arquivo: Permitir configurações restritas em Informações do app (Android 13 ou posterior).</string>
 
     <!-- 22. Elevated -->
@@ -1587,9 +1698,9 @@
     <string name="update_done_title">O NectarLink foi atualizado para a versão %1$s</string>
     <string name="update_done_text">Toque para abrir. Seus PCs vão se reconectar automaticamente.</string>
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
-    <string name="update_auto_text">Do GitHub, em segundo plano pelo Wi-Fi. Nos dados móveis, uma notificação avisa você.</string>
+    <string name="update_auto_text">Em segundo plano pelo Wi-Fi. Nos dados móveis, uma notificação avisa você.</string>
     <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
-    <string name="update_check_auto_text">No GitHub, uma vez por dia, ou a cada hora no Nightly.</string>
+    <string name="update_check_auto_text">Uma vez por dia, ou a cada hora no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>
@@ -1992,7 +2103,7 @@
     <string name="device_control_request_text">Permita que ele mova um ponteiro aqui e digite com o teclado dele. Você pode desativar em Configurações › Seus dispositivos.</string>
     <string name="device_control_toggle">Permitir que controle este dispositivo</string>
     <string name="device_control_toggle_hint">%1$s pode mover um ponteiro e digitar aqui.</string>
-    <string name="peer_control">Controlar</string>
+    <string name="peer_control">Touchpad</string>
     <string name="remote_unsupported_device_text">Ative o Elevated em %1$s para controlá-lo deste celular.</string>
     <string name="settings_own_name">Nome deste celular</string>
     <string name="settings_own_name_hint">Como este celular aparece nos seus PCs. Deixe em branco para usar %1$s.</string>
@@ -2222,8 +2333,8 @@
     <string name="disclosure_notifications_text">O NectarLink lê as notificações deste celular e as envia aos seus PCs pareados enquanto estão conectados, para elas aparecerem por lá e você responder ou dispensá-las pelo PC.</string>
     <string name="disclosure_apps_title">Seus apps no PC</string>
     <string name="disclosure_apps_text">O NectarLink envia os nomes e ícones dos apps deste celular aos seus PCs pareados, para você ver de qual app é uma notificação, abrir apps pelo PC e desinstalá-los por lá. Com o Elevated, isso inclui apps nos perfis de trabalho e clonados.</string>
-    <string name="disclosure_control_title">Controle este celular pelo PC</string>
-    <string name="disclosure_control_text">O NectarLink usa o serviço de Acessibilidade do Android para que um PC pareado controle este celular: toques, deslizes, rolagem e digitação com o mouse e o teclado do PC, e a leitura do campo de texto em que você está digitando para colocar o texto lá e tocar em Enviar. Ele só age conforme o que você faz no PC, nunca sozinho, e não coleta nem compartilha o que está na sua tela. Ele também oculta o teclado deste celular enquanto você digita pelo PC, a menos que você desative isso nas Configurações.</string>
+    <string name="disclosure_control_title">Controle este celular pelos seus outros dispositivos</string>
+    <string name="disclosure_control_text">O NectarLink usa o serviço de Acessibilidade do Android para que seus próprios dispositivos pareados controlem este celular: toques, deslizes, rolagem e digitação com o mouse e o teclado do PC, ou pelo seu outro celular ou tablet enquanto você o deixa ver esta tela, e a leitura do campo de texto em que você está digitando para colocar o texto lá e tocar em Enviar. Ele só age conforme o que você faz nesses dispositivos, nunca sozinho, e não coleta nem compartilha o que está na sua tela. Ele também oculta o teclado deste celular enquanto você digita pelo PC, a menos que você desative isso nas Configurações.</string>
     <string name="disclosure_elevated_text">O Elevated dá ao NectarLink recursos que apps comuns não têm. Ele usa a depuração por Wi-Fi deste celular, ou o Shizuku ou root se você escolher, e funciona só neste celular. Com ele, o NectarLink pode compartilhar a tela e o som sem perguntar toda vez, mostrar o ponteiro do PC, abrir apps em janelas próprias no PC, levar o som das chamadas ao PC (nunca gravado), controlar chamadas, ligar ou desligar Wi-Fi, Bluetooth, ponto de acesso e localização, e ajustar o brilho e a rotação. Ele também se dá acesso ao Não perturbe e às configurações do sistema. Ele pode ler o que você copia neste celular enquanto o NectarLink está em segundo plano, para enviar aos seus PCs. Ele só religa a depuração por Wi-Fi depois de reiniciar se você ativar isso nas Configurações. Você mesmo ativa o Elevated e pode desativá-lo nas Configurações quando quiser. No Android 13 e anteriores, o Android ainda pergunta antes de cada compartilhamento de tela, a menos que o Elevated use root.</string>
     <string name="disclosure_elevated_pause">Se você ativar Assist só enquanto um PC usa o celular ou Pausar para apps bancários, ele se dá acesso aos dados de uso para ver qual app está aberto e desliga e religa o próprio serviço de Acessibilidade para isso. Ele nunca liga um serviço que você desligou.</string>
     <string name="disclosure_usage_text">Para pausar enquanto um app bancário está aberto, o NectarLink precisa ver qual app está em primeiro plano. Ele verifica isso só no celular e nunca envia para lugar nenhum.</string>
@@ -2242,7 +2353,7 @@
     <string name="walkthrough_perm_storage_requires_play">O Android compartilha só as pastas que você escolher.</string>
     <string name="guide_req_storage_play">Pastas selecionadas</string>
     <string name="guide_storage_phone_1_play">Escolha pastas em Configurações › Arquivos e fotos.</string>
-    <string name="guide_assist_limits_play">Ele só age conforme o que você faz na janela do celular no PC, nunca sozinho.</string>
+    <string name="guide_assist_limits_play">Ele só age conforme o que você faz nos seus próprios dispositivos pareados, nunca sozinho.</string>
     <string name="report_limited_play">Muitos relatórios vieram desta rede hoje. Envie amanhã.</string>
     <string name="report_failed_play">Não foi possível enviar o relatório. Tente de novo daqui a pouco.</string>
     <string name="elevated_steps_play">1. Em Configurações › Sobre o telefone, toque em Número da versão 7 vezes para ativar as Opções do desenvolvedor.\n2. No Wi-Fi, ative nelas a Depuração por Wi-Fi, abra-a e toque em Parear o dispositivo com um código de pareamento.\n3. Deixe o código aberto e digite-o na notificação do NectarLink.</string>

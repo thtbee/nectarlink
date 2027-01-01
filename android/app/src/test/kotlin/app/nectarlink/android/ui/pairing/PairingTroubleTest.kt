@@ -3,6 +3,7 @@
 package app.nectarlink.android.ui.pairing
 
 import app.nectarlink.android.R
+import app.nectarlink.android.core.NetworkBlock
 import app.nectarlink.core.PairingUnreached
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,12 @@ class PairingTroubleTest {
         assertEquals(PairingUnreached.entries.size, texts.toSet().size)
         assertFalse(R.string.pair_failed_unreachable in texts)
         assertEquals(R.string.pair_failed_unreachable, unreachedText(null))
+    }
+
+    @Test
+    fun aBlockedNetworkIsNeverBlamedOnThePc() {
+        assertEquals(R.string.pair_blocked_vpn, blockedText(NetworkBlock.VPN))
+        assertEquals(R.string.network_permission_off, blockedText(NetworkBlock.PERMISSION))
     }
 
     @Test

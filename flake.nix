@@ -120,6 +120,7 @@ EOF
               libx11
               libxkbcommon
               libxtst
+              libxi
               libxrandr
               libxscrnsaver
               ffmpeg_8

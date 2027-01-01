@@ -44,8 +44,6 @@ Item {
             Preferences.mediaTrayDoubleClick = "play_pause"
             Preferences.mediaTrayMiddleClick = "next"
             Preferences.mediaTrayMiddleDoubleClick = "previous"
-            Preferences.hideTrayIcon = false
-            Preferences.skipSeconds = 10
         }
 
         function cleanup() {
@@ -229,48 +227,6 @@ Item {
             choose("next")
             compare(Preferences.mediaTrayMiddleClick, "next")
             compare(Preferences.trayMiddleClick, "none")
-        }
-
-        // One length for every skip, asked for once and only where a click skips (#1830).
-        function test_how_far_a_skip_goes_shows_with_the_first_click_that_skips() {
-            verify(!rows.skipByRow.visible)
-            verify(!mediaRows.skipByRow.visible)
-            const plain = rows.height
-
-            mediaRows.choose("double", "skip_forward")
-            verify(!rows.skipByRow.visible)
-            verify(mediaRows.skipByRow.visible)
-            rows.choose("middle", "skip_back")
-            compare(buttonIn(rows.middleClickRow).text, "Skip back")
-            verify(rows.skipByRow.visible)
-            tryVerify(() => rows.height > plain)
-            verify(!mediaRows.skipByRow.visible, "one row for both icons")
-            // The main icon's rows are gone while it's hidden.
-            Preferences.hideTrayIcon = true
-            verify(mediaRows.skipByRow.visible)
-            Preferences.hideTrayIcon = false
-
-            const picks = []
-            const find = (node) => {
-                for (const c of node.children) {
-                    if (c.options !== undefined && c.picked !== undefined)
-                        picks.push(c)
-                    else
-                        find(c)
-                }
-            }
-            find(rows.skipByRow)
-            compare(picks.length, 1)
-            compare(picks[0].options.map((o) => o.label), ["5 s", "10 s", "15 s", "30 s"])
-            compare(picks[0].selectedIndex, 1)
-            picks[0].picked("30")
-            compare(Preferences.skipSeconds, 30)
-            compare(picks[0].selectedIndex, 3)
-
-            rows.choose("middle", "none")
-            mediaRows.choose("double", "next")
-            verify(!rows.skipByRow.visible && !mediaRows.skipByRow.visible)
-            tryCompare(rows, "height", plain)
         }
 
         function test_the_double_clicks_say_why_one_click_can_wait() {

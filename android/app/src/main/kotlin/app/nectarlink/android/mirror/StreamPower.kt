@@ -39,10 +39,12 @@ object StreamPower {
     const val SCREEN = "screen"
     const val APPS = "apps"
 
-    private data class Want(val stayAwake: Boolean, val screenOff: Boolean, val needsPanelOn: Boolean)
+    private data class Want(val stayAwake: Boolean, val screenOff: Boolean, val needsPanelOn: Boolean, val mayLock: Boolean)
 
     private val wants = HashMap<String, Want>()
     private var screen: PowerManager.WakeLock? = null
+    /** Whether taking [screen] lights the phone. */
+    private var screenWakes = true
     /** [screen]'s stand-in for a stream in use for long ([used]). */
     private var screenRenewed: PowerManager.WakeLock? = null
     private val renewal = AwakeRenewal()
@@ -54,7 +56,8 @@ object StreamPower {
 
     /**
      * [source] streams ([streaming]), and wants the phone kept awake or its
-     * screen off, or needs the panel on ([needsPanelOn]) whatever the others want.
+     * screen off, or needs the panel on ([needsPanelOn]) whatever the others want. With
+     * [mayLock] the screen goes off by itself as usual, whoever wants it kept awake.
      */
     @Synchronized
     fun set(
@@ -64,9 +67,11 @@ object StreamPower {
         stayAwake: Boolean = false,
         screenOff: Boolean = false,
         needsPanelOn: Boolean = false,
+        mayLock: Boolean = false,
     ) {
-        if (streaming) wants[source] = Want(stayAwake, screenOff, needsPanelOn) else wants.remove(source)
-        apply(context.applicationContext)
+        val before = if (streaming) wants.put(source, Want(stayAwake, screenOff, needsPanelOn, mayLock)) else wants.remove(source)
+        // What the others hold comes back after it. The phone may have been locked meanwhile, which ended it.
+        apply(context.applicationContext, wake = streaming || before?.mayLock != true)
     }
 
     /**
@@ -92,19 +97,22 @@ object StreamPower {
     }
 
     @Suppress("DEPRECATION")
-    private fun apply(context: Context) {
+    private fun apply(context: Context, wake: Boolean) {
         val streaming = wants.isNotEmpty()
         app.nectarlink.android.banking.AssistOnDemand.streaming(context, streaming)
         val off = wants.values.any { it.screenOff } && wants.values.none { it.needsPanelOn }
-        val awake = wants.values.any { it.stayAwake }
+        val awake = wants.values.any { it.stayAwake } && wants.values.none { it.mayLock }
         val power = context.getSystemService(PowerManager::class.java)
 
         // Renewed on every change and while packets go out ([used]); one that hangs lets go by itself.
         if (streaming) renewal.taken(SystemClock.elapsedRealtime())
         if (streaming) NetworkAwake.hold(context, HOLD, HOLD_MAX_MS) else NetworkAwake.release(context, HOLD)
+        // One that was taken without waking the phone is made anew for a stream that starts.
+        if (wake && !screenWakes) screen = hold(screen, false) { null }
+        if (screen == null) screenWakes = wake
         screen = hold(screen, awake) {
             power?.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or (if (wake) PowerManager.ACQUIRE_CAUSES_WAKEUP else 0),
                 "nectarlink:mirror",
             )
         }

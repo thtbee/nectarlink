@@ -298,6 +298,19 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
+     * Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+     * open. Sent by phone/android.
+     */
+    const val INPUT_RUMBLE = "input.rumble"
+
+    /**
+     * Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+     * which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
+     * pc/windows.
+     */
+    const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by
      * device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links: peer.
      */
@@ -345,6 +358,12 @@ object CapabilityIds {
      * media.phone_mic: phone.
      */
     const val MIC_STREAM = "mic.stream"
+
+    /**
+     * With `mirror.virtual_display`: an app window can go on with what its app has open on the
+     * phone (`continue_open`), and gives it back when it closes. Sent by phone/android.
+     */
+    const val MIRROR_APP_CONTINUE = "mirror.app_continue"
 
     /**
      * Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
@@ -418,6 +437,12 @@ object CapabilityIds {
     const val MIRROR_CAPTURE_PC = "mirror.capture.pc"
 
     /**
+     * Can be asked to show its screen on another phone or tablet: its user answers each time. Sent
+     * by phone/android. Needed by pair.screen: peer.
+     */
+    const val MIRROR_CAPTURE_PHONE = "mirror.capture.phone"
+
+    /**
      * Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
      * pc/windows, pc/linux.
      */
@@ -425,6 +450,12 @@ object CapabilityIds {
 
     /** Decodes H.265 screen-mirroring streams. Sent by phone/android, pc/windows, pc/linux. */
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
+
+    /**
+     * With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+     * in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+     */
+    const val MIRROR_DESKTOP = "mirror.desktop"
 
     /**
      * Lists its screens (`mirror.displays`) and shares the one a phone picks
@@ -437,6 +468,12 @@ object CapabilityIds {
      * pc/linux. Needed by mirroring.control: phone.
      */
     const val MIRROR_INPUT = "mirror.input"
+
+    /**
+     * Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+     * Sent by phone/android.
+     */
+    const val MIRROR_INPUT_MOUSE = "mirror.input.mouse"
 
     /**
      * Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -509,6 +546,12 @@ object CapabilityIds {
     const val MIRROR_RESIZE_DPI = "mirror.resize.dpi"
 
     /**
+     * Shows a PC again what it saw until the connection was lost, its screen or an app window,
+     * without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+     */
+    const val MIRROR_RESUME = "mirror.resume"
+
+    /**
      * Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
      * (`mirror.notice` `screen_lit_here`). Sent by phone/android.
      */
@@ -534,6 +577,12 @@ object CapabilityIds {
      * camera.webcam_screen: desktop, pc.screen: here.
      */
     const val MIRROR_VIEW = "mirror.view"
+
+    /**
+     * Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+     * phone/android. Needed by pair.screen: here.
+     */
+    const val MIRROR_VIEW_PHONE = "mirror.view.phone"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -967,6 +1016,8 @@ object CapabilityIds {
         INPUT_INJECT,
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
+        INPUT_RUMBLE,
+        INPUT_SECURE_DESKTOP,
         LINK_OPEN,
         LINK_REST,
         MEDIA_CONTROL,
@@ -975,6 +1026,7 @@ object CapabilityIds {
         MEDIA_WATCH,
         MIC_LISTEN,
         MIC_STREAM,
+        MIRROR_APP_CONTINUE,
         MIRROR_APP_PROFILES,
         MIRROR_APPS_ALL,
         MIRROR_APPS_ICONS,
@@ -987,10 +1039,13 @@ object CapabilityIds {
         MIRROR_CAMERA,
         MIRROR_CAPTURE,
         MIRROR_CAPTURE_PC,
+        MIRROR_CAPTURE_PHONE,
         MIRROR_CAPTURE_SOUND,
         MIRROR_DECODE_HEVC,
+        MIRROR_DESKTOP,
         MIRROR_DISPLAYS,
         MIRROR_INPUT,
+        MIRROR_INPUT_MOUSE,
         MIRROR_LISTEN,
         MIRROR_LISTEN_ASK,
         MIRROR_LOCK,
@@ -1002,10 +1057,12 @@ object CapabilityIds {
         MIRROR_POINTER_EDGES,
         MIRROR_POINTER_MOTION,
         MIRROR_RESIZE_DPI,
+        MIRROR_RESUME,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
+        MIRROR_VIEW_PHONE,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,

@@ -33,6 +33,7 @@ import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
 import app.nectarlink.android.mirror.PcSoundVolume
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.ui.Disclosures
@@ -53,6 +54,8 @@ internal fun LazyListScope.homeStatusStack(
     live: HomeLiveState,
     proximityAsks: List<ProximityPrompts.Ask>,
     mirrorSession: MirrorSession,
+    /** The phone or tablet that sees this screen, if one does. */
+    shownTo: PhoneScreenShare.Question?,
     webcamSession: WebcamSession,
     /** The recorder's banner reads the recording from [live] itself, so its clock ticks only there. */
     recorderActive: Boolean,
@@ -63,6 +66,7 @@ internal fun LazyListScope.homeStatusStack(
     onPairNew: () -> Unit,
     onStopRinging: () -> Unit,
     onStopMirror: () -> Unit,
+    onStopShowing: () -> Unit,
     onOpenWebcam: (String) -> Unit,
     onStopWebcam: () -> Unit,
     onOpenRecorder: (String) -> Unit,
@@ -113,6 +117,16 @@ internal fun LazyListScope.homeStatusStack(
                 } else {
                     null
                 },
+            )
+        }
+    }
+    if (shownTo != null) {
+        item(key = "phone_screen_banner", contentType = "banner") {
+            LiveStreamingBanner(
+                title = PhoneScreenShare.shownTitle(LocalContext.current, shownTo),
+                subtitle = stringResource(R.string.phone_screen_shown_text),
+                primaryActionLabel = stringResource(R.string.action_stop),
+                onPrimaryAction = onStopShowing,
             )
         }
     }

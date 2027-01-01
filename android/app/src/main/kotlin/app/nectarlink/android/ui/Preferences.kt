@@ -389,7 +389,7 @@ class Preferences(context: Context) {
          */
         internal fun firstTheme(usedBefore: Boolean): String = if (usedBefore) "graphite" else Appearance().theme
 
-        private fun wasUpdated(context: Context): Boolean = runCatching {
+        internal fun wasUpdated(context: Context): Boolean = runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             info.lastUpdateTime > info.firstInstallTime
         }.getOrDefault(false)

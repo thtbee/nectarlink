@@ -27,6 +27,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.OutgoingFiles
@@ -203,8 +204,8 @@ class SendActivity : ComponentActivity() {
         Intent.ACTION_SEND -> {
             val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             val validStreams = if (stream != null) allowedIncomingStreams(intent, listOf(stream)) else emptyList()
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-            val html = intent.getStringExtra(Intent.EXTRA_HTML_TEXT)?.takeIf(String::isNotBlank)
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.whole()
+            val html = intent.getStringExtra(Intent.EXTRA_HTML_TEXT)?.takeIf(String::isNotBlank)?.whole()
             val link = text?.let(::handoffUrl)
             when {
                 validStreams.isNotEmpty() -> SharePayload.Files(uris = validStreams)

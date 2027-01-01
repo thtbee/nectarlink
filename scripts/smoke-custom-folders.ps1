@@ -247,6 +247,34 @@ Uninstall $adminFolder
 Remove-Item -LiteralPath $parent2 -Recurse -Force
 Write-Host "PASS: $case"
 
+$case = 'a second setup while another one is at it'
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
+Check-Install $folder 0
+# As another setup holds it from its start. The second one may change nothing, not even in a folder
+# it would otherwise empty: one that's left open, and noted to be made anew.
+icacls.exe $folder /inheritance:e | Out-Null
+if ($LASTEXITCODE) { throw 'Could not turn on inheritance' }
+Set-ItemProperty $reg -Name RenewFolder -Value 1 -Type DWord
+$ours = Join-Path $folder 'new'
+New-Item -ItemType Directory $ours | Out-Null
+Set-Content (Join-Path $ours 'half.dll') 'the first setup is still unpacking'
+$before = @(Get-ChildItem -LiteralPath $folder -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" })
+$first = [IO.File]::Open("$env:ProgramFiles\nectarlink-setup.busy", 'Create', 'Write', 'None')
+try {
+    Invoke-Setup $Setup -refusal 'Setup is already running'
+} finally {
+    $first.Dispose()
+    Remove-Item "$env:ProgramFiles\nectarlink-setup.busy" -Force
+}
+$after = @(Get-ChildItem -LiteralPath $folder -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" })
+if (Compare-Object $before $after) { throw 'The second setup changed the folder' }
+# With the first one gone it installs, and leaves nothing of the lock.
+Upgrade $folder 0
+if (Test-Path "$env:ProgramFiles\nectarlink-setup.busy") { throw 'The lock stayed' }
+Check-Closed $folder
+Uninstall $folder
+Write-Host "PASS: $case"
+
 $case = 'AdminOnly=0 install under a writable parent'
 Invoke-Setup $Setup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
@@ -393,7 +421,7 @@ try {
     $folder = "${letter}:\Nectarlink"
     Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
     Check-Install $folder 1
-    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'sparse-package.log' |
+    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'update-result.json', 'sparse-package.log' |
         ForEach-Object { "$($_.FullName) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }) }
     $before = & $list
     $fill = "${letter}:\fill"

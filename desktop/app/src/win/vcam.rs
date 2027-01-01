@@ -56,11 +56,11 @@ pub fn dll_path() -> Option<PathBuf> {
 }
 
 /// Whether this copy of the app can register the add-on: its DLL sits next
-/// to it in Program Files, where only administrators can change it. Windows'
+/// to it in a folder only administrators can change. Windows'
 /// camera service loads the DLL registered in `HKLM`, so one from a folder a
-/// user can write to would run that user's code as the service. Not when
-/// NectarLink was installed to a folder of its own choosing (#783).
-pub fn installed_in_program_files() -> bool {
+/// user can write to would run that user's code as the service. One the
+/// user chose for NectarLink often is one (#783).
+pub fn installed_in_safe_folder() -> bool {
     dll_path().is_some_and(|dll| crate::platform::unlock::protected(&dll))
 }
 
@@ -212,11 +212,11 @@ fn delete_registration(root: HKEY, subkey: &str) -> Result<(), String> {
 }
 
 /// Registers `nectarlink_vcam.dll` in `HKLM` (requires administrator
-/// privileges), only from Program Files ([`installed_in_program_files`]).
+/// privileges), only from a safe folder ([`installed_in_safe_folder`]).
 pub fn register_hklm() -> Result<(), String> {
     let dll = dll_path().ok_or_else(|| "cannot resolve nectarlink_vcam.dll path".to_owned())?;
     if !crate::platform::unlock::protected(&dll) {
-        return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
+        return Err(format!("{} is in a folder others can change; not registering it", dll.display()));
     }
     if !uses_directshow() {
         unregister_directshow()?;
@@ -287,6 +287,9 @@ pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>
 /// its exit code: `None` when it didn't start or didn't end in time.
 fn elevated_exit_code(arg: &str) -> Option<u32> {
     let exe = std::env::current_exe().ok()?;
+    if super::scope::never_elevated(&exe) {
+        return None;
+    }
     let exe_h = HSTRING::from(exe.as_os_str());
     let params_h = HSTRING::from(arg);
     let mut info = SHELLEXECUTEINFOW {
@@ -473,13 +476,13 @@ mod tests {
     }
 
     #[test]
-    fn only_a_dll_in_program_files_is_registered_for_the_camera_service() {
+    fn only_a_dll_in_a_safe_folder_is_registered_for_the_camera_service() {
         // A DLL a user can write to, like one in the temporary folder, isn't protected.
         let tmp = tempfile::NamedTempFile::new().unwrap();
         assert!(!crate::platform::unlock::protected(tmp.path()));
         // The test runs from the build folder: nothing is written, the step refuses first.
-        assert!(!installed_in_program_files());
+        assert!(!installed_in_safe_folder());
         let refused = register_hklm().unwrap_err();
-        assert!(refused.contains("Program Files"), "{refused}");
+        assert!(refused.contains("others can change"), "{refused}");
     }
 }

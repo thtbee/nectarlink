@@ -79,6 +79,13 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
         requires: &[peer(cap::INPUT_INJECT)],
         partial: None,
     },
+    // The other one's screen here, once someone allowed it there. Each time.
+    FeatureDef {
+        id: "pair.screen",
+        group: FeatureGroup::Mirroring,
+        requires: &[peer(cap::MIRROR_CAPTURE_PHONE), here(cap::MIRROR_VIEW_PHONE)],
+        partial: None,
+    },
 ];
 /// What two PCs do for each other (#432), from this PC's side: the other
 /// one's battery, ringing it, sending it the clipboard, files and links

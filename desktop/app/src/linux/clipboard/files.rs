@@ -91,7 +91,7 @@ pub fn read_files() -> Option<Vec<PathBuf>> {
                 return Some(parsed);
             }
         }
-        if !is_gnome_wayland() {
+        if !is_gnome_wayland() || super::data_control::active() {
             let wayland = is_wayland();
             for mime in ["text/uri-list", "x-special/gnome-copied-files", "x-special/mate-copied-files"] {
                 if let Some(bytes) = read_os_mime(wayland, mime)
@@ -177,6 +177,15 @@ fn read_text(read: &impl Fn(&str) -> Vec<u8>) -> impl Fn(&str) -> String {
     move |mime| String::from_utf8_lossy(&read(mime)).into_owned()
 }
 
+/// Copied files as the types file managers ask for.
+pub(super) fn file_offers(paths: &[PathBuf], uri_list: &str) -> Vec<(String, Vec<u8>)> {
+    let uris: Vec<String> = paths.iter().map(|path| to_file_uri(path)).collect();
+    vec![
+        ("text/uri-list".to_owned(), uri_list.as_bytes().to_vec()),
+        ("x-special/gnome-copied-files".to_owned(), format!("copy\n{}", uris.join("\n")).into_bytes()),
+    ]
+}
+
 pub fn write_files(paths: &[PathBuf]) -> bool {
     if paths.is_empty() {
         return false;
@@ -190,6 +199,10 @@ pub fn write_files(paths: &[PathBuf]) -> bool {
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Empty;
     *LAST_FILES.lock().unwrap_or_else(|e| e.into_inner()) = Some(paths.to_vec());
     if !cfg!(test) && has_display_server() {
+        // Without focus, GNOME takes nothing from Qt.
+        if is_gnome_wayland() && super::data_control::write(file_offers(paths, &uri_list)) {
+            return true;
+        }
         let string_paths: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
         if !crate::bridge::native::ffi::linux_clipboard_write_files(&string_paths) {
             let _ = pipe_to_cmd("wl-copy", &["--type", "text/uri-list"], uri_list.as_bytes()).or_else(|_| {

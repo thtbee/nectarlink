@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-# -Parents: only whether the folders above are admin-only.
+# The rules are those of desktop/update/src/win/permissions.rs.
 # -Links: only whether anything in the folder is a link.
-param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing, [switch]$Parents, [switch]$Links)
+param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing, [switch]$Links)
 # Only Windows' own modules.
 $env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
@@ -74,7 +74,6 @@ function Check-Links([IO.DirectoryInfo]$folder) {
 
 $target = [IO.DirectoryInfo]::new($env:NECTARLINK_INSTDIR)
 if (!$target.Parent -or $target.FullName -notmatch '^[A-Za-z]:\\') { throw 'Expected a local folder' }
-# Not $parents: names here don't tell upper from lower case, and -Parents is one.
 $above = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
 for ($dir = $target.Parent; $dir; $dir = $dir.Parent) { $above.Push($dir) }
 foreach ($dir in $above) {
@@ -84,7 +83,6 @@ foreach ($dir in $above) {
         exit 0
     }
 }
-if ($Parents) { exit 0 }
 if ($Links) {
     Check-Links $target
     exit 0

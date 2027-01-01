@@ -709,9 +709,11 @@ async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan
 async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     use nectarlink_core::ConnectionPath;
     // The session runs only over a Bluetooth link, then a USB tunnel opens.
-    // The Bluetooth link closes for the cable, so the session on it is closed
-    // at once and reconnects over the cable; it used to stay on the dead link,
-    // reported online over USB, until the heartbeat gave up.
+    // The Bluetooth link closes for the cable, so the session goes on over the
+    // cable at once; it used to stay on the dead link, reported online over USB,
+    // until the heartbeat gave up. How it gets there isn't asked: closed and
+    // dialed again, replaced by a new one without a word of being offline, or
+    // moved as it is.
     let mut pc = start_usb_device("Desktop BT USB", DeviceKind::Desktop, None, &[]).await;
     let mut phone = start_usb_device("Pixel BT USB", DeviceKind::Phone, None, &[]).await;
     pair_qr(&mut pc, &mut phone).await;
@@ -743,30 +745,25 @@ async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
 
     assert_eq!(usb_tunnel_from_adb(&pc, &phone).await, phone_id);
-    // Well under the heartbeat's timeout, so only closing the session gets here.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        match tokio::time::timeout(remaining, pc.events.recv()).await {
-            Err(_) => panic!("the session on the replaced Bluetooth link stayed up"),
-            Ok(Ok(NodeEvent::LinkChanged {
-                device,
-                link: LinkState::Offline { .. } | LinkState::Connecting,
-            })) if device == phone_id => {
-                break;
-            }
-            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
-            Ok(Err(e)) => panic!("event stream ended: {e}"),
-        }
-    }
-    let path = wait_for(&mut pc, "the phone back online", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
-            Some(*path)
+    // The tunnel is checked first, which can take a busy machine a while. The Bluetooth link
+    // still carries the session then, and closes only once this is said.
+    wait_for(&mut pc, "the phone online over USB", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
         }
         _ => None,
     })
     .await;
-    assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+    // Under the heartbeat's timeout. Over the dead link there'd be no answer until then.
+    let answered = async {
+        while pc.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    let answered = tokio::time::timeout(Duration::from_secs(10), answered).await;
+    assert!(answered.is_ok(), "the session on the replaced Bluetooth link stayed up");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
@@ -1213,6 +1210,49 @@ async fn a_cable_plugged_in_and_pulled_moves_a_wifi_session_there_and_back() {
         pc.node.shutdown().await;
         phone.node.shutdown().await;
     }
+}
+
+/// A cable goes in, but the session stays on Wi-Fi, as with an older app on the other side: it
+/// says USB only for the moment the cable has to take over, which the phone starts Elevated by,
+/// and then Wi-Fi. It said USB for as long as the cable was in (#1876).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_stays_on_wifi_beside_a_cable_says_so() {
+    use nectarlink_core::ConnectionPath;
+    // Pinned: each keeps the session on the path it began on.
+    let start =
+        |name, kind, usb_port| start_usb_node(tempfile::tempdir().unwrap(), name, kind, usb_port, &[], true);
+    let mut phone = start("Pixel", DeviceKind::Phone, Some(0)).await;
+    let mut pc = start("Desktop", DeviceKind::Desktop, None).await;
+    pair_qr(&mut pc, &mut phone).await;
+    // Two dials that crossed settle on one session.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let before = sessions(&pc, &phone);
+    let shows = |path: ConnectionPath| shown_path(&pc) == Some(path) && shown_path(&phone) == Some(path);
+    assert!(shows(ConnectionPath::Lan));
+
+    let cable = plug_in(&pc, &phone).await;
+    until("the cable to be noticed", || shows(ConnectionPath::Usb)).await;
+    until("what carries it", || shows(ConnectionPath::Lan)).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(pc.node.link_on_cable(&phone_id), Some(false));
+    assert_eq!(phone.node.link_on_cable(&pc_id), Some(false));
+    // Past the next heartbeat.
+    for _ in 0..160 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(shows(ConnectionPath::Lan), "and it stays with that");
+    }
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("it runs");
+    assert_eq!(test.path, ConnectionPath::Lan, "what it measured");
+
+    cable.pulled.cancel();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(shows(ConnectionPath::Lan));
+    assert_eq!(sessions(&pc, &phone), before);
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
 }
 
 /// A session that began on the cable goes on over the network too once the cable is pulled.
@@ -1834,6 +1874,7 @@ async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, screen)).await.unwrap();
     phone.node.set_screen_interactive(false);
@@ -1881,6 +1922,7 @@ async fn a_link_rests_after_a_webcam_view_that_outlived_screen_sharing() {
         notification_key: None,
         camera: true,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("view the webcam", phone.node.mirror_start(pc_id, webcam)).await.unwrap();
     let stream = Arc::new(with_timeout("open", pc.node.mirror_open(phone_id)).await.unwrap());

@@ -108,7 +108,7 @@ pub fn allow_in_windows() -> windows::core::Result<()> {
 }
 
 /// Whether an executable is an installed copy (under Program Files, or in
-/// the folder setup installed it to), as opposed to a build being run from
+/// the folder setup installed it to, for everyone or for this account only), as opposed to a build being run from
 /// its folder.
 pub fn is_installed(exe: &Path) -> bool {
     let installed_to = super::reg_string(
@@ -117,6 +117,7 @@ pub fn is_installed(exe: &Path) -> bool {
         "InstallDir",
     );
     is_installed_in(exe, installed_to.as_deref())
+        || super::scope::mine().is_some_and(|dir| super::scope::is_in(exe, &dir))
 }
 
 fn is_installed_in(exe: &Path, installed_to: Option<&str>) -> bool {

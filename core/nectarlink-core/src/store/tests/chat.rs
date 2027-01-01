@@ -47,6 +47,7 @@ fn chat_notifications_deduplicate_reply_and_prune() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: Some(vec![0x89, b'P', b'N', b'G']),
         image: None,
         live: None,
@@ -132,6 +133,7 @@ fn a_deleted_chat_message_stays_deleted_when_the_notification_repeats_it() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -186,6 +188,7 @@ fn an_older_notification_doesnt_replace_the_newest_snippet() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -230,6 +233,7 @@ fn a_chat_stamped_in_the_future_does_not_age_out_the_others() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -286,6 +290,83 @@ fn a_message_dated_in_the_future_is_from_about_now() {
     assert_eq!(texts, ["today", "from next year"], "newest first");
 }
 
+/// A notification for "Sam" with these texts of theirs, each at its time.
+fn sam_wrote(messages: &[(&str, i64)]) -> Notification {
+    let (text, when) = *messages.last().unwrap();
+    let mut n = chat_notification("Sam", text, when);
+    let conv = n.conversation.as_mut().unwrap();
+    let one = conv.messages[0].clone();
+    conv.messages = messages
+        .iter()
+        .map(|(text, time)| nectarlink_protocol::messages::NotificationChatMessage {
+            text: (*text).into(),
+            time: *time,
+            ..one.clone()
+        })
+        .collect();
+    n
+}
+
+/// Apps start their notification afresh once a chat was read.
+#[test]
+fn the_same_words_written_again_are_another_message() {
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([12u8; 32]);
+    let start = crate::now_unix() * 1000 - 7_200_000;
+    let minute = 60_000;
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let count = |tid: &str| store.chat_messages(&peer, tid, 50).unwrap().len();
+
+    let tid = post(&sam_wrote(&[("ok", start), ("see you", start + minute)]));
+    store.mark_chat_notification_removed(&peer, "chat|Sam").unwrap();
+    store.mark_chat_thread_read(&peer, &tid).unwrap();
+    let again = sam_wrote(&[("ok", start + 30 * minute)]);
+    assert_eq!(post(&again), tid);
+    assert_eq!(count(&tid), 3);
+    assert_eq!(store.chat_thread(&peer, &tid).unwrap().unwrap().unread, 1);
+    // That one put up again, also after a new connection, is still that one.
+    post(&again);
+    store.mark_chat_notification_removed(&peer, "chat|Sam").unwrap();
+    store.upsert_chat_notification(&peer, &again, None, true).unwrap();
+    assert_eq!(count(&tid), 3);
+    // Beside a new one.
+    post(&sam_wrote(&[("ok", start + 30 * minute), ("ok", start + 40 * minute)]));
+    assert_eq!(count(&tid), 4);
+}
+
+#[test]
+fn an_app_that_stamps_its_messages_anew_doesnt_double_them() {
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([13u8; 32]);
+    let start = crate::now_unix() * 1000 - 7_200_000;
+    let hour = 3_600_000;
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let count = |tid: &str| store.chat_messages(&peer, tid, 50).unwrap().len();
+    // One that reminds.
+    let tid = post(&sam_wrote(&[("Are you there?", start)]));
+    post(&sam_wrote(&[("Are you there?", start + hour)]));
+    assert_eq!(count(&tid), 1);
+    // One that gives all of them the time it's shown at.
+    post(&sam_wrote(&[("Are you there?", start + hour), ("Hello?", start + hour + 5)]));
+    assert_eq!(count(&tid), 2);
+}
+
+/// Its message was kept with this device's time. Later the phone's own is no longer ahead.
+#[test]
+fn a_message_from_a_clock_thats_ahead_stays_one_when_its_time_comes() {
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([14u8; 32]);
+    let now_ms = crate::now_unix() * 1000;
+    let ahead = sam_wrote(&[("ok", now_ms + 300_000)]);
+    let tid = store.upsert_chat_notification(&peer, &ahead, None, false).unwrap().unwrap();
+    // As if it came ten minutes ago.
+    store.with(|c| c.execute("UPDATE chat_messages SET time_ms = time_ms - 600000", [])).unwrap();
+    store.mark_chat_notification_removed(&peer, "chat|Sam").unwrap();
+    let later = sam_wrote(&[("ok", now_ms - 300_000)]);
+    store.upsert_chat_notification(&peer, &later, None, true).unwrap();
+    assert_eq!(store.chat_messages(&peer, &tid, 50).unwrap().len(), 1);
+}
+
 /// A clicked notification's chat is the one it's from, whatever others are called.
 #[test]
 fn a_notifications_chat_is_found_by_more_than_its_name() {
@@ -335,6 +416,7 @@ fn chat_notification(title: &str, text: &str, when: i64) -> Notification {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,

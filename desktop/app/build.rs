@@ -33,12 +33,15 @@ const QML: &[&str] = &[
     "qml/MirrorWindow.qml",
     "qml/PcScreenWindow.qml",
     "qml/ShelfWindow.qml",
+    "qml/components/AdbConnectPanel.qml",
+    "qml/components/AdbListSheet.qml",
     "qml/components/AgentConfirmSheet.qml",
     "qml/components/AgentLimits.qml",
     "qml/components/AgentRequestLine.qml",
     "qml/components/AgentWords.qml",
     "qml/components/AskSheet.qml",
     "qml/components/AgentsSection.qml",
+    "qml/components/AppGroupSheet.qml",
     "qml/components/AppIcon.qml",
     "qml/components/AppsSheet.qml",
     "qml/components/AutomationRuleEditor.qml",
@@ -71,11 +74,13 @@ const QML: &[&str] = &[
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/GoBackSheet.qml",
     "qml/components/HdcControl.qml",
     "qml/components/PageColumn.qml",
     "qml/components/HeldValue.qml",
     "qml/components/HotkeyField.qml",
     "qml/components/ShortcutRow.qml",
+    "qml/components/AdbShortcutRows.qml",
     "qml/components/PageHost.qml",
     "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
@@ -129,6 +134,9 @@ const QML: &[&str] = &[
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
     "qml/components/OpenLinkSheet.qml",
+    "qml/components/OwnPopupAppsSheet.qml",
+    "qml/components/OwnPopupCard.qml",
+    "qml/components/OwnPopupsWindow.qml",
     "qml/components/PhoneFilesPane.qml",
     "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
@@ -157,6 +165,7 @@ const QML: &[&str] = &[
     "qml/components/DeviceMenu.qml",
     "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/ShownDevice.qml",
     "qml/components/RailDevice.qml",
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",
@@ -219,6 +228,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsSection.qml",
     "qml/components/SettingsBody.qml",
     "qml/components/OnDemand.qml",
+    "qml/components/SecureDesktopControlRow.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/components/DeckEditorSheet.qml",
@@ -364,6 +374,7 @@ const QML: &[&str] = &[
     "qml/setup/SadBee.qml",
     "qml/setup/SetupButton.qml",
     "qml/setup/SetupWindow.qml",
+    "qml/setup/WhoChoices.qml",
 ];
 
 /// QML singletons.
@@ -916,6 +927,7 @@ fn main() {
             "cpp/quit_watch.cpp",
             "cpp/closing_click.cpp",
             "cpp/drawing.cpp",
+            "cpp/trial.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
             "cpp/native_window.h",
@@ -951,6 +963,7 @@ fn main() {
             "src/bridge/mirror.rs",
             "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
+            "src/bridge/own_popups.rs",
             "src/bridge/palette_results.rs",
             "src/bridge/pairing.rs",
             "src/bridge/phone_files.rs",
@@ -1063,6 +1076,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/closing_click.cpp");
     println!("cargo:rerun-if-changed=cpp/drawing.cpp");
+    println!("cargo:rerun-if-changed=cpp/trial.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");

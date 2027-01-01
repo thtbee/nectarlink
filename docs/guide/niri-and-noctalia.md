@@ -14,7 +14,7 @@ NectarLink knows it's on Niri when `NIRI_SOCKET` is set, as Niri does for the ap
 ## Setting up Niri
 
 1. **Screen sharing** needs Niri's portal for screencasts, `xdg-desktop-portal-gnome`, running, and GStreamer's PipeWire capture: `gst-launch-1.0` and `pipewiresrc` (`gstreamer1.0-tools` and `gstreamer1.0-pipewire` on Debian and Ubuntu). The OpenGL capture also needs GStreamer's GL elements (`glupload`, `glcolorconvert`, `gldownload`), which come with `gst-plugins-base` (`gstreamer1.0-gl` on Debian and Ubuntu).
-2. **Nectar Island needs no window rule.** One you made for an earlier version does nothing now, and you can delete it. For a layer rule, the names are `nectarlink-island`, `nectarlink-shelf` and `nectarlink-laser`. If you start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`, or build it without LayerShellQt, the Island is a regular window that Niri places, and this rule in `config.kdl` keeps it at the top center of the screen:
+2. **Nectar Island needs no window rule.** One you made for an earlier version does nothing now, and you can delete it. For a layer rule, the names are `nectarlink-island`, `nectarlink-shelf`, `nectarlink-laser` and `nectarlink-popups`. If you start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`, or build it without LayerShellQt, the Island is a regular window that Niri places, and this rule in `config.kdl` keeps it at the top center of the screen:
 
    ```kdl
    window-rule {
@@ -40,4 +40,4 @@ To set it up:
 4. Run NectarLink and Noctalia as the same user, with NectarLink's usual data folder: the plugin reads the API's key from `~/.local/share/Nectarlink/api-token.json`.
 5. If Noctalia runs with an HTTP proxy set, add `127.0.0.1` to `no_proxy`. The plugin won't send NectarLink's key through a proxy.
 
-Actions in the panel do what the app's own buttons do, and the phone may still ask first: sharing its screen, for example. Turning off the phone's Wi-Fi can cut it off from the PC; NectarLink does it only when the plugin says you confirmed.
+Actions in the panel do what the app's own buttons do. NectarLink asks you in its window before a text, a reply or a call goes out, each time; for most others you can pick **Always allow for tools** once. The phone may still ask too: sharing its screen, for example. Turning off the phone's Wi-Fi can cut it off from the PC; NectarLink does it only when the plugin says you confirmed.

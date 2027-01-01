@@ -48,12 +48,14 @@ fn x11_desktop() -> bool {
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
 /// first: all of them on X11 in pixels of its desktop, else the main one.
+/// GNOME and KDE Plasma take it on Wayland too, through XWayland ([`xwayland`]).
 /// None where nothing can put the cursor at a point: its clicks would land
 /// wherever this PC's own pointer is, so the mouse isn't let in.
 pub fn pointer_screens() -> Vec<Screen> {
-    if !x11_moves_the_pointer() && !ydotool_runs() && !xwayland_hands_input_on() {
-        return Vec::new();
+    if !x11_moves_the_pointer() && !ydotool_runs() {
+        return xwayland::screens();
     }
+    xwayland::not_in_use();
     if x11_desktop() {
         let screens = x11_screens();
         if !screens.is_empty() {
@@ -66,17 +68,15 @@ pub fn pointer_screens() -> Vec<Screen> {
 
 /// Puts the cursor on the pixel (`x`, `y`) of [`pointer_screens`] (D432).
 pub fn put_pointer_at(x: i32, y: i32) {
+    if xwayland::in_use() {
+        xwayland::put(x, y);
+        return;
+    }
     if !x11_desktop() {
         let (w, h) = pointer_screen();
         let along = |at: i32, size: i32| at as f32 / (size - 1).max(1) as f32;
-        if move_absolute(along(x, w), along(y, h)) || !xwayland_hands_input_on() {
-            return;
-        }
-        // Without the virtual mouse, clicks go through the portal. Asked for now: a click
-        // that waited for the answer would land where the user gave it.
-        if !with_uinput(|_| true) {
-            let _ = super::non_tokio(standalone_portal);
-        }
+        move_absolute(along(x, w), along(y, h));
+        return;
     }
     // SAFETY: `dpy` is the open display `with_xtest` holds.
     if with_xtest(|api, dpy| unsafe {
@@ -88,39 +88,6 @@ pub fn put_pointer_at(x: i32, y: i32) {
     if !run_quiet("xdotool", &["mousemove", "--", &sx, &sy]) {
         let _ = run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]);
     }
-}
-
-/// Whether XWayland hands X11 input on to the desktop, which then moves its own
-/// pointer once the user allowed it: Mutter from 46 and KWin from 6.1 do that.
-fn xwayland_hands_input_on() -> bool {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    /// It keeps running while this app is connected to it.
-    static FOUND: AtomicBool = AtomicBool::new(false);
-    if FOUND.load(Ordering::Relaxed) {
-        return true;
-    }
-    let Ok(display) = std::env::var("DISPLAY") else { return false };
-    // Connects, which starts one that only runs once something needs it.
-    with_xtest(|_, _| {});
-    let found = std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|process| {
-        let read = |file| std::fs::read(process.path().join(file)).unwrap_or_default();
-        hands_input_on(&read("cmdline"), &display, || read("environ"))
-    });
-    FOUND.store(found, Ordering::Relaxed);
-    found
-}
-
-/// Whether this process is the XWayland behind `display` and hands input on:
-/// through the portal, or straight to KWin, whose socket it's told of.
-pub(super) fn hands_input_on(cmdline: &[u8], display: &str, environ: impl FnOnce() -> Vec<u8>) -> bool {
-    let mut args = cmdline.split(|&b| b == 0);
-    let program = args.next().and_then(|path| path.rsplit(|&b| b == b'/').next()).unwrap_or_default();
-    // `.Xwayland-wrapped` on NixOS. A display can come with its screen, as `:0.0`.
-    let display = display.split('.').next().unwrap_or_default();
-    program.windows(8).any(|name| name == b"Xwayland")
-        && args.clone().any(|arg| arg == display.as_bytes())
-        && (args.any(|arg| arg == b"-enable-ei-portal")
-            || environ().split(|&b| b == 0).any(|var| var.starts_with(b"LIBEI_SOCKET=/")))
 }
 
 /// Whether X11 input moves the pointer itself. On Wayland it moves only what
@@ -218,7 +185,7 @@ fn button_held() -> bool {
     s.held_left || s.held_right || s.held_middle
 }
 
-fn x11_button_num(button: MouseButton) -> c_uint {
+pub(super) fn x11_button_num(button: MouseButton) -> c_uint {
     match button {
         MouseButton::Left => 1,
         MouseButton::Middle => 2,
@@ -239,6 +206,9 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         s.record_button(button, action);
+    }
+    if xwayland::takes_buttons() {
+        return xwayland::button(button, action);
     }
     let evdev_btn = evdev_button_code(button);
     if with_uinput(|u| match action {
@@ -336,6 +306,13 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
     }
+    for (down, button) in
+        [(left, MouseButton::Left), (right, MouseButton::Right), (middle, MouseButton::Middle)]
+    {
+        if down {
+            xwayland::let_go(button);
+        }
+    }
     // A tap from the phone's view of the screen doesn't go through uinput on X11: XTest
     // pressed it, and only XTest lets it go. The X server drops a release too for a button
     // its XTest pointer doesn't hold.
@@ -413,6 +390,9 @@ pub fn scroll(dx: f32, dy: f32) {
     };
     if nx == 0 && ny == 0 {
         return;
+    }
+    if xwayland::takes_buttons() {
+        return xwayland::scroll(nx, ny);
     }
     if with_uinput(|u| u.scroll(nx, ny)) {
         return;

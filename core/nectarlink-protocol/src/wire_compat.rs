@@ -553,8 +553,25 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             lt: rng.unsigned(u8::MAX.into()) as u8,
             rt: rng.unsigned(u8::MAX.into()) as u8,
         });
+        // A mouse with nothing held, still and there says only where it is (#1856).
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: 0,
+            dx: 0.0,
+            dy: 0.0,
+            away: false,
+        });
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: rng.unsigned(u8::MAX.into()) as u8,
+            dx: rng.f32(),
+            dy: rng.f32(),
+            away: true,
+        });
     }
-    let mut seen = [false; 5];
+    let mut seen = [false; 6];
     for input in &out {
         seen[match input {
             MirrorInput::Touch { .. } => 0,
@@ -562,6 +579,7 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             MirrorInput::Key { .. } => 2,
             MirrorInput::Text { .. } => 3,
             MirrorInput::Gamepad { .. } => 4,
+            MirrorInput::Mouse { .. } => 5,
         }] = true;
     }
     if seen.contains(&false) {
@@ -652,6 +670,155 @@ fn call_states(rng: &mut Rng) -> Result<Vec<crate::messages::CallState>, String>
     Ok(out)
 }
 
+fn fixed<const N: usize>(rng: &mut Rng) -> [u8; N] {
+    std::array::from_fn(|_| rng.byte())
+}
+
+/// The secure-desktop handshake and enrollment bodies, which hold fixed-size
+/// keys, nonces and tags the generic builder can't size.
+fn sd_host_hellos(rng: &mut Rng) -> Result<Vec<crate::messages::SdHostHello>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdHostHello {
+            session_id: fixed(rng),
+            width: rng.unsigned(u32::MAX.into()) as u32,
+            height: rng.unsigned(u32::MAX.into()) as u32,
+            host_key: fixed(rng),
+            nonce_h: fixed(rng),
+            eph_pk_h: fixed(rng),
+            sig_h: fixed(rng),
+        })
+        .collect())
+}
+
+fn sd_phone_hellos(rng: &mut Rng) -> Result<Vec<crate::messages::SdPhoneHello>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdPhoneHello {
+            session_id: fixed(rng),
+            phone_key: fixed(rng),
+            nonce_p: fixed(rng),
+            eph_pk_p: fixed(rng),
+            max_size: rng.unsigned(u32::MAX.into()) as u32,
+            sig_p: fixed(rng),
+        })
+        .collect())
+}
+
+fn sd_packets(rng: &mut Rng) -> Result<Vec<crate::messages::SdPacket>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdPacket {
+            session_id: fixed(rng),
+            seq: rng.next_u64(),
+            ciphertext: (0..rng.below(300)).map(|_| rng.byte()).collect(),
+        })
+        .collect())
+}
+
+fn sd_ends(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnd>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|i| crate::messages::SdEnd {
+            session_id: fixed(rng),
+            reason: if i % 3 == 0 { String::new() } else { rng.text() },
+        })
+        .collect())
+}
+
+fn sd_enroll_starts(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollStart>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdEnrollStart { session: fixed(rng), host_key: fixed(rng) })
+        .collect())
+}
+
+fn sd_enroll_phones(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollPhone>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdEnrollPhone {
+            session: fixed(rng),
+            phone_key: fixed(rng),
+            answer_key: fixed(rng),
+            share: fixed(rng),
+        })
+        .collect())
+}
+
+fn sd_enroll_hosts(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollHost>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdEnrollHost {
+            session: fixed(rng),
+            share: fixed(rng),
+            confirm: fixed(rng),
+            sig: fixed(rng),
+        })
+        .collect())
+}
+
+fn sd_enroll_dones(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollDone>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|_| crate::messages::SdEnrollDone { session: fixed(rng), confirm: fixed(rng), sig: fixed(rng) })
+        .collect())
+}
+
+fn sd_enroll_ends(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollEnd>, String> {
+    Ok((0..SAMPLES_PER_TYPE)
+        .map(|i| crate::messages::SdEnrollEnd {
+            session: fixed(rng),
+            reason: if i % 3 == 0 { String::new() } else { rng.text() },
+        })
+        .collect())
+}
+
+/// A phone's answers (`sd.packet`, encrypted inside).
+fn sd_phone_payloads(rng: &mut Rng) -> Result<Vec<crate::messages::SdPhonePayload>, String> {
+    use crate::messages::SdPhonePayload;
+    let mut out = Vec::new();
+    for _ in 0..3 {
+        let sig = (0..rng.below(72)).map(|_| rng.byte()).collect();
+        out.push(SdPhonePayload::Yes { ack: rng.next_u64(), sig });
+        out.push(SdPhonePayload::No { ack: rng.next_u64() });
+        out.push(SdPhonePayload::Ping { ack: rng.next_u64() });
+        out.push(SdPhonePayload::Close);
+    }
+    let mut seen = [false; 4];
+    for payload in &out {
+        seen[match payload {
+            SdPhonePayload::Yes { .. } => 0,
+            SdPhonePayload::No { .. } => 1,
+            SdPhonePayload::Ping { .. } => 2,
+            SdPhonePayload::Close => 3,
+        }] = true;
+    }
+    if seen.contains(&false) {
+        return Err("an SdPhonePayload variant has no sample".into());
+    }
+    Ok(out)
+}
+
+fn sd_host_payloads(rng: &mut Rng) -> Result<Vec<crate::messages::SdHostPayload>, String> {
+    use crate::messages::SdHostPayload;
+    let mut out = Vec::new();
+    for _ in 0..3 {
+        let jpeg = (0..rng.below(64)).map(|_| rng.byte()).collect();
+        out.push(SdHostPayload::Frame {
+            width: rng.unsigned(u32::MAX as u64) as u32,
+            height: rng.unsigned(u32::MAX as u64) as u32,
+            jpeg,
+        });
+        out.push(SdHostPayload::Tick);
+        out.push(SdHostPayload::Closed { reason: rng.text() });
+    }
+    out.push(SdHostPayload::Closed { reason: String::new() });
+    let mut seen = [false; 3];
+    for payload in &out {
+        seen[match payload {
+            SdHostPayload::Frame { .. } => 0,
+            SdHostPayload::Tick => 1,
+            SdHostPayload::Closed { .. } => 2,
+        }] = true;
+    }
+    if seen.contains(&false) {
+        return Err("an SdHostPayload variant has no sample".into());
+    }
+    Ok(out)
+}
+
 fn toggle_sets(rng: &mut Rng) -> Result<Vec<PhoneToggleSet>, String> {
     let values = toggle_values(rng)?;
     Ok(values
@@ -710,7 +877,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeviceKind, PowerLevel, ScreenRect, ScreenCorners, ScreenShape, DeviceInfo, Hello, HelloUpdate, Ping,
         Battery, Ring, RingStopped, PermAsk, ErrorBody, StreamHeader, Empty, PairRequest, PairAccept, PairCommit,
         PairNonce, PairReveal, PairConfirmed, LiveSegment, LivePoint, NotificationLive, NotificationChatMessage,
-        NotificationConversation, NotificationAction, Notification, NotifySnapshot, ChatMessage, ChatEdit,
+        NotificationConversation, NotificationAction, LockScreen, Notification, NotifySnapshot, ChatMessage, ChatEdit,
         ChatDelete, NotifyHide, NotifyHold, NotifyKey, NotifyAction, NotifyActionChat, MediaPlayer, MediaState,
         MediaCommand,
         WatchFile, MediaFileRead, MediaFileMeta, MediaWatch, PcPower, PcWakeInfo, WakeRelay, AudioPcmFrame,
@@ -739,19 +906,30 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         LinkOpen, TaskNotify,
         RecordingMarker, FileEntry, FilesOffer, FilesAccept, FilesControl, FilesPaused, ClipSet, ClipImage,
         PeerIdentity,
-        PadState, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
+        PadState, PadRumble, MouseButton, ButtonAction, KeyMod, SlideAction, TouchGesture, MagnifyAction,
         RemoteInput => remote_inputs,
         PhoneToggles,
         PhoneToggleValue => toggle_values,
         PhoneToggleSet => toggle_sets,
         DeckTile, DeckPage, DeckLayout, AudioOutputDevice, DeckState,
-        DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcOutput, PcOutputs, PcOutputsWatch, PcOutputSet, PcBacklight, PcBacklights, PcBacklightsWatch, PcBacklightSet, PcRadioSet, StorageList, StorageEntry, StorageEntries,
+        DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcOutput, PcOutputs, PcOutputsWatch, PcOutputSet, PcBacklight, PcBacklights, PcBacklightsWatch, PcBacklightSet, PcRadioSet, StorageList, StorageEntry, StorageSpace, StorageEntries,
         StorageRead, StorageReadMeta, StorageVersion, StorageWriteOffer, StorageWriteAccept, StorageWriteDone, StorageMkdir,
         StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
         ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
         WallpaperWatch, Wallpaper, WifiOffer, WifiOfferId, WifiKey, WifiResult,
+        SdHostHello => sd_host_hellos,
+        SdPhoneHello => sd_phone_hellos,
+        SdPacket => sd_packets,
+        SdEnd => sd_ends,
+        SdEnrollStart => sd_enroll_starts,
+        SdEnrollPhone => sd_enroll_phones,
+        SdEnrollHost => sd_enroll_hosts,
+        SdEnrollDone => sd_enroll_dones,
+        SdEnrollEnd => sd_enroll_ends,
+        SdHostPayload => sd_host_payloads,
+        SdPhonePayload => sd_phone_payloads,
     ]
 }
 

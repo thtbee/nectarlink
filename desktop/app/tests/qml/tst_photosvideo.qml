@@ -99,6 +99,25 @@ Item {
             verify(!page.videoStarted, "it doesn't start by itself")
         }
 
+        // As the buttons beside the photo, which are mirrored.
+        function test_the_arrow_keys_follow_the_photos_right_to_left() {
+            root.LayoutMirroring.enabled = true
+            root.LayoutMirroring.childrenInherit = true
+            try {
+                page.openViewer(0)
+                page.forceActiveFocus()
+                const first = page.viewerId
+                keyClick(Qt.Key_Right)
+                compare(page.viewerId, first, "none before the first")
+                keyClick(Qt.Key_Left)
+                verify(page.viewerId !== first, "the next one is on the left")
+                keyClick(Qt.Key_Right)
+                compare(page.viewerId, first)
+            } finally {
+                root.LayoutMirroring.enabled = false
+            }
+        }
+
         function test_time_runs_left_to_right_in_every_language() {
             const video = play()
             const bar = findChild(video, "videoControls")

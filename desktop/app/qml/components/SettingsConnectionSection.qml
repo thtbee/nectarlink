@@ -203,7 +203,7 @@ SettingsSection {
                 description: (Preferences.localApiEnabled && Preferences.localApiState === "listening"
                     ? qsTranslate("SettingsPage", "Listening on 127.0.0.1:%1 · Token in %2").arg(Preferences.localApiPort).arg(Preferences.localApiTokenPath)
                     : qsTranslate("SettingsPage", "Local HTTP server (127.0.0.1:%1) for scripts and tools.").arg(Preferences.localApiPort))
-                    + "\n" + qsTranslate("SettingsPage", "Tools that use it can send texts, place calls, send files and press Deck tiles without asking you.")
+                    + "\n" + qsTranslate("SettingsPage", "Tools that use it can act on your phones and this PC. NectarLink asks you before a text, a call, a Deck tile, or a file from a folder you haven't chosen under AI agents.")
                 reason: {
                     if (!Preferences.localApiEnabled)
                         return ""

@@ -18,8 +18,9 @@ import java.io.File
 /**
  * Where files from a PC are, shown in the file manager the user picked
  * (#1162): Download/Nectarlink, or the folder that came, opened in that app.
- * With none picked, or the picked one gone, it's Android's Downloads list, or
- * for files saved in another folder ([ReceiveDestination]) any app that shows it.
+ * With none picked, or the picked one gone, any app that shows folders opens
+ * that folder directly, falling back to Android's Downloads list when none
+ * handles folders.
  *
  * There's no one intent for "show this folder": file managers take a folder
  * as a view of its document with one of a few types. The picker lists the
@@ -53,6 +54,9 @@ internal object ReceivedFolder {
             if (inner == null || authority != STORAGE_AUTHORITY) return documentId
             return if (documentId.endsWith(':')) documentId + inner else "$documentId/$inner"
         }
+
+        /** The folder at [folder] in it, itself for `""`. Only for Android's own storage. */
+        fun within(folder: String): Place = if (folder.isEmpty()) this else Place("$label/$folder", authority, inside(folder))
     }
 
     /** Where received files go when the user hasn't picked a folder: Download/Nectarlink, or [ownPlace]. */
@@ -84,16 +88,9 @@ internal object ReceivedFolder {
         if (uri.authority == "${context.packageName}.files") {
             val segments = uri.pathSegments
             when (segments.firstOrNull()) {
-                OWN_FILES -> return@runCatching ownPlace(context)
-                DOWNLOAD_FILES -> return@runCatching placeAt(DEFAULT_FOLDER)
-                SHARED_FILES -> {
-                    if (segments.size < 2) return@runCatching null
-                    val parts = segments.drop(1)
-                    if (parts.any { it.isEmpty() || it == "." || it == ".." || '/' in it || '\\' in it }) {
-                        return@runCatching null
-                    }
-                    return@runCatching placeAt(parts.dropLast(1).joinToString("/"))
-                }
+                OWN_FILES -> return@runCatching folderIn(segments)?.let { ownPlace(context).within(it) }
+                DOWNLOAD_FILES -> return@runCatching folderIn(segments)?.let { placeAt(DEFAULT_FOLDER).within(it) }
+                SHARED_FILES -> return@runCatching folderIn(segments)?.let(::placeAt)
             }
         }
         if (uri.pathSegments.firstOrNull() == "tree") {
@@ -103,12 +100,16 @@ internal object ReceivedFolder {
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0)?.let(::placeAt) else null
         }
-    }.getOrNull()?.takeUnless { isDefault(context, it) } ?: defaultPlace(context)
+    }.getOrNull() ?: defaultPlace(context)
 
-    /** Whether [place] is Download/Nectarlink or in it. */
-    private fun isDefault(context: Context, place: Place): Boolean {
-        val default = defaultPlace(context)
-        return place.authority == default.authority && "${place.documentId}/".startsWith("${default.documentId}/")
+    /**
+     * The folder in a `file_paths.xml` root that the file with these address [segments]
+     * is in, `""` for the root itself. `null` for an address the app doesn't make.
+     */
+    private fun folderIn(segments: List<String>): String? {
+        val parts = segments.drop(1)
+        if (parts.isEmpty() || parts.any { it.isEmpty() || it == "." || it == ".." || '/' in it || '\\' in it }) return null
+        return parts.dropLast(1).joinToString("/")
     }
 
     /** The types file managers take a folder as, the system's own first (`DocumentsContract.Document.MIME_TYPE_DIR`). */
@@ -161,12 +162,12 @@ internal object ReceivedFolder {
             .distinctBy { it.component }
     }
 
-    /** The picked app, or `null` for Android's Downloads list. */
+    /** The picked app, or `null` for the one Android has ([anyApp]). */
     fun chosen(context: Context): ComponentName? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(APP, null)
             ?.let(ComponentName::unflattenFromString)
 
-    /** Picks [app] to show received files, or (`null`) Android's Downloads list. */
+    /** Picks [app] to show received files, or (`null`) the one Android has. */
     fun choose(context: Context, app: App?) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
             if (app == null) {
@@ -179,27 +180,44 @@ internal object ReceivedFolder {
         }
     }
 
+    /** Android's own Files app packages, tried in order before any other folder app (#1870). */
+    private val SYSTEM_FILES_PACKAGES = listOf(
+        "com.google.android.documentsui",
+        "com.android.documentsui",
+    )
+
     /**
      * What shows [folder] of [place] (`null`: [place] itself): the picked app,
-     * if it's still there and still takes folders, or else Android's Downloads
-     * list. That list doesn't have the files of another folder, so for one of
-     * those it's the app Android has for folders.
+     * if it's still there and still takes folders, or else Android's own Files
+     * app when it handles folders, or any other folder app, falling back to
+     * Android's Downloads list when none handles folders.
      */
     fun intent(context: Context, folder: String?, place: Place = defaultPlace(context)): Intent {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val uri = folderUri(place, folder)
-        val chosen = chosen(context) ?: return anyApp(context, place, uri)
+        val chosen = chosen(context) ?: return anyApp(context, uri)
         val handledBy = FOLDER_TYPES.associateWith { type ->
             handlers(context, uri, type).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString() }.toSet()
         }
-        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return anyApp(context, place, uri)
+        val type = typeFor(chosen.flattenToString(), prefs.getString(APP_TYPE, null), handledBy) ?: return anyApp(context, uri)
         return viewIntent(uri, type).setComponent(chosen)
     }
 
-    private fun anyApp(context: Context, place: Place, uri: Uri): Intent {
-        if (place == placeAt(DEFAULT_FOLDER)) return downloads()
-        val type = FOLDER_TYPES.firstOrNull { handlers(context, uri, it).isNotEmpty() } ?: return downloads()
-        return viewIntent(uri, type)
+    private fun anyApp(context: Context, uri: Uri): Intent {
+        val byType = FOLDER_TYPES.mapNotNull { type ->
+            val found = handlers(context, uri, type).filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+            found.takeIf { it.isNotEmpty() }?.let { type to it }
+        }
+        for (pkg in SYSTEM_FILES_PACKAGES) {
+            for ((type, found) in byType) {
+                val match = found.firstOrNull { it.activityInfo.packageName == pkg }
+                if (match != null) {
+                    return viewIntent(uri, type).setComponent(ComponentName(match.activityInfo.packageName, match.activityInfo.name))
+                }
+            }
+        }
+        val fallback = byType.firstOrNull() ?: return downloads()
+        return viewIntent(uri, fallback.first)
     }
 
     /** Shows the folder the received file at [target] is in now. */

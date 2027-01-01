@@ -416,6 +416,7 @@ impl From<core::Notification> for Notification {
             silent: n.silent,
             ongoing: n.ongoing,
             sounded: n.sounded,
+            lock_screen: Some(n.lock_screen.into()),
             icon: n.icon,
             image: n.image,
             live: n.live.map(Into::into),
@@ -442,6 +443,7 @@ impl From<Notification> for core::Notification {
             silent: n.silent,
             ongoing: n.ongoing,
             sounded: n.sounded,
+            lock_screen: n.lock_screen.map(Into::into).unwrap_or_default(),
             icon: n.icon,
             image: n.image,
             live: n.live.map(Into::into),
@@ -669,6 +671,19 @@ impl Event {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
             }
             NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_PC_REFUSED =>
+            {
+                Event::PcMirrorRefused { id: device.to_string() }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_WEBCAM_IN_USE || code == core::MIRROR_NOTICE_MIC_IN_USE =>
+            {
+                Event::OtherPhoneInUse {
+                    id: device.to_string(),
+                    camera: code == core::MIRROR_NOTICE_WEBCAM_IN_USE,
+                }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
                 if code == core::MIRROR_NOTICE_PC_SECURE_SCREEN
                     || code == core::MIRROR_NOTICE_PC_LOCKED
                     || code == core::MIRROR_NOTICE_PC_DESKTOP_BACK =>
@@ -678,6 +693,42 @@ impl Event {
                     on: code != core::MIRROR_NOTICE_PC_DESKTOP_BACK,
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
+            }
+            NodeEvent::SecureDesktopActive { device, session_id, width, height, yes_to_sign } => Event::SecureDesktopActive {
+                id: device.to_string(),
+                session_id: session_id.to_vec(),
+                width,
+                height,
+                yes_to_sign,
+            },
+            NodeEvent::SecureDesktopFrame { device, session_id, width, height, jpeg } => {
+                Event::SecureDesktopFrame {
+                    id: device.to_string(),
+                    session_id: session_id.to_vec(),
+                    width,
+                    height,
+                    jpeg,
+                }
+            }
+            NodeEvent::SecureDesktopLive { device, session_id, live } => {
+                Event::SecureDesktopLive { id: device.to_string(), session_id: session_id.to_vec(), live }
+            }
+            NodeEvent::SecureDesktopEnded { device, session_id, reason } => Event::SecureDesktopEnded {
+                id: device.to_string(),
+                session_id: session_id.to_vec(),
+                reason,
+            },
+            NodeEvent::SecureDesktopEnrollAsk { device, replaces_pin, retry } => {
+                Event::SecureDesktopEnrollAsk { id: device.to_string(), replaces_pin, retry }
+            }
+            NodeEvent::SecureDesktopEnrollEnded { device, enrolled, reason } => {
+                Event::SecureDesktopEnrollEnded { id: device.to_string(), enrolled, reason }
+            }
+            NodeEvent::PhoneScreenOver { device, why } => {
+                Event::PhoneScreenOver { id: device.to_string(), why: why.into() }
+            }
+            NodeEvent::PhoneScreenTouchBlocked { device } => {
+                Event::PhoneScreenTouchBlocked { id: device.to_string() }
             }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
@@ -722,6 +773,9 @@ impl Event {
                 id: device.to_string(),
                 outputs: outputs.into_iter().map(Into::into).collect(),
             },
+            NodeEvent::PadRumble { device, strong, weak } => {
+                Event::PadRumble { id: device.to_string(), strong, weak }
+            }
             NodeEvent::PcBacklights { device, backlights } => Event::PcBacklights {
                 id: device.to_string(),
                 backlights: backlights.into_iter().map(Into::into).collect(),
@@ -733,6 +787,9 @@ impl Event {
             NodeEvent::TimelineChanged => Event::TimelineChanged,
             NodeEvent::ChatReceived { device, id, text } => {
                 Event::ChatReceived { id: device.to_string(), note_id: id, text }
+            }
+            NodeEvent::ChatChanged { device, id, text } => {
+                Event::ChatChanged { id: device.to_string(), note_id: id, text }
             }
             NodeEvent::LocalSendChanged => Event::LocalSendChanged,
             NodeEvent::QueueChanged => Event::QueueChanged,

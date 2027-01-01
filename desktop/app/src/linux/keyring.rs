@@ -96,6 +96,8 @@ pub enum Problem {
     /// The keyring has no wrapping key that opens the device key, though it was
     /// sealed with one.
     Missing,
+    /// A keyring runs, but nobody has made a wallet or keyring in it yet.
+    NoStore,
     /// The device key's file can't be read at the moment.
     Unreadable,
 }
@@ -584,7 +586,7 @@ fn open_collection(conn: &Connection, service: &Proxy<'_>) -> Result<OwnedObject
     let collection: OwnedObjectPath = service.call("ReadAlias", &("default",)).map_err(dbus)?;
     if collection.as_str() == "/" {
         tracing::info!("no default keyring");
-        return Err(Problem::Missing);
+        return Err(Problem::NoStore);
     }
     if is_locked(conn, &collection)? { Err(Problem::Locked) } else { Ok(collection) }
 }
@@ -760,6 +762,8 @@ mod tests {
         user_unlocks: std::cell::Cell<bool>,
         asked: std::cell::Cell<u32>,
         looked: std::cell::Cell<u32>,
+        /// It runs, with no wallet in it.
+        empty: std::cell::Cell<bool>,
         /// Takes an item, and forgets it.
         forgets: std::cell::Cell<bool>,
     }
@@ -780,6 +784,9 @@ mod tests {
             if self.gone.get() {
                 return Err(Problem::Unreachable);
             }
+            if self.empty.get() && look == Look::IfOpen {
+                return Err(Problem::NoStore);
+            }
             if self.locked.get() && look == Look::IfOpen {
                 return Err(Problem::Locked);
             }
@@ -793,6 +800,9 @@ mod tests {
             Ok(Found { keys: self.items.borrow().clone(), locked: false })
         }
         fn add(&self, key: &Key) -> Result<(), Problem> {
+            if self.empty.get() {
+                return Err(Problem::NoStore);
+            }
             if !self.forgets.get() {
                 self.items.borrow_mut().push(*key);
             }
@@ -813,6 +823,19 @@ mod tests {
         std::fs::write(dir.path().join(IDENTITY), &file).unwrap();
         std::fs::write(dir.path().join(CLIPBOARD), CLIPBOARD_KEY).unwrap();
         (dir, file)
+    }
+
+    #[test]
+    fn without_a_wallet_it_says_so_and_changes_nothing() {
+        let (dir, file) = plain_folder();
+        let keyring = TestKeyring::default();
+        keyring.empty.set(true);
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot")), Err(Problem::NoStore));
+        assert_eq!(read(dir.path(), IDENTITY), file);
+        assert_eq!(Wish::read(dir.path()), None);
+        // Once there's one, it works.
+        keyring.empty.set(false);
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot")), Ok(Place::AfterRestart));
     }
 
     const CLIPBOARD: &str = "clipboard_history.key";

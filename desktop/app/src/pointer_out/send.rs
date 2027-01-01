@@ -2,12 +2,13 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the mouse and keyboard do goes to the device they're on, in order.
 
+use std::collections::HashMap;
 use std::sync::{
-    Arc, Mutex,
+    Arc, LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
@@ -19,8 +20,10 @@ use crate::pointer_flow::{self, Answer, DragEvent, LagLog, Late, Pace};
 pub(crate) enum Out {
     Move(PointerMove),
     Input(MirrorInput),
-    /// A key or text for another PC (D432).
-    Remote(nectarlink_core::RemoteInput),
+    /// A key or text for the phone, pressed then.
+    Typed(MirrorInput, Instant),
+    /// A key or text for another PC (D432), pressed then.
+    Remote(nectarlink_core::RemoteInput, Instant),
     /// Asks where the pointer is now: [`Event::Where`] has the answer.
     Where,
     Leave,
@@ -38,9 +41,56 @@ pub(crate) struct Enter {
     pub by_shortcut: bool,
 }
 
+/// Minimum gap between pre-warm pings to the same device.
+const WARM_COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Sends a throttled, non-blocking ping to wake an idle link before the cursor
+/// finishes pushing against the edge.
+pub(super) fn warm(device: DeviceId) {
+    static LAST_WARM: LazyLock<Mutex<HashMap<DeviceId, Instant>>> = LazyLock::new(Mutex::default);
+    let Some(node) = crate::core_host::node() else { return };
+    let now = Instant::now();
+    {
+        let mut map = lock(&LAST_WARM);
+        if map.get(&device).is_some_and(|last| now.saturating_duration_since(*last) < WARM_COOLDOWN) {
+            return;
+        }
+        map.insert(device, now);
+    }
+    crate::core_host::spawn(async move {
+        node.warm_link(device).await;
+    });
+}
+
+/// How often each device was asked to take the mouse. A flow that's gone can't tell
+/// whether a new one has asked since.
+#[derive(Debug, Default)]
+struct Asks(Vec<(DeviceId, u32)>);
+
+impl Asks {
+    /// `device` is asked now: the number of that ask.
+    fn next(&mut self, device: DeviceId) -> u32 {
+        let at = self.0.iter().position(|(asked, _)| *asked == device).unwrap_or_else(|| {
+            self.0.push((device, 0));
+            self.0.len() - 1
+        });
+        self.0[at].1 = self.0[at].1.wrapping_add(1);
+        self.0[at].1
+    }
+
+    /// Whether `device` wasn't asked again since `ask`. If it was, the mouse may be there
+    /// for that one.
+    fn is_last(&self, device: DeviceId, ask: u32) -> bool {
+        self.0.contains(&(device, ask))
+    }
+}
+
+static ASKS: Mutex<Asks> = Mutex::new(Asks(Vec::new()));
+
 /// Asks the device to show its pointer: [`Event::Entered`] has the answer.
 pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
     let Enter { device, edge, along, handoff, by_shortcut } = ask;
+    let number = lock(&ASKS).next(device);
     crate::core_host::spawn(async move {
         let Some(node) = crate::core_host::node() else {
             let _ = events.send(Event::Entered(handoff, device, Err("not started".into())));
@@ -62,7 +112,7 @@ pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
         }
         let news = news_of(handoff, device, result);
         let may_be_in = !matches!(news, Event::Entered(.., Err(_)));
-        if events.send(news).is_err() && may_be_in {
+        if events.send(news).is_err() && may_be_in && lock(&ASKS).is_last(device, number) {
             // Turned off meanwhile: the phone would keep its pointer up.
             let _ = node.pointer_leave(device).await;
         }
@@ -136,6 +186,23 @@ impl WayThere {
     }
 }
 
+impl Out {
+    /// Whether it's something typed that waited here too long to be typed now: it would land
+    /// wherever the user is by then. Never what lets go of something held.
+    fn is_too_late(&self, now: Instant) -> bool {
+        use nectarlink_core::RemoteInput;
+        let typed = match self {
+            Out::Typed(MirrorInput::Text { .. } | MirrorInput::Key { .. }, typed) => typed,
+            Out::Remote(
+                RemoteInput::Text { .. } | RemoteInput::Key { .. } | RemoteInput::Press { .. },
+                typed,
+            ) => typed,
+            _ => return false,
+        };
+        now.saturating_duration_since(*typed) > nectarlink_core::TYPED_TOO_LATE
+    }
+}
+
 /// Sends to the phone in the order things happened, the moves merged to at most
 /// 250 a second ([`Pace`]). A failed send gives the mouse back, if it's still
 /// the `handoff` this sender is for.
@@ -143,6 +210,7 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Out>();
     crate::core_host::spawn(async move {
         let Some(node) = crate::core_host::node() else { return queue(Event::Lost(handoff)) };
+        let mut dropped = false;
         let mut held: Option<Out> = None;
         let mut pace = Pace::default();
         let mut wait: Option<tokio::task::JoinHandle<()>> = None;
@@ -178,6 +246,12 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
                 }
             };
             let now = Instant::now();
+            if next.as_ref().is_some_and(|out| out.is_too_late(now)) {
+                if !std::mem::replace(&mut dropped, true) {
+                    tracing::info!("keys waited too long for the device the mouse is on: not typed");
+                }
+                continue;
+            }
             let (moves, then) = match next {
                 Some(Out::Move(moved)) => (pace.push(moved, now), None),
                 Some(other) => (Vec::from_iter(pace.flush(now)), Some(other)),
@@ -225,7 +299,8 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
                         }
                         node.mirror_input(device, nectarlink_core::MIRROR_SCREEN, input).await
                     }
-                    Out::Remote(input) => node.remote_input(device, input).await,
+                    Out::Typed(input, typed) => node.mirror_typed(device, input, typed).await,
+                    Out::Remote(input, typed) => node.remote_typed(device, input, typed).await,
                     Out::Where => {
                         // Asked here, behind the moves it's about, and awaited
                         // elsewhere: the moves go on meanwhile.
@@ -297,6 +372,46 @@ pub(super) fn send_drag_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All devices were turned off and on again while one was still being asked, and the
+    /// mouse is there now: the first ask, given up, doesn't take it away.
+    #[test]
+    fn an_ask_that_was_given_up_leaves_a_later_visit_alone() {
+        let (one, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut asks = Asks::default();
+        let given_up = asks.next(one);
+        assert!(asks.is_last(one, given_up));
+        asks.next(other);
+        assert!(asks.is_last(one, given_up), "another device's visit says nothing of this one");
+        let later = asks.next(one);
+        assert!(!asks.is_last(one, given_up) && asks.is_last(one, later));
+    }
+
+    /// After a pause of the network nothing old is typed, and nothing stays held.
+    #[test]
+    fn only_what_was_typed_goes_out_of_date() {
+        use nectarlink_core::{RemoteInput, TouchGesture};
+        let pressed = Instant::now();
+        let (soon, late) = (pressed + Duration::from_millis(1_900), pressed + Duration::from_millis(2_100));
+        let typed = [
+            Out::Remote(RemoteInput::Text { text: "a".into() }, pressed),
+            Out::Remote(RemoteInput::Key { key: "enter".into(), mods: Vec::new() }, pressed),
+            Out::Remote(
+                RemoteInput::Press { at: 0x1E, mods: Vec::new(), altgr: false, caps: false },
+                pressed,
+            ),
+            Out::Typed(MirrorInput::Text { text: "a".into() }, pressed),
+            Out::Typed(MirrorInput::Key { key: "enter".into() }, pressed),
+        ];
+        assert!(typed.iter().all(|out| !out.is_too_late(soon) && out.is_too_late(late)));
+        let kept = [
+            // It lets go of Alt over there.
+            Out::Remote(RemoteInput::Gesture { gesture: TouchGesture::SwitcherDone }, pressed),
+            Out::Move(PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 }),
+            Out::Leave,
+        ];
+        assert!(!kept.iter().any(|out| out.is_too_late(late)));
+    }
 
     #[test]
     fn an_answer_that_didnt_come_in_time_is_no_refusal() {

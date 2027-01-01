@@ -13,8 +13,8 @@ use std::{
 use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
-    ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
-    held_keys, key_positions, remote_keys,
+    ButtonAction, KeyMod, MagnifyAction, MouseButton, PadRumble, PadState, RemoteInput, SlideAction,
+    TouchGesture, held_keys, key_positions, remote_keys,
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, ProtocolError,
@@ -32,6 +32,9 @@ pub const INPUT_INJECT: &str = "input.inject";
 /// controller for a phone (`docs/protocol/remote.md` §3.1). Offered with
 /// [`INPUT_INJECT`], under the same per-device toggle.
 pub const INPUT_GAMEPAD: &str = "input.gamepad";
+/// A phone that vibrates as a game on the PC asks its controller to
+/// (`docs/protocol/remote.md` §3.1).
+pub const INPUT_RUMBLE: &str = "input.rumble";
 /// A PC that does touchpad gestures (three and four fingers, pinch) the
 /// way its own touchpad would.
 pub const INPUT_GESTURES: &str = "input.gestures";
@@ -397,6 +400,11 @@ fn inject(
     event: RemoteInput,
     session: Option<u64>,
 ) -> std::result::Result<(), String> {
+    // Its own question waits for an answer here, which it could tap itself.
+    if shared.phone_screen_waits_for(peer) {
+        input_drops::dropped(peer, DROP_KIND, "asks_for_screen");
+        return Ok(());
+    }
     let wait = session.is_some();
     match event {
         RemoteInput::Hold { n, keys, buttons } => {
@@ -427,7 +435,14 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Arc<Session>) -> Resul
 /// Discrete actions travel on the control stream. If `input` is
 /// [`RemoteInput::Move`], permission is checked first and the motion itself is
 /// sent as a QUIC datagram, never on the control stream.
-pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: RemoteInput) -> Result<()> {
+///
+/// `typed`: when it was pressed, for what's only worth it soon ([`crate::typed_late`]).
+pub(crate) async fn input(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    event: RemoteInput,
+    typed: Option<Instant>,
+) -> Result<()> {
     if !event.is_valid() {
         return Err(Error::Protocol("invalid remote input".into()));
     }
@@ -448,7 +463,10 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
     }
     let give_up = Instant::now() + RATE_LIMIT_RETRY_FOR;
     loop {
-        let env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        let mut env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        if let Some(typed) = typed {
+            crate::typed_late::stamp(&mut env, typed);
+        }
         let reply = session.request(env, TIMEOUT).await?;
         match reply.expect(types::OK) {
             Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Denied, msg })
@@ -552,6 +570,15 @@ pub(crate) async fn pad(shared: &Arc<Shared>, session: &Arc<Session>, pad: PadSt
     send_offered_datagram(session, &event).await
 }
 
+/// Tells `peer` (a phone) how its controller on this PC vibrates now. Never waits: on a link
+/// that's busy one can be left out, so the caller repeats it while anything vibrates.
+pub(crate) fn rumble(shared: &Shared, session: &Session, rumble: PadRumble) -> Result<()> {
+    if !peer_offers(shared, &session.peer, INPUT_RUMBLE)? {
+        return Err(Error::Unsupported);
+    }
+    session.try_send_realtime(Envelope::new(types::REMOTE_RUMBLE, &rumble)?)
+}
+
 /// Sends a laser pointer update. While `on` is `true`, positions travel in
 /// QUIC datagrams; when `on` is `false`, a datagram and a control-stream
 /// `remote.input` are both sent so the dot reliably hides.
@@ -570,7 +597,7 @@ pub(crate) async fn laser(
         send_datagram(shared, session, &event).await
     } else {
         let _ = send_datagram(shared, session, &event).await;
-        input(shared, session, event).await
+        input(shared, session, event, None).await
     }
 }
 
@@ -602,9 +629,25 @@ async fn send_offered_datagram(session: &Arc<Session>, event: &RemoteInput) -> R
 
 /// Handles incoming `remote.*` requests on the control stream.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
+    if env.t == types::REMOTE_RUMBLE {
+        // From a PC only (`features::roles`). The app plays it while its Gamepad for that PC is open.
+        if shared.we_offer(INPUT_RUMBLE)
+            && let Ok(rumble) = env.body::<PadRumble>()
+        {
+            shared.emit(NodeEvent::PadRumble {
+                device: session.peer,
+                strong: rumble.strong,
+                weak: rumble.weak,
+            });
+        }
+        return Ok(true);
+    }
     let reply = match env.t.as_str() {
         types::REMOTE_CHECK => match check_allowed_with(shared, &session.peer, true) {
-            Ok(()) => Envelope::empty(types::OK),
+            Ok(()) => {
+                shared.platform.remote_checked(&session.peer);
+                Envelope::empty(types::OK)
+            }
             Err((code, msg)) => Envelope::error(code, msg),
         },
         types::REMOTE_INPUT => match check_allowed(shared, &session.peer) {
@@ -625,6 +668,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             _ => "no game controller here",
                         },
                     )
+                }
+                // Done, as far as the sender goes: what comes after it isn't late.
+                Ok(event)
+                    if matches!(
+                        event,
+                        RemoteInput::Text { .. } | RemoteInput::Key { .. } | RemoteInput::Press { .. }
+                    ) && event.is_valid()
+                        && crate::typed_late::is_too_late(env, &session.typed) =>
+                {
+                    input_drops::dropped(&session.peer, DROP_KIND, "late");
+                    Envelope::empty(types::OK)
                 }
                 Ok(event) if event.is_control_allowed() && event.is_valid() => {
                     let allowed = shared

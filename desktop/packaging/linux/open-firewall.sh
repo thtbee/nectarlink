@@ -33,10 +33,11 @@ is_open() {
 }
 
 # Opens port $1 to the network $2, of the family $3, in the zone $4 (firewalld).
-# UDP is all the phone uses to reach it.
+# UDP is all the phone uses to reach it. Before the rules that are there, as the
+# first that fits decides.
 open_port() {
     case "$kind" in
-        ufw) ufw allow from "$2" to any port "$1" proto udp ;;
+        ufw) ufw prepend allow from "$2" to any port "$1" proto udp ;;
         firewalld)
             rule="rule family=\"$3\" source address=\"$2\" port port=\"$1\" protocol=\"udp\" accept"
             firewall-cmd --permanent --zone="$4" --add-rich-rule="$rule" \
@@ -55,6 +56,18 @@ find_zones() {
         case " $ZONES " in *" $zone "*) ;; *) ZONES="$ZONES $zone" ;; esac
     done
     ZONES="${ZONES:-$default_zone}"
+}
+
+# Writes the note: the ports in $1 are open, and those in $2 may be. Called in the
+# middle of a round over $port, which is the same variable here.
+write_note() {
+    new_note="$(numbers "$1")"
+    for maybe in $(numbers "$2"); do
+        printf '%s\n' "$new_note" | grep -qx "$maybe" || new_note="${new_note:+$new_note
+}earlier $maybe"
+    done
+    # shellcheck disable=SC2016
+    as_user 'printf "%s\n" "$NL_NOTE" > "$NL_DATA/firewall_verified"'
 }
 
 main() {
@@ -106,11 +119,14 @@ main() {
     [ -n "$open" ] || return 0
     added=""
     failed=""
+    began=""
     for zone in $ZONES; do
         here="$rules"
         [ "$kind" = ufw ] || here="$(zone_rules "$zone")"
         for port in $all_ports; do
             if is_open "$port" "$here"; then continue; fi
+            # Before the first rule: whatever comes in between, the uninstaller knows them.
+            [ -n "$began" ] || { write_note "$noted" "$note $all_ports"; began=1; }
             if printf '%s\n' "$main_ports" | grep -qx "$port"; then
                 for net in $NETS; do
                     open_port "$port" "$net" ipv4 "$zone" || { failed="$failed $port"; continue 2; }
@@ -125,14 +141,8 @@ main() {
     [ -z "$added" ] || echo "NectarLink: opened the firewall for the port it uses, to your local network only."
 
     # What the app goes by, since it can't read the rules, and the uninstaller.
-    new_note="$(numbers "$open $added")"
     # One that failed may be open in part.
-    for port in $(numbers "$note $failed"); do
-        printf '%s\n' "$new_note" | grep -qx "$port" || new_note="$new_note
-earlier $port"
-    done
-    # shellcheck disable=SC2016
-    as_user 'printf "%s\n" "$NL_NOTE" > "$NL_DATA/firewall_verified"'
+    write_note "$open $added" "$note $failed"
 }
 
 main || true

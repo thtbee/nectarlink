@@ -108,6 +108,7 @@ class CoreStateEventsTest {
         Event.ClipboardHistoryChanged,
         Event.TimelineChanged,
         Event.ChatReceived(PC, "n1", "hi"),
+        Event.ChatChanged(PC, "n1", null),
         Event.LocalSendChanged,
         Event.QueueChanged,
         Event.QueueDroppedOnUnpair(PC, "Desk", 2u),
@@ -145,6 +146,8 @@ class CoreStateEventsTest {
         Event.Mirroring(PC, 1u, true),
         Event.StorageChanged(PC, "/"),
         Event.PcOutputs(PC, listOf(app.nectarlink.core.PcOutput("spk", "Speakers", true, 40u, false))),
+        // Felt by the Gamepad while it's open.
+        Event.PadRumble(PC, 200u, 30u),
         Event.PcBacklights(PC, listOf(app.nectarlink.core.PcBacklight("panel", "", true, 60u))),
         Event.Webcam(PC, true),
         Event.PcAudioFrame(PC, 48_000u, 2u, ByteArray(4)),
@@ -153,7 +156,17 @@ class CoreStateEventsTest {
         Event.PcMirrorFrame(PC, true, 1_000uL, ByteArray(4)),
         Event.PcMirrorEnded(PC),
         Event.PcMirrorCaptureFailed(PC),
+        Event.PcMirrorRefused(PC),
+        Event.OtherPhoneInUse(PC, true),
         Event.PcMirrorSecureScreen(PC, true, false),
+        Event.PhoneScreenOver(PHONE, app.nectarlink.core.PhoneScreenEnd.STOPPED),
+        Event.PhoneScreenTouchBlocked(PHONE),
+        Event.SecureDesktopActive(PC, ByteArray(16), 1920u, 1080u, ByteArray(4)),
+        Event.SecureDesktopFrame(PC, ByteArray(16), 1280u, 720u, ByteArray(4)),
+        Event.SecureDesktopLive(PC, ByteArray(16), false),
+        Event.SecureDesktopEnded(PC, ByteArray(16), "desktop_closed"),
+        Event.SecureDesktopEnrollAsk(PC, false, false),
+        Event.SecureDesktopEnrollEnded(PC, true, ""),
         Event.ProximityAsked(PC),
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
         Event.CallAudioTestUplink(PC, ByteArray(4)),
@@ -196,7 +209,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(63, kinds.size)
+        assertEquals(75, kinds.size)
     }
 
     @Test

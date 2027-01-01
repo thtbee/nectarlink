@@ -52,6 +52,8 @@ pub(super) fn set_totals(token: u64, files: usize, bytes: u64) {
 }
 
 pub(super) fn advance(token: u64, files: usize, bytes: u64) {
+    // An automatic update waits for it.
+    moving::FOLDER.moved();
     if state(|s| s.advance(token, files, bytes, Instant::now())) {
         changed();
     }

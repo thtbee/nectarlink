@@ -98,6 +98,10 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("notifications", "Quiet while this PC is locked"),
     row("notifications", "Don't receive while this PC is locked"),
     row("notifications", "Notification sound").words(noop!("SettingsSearch", "mute, silent, ringtone")),
+    row("notifications", "Pop-ups that stay")
+        .key("own-popups")
+        .english("own pop-up, longer, until closed, popup time, duration"),
+    row("notifications", "How long they stay").on(PC).english("pop-up time, duration, until closed"),
     row("notifications", "Media during notification sounds").english("pause music, lower volume"),
     row("notifications", "Don't receive while your phone is away"),
     row("notifications", "Keep pop-ups paused after a restart"),
@@ -145,6 +149,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("files", "Screen-edge file drop").english("drag and drop"),
     row("files", "Drop edge").on(WINDOWS),
     row("files", "Save received files in").words(noop!("SettingsSearch", "download folder, save location")),
+    row("files", "Show the phones' folders in")
+        .on(LINUX)
+        .words(noop!("SettingsSearch", "drive, browse phone storage")),
     row("files", "Open files shared from the phone"),
     row("files", "Copy received files"),
     row("files", "LocalSend on local network").english("AirDrop, nearby share"),
@@ -187,11 +194,16 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Frame rate").english("FPS, smooth, lag"),
     row("screen", "Enter sends messages"),
     row("screen", "Right-click is a long press"),
+    row("screen", "Real mouse in apps").english("hover, right-click, pointer"),
+    row("screen", "Phone's desktop in a window").with_device().english("Samsung DeX, desktop mode"),
     row("screen", "Toolbar in mirroring and app windows"),
     row("screen", "Toolbar layout"),
     row("screen", "Toolbar beside the picture"),
     row("screen", "Resolution").on(PC),
     row("screen", "Frame rate").key("pc-screen-frame-rate").on(PC).english("FPS, smooth, lag"),
+    row("screen", "Turn off the extra monitor when it isn't used")
+        .on(WINDOWS)
+        .english("virtual display, second screen, VDD"),
     // ---- Camera ----
     row("camera", "Webcam").with_device(),
     row("camera", "Share PC webcam to phone").on(LINUX).with_device(),
@@ -207,11 +219,13 @@ pub(super) const SETTINGS: &[Setting] = &[
     // ---- Sound and media ----
     row("sound", "Media controls").with_device().english("play, pause, music, Spotify"),
     row("sound", "Phone as microphone").english("mic, voice"),
+    row("sound", "Start when an app opens the microphone").on(PC),
     row("sound", "Now playing time"),
     row("sound", "Play one at a time").english("pause music"),
     row("sound", "Plain Now playing").english("album art, cover"),
     row("sound", "Player order").on(PC),
     row("sound", "Now playing layout"),
+    row("sound", "Skip by").english("seek, rewind, fast forward, seconds"),
     row("sound", "Active player at bottom"),
     row("sound", "Show Open app button"),
     row("sound", "Stream PC audio to phone")
@@ -237,17 +251,26 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "touchpad, remote control")),
     row("control", "Run Deck shell commands").on(PC).with_device().english("terminal, script"),
     row("control", "Phone controls").with_device(),
-    row("control", "Beside this PC").on(WINDOWS).with_device().words(noop!(
+    row("control", "Answer administrator prompts from the phone")
+        .on(WINDOWS)
+        .with_device()
+        .english("UAC, admin"),
+    row("control", "Beside this PC").on(WINDOWS | MAC).with_device().words(noop!(
         "SettingsSearch",
         "share mouse, second screen, Universal Control, monitors, crossing zone"
     )),
-    row("control", "Zone height").on(WINDOWS).with_device(),
-    row("control", "Zone width").on(WINDOWS).with_device(),
-    row("control", "Edge delay").on(WINDOWS).with_device(),
+    row("control", "Zone height").on(WINDOWS | MAC).with_device(),
+    row("control", "Zone width").on(WINDOWS | MAC).with_device(),
+    row("control", "Edge delay").on(WINDOWS | MAC).with_device(),
     row("control", "Keys on that Mac").on(WINDOWS).with_device(),
-    row("control", "Drag with left button to scroll").on(WINDOWS).with_device(),
-    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS).with_device(),
-    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS).with_device(),
+    row("control", "Drag with left button to scroll").on(WINDOWS | MAC).with_device(),
+    row("control", "Keys on that PC").on(MAC).with_device(),
+    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS | MAC).with_device(),
+    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS | MAC).with_device(),
+    row("control", "Keep the mouse on this PC")
+        .on(WINDOWS | MAC)
+        .with_device()
+        .english("local mode, lock mouse"),
     row("control", "Mouse and keyboard permission").on(MAC).english("Accessibility"),
     row("control", "OBS Studio").english("streaming, recording"),
     // ---- Lock, unlock and wake ----
@@ -273,6 +296,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("appearance", "Text").on(PC).choices(&["Sharp", "Smooth"]).english("ClearType, blurry text"),
     row("appearance", "Reduce motion").words(noop!("SettingsSearch", "animations, effects")),
     row("appearance", "Match the screen's refresh rate").english("animations, Hz, 120 Hz, smooth"),
+    row("appearance", "System title bar").on(LINUX).english("window decorations, KWin, close button"),
     row("appearance", "Color").words(noop!("SettingsSearch", "accent color, wallpaper color")),
     row("appearance", "Phone picture").from("PhonePictureRow").english("device image, wallpaper"),
     row("appearance", "Backdrop").on(WINDOWS).english("transparency, blur, acrylic"),
@@ -300,12 +324,15 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("general", "Tray double-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle-click").from("TrayClickRows").on(PC),
     row("general", "Tray middle double-click").from("TrayClickRows").on(PC),
-    row("general", "Skip by").from("TrayClickRows").on(PC).english("seek, rewind, fast forward, seconds"),
     row("general", "Tray hover").on(WINDOWS).english("tooltip, Now playing"),
     row("general", "Tray mouse wheel").on(WINDOWS).english("scroll, volume"),
     row("general", "Media tray icon").from("MediaTrayRows").on(PC).english("Now playing, music"),
     row("general", "Keep it when nothing plays").from("MediaTrayRows").on(PC),
     row("general", "Media icon hover").from("MediaTrayRows").on(WINDOWS).english("tooltip, Now playing"),
+    row("general", "Media icon mouse wheel")
+        .from("MediaTrayRows")
+        .on(PC)
+        .english("scroll, seek, rewind, fast forward"),
     row("general", "Media icon left-click").from("TrayClickRows").on(PC),
     row("general", "Media icon double-click").from("TrayClickRows").on(PC),
     row("general", "Media icon middle-click").from("TrayClickRows").on(PC),
@@ -334,6 +361,12 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: left").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
+    row("shortcuts", "Keep the mouse on this PC").on(WINDOWS).with_device(),
+    row("shortcuts", "In the phone's screen and app windows").english("Logitech, mouse buttons"),
+    row("shortcuts", "Back on the phone"),
+    row("shortcuts", "Home on the phone"),
+    row("shortcuts", "Recent apps on the phone"),
+    row("shortcuts", "Notifications on the phone"),
     row("shortcuts", "Automations")
         .words(noop!("SettingsSearch", "automation, routines, when phone leaves"))
         .english("trigger-action rules, when this then that"),
@@ -357,6 +390,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("storage", "Delete chat notes after"),
     row("storage", "Cached messages").words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Photo thumbnails").words(noop!("SettingsSearch", "clear cache, free up space")),
+    row("storage", "Phone files opened on this PC")
+        .on(WINDOWS)
+        .words(noop!("SettingsSearch", "clear cache, free up space")),
     row("storage", "Transfer history"),
     row("storage", "Clear photo thumbnails when disconnected"),
     row("storage", "Clear all local history and caches")
@@ -375,6 +411,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("connection", "Detailed log").english("debug, logging"),
     row("connection", "View the log"),
     // ---- Updates ----
+    row("updates", "Last update").on(WINDOWS).english("go back, downgrade, previous version"),
     row("updates", "What's new").words(noop!("SettingsSearch", "changelog, release notes")),
     row("updates", "Check for updates").english("new version, upgrade"),
     row("updates", "Update channel").choices(&["Stable", "Nightly"]).english("beta"),

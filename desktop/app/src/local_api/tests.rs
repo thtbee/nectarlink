@@ -160,6 +160,20 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
         assert_eq!(code, 403, "{private}");
         assert_eq!(body["error"], "not_allowed", "{private}");
     }
+    // And a widget's notifications, and its buttons for one.
+    let (code, body) = raw_http_call(
+        addr,
+        &format!("GET /v1/widget?notifications=1 HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n"),
+    )
+    .await;
+    assert_eq!(code, 200);
+    assert_eq!(body.get("notifications"), Some(&Value::Null), "said, not left out");
+    for action in ["dismiss", "reply"] {
+        let press = json!({ "action": action, "device": phone, "key": "k" });
+        let (code, body) = raw_http_call(addr, &post("/v1/widget", &press.to_string())).await;
+        assert_eq!(code, 403, "{action}");
+        assert_eq!(body["error"], "not_allowed", "{action}");
+    }
     // With it on, they answer (nothing paired in tests), and a device that
     // isn't paired is an error, not every device.
     let off = private_epoch();
@@ -182,6 +196,10 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     let (code, body) = raw_http_call(addr, &get("/v1/notifications?limit=5")).await;
     assert_eq!(code, 200);
     assert_eq!(body["notifications"], json!([]));
+    let (_, body) = raw_http_call(addr, &get("/v1/widget?notifications=1")).await;
+    assert_eq!(body["notifications"], json!([]));
+    let (_, body) = raw_http_call(addr, &get("/v1/widget")).await;
+    assert_eq!(body.get("notifications"), None, "only when asked for");
     let (code, body) = raw_http_call(addr, &get("/v1/messages")).await;
     assert_eq!(code, 200);
     assert_eq!(body["unreadTotal"], 0);
@@ -544,7 +562,7 @@ const ROUTES: [(&str, &str); 19] = [
 
 #[tokio::test]
 async fn every_route_answers_and_nothing_else_does() {
-    assert_eq!(API_LEVEL, 3);
+    assert_eq!(API_LEVEL, 4);
     assert_eq!(DEFAULT_PORT, 53320);
     assert_eq!(TOKEN_FILE_NAME, "api-token.json");
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Linux on-demand phone storage mount (`~/Nectarlink/<Phone name>`) via the
+//! Linux on-demand phone storage mount (`~/Nectarlink/<Phone name>`, or in
+//! another folder the user chose, see `place.rs`) via the
 //! Linux kernel FUSE (`/dev/fuse` + `fusermount3`) protocol, plus GTK3
 //! (`~/.config/gtk-3.0/bookmarks`) and KDE/freedesktop (`~/.local/share/user-places.xbel`)
 //! file manager sidebar bookmarks.
@@ -27,7 +28,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
+use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry, StorageFolder, StorageSpace};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
@@ -40,6 +41,7 @@ mod abi;
 mod bookmarks;
 mod kept;
 mod mount;
+mod place;
 mod requests;
 mod spool;
 mod worker;
@@ -48,6 +50,8 @@ use abi::*;
 use bookmarks::*;
 use kept::*;
 use mount::*;
+use place::*;
+pub use place::{phones_folder, phones_folder_chosen, phones_folder_passed_over, takes_phones};
 use requests::*;
 use spool::*;
 use worker::*;
@@ -78,6 +82,8 @@ struct MountedDevice {
     /// When the mount stopped working on its own: it failed to start, or
     /// something else unmounted it.
     died_at: Mutex<Option<Instant>>,
+    /// It never started: the system didn't mount it.
+    refused: AtomicBool,
 }
 
 impl MountedDevice {
@@ -145,6 +151,49 @@ fn get_mounted_device(device: &DeviceId) -> Option<Arc<MountedDevice>> {
 
 pub fn mounted_path_for(device: &DeviceId) -> Option<PathBuf> {
     get_mounted_device(device).filter(|m| !m.is_dead()).map(|m| m.mount_path.clone())
+}
+
+/// Whether this system has what mounting a phone takes.
+fn has_fuse() -> bool {
+    Path::new("/dev/fuse").exists() && find_fusermount_binary().is_some()
+}
+
+/// What to do so that phones can be mounted, when one should be and the system has no FUSE.
+pub fn needs_fuse() -> Option<String> {
+    let failed = mounts().values().any(|m| m.is_dead());
+    (failed && !has_fuse()).then(crate::platform::doctor::fuse_hint)
+}
+
+/// Mounts `device` again if its mount ended, as after fuse3 was installed, and waits for that a
+/// moment. Whether it's there, or on its way. Not to be called on the window's thread.
+pub fn mount_again(device: DeviceId) -> bool {
+    const LOOKS: u32 = 30;
+    let ended = || get_mounted_device(&device).is_some_and(|m| m.is_dead());
+    if !ended() {
+        return true;
+    }
+    // The user waits for it now.
+    if let Some(mounted) = get_mounted_device(&device)
+        && let Some(long_ago) = Instant::now().checked_sub(MOUNT_RETRY_AFTER)
+    {
+        *lock(&mounted.died_at) = Some(long_ago);
+    }
+    sync();
+    // Going for a while: one that fails does so within that.
+    let mut well = 0;
+    for _ in 0..LOOKS {
+        std::thread::sleep(Duration::from_millis(100));
+        well = if ended() { 0 } else { well + 1 };
+        if well == 4 {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether the folder of a phone that has one couldn't be mounted at the last try.
+pub fn refused_to_mount() -> bool {
+    mounts().values().any(|m| m.refused.load(Ordering::Acquire))
 }
 
 pub fn start() {
@@ -228,7 +277,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     if SHUTTING_DOWN.load(Ordering::Acquire) {
         return;
     }
-    let Some(base) = base_sync_dir() else { return };
+    let Some(base) = find_base() else { return };
 
     for (id, folder) in disabled {
         unmount_device(*id, Some(folder), true);
@@ -241,8 +290,12 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     }
 
     for DesiredMount { device, name, folder, online } in desired {
-        let mount_path = base.join(folder);
         let existing = get_mounted_device(device);
+        let current = existing.as_ref().filter(|m| !m.is_dead()).map(|m| m.mount_path.as_path());
+        let Some(mount_path) = mount_point(&base, folder, current) else {
+            tracing::warn!("no free name for a phone in the folder chosen for them");
+            continue;
+        };
         if existing.as_ref().is_none_or(|m| m.retry_due()) {
             clear_stale_mount(&mount_path);
         }
@@ -250,6 +303,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             tracing::warn!(error = %e, "can't create the phone storage folder");
             continue;
         }
+        keep_from_search(&base, &mount_paths(&mount_path));
         register_sidebar_bookmarks(&mount_path, name);
 
         if let Some(mounted) = existing {
@@ -287,6 +341,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             cache_stale: AtomicBool::new(false),
             worker: Mutex::new(None),
             died_at: Mutex::new(None),
+            refused: AtomicBool::new(false),
         });
         let worker_mount = Arc::clone(&mounted);
         if let Ok(handle) = std::thread::Builder::new()
@@ -299,12 +354,20 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     }
 }
 
+/// Where phones are mounted, and `next`, where one is about to be.
+fn mount_paths(next: &Path) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = mounts().values().map(|m| m.mount_path.clone()).collect();
+    paths.push(next.to_owned());
+    paths
+}
+
 fn unmount_device(device: DeviceId, fallback_folder: Option<&str>, remove_bookmarks: bool) {
     let removed = mounts().remove(&device);
     if let Some(mounted) = removed {
         mounted.stop_and_join();
         if remove_bookmarks {
             unregister_sidebar_bookmarks(&mounted.mount_path);
+            leave_place(&mounted.mount_path);
         }
     } else if remove_bookmarks
         && let Some(folder) = fallback_folder
@@ -361,7 +424,7 @@ pub fn unregister_all() {
     shutdown();
     unregister_all_bookmarks();
     if let Some(base) = base_sync_dir() {
-        let _ = fs::remove_dir(&base);
+        leave_base(&base);
     }
 }
 

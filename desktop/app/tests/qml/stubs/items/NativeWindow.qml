@@ -11,6 +11,7 @@ QtObject {
     property string currentDeviceName: ""
     property bool visible: true
     property bool active: true
+    property bool systemTitleBar: false
     property int visibility: Window.Windowed
     property bool maximizeHovered: false
     property bool maximizePressed: false

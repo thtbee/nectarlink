@@ -120,6 +120,8 @@ NativeWindow {
             item.deviceId = Qt.binding(() => window.currentDeviceId)
         if ("deviceName" in item)
             item.deviceName = Qt.binding(() => window.currentDeviceName)
+        if ("bottomRoom" in item)
+            item.bottomRoom = Qt.binding(() => starPrompt.visible || discordPrompt.visible ? 60 : 0)
         if ("externalDeviceBar" in item)
             item.externalDeviceBar = true
         if (key === "notifications" && "deviceFilter" in item) {
@@ -278,12 +280,9 @@ NativeWindow {
             }
         }
     }
-    // Read again whenever the rows change (revision): a reorder or a rename
-    // keeps the count, and these calls alone wouldn't notice.
-    readonly property string currentDeviceId: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceIdAt(currentDeviceIndex) : ""
-    readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
+    readonly property ShownDevice shownDevice: ShownDevice {}
+    readonly property string currentDeviceId: shownDevice.deviceId
+    readonly property string currentDeviceName: shownDevice.name
 
     // Devices pinned to the sidebar (#873) that are still paired, by ID, in
     // the user's order. Read again with the rows, so one that's unpaired or
@@ -653,6 +652,7 @@ NativeWindow {
             window.contentItem.forceActiveFocus()
     }
     darkFrame: Theme.dark
+    systemTitleBar: Preferences.systemTitleBar
     surfaceColor: Theme.surface
     captionHeight: Theme.topBarHeight
 
@@ -1033,9 +1033,13 @@ NativeWindow {
         eligible: AppController.status === "ready" && !window.showWalkthrough && window.visible
     }
 
+    // Both only on Home, which scrolls far enough to show what's under them (wirePage):
+    // on the other pages they lay over switches and buttons.
     StarPrompt {
-        eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
-        aside: window.chatShown
+        id: starPrompt
+        // Time on the other pages is use too.
+        eligible: !window.chatShown && AppController.status === "ready" && !window.showWalkthrough && window.active
+        aside: window.page !== "home"
         onStarred: Links.open("repo")
         onSupported: Links.open("donate")
     }
@@ -1043,10 +1047,11 @@ NativeWindow {
     // Now and then after an update, an ask to come chat on Discord: never
     // while the star prompt or What's new is open, one ask at a time.
     DiscordPrompt {
+        id: discordPrompt
         eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
             && Preferences.starPromptDone
             && !(whatsNewLoader.item && whatsNewLoader.item.opened)
-        aside: window.chatShown
+        aside: window.page !== "home"
         onJoined: Links.open("discord")
     }
 

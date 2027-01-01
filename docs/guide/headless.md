@@ -1,6 +1,6 @@
 # NectarLink on a Server
 
-A computer without a screen, like a home server, a NAS or a Raspberry Pi, can join NectarLink with `nectarlink daemon`. It stays online, takes files your phone and PCs send it, can keep the text they send, and rings when you ring it. Your phone and PCs show it as a server and offer only what it does.
+A computer without a screen, like a home server, a NAS or a Raspberry Pi, can join NectarLink with `nectarlink daemon`. It stays online, takes files your phone and PCs send it, can keep the text they send, and says in its log when you ring it. Your phone and PCs show it as a server and offer only what it does.
 
 ## What you need
 

@@ -2,6 +2,8 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """python3 -m unittest discover -s desktop/plasma/tests"""
 
+import gettext
+import io
 import json
 import os
 import shutil
@@ -29,6 +31,38 @@ class PackageTest(unittest.TestCase):
             one, two = pack.pack(Path(a)), pack.pack(Path(b))
             self.assertEqual(one.read_bytes(), two.read_bytes())
             self.assertIn("metadata.json", zipfile.ZipFile(one).namelist())
+
+    def test_it_speaks_every_language_of_the_app(self):
+        catalogues = {name.split("/")[2]: gettext.GNUTranslations(io.BytesIO(data)) for name, data in pack.translations()}
+        self.assertEqual(sorted(catalogues), sorted(pack.app_languages()))
+        self.assertEqual(catalogues["de"].pgettext("@option:check", "Send files"), "Dateien senden")
+        self.assertEqual(catalogues["de"].gettext("Not connected"), "Nicht verbunden")
+        items = [catalogues["pl"].ngettext("full in %1 minute", "full in %1 minutes", n) for n in (1, 2, 5, 22)]
+        self.assertEqual([text.split()[-1] for text in items], ["minutę", "minuty", "minut", "minuty"])
+
+    def test_the_packages_get_the_files_of_the_plasmoid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pack.unpack(Path(tmp) / "widget")
+            unpacked = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+            with zipfile.ZipFile(pack.pack(Path(tmp))) as archive:
+                self.assertEqual(unpacked, {name: archive.read(name) for name in archive.namelist()})
+            self.assertIn("contents/locale/pt_BR/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo", unpacked)
+
+    def test_a_gap_in_a_translation_is_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "po"
+            shutil.copytree(pack.PO, copy)
+            german = copy / "de.po"
+            text = german.read_text(encoding="utf-8")
+            text = text.replace('msgstr "Nicht verbunden"', 'msgstr ""').replace('msgstr "An %1 senden"', 'msgstr "Senden"')
+            german.write_text(text, encoding="utf-8", newline="\n")
+            (copy / "ja.po").unlink()
+            with mock.patch.object(pack, "PO", copy):
+                self.assertEqual(sorted(pack.problems()), [
+                    "po/de.po: 'Not connected' isn't translated",
+                    "po/de.po: 'Send to %1' has other placeholders",
+                    "po/ja.po is missing: the app has that language",
+                ])
 
     def test_windows_line_endings_are_caught(self):
         with tempfile.TemporaryDirectory() as tmp:
