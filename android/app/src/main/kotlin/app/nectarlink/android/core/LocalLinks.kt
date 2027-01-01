@@ -15,12 +15,15 @@ import app.nectarlink.core.Link
  *   hasn't joined Wi-Fi, Ethernet or a USB link itself, so a PC it reaches
  *   directly is on that hotspot (#1351). A VPN doesn't change that: DNS
  *   filters run as one on mobile data.
+ * @property hotspotAddresses The phone's own addresses on the hotspot and
+ *   tethering links it serves, empty without one.
  */
 internal data class LocalLinks(
     val local: Boolean,
     val mdnsAddresses: List<String>,
     val wifi: Boolean = false,
     val onOwnHotspot: Boolean = false,
+    val hotspotAddresses: List<String> = emptyList(),
 ) {
     companion object {
         /** Until the first check: as if there were a network, as before it was checked at all. */
@@ -115,6 +118,7 @@ internal data class LocalLinks(
                 mdnsAddresses = mdnsAddresses(tether, lanAddresses),
                 wifi = wifi,
                 onOwnHotspot = tether.isNotEmpty() && !lan,
+                hotspotAddresses = tether,
             )
         }
 

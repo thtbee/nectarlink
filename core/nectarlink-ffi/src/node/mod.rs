@@ -436,6 +436,14 @@ impl NectarlinkNode {
         self.node.set_lan_addresses(addresses.iter().filter_map(|a| a.parse::<std::net::Ipv4Addr>().ok()));
     }
 
+    /// The phone's own IPv4 addresses on the hotspot and tethering links it shares, none
+    /// without one: a PC on them is reached there first. Anything that isn't an IPv4 address
+    /// is skipped. Call `network_changed` after.
+    pub fn set_hotspot_addresses(&self, addresses: Vec<String>) {
+        self.node
+            .set_hotspot_addresses(addresses.iter().filter_map(|a| a.parse::<std::net::Ipv4Addr>().ok()));
+    }
+
     /// Enables or disables connecting over mobile data / non-LAN paths at runtime.
     pub fn set_away_mode(&self, enabled: bool) {
         self.node.set_away_mode(enabled);
