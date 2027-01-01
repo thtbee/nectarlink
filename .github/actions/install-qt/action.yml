@@ -43,7 +43,7 @@ runs:
       with:
         path: ${{ steps.where.outputs.dir }}
         # With what fetches it in the name, a change there is tried at once and not first when the cache is gone.
-        key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ steps.where.outputs.cached }}-v2-${{ hashFiles('.github/actions/install-qt/requirements.txt', '.github/actions/install-qt/install_qt.py', '.github/actions/install-qt/action.yml') }}
+        key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ steps.where.outputs.cached }}-v2-${{ hashFiles('.github/actions/install-qt/requirements.txt', '.github/scripts/install_qt.py', '.github/actions/install-qt/action.yml') }}
     # The version the hashes in requirements.txt are for. Not on PATH: the
     # build's own scripts keep the runner's Python.
     - name: Python for aqtinstall
