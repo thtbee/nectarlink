@@ -331,6 +331,10 @@ missing.
   电脑连接手机热点时，可稳定用手机解锁
 - A PC connected through Wireless debugging can tap on NectarLink's own screens again
   通过无线调试连接的电脑可以重新操作 NectarLink 自己的界面
+- On Linux, the PC goes quiet while your phone plays its sound
+  在 Linux 上，手机播放电脑声音时电脑会静音
+- The PC stays quiet while your phone plays its sound
+  手机播放电脑声音时，电脑扬声器不再重新出声
 - Nectar Island shows the notification that just came
   Nectar Island 只显示刚收到的通知，不再弹出旧通知
 - Your own message no longer comes back as a notification
