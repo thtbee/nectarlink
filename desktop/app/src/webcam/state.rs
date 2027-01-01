@@ -53,6 +53,9 @@ pub(super) fn camera_channel() -> Option<CameraChannel> {
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
+/// The app quits: a camera that's still starting isn't kept.
+#[cfg(any(windows, test))]
+static ENDED: AtomicBool = AtomicBool::new(false);
 static MIRROR: AtomicBool = AtomicBool::new(false);
 /// Torch on when the webcam starts with the back camera (#353).
 static TORCH: AtomicBool = AtomicBool::new(false);
@@ -172,6 +175,11 @@ pub fn init(settings: &Settings) {
         vcam::update_in_background();
     }
     let registered = vcam::is_registered();
+    // Windows' camera service starts for it, which can take long, and the app's
+    // window would wait for it (#1923): the camera is there a moment later.
+    #[cfg(windows)]
+    let vcam_handle = None;
+    #[cfg(not(windows))]
     let vcam_handle = if registered {
         match VirtualCameraHandle::start() {
             Ok(handle) => Some(handle),
@@ -195,11 +203,49 @@ pub fn init(settings: &Settings) {
         refresh_idle_frame();
     }
     #[cfg(windows)]
+    if registered {
+        nectarlink_core::threads::spawn("webcam-start", start_camera);
+    }
+}
+
+/// Starts the virtual camera as the app starts.
+#[cfg(windows)]
+fn start_camera() {
+    let handle = match VirtualCameraHandle::start() {
+        Ok(handle) => handle,
+        Err(e) => {
+            tracing::warn!(error = %e, "can't start virtual camera session");
+            return;
+        }
+    };
+    // One that came too late stops here, outside the lock: that takes a moment too.
+    let late = state(|s| {
+        if takes_started_camera(s) {
+            replace_camera(s, Some(handle));
+            None
+        } else {
+            Some(handle)
+        }
+    });
+    if late.is_some() {
+        return;
+    }
+    refresh_idle_frame();
     auto_start::sync();
+    core_host::host().hub.changed(Changes::WEBCAM);
+}
+
+/// Whether the camera started with the app is still wanted: not once the add-on
+/// is being set up or removed, which starts its own, or the app quits.
+#[cfg(any(windows, test))]
+pub(super) fn takes_started_camera(s: &State) -> bool {
+    s.addon_registered && !s.addon_busy && s.vcam_handle.is_none() && !ENDED.load(Ordering::Acquire)
 }
 
 /// Stops any local webcam worker and the virtual camera session on app exit.
 pub fn shutdown() {
+    #[cfg(any(windows, test))]
+    ENDED.store(true, Ordering::Release);
     #[cfg(windows)]
     auto_start::stop_watching();
     let stop = state(|s| {

@@ -415,3 +415,26 @@ fn only_a_lost_connection_lets_the_camera_start_again_by_itself() {
     assert!(!goes_with_the_connection(&asking(Source::PhoneScreen), &offline(phone)));
     assert!(!goes_with_the_connection(&Phase::Idle, &offline(phone)), "the second of the two that say it");
 }
+
+/// It starts beside the app's own start (#1923), so the add-on may be gone by then, or
+/// have got another camera.
+#[test]
+fn a_camera_started_with_the_app_is_kept_only_while_it_is_wanted() {
+    let mut s = State { addon_registered: true, ..State::default() };
+    assert!(takes_started_camera(&s));
+    s.addon_busy = true;
+    assert!(!takes_started_camera(&s), "the add-on is being removed");
+    s.addon_busy = false;
+    s.addon_registered = false;
+    assert!(!takes_started_camera(&s), "it was removed");
+}
+
+/// Windows' camera service can take long to start.
+#[test]
+fn the_start_of_the_app_doesnt_wait_for_the_camera() {
+    let source = include_str!("state.rs").replace("\r\n", "\n");
+    let init = source.split("\npub fn init(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    let on_windows = init.split("#[cfg(not(windows))]").next().unwrap();
+    assert!(!on_windows.contains("VirtualCameraHandle::start()"), "{on_windows}");
+    assert!(init.contains("spawn(\"webcam-start\", start_camera)"), "{init}");
+}
