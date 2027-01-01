@@ -87,6 +87,8 @@ class ScreenQuestionTest {
         PcInput.phone = null
         // The next test's clock starts over: this one's last tap would look recent to it.
         PcInput::class.java.getDeclaredField("lastTapMs").apply { isAccessible = true }.setLong(PcInput, 0L)
+        // The app notes each request's number before it asks. These tests ask without that.
+        (MirrorRequests::class.java.getDeclaredField("newest").apply { isAccessible = true }.get(MirrorRequests) as MutableMap<*, *>).clear()
     }
 
     private fun request(soundOnly: Boolean = false, audio: Boolean = soundOnly) =
