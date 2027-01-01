@@ -52,6 +52,7 @@
     <string name="pair_open_vpn">VPN settings</string>
     <string name="network_permission_off">This phone doesn\'t let NectarLink use the network. In App info, open Permissions and allow Network.</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
+    <string name="pair_failed_too_old">NectarLink on the other device is too old. Update it there, then pair again.</string>
     <string name="pair_failed_other">Couldn\'t pair. Open the pairing screen on your PC and try again.</string>
     <string name="your_pc">your PC</string>
     <string name="camera_permission_needed">NectarLink needs the camera to scan the pairing code. Nothing is recorded.</string>
@@ -2109,7 +2110,7 @@
     <string name="report_reply_later">It couldn\'t be sent. Check the connection and try again.</string>
     <string name="your_reports_title">Your reports</string>
     <string name="your_reports_check">Check for answers</string>
-    <string name="your_reports_intro">Your reports and the answers stay here for 30 days. Replies are public on GitHub.</string>
+    <string name="your_reports_intro">Your reports and the answers stay here for 30 days. Your replies are public on GitHub.</string>
     <string name="your_reports_none">No reports sent from this phone yet.</string>
     <string name="your_reports_waiting">Waiting to be filed</string>
     <string name="your_reports_closed">Report #%1$d · closed</string>

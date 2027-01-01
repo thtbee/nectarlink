@@ -71,7 +71,9 @@ Rectangle {
         wrapMode: Text.WordWrap
         role: "bodySmall"
         color: "white"
-        text: win.inputBlocked
+        text: win.inputBlocked && win.info.iphone === true
+            ? qsTranslate("MirrorWindow", "You can watch an iPhone's screen here, but not control it.")
+            : win.inputBlocked
             ? qsTranslate("MirrorWindow", "HarmonyOS only lets you view it here.")
               // Huawei's HDC tool can do it instead (#541).
               + " " + qsTranslate("MirrorWindow", "To control it, set up HDC in Settings › Control.")

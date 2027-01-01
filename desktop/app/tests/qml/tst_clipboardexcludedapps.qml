@@ -58,7 +58,7 @@ Item {
             compare(listRow.title, "Apps kept out of clipboard history")
             compare(listRow.newKey, "clipboard-excluded-apps")
             verify(listRow.searchKeywords.indexOf("exclude") >= 0)
-            verify(listRow.description.indexOf("never saved") >= 0)
+            verify(listRow.description.indexOf("Never saved") >= 0)
 
             Preferences.addClipboardExcludedApp("KeePassXC.exe")
             verify(listRow.description.indexOf("1 on the list") >= 0)

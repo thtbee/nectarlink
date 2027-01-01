@@ -126,7 +126,7 @@ SettingsSection {
                     iconPath: StrokeIcons.settingsPointer
                     title: qsTranslate("SettingsPage", "Real mouse in apps")
                     newKey: "mirror-mouse"
-                    description: qsTranslate("SettingsPage", "Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.")
+                    description: qsTranslate("SettingsPage", "Apps get hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.")
                     reason: tapsOnly.length > 0
                         ? qsTranslate("SettingsPage", "Still a finger on %1: it needs Elevated and NectarLink 0.1.9.").arg(tapsOnly) : ""
                     Toggle {
@@ -151,7 +151,7 @@ SettingsSection {
                     iconPath: StrokeIcons.desktop
                     title: qsTranslate("SettingsPage", "Phone's desktop in a window")
                     newKey: "phone-desktop"
-                    description: qsTranslate("SettingsPage", "A button on Apps opens the phone's own desktop, such as Samsung DeX, with its apps as windows. Still a trial: it may not come up on every phone.")
+                    description: qsTranslate("SettingsPage", "A button on Apps opens the phone's own desktop, such as Samsung DeX. Still a trial: it may not come up on every phone.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Phone's desktop in a window")
                         checked: Preferences.phoneDesktop
@@ -199,7 +199,7 @@ SettingsSection {
                     iconPath: StrokeIcons.window
                     title: qsTranslate("SettingsPage", "Toolbar beside the picture")
                     newKey: "toolbar-beside"
-                    description: qsTranslate("SettingsPage", "So it never covers the app. The window grows to make room.")
+                    description: qsTranslate("SettingsPage", "The window grows to make room.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Toolbar beside the picture")
                         checked: Preferences.mirrorToolbarOutside
@@ -268,7 +268,8 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.window
                     title: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
-                    description: qsTranslate("SettingsPage", "Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It's back in its place when that PC shows it again.")
+                    description: qsTranslate("SettingsPage", "30 seconds after another PC stops showing it. It's back in its place when that PC shows it again.")
+                    property string searchKeywords: qsTranslate("SettingsPage", "virtual monitor")
                     newKey: "extra-monitor"
                     Toggle {
                         objectName: "extraMonitorToggle"

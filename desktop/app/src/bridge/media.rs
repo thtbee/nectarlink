@@ -189,6 +189,7 @@ const ROLES: &[&str] = &[
     "canNext",
     "canPrevious",
     "canSeek",
+    "volumeSteps",
 ];
 const USER_ROLE: i32 = 0x0100;
 
@@ -284,6 +285,8 @@ fn role_value(row: &PlayerView, role: &str) -> QVariant {
         "canNext" => can("next"),
         "canPrevious" => can("previous"),
         "canSeek" => can("seek"),
+        // An iPhone's, over Bluetooth: louder and softer, no level.
+        "volumeSteps" => can(nectarlink_core::iphone_bridge::VOLUME_STEPS),
         _ => QVariant::default(),
     }
 }
@@ -496,6 +499,10 @@ impl qobject::MediaList {
             } else {
                 media::toggle_phone_mute(device, (position_ms.round() as i32).clamp(0, 100) as u8);
             }
+            return;
+        }
+        if let "volume_up" | "volume_down" = action_str.as_str() {
+            media::step_phone_volume(device, action_str == "volume_up");
             return;
         }
         let Some(action) = MediaAction::parse(&action_str) else { return };

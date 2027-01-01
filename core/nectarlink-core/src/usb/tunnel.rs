@@ -19,6 +19,7 @@ pub(super) enum TunnelProof {
 /// Probes the phone through `shell` ([`ask_app`]) until one of its users' apps is `phone`.
 /// Only a phone whose app adb shows without the provider, at a version from before it,
 /// counts as an older app; nothing else vouches for a listener.
+#[cfg(feature = "adb")]
 pub(super) async fn prove_tunnel<F, Fut>(
     shell: F,
     pc: &DeviceId,
@@ -50,6 +51,7 @@ where
 /// `None`): who owns the provider, then the default user, then each other user, handing each
 /// answer to `enough` until it says so. Returns the owner; only for [`ProbeOwner::App`] was
 /// anything else asked.
+#[cfg(feature = "adb")]
 pub(super) async fn ask_app<F, Fut>(
     mut shell: F,
     pc: &DeviceId,
@@ -81,6 +83,7 @@ where
 }
 
 /// Gives the phone `nonce` through adb. Returns whether `am` says it went through.
+#[cfg(feature = "adb")]
 pub(super) async fn send_nonce(adb_addr: SocketAddr, serial: &str, nonce: &str) -> bool {
     match nectarlink_adb::shell_output(adb_addr, serial, &nonce_command(nonce), 1024).await {
         Ok(output) => {
@@ -427,6 +430,7 @@ impl TunnelPass {
 }
 
 /// Runs one tunnel until it ends. `pass` is what adb said before it opened.
+#[cfg(feature = "adb")]
 pub(super) async fn run_forwarded_session(
     shared: &Arc<Shared>,
     forwarded_tcp: SocketAddr,

@@ -240,6 +240,28 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
     phone.node.shutdown().await;
 }
 
+/// A sound test ends with its connection, also one that was only agreed on: over the next
+/// connection nobody asked for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_test_sound_isnt_carried_over_to_the_next_connection() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_TEST]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+
+    let before = pc.node.session_epoch(&phone_id).expect("connected");
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    eventually("the connection is over", || pc.node.session_epoch(&phone_id).is_none()).await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("the next connection", || pc.node.session_epoch(&phone_id).is_some_and(|now| now != before))
+        .await;
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_test_sound_goes_to_the_phone_and_comes_back_with_no_call() {
     use nectarlink_core::{MirrorAudioConfig, MirrorSend, PacketKind};
@@ -616,4 +638,19 @@ async fn pc_audio_that_waited_too_long_is_not_sent() {
     let oldest = got.iter().min().copied().expect("some sound arrives");
     assert!(oldest >= FRAMES - 80, "sound from {} ms before the end was sent", (FRAMES - oldest) * 5);
     assert!(got.iter().any(|n| *n >= FRAMES - 20), "the newest sound arrives: {got:?}");
+}
+
+/// The phone's Elevated helper may take its time to say which apps are in a voice chat:
+/// everything else goes on meanwhile.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_list_of_voice_chats_holds_nothing_up() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_APP]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, phone_id) = (pc.node.clone(), phone.node.device_id());
+    let ask = async move { node.call_audio_apps(phone_id).await };
+    let (answers, chats) =
+        with_timeout("the voice chats", answers_during(&pc, &phone, "call_audio_apps", ask)).await;
+    assert!(answers, "the phone answered nothing while it looked for voice chats");
+    assert_eq!(chats.unwrap().apps[0].package, "com.example.party");
 }

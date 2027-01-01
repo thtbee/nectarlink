@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">Налаштування VPN</string>
     <string name="network_permission_off">Телефон не дозволяє NectarLink користуватися мережею. На екрані «Про застосунок» відкрийте «Дозволи» і дозвольте Network.</string>
     <string name="pair_failed_not_pairing">Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</string>
+    <string name="pair_failed_too_old">NectarLink на іншому пристрої застарий. Оновіть його там і спаруйте ще раз.</string>
     <string name="pair_failed_other">Не вдалося спарити. Відкрийте екран спарювання на ПК і спробуйте ще раз.</string>
     <string name="your_pc">ваш ПК</string>
     <string name="camera_permission_needed">NectarLink потребує камеру, щоб відсканувати код спарювання. Нічого не записується.</string>
@@ -2063,7 +2064,7 @@
     <string name="report_reply_later">Не вдалося надіслати. Перевірте з\'єднання й спробуйте знову.</string>
     <string name="your_reports_title">Ваші звіти</string>
     <string name="your_reports_check">Перевірити відповіді</string>
-    <string name="your_reports_intro">Ваші звіти й відповіді зберігаються тут 30 днів. Відповіді на GitHub бачать усі.</string>
+    <string name="your_reports_intro">Ваші звіти й відповіді зберігаються тут 30 днів. Те, що відповісте ви, на GitHub бачать усі.</string>
     <string name="your_reports_none">З цього телефона ще не надсилали звітів.</string>
     <string name="your_reports_waiting">Чекає на реєстрацію</string>
     <string name="your_reports_closed">Звіт #%1$d · закрито</string>

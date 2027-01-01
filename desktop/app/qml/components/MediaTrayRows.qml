@@ -35,7 +35,7 @@ Column {
         newKey: "media-tray"
         title: qsTr("Media tray icon")
         description: mediaTrayRows.windows
-            ? qsTr("A second tray icon for what's playing. Windows may put it with the hidden icons at first.")
+            ? qsTr("A second tray icon for what's playing. Windows may hide it at first.")
             : qsTr("A second tray icon for what's playing.")
         property string searchKeywords: qsTr("Media controls")
         Toggle {
@@ -76,7 +76,7 @@ Column {
             width: parent.width
             newKey: "media-tray-hover"
             title: qsTr("Media icon hover")
-            description: qsTr("What shows when you rest the pointer on it.")
+            property string searchKeywords: qsTranslate("SettingsPage", "pointer")
             Segmented {
                 maxWidth: Math.max(180, mediaHoverRow.width - 32)
                 options: [
@@ -96,7 +96,8 @@ Column {
             width: parent.width
             newKey: "media-tray-wheel"
             title: qsTr("Media icon mouse wheel")
-            description: qsTr("What scrolling over it does. Up skips forward.")
+            description: qsTr("Up skips forward.")
+            property string searchKeywords: qsTranslate("SettingsPage", "scrolling")
             Segmented {
                 maxWidth: Math.max(180, mediaWheelRow.width - 32)
                 options: [

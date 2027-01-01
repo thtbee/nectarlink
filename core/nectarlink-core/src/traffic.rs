@@ -24,7 +24,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_protocol::messages::{proximity, types};
+use crate::session::rules::rules_of;
 
 /// How often each session logs what it carried.
 pub(crate) const REPORT_EVERY: Duration = Duration::from_secs(60);
@@ -54,25 +54,6 @@ const OTHER: &str = "other";
 const MAX_KIND_LEN: usize = 48;
 /// Types logged with each summary, busiest first, one line each.
 const TOP_KINDS: usize = 6;
-
-/// Full-state messages: each replaces what the other side had of it, so an
-/// identical one sent again on the same session changes nothing there.
-/// Requests and replies are never among them.
-const FULL_STATE: &[&str] = &[
-    types::MEDIA_STATE,
-    types::NOTIFY_SNAPSHOT,
-    types::NOTIFY_HOLD,
-    types::NOTIFY_HIDE,
-    types::PHONE_TOGGLES,
-    types::WALLPAPER_IMAGE,
-    types::HELLO_UPDATE,
-    types::EVENT_BATTERY,
-    types::DECK_LAYOUT,
-    types::DECK_STATE,
-    proximity::STATE,
-    proximity::BEACON_STATE,
-    proximity::WATCH,
-];
 
 /// Messages and bytes of one type, each way.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -184,22 +165,22 @@ pub(crate) fn is_busy(bytes: &[u64]) -> bool {
 #[derive(Default)]
 pub(crate) struct RepeatGuard {
     /// When each recent full-state message went out, by type and fingerprint.
-    sent: HashMap<(&'static str, u64), VecDeque<Instant>>,
+    sent: HashMap<(String, u64), VecDeque<Instant>>,
     /// Types already logged as left out in the current window.
-    warned: HashMap<&'static str, Instant>,
+    warned: HashMap<String, Instant>,
 }
 
 impl RepeatGuard {
     /// Whether the message of type `t` (a request or reply when `rpc`) whose
     /// encoded frame is `frame` should go out now.
     pub(crate) fn allow(&mut self, t: &str, rpc: bool, frame: &[u8], now: Instant) -> bool {
-        if rpc {
+        let is_state = rules_of(t).is_some_and(|rules| rules.state);
+        if rpc || !is_state {
             return true;
         }
-        let Some(kind) = FULL_STATE.iter().copied().find(|k| *k == t) else { return true };
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         frame.hash(&mut hasher);
-        let key = (kind, hasher.finish());
+        let key = (t.to_owned(), hasher.finish());
         // Forget what's out of the window, so the map stays small.
         self.sent.retain(|_, times| {
             while times.front().is_some_and(|at| now.saturating_duration_since(*at) >= REPEAT_WINDOW) {
@@ -210,11 +191,11 @@ impl RepeatGuard {
         let times = self.sent.entry(key).or_default();
         if times.len() >= REPEAT_LIMIT {
             let warn =
-                self.warned.get(kind).is_none_or(|at| now.saturating_duration_since(*at) >= REPEAT_WINDOW);
+                self.warned.get(t).is_none_or(|at| now.saturating_duration_since(*at) >= REPEAT_WINDOW);
             if warn {
-                self.warned.insert(kind, now);
+                self.warned.insert(t.to_owned(), now);
                 tracing::warn!(
-                    t = kind,
+                    t,
                     limit = REPEAT_LIMIT,
                     window_s = REPEAT_WINDOW.as_secs(),
                     "the same state kept going out unchanged; leaving out copies"
@@ -229,6 +210,8 @@ impl RepeatGuard {
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::types;
+
     use super::*;
 
     #[test]

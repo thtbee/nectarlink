@@ -48,7 +48,7 @@ Item {
     }
     // The log comes 50 calls at a time: a search with little to show goes on
     // through the older ones.
-    readonly property bool searching: tab === "recent" && query.length > 0 && PhoneCall.moreLog && shownCalls.length < 12
+    readonly property bool searching: shownTab === "recent" && query.length > 0 && PhoneCall.moreLog && shownCalls.length < 12
     onSearchingChanged: searchFurther()
     // How many there were at the last try: one that brought none isn't repeated.
     property int searchedFrom: -1
@@ -203,8 +203,26 @@ Item {
         }
     }
 
-    readonly property bool phoneOffline: page.deviceId.length === 0
-        || (PhoneCall.logStatus === "offline" && PhoneCall.contactsStatus === "offline"
+    // An iPhone gives no app its calls. A PC gets them over Bluetooth, once
+    // that's set up.
+    readonly property var callsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "calls.log") : ({})
+    readonly property var contactsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "contacts.read") : ({})
+    // Its contacts can be here without its calls.
+    readonly property bool callsNeedBluetooth: Iphone.needsBluetooth(callsFeature)
+    readonly property bool noCalls: Iphone.out(callsFeature) || callsNeedBluetooth
+    readonly property bool notHere: Iphone.out(callsFeature) && Iphone.out(contactsFeature)
+    readonly property var textsFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "messages.sms") : ({})
+    readonly property bool noTexts: Iphone.out(textsFeature) || Iphone.needsBluetooth(textsFeature)
+    // Its calls can be seen without being able to call from here.
+    readonly property bool noDial: noCalls || (AppController.capsRevision >= 0 && page.deviceId.length > 0
+        && Iphone.out(AppController.featureState(page.deviceId, "calls.dial")))
+    readonly property string shownTab: noCalls ? "contacts" : tab
+    readonly property bool asleep: Iphone.asleep(page.deviceId)
+    readonly property bool phoneOffline: page.deviceId.length === 0 || page.notHere
+        || ((page.noCalls || PhoneCall.logStatus === "offline") && PhoneCall.contactsStatus === "offline"
             && page.callLog.length === 0 && page.contacts.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
@@ -212,10 +230,14 @@ Item {
         visible: page.phoneOffline
         iconPath: Icons.call
         title: page.deviceId.length === 0 ? qsTr("Call from your PC")
+            : page.notHere ? Iphone.title(page.callsFeature)
+            : page.asleep ? Iphone.asleepTitle(page.deviceName)
             : qsTr("%1 isn't connected").arg(page.deviceName)
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to see calls and contacts.")
+            : page.notHere ? qsTr("NectarLink can't show an iPhone's calls on this PC yet.")
+            : page.asleep ? Iphone.wakeHint(page.deviceName)
             : ""
-        offline: page.deviceId.length > 0
+        offline: page.deviceId.length > 0 && !page.notHere && !page.asleep
     }
 
     // ---- Left pane: Recent calls and Contacts ----
@@ -230,10 +252,20 @@ Item {
             id: listHeader
             width: parent.width
             height: 56
+            Txt {
+                objectName: "contactsOnly"
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                visible: page.noCalls
+                role: "title"
+                text: qsTr("Contacts")
+            }
             Segmented {
                 anchors.left: parent.left
                 anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !page.noCalls
                 options: [
                     { value: "recent", label: qsTr("Recent") },
                     { value: "contacts", label: qsTr("Contacts") }
@@ -281,12 +313,12 @@ Item {
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
-                Accessible.name: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
+                Accessible.name: page.shownTab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
                 Keys.onEscapePressed: (event) => {
                     event.accepted = text.length > 0
                     text = ""
                 }
-                hint: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
+                hint: page.shownTab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
             }
             IconButton {
                 id: clearSearch
@@ -307,7 +339,7 @@ Item {
             anchors.topMargin: 8
             anchors.bottom: parent.bottom
             width: parent.width
-            visible: page.tab === "recent"
+            visible: page.shownTab === "recent"
             Glide { id: recentTurn; objectName: "recentTurn" }
 
             Spinner {
@@ -381,7 +413,7 @@ Item {
             anchors.topMargin: 8
             anchors.bottom: parent.bottom
             width: parent.width
-            visible: page.tab === "contacts"
+            visible: page.shownTab === "contacts"
             Glide { id: contactsTurn; objectName: "contactsTurn" }
 
             Spinner {
@@ -580,12 +612,14 @@ Item {
                                 }
                                 IconButton {
                                     width: 34; height: 34
+                                    visible: !page.noTexts
                                     iconPath: Icons.messages
                                     label: qsTr("Text %1").arg(numRow.modelData.number)
                                     onClicked: page.startText(numRow.modelData.number, page.selectedContact ? page.selectedContact.name : "")
                                 }
                                 IconButton {
                                     width: 34; height: 34
+                                    visible: !page.noDial
                                     tonal: true
                                     enabled: PhoneCall.canDial && !PhoneCall.dialing
                                     iconPath: Icons.call
@@ -601,10 +635,31 @@ Item {
                 }
             }
 
+            Txt {
+                width: parent.width
+                visible: page.noDial && page.selectedContact === null
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                role: "bodySmall"
+                muted: true
+                text: qsTr("Choose a contact to see their numbers.")
+            }
+
+            LockChip {
+                objectName: "callsBluetooth"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: page.callsNeedBluetooth && page.selectedContact === null
+                maxWidth: 360
+                feature: page.callsFeature
+                deviceId: page.deviceId
+            }
+
             // ---- Dialer / Keypad ----
             Card {
                 id: dialerCard
+                objectName: "dialer"
                 width: parent.width
+                visible: !page.noDial
 
                 readonly property var dialFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
                     ? AppController.featureState(page.deviceId, "calls.dial") : ({})
@@ -861,7 +916,7 @@ Item {
             Card {
                 id: hfpBannerCard
                 width: parent.width
-                visible: !PhoneCall.active && PhoneCall.hfpDetail.length > 0
+                visible: !PhoneCall.active && PhoneCall.hfpDetail.length > 0 && !page.noCalls && !Iphone.is(page.deviceId)
                 Column {
                     width: parent.width
                     spacing: 8
@@ -1207,14 +1262,14 @@ Item {
                 spacing: 2
                 IconButton {
                     width: 34; height: 34
-                    visible: crow.primaryNumber.length > 0
+                    visible: crow.primaryNumber.length > 0 && !page.noTexts
                     iconPath: Icons.messages
                     label: qsTr("Text %1").arg(crow.contact.name)
                     onClicked: page.startText(crow.primaryNumber, crow.contact.name)
                 }
                 IconButton {
                     width: 34; height: 34
-                    visible: crow.primaryNumber.length > 0
+                    visible: crow.primaryNumber.length > 0 && !page.noDial
                     tonal: contactHover.hovered
                     enabled: PhoneCall.canDial && !PhoneCall.dialing
                     iconPath: Icons.call

@@ -231,6 +231,21 @@ Item {
             }
         }
 
+        // Words that no row's text has any more, but people look for.
+        function test_search_finds_rows_by_words_they_do_not_show() {
+            if (Qt.platform.os === "osx") skip("these rows aren't on a Mac")
+            Preferences.nectarIslandMedia = true
+            const page = make()
+            waitForSections(page)
+            const looked = [["music videos", "This PC's players too"], ["music videos", "Media during notification sounds"],
+                            ["taskbar", "Active player at bottom"]]
+            if (Qt.platform.os === "windows")
+                looked.push(["pointer", "Tray hover"], ["scrolling", "Tray mouse wheel"],
+                            ["virtual monitor", "Turn off the extra monitor when it isn't used"])
+            for (const [words, title] of looked)
+                verify(page.findSettings(words).some((r) => r.title === title), words + " finds " + title)
+        }
+
         function test_search_finds_a_row_in_every_section() {
             addPhone()
             const page = make()

@@ -238,7 +238,7 @@
     <string name="community_invite_later">Nanti saja</string>
     <string name="your_reports_title">Laporan Anda</string>
     <string name="your_reports_check">Periksa jawaban</string>
-    <string name="your_reports_intro">Laporan Anda dan jawabannya tersimpan di sini selama 30 hari. Balasan bersifat publik di GitHub.</string>
+    <string name="your_reports_intro">Laporan Anda dan jawabannya tersimpan di sini selama 30 hari. Balasan Anda bersifat publik di GitHub.</string>
     <string name="your_reports_none">Belum ada laporan yang dikirim dari ponsel ini.</string>
     <string name="your_reports_waiting">Menunggu didaftarkan</string>
     <string name="your_reports_closed">Laporan #%1$d · ditutup</string>
@@ -1391,6 +1391,7 @@
     <string name="pair_open_vpn">Pengaturan VPN</string>
     <string name="network_permission_off">Ponsel ini tidak mengizinkan NectarLink memakai jaringan. Di Info aplikasi, buka Izin lalu izinkan Network.</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
+    <string name="pair_failed_too_old">NectarLink di perangkat lain terlalu lama. Perbarui di sana, lalu pasangkan lagi.</string>
     <string name="pair_failed_other">Gagal memasangkan. Buka layar pemasangan di PC Anda, lalu coba lagi.</string>
     <string name="your_pc">PC Anda</string>
     <string name="camera_permission_needed">NectarLink memerlukan kamera untuk memindai kode pemasangan. Tidak ada yang direkam.</string>

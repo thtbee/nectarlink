@@ -18,6 +18,9 @@ use std::{
 struct DesktopApp {
     /// Android package names.
     packages: &'static [&'static str],
+    /// Bundle IDs on an iPhone, as Apple's lookup gives them for the app's page
+    /// in the App Store (`itunes.apple.com/lookup?id=`, with the page's number).
+    iphone: &'static [&'static str],
     /// Program files on Windows.
     windows: &'static [&'static str],
     /// Program files on Linux.
@@ -29,6 +32,7 @@ struct DesktopApp {
 const APPS: &[DesktopApp] = &[
     DesktopApp {
         packages: &["com.whatsapp", "com.whatsapp.w4b"],
+        iphone: &["net.whatsapp.WhatsApp", "net.whatsapp.WhatsAppSMB"],
         // The Store app became WhatsApp.Root.exe when it moved to WebView2.
         windows: &["WhatsApp.Root.exe", "WhatsApp.exe"],
         linux: &[],
@@ -49,6 +53,13 @@ const APPS: &[DesktopApp] = &[
             "com.exteragram.messenger",
             "com.radolyn.ayugram",
         ],
+        iphone: &[
+            "ph.telegra.Telegraph",
+            // Swiftgram, Nicegram and iMe.
+            "app.swiftgram.ios",
+            "app.nicegram",
+            "com.olcorporation.olai",
+        ],
         windows: &["Telegram.exe", "AyuGram.exe", "materialgram.exe"],
         // Debian's and older builds are telegram-desktop.
         linux: &["Telegram", "telegram-desktop", "AyuGram", "materialgram"],
@@ -62,19 +73,28 @@ const APPS: &[DesktopApp] = &[
     },
     DesktopApp {
         packages: &["org.thoughtcrime.securesms"],
+        iphone: &["org.whispersystems.signal"],
         windows: &["Signal.exe"],
         linux: &["signal-desktop"],
         mac: &["Signal.app"],
     },
     DesktopApp {
         packages: &["com.discord"],
+        iphone: &["com.hammerandchisel.discord"],
         windows: &["Discord.exe"],
         linux: &["Discord"],
         mac: &["Discord.app"],
     },
-    DesktopApp { packages: &["com.Slack"], windows: &["slack.exe"], linux: &["slack"], mac: &["Slack.app"] },
+    DesktopApp {
+        packages: &["com.Slack"],
+        iphone: &["com.tinyspeck.chatlyio"],
+        windows: &["slack.exe"],
+        linux: &["slack"],
+        mac: &["Slack.app"],
+    },
     DesktopApp {
         packages: &["com.microsoft.teams"],
+        iphone: &["com.microsoft.skype.teams"],
         // Teams.exe is the classic one.
         windows: &["ms-teams.exe", "Teams.exe"],
         // Microsoft has none for Linux; this is the community's.
@@ -83,6 +103,7 @@ const APPS: &[DesktopApp] = &[
     },
     DesktopApp {
         packages: &["com.microsoft.office.outlook"],
+        iphone: &["com.microsoft.Office.Outlook"],
         // The new Outlook, and the classic one.
         windows: &["olk.exe", "OUTLOOK.EXE"],
         linux: &[],
@@ -90,18 +111,22 @@ const APPS: &[DesktopApp] = &[
     },
     DesktopApp {
         packages: &["net.thunderbird.android"],
+        // The App Store has none (December 2026).
+        iphone: &[],
         windows: &["thunderbird.exe"],
         linux: &["thunderbird", "thunderbird-bin"],
         mac: &["Thunderbird.app"],
     },
     DesktopApp {
         packages: &["us.zoom.videomeetings"],
+        iphone: &["us.zoom.videomeetings"],
         windows: &["Zoom.exe"],
         linux: &["zoom"],
         mac: &["zoom.us.app"],
     },
     DesktopApp {
         packages: &["com.tencent.mm"],
+        iphone: &["com.tencent.xin"],
         // Weixin.exe since version 4.
         windows: &["Weixin.exe", "WeChat.exe"],
         linux: &["wechat"],
@@ -109,14 +134,28 @@ const APPS: &[DesktopApp] = &[
     },
     DesktopApp {
         packages: &["com.tencent.mobileqq"],
+        iphone: &["com.tencent.mqq"],
         windows: &["QQ.exe"],
         linux: &["qq"],
         mac: &["QQ.app"],
     },
-    DesktopApp { packages: &["jp.naver.line.android"], windows: &["LINE.exe"], linux: &[], mac: &["LINE"] },
-    DesktopApp { packages: &["com.kakao.talk"], windows: &["KakaoTalk.exe"], linux: &[], mac: &[] },
+    DesktopApp {
+        packages: &["jp.naver.line.android"],
+        iphone: &["jp.naver.line"],
+        windows: &["LINE.exe"],
+        linux: &[],
+        mac: &["LINE"],
+    },
+    DesktopApp {
+        packages: &["com.kakao.talk"],
+        iphone: &["com.iwilab.KakaoTalk"],
+        windows: &["KakaoTalk.exe"],
+        linux: &[],
+        mac: &[],
+    },
     DesktopApp {
         packages: &["com.viber.voip"],
+        iphone: &["com.viber"],
         windows: &["Viber.exe"],
         linux: &["Viber"],
         mac: &["Viber.app"],
@@ -124,6 +163,7 @@ const APPS: &[DesktopApp] = &[
     DesktopApp {
         // Element X, and Element Classic.
         packages: &["io.element.android.x", "im.vector.app"],
+        iphone: &["io.element.elementx", "im.vector.app"],
         windows: &["Element.exe"],
         linux: &["element-desktop"],
         mac: &["Element.app"],
@@ -138,9 +178,11 @@ const LOOK_FOR: Duration = Duration::from_secs(3);
 static RUNNING: Mutex<Option<(Instant, HashSet<String>)>> = Mutex::new(None);
 
 /// The programs on this kind of PC for a phone app; none when there's no
-/// version of it here.
-fn programs(package: &str) -> &'static [&'static str] {
-    let Some(app) = APPS.iter().find(|a| a.packages.contains(&package)) else { return &[] };
+/// version of it here. `id` is what its notifications carry, in any case:
+/// nothing says that an iPhone writes one as the App Store does.
+fn programs(id: &str) -> &'static [&'static str] {
+    let is = |known: &&str| known.eq_ignore_ascii_case(id);
+    let Some(app) = APPS.iter().find(|a| a.packages.iter().chain(a.iphone).any(is)) else { return &[] };
     if cfg!(windows) {
         app.windows
     } else if cfg!(target_os = "macos") {
@@ -152,14 +194,14 @@ fn programs(package: &str) -> &'static [&'static str] {
 
 /// Whether a phone app has a version for this kind of PC that can be told
 /// when it runs. It may not be installed.
-pub fn known(package: &str) -> bool {
-    !programs(package).is_empty()
+pub fn known(id: &str) -> bool {
+    !programs(id).is_empty()
 }
 
 /// Whether a phone app's version for this PC is running for this user, in the
 /// tray included.
-pub fn is_open(package: &str) -> bool {
-    let programs = programs(package);
+pub fn is_open(id: &str) -> bool {
+    let programs = programs(id);
     if programs.is_empty() {
         return false;
     }
@@ -190,9 +232,17 @@ mod tests {
 
     #[test]
     fn each_phone_app_is_listed_once() {
-        let mut seen = HashSet::new();
-        for package in APPS.iter().flat_map(|a| a.packages) {
-            assert!(seen.insert(package), "{package} is listed twice");
+        // The same ID on both kinds of phone is the same app.
+        let mut seen = std::collections::HashMap::new();
+        for (row, app) in APPS.iter().enumerate() {
+            for ids in [app.packages, app.iphone] {
+                let one: HashSet<String> = ids.iter().map(|id| id.to_lowercase()).collect();
+                assert_eq!(one.len(), ids.len(), "one is listed twice: {ids:?}");
+                for id in one {
+                    let other = seen.insert(id.clone(), row);
+                    assert!(other.is_none_or(|other| other == row), "{id} is two apps");
+                }
+            }
         }
     }
 
@@ -200,6 +250,15 @@ mod tests {
     fn only_apps_with_a_version_here_are_known() {
         assert!(known("org.telegram.messenger"));
         assert_eq!(known("com.whatsapp"), !cfg!(target_os = "linux"));
+        // On an iPhone too, however its name is written.
+        for id in ["ph.telegra.Telegraph", "PH.telegra.telegraph", "com.tinyspeck.chatlyio"] {
+            assert!(known(id), "{id}");
+        }
+        for id in ["net.whatsapp.WhatsApp", "net.whatsapp.WhatsAppSMB"] {
+            assert_eq!(known(id), !cfg!(target_os = "linux"), "{id}");
+        }
+        // Only whole ones.
+        assert!(!known("ph.telegra") && !known("ph.telegra.Telegraph.Share") && !known(""));
         assert!(!known("com.example.game"));
         assert!(!is_open("com.example.game"));
     }

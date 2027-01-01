@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">VPN設定</string>
     <string name="network_permission_off">このスマートフォンではNectarLinkのネットワーク使用が許可されていません。アプリ情報で「権限」を開き、「Network」を許可してください。</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
+    <string name="pair_failed_too_old">相手のデバイスのNectarLinkが古すぎます。相手側で更新してから、もう一度ペアリングしてください。</string>
     <string name="pair_failed_other">ペアリングできませんでした。PCでペアリング画面を開いて、もう一度お試しください。</string>
     <string name="your_pc">お使いのPC</string>
     <string name="camera_permission_needed">NectarLinkでペアリングコードを読み取るにはカメラが必要です。記録されるものはありません。</string>
@@ -2041,7 +2042,7 @@
     <string name="report_reply_later">送信できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="your_reports_title">送信したレポート</string>
     <string name="your_reports_check">返信を確認</string>
-    <string name="your_reports_intro">あなたのレポートと回答は、30 日間ここに残ります。返信は GitHub で公開されます。</string>
+    <string name="your_reports_intro">あなたのレポートと回答は、30 日間ここに残ります。あなたの返信は GitHub で公開されます。</string>
     <string name="your_reports_none">このスマートフォンからはまだレポートを送信していません。</string>
     <string name="your_reports_waiting">登録待ち</string>
     <string name="your_reports_closed">レポート #%1$d · クローズ済み</string>

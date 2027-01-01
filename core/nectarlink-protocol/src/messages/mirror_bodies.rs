@@ -32,6 +32,8 @@ pub mod mirror {
     pub const LISTEN: &str = "mirror.listen";
     /// Offered by PCs a phone may ask to play its sound (`mirror.listen.ask`, #398).
     pub const LISTEN_ASK: &str = "mirror.listen.ask";
+    /// Offered by PCs a phone may ask to show its screen (`mirror.view.ask`).
+    pub const VIEW_ASK: &str = "mirror.view.ask";
     /// Offered by devices that report each video packet as it arrives, and
     /// use those reports to keep what they send from getting ahead of the link.
     pub const PACE: &str = "mirror.pace";

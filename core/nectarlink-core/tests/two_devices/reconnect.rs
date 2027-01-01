@@ -567,6 +567,125 @@ async fn a_late_cable_dial_replaces_the_session_as_the_phone_learns_of_the_cable
     phone.node.shutdown().await;
 }
 
+/// The phone as the PC shows it.
+fn shown(pc: &TestDevice, phone: nectarlink_core::DeviceId) -> Option<nectarlink_core::PairedDevice> {
+    pc.node.paired_devices().unwrap().into_iter().find(|d| d.id == phone)
+}
+
+/// Stops the phone's next session on the PC right before what the phone said is stored.
+async fn held_as_it_stores(pc: &TestDevice, phone: &TestDevice) -> nectarlink_core::Hold {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    eventually("the phone is gone", || {
+        shown(pc, phone_id).is_some_and(|d| matches!(d.link, LinkState::Offline { .. }))
+    })
+    .await;
+    let mut storing = pc.node.hold_at("register.store");
+    phone.node.update_device_info(info("Pixel, renamed", DeviceKind::Phone)).await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    with_timeout("the PC to store what the phone said", storing.reached()).await;
+    storing
+}
+
+/// While the PC's disk is slow to take what one device said as it connected, the others go on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_disk_as_one_device_connects_doesnt_hold_up_the_others() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let mut other = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pair_qr(&mut pc, &mut other).await;
+    let (phone_id, other_id) = (phone.node.device_id(), other.node.device_id());
+    let storing = held_as_it_stores(&pc, &phone).await;
+
+    let (heard, hears) = std::sync::mpsc::channel();
+    let node = pc.node.clone();
+    std::thread::spawn(move || heard.send((node.session_epoch(&other_id), node.session_epoch(&phone_id))));
+    let seen = tokio::task::spawn_blocking(move || hears.recv_timeout(WAIT)).await.unwrap();
+    let (other_session, phone_session) = seen.expect("whoever looks for a session waits for the disk");
+    assert!(other_session.is_some(), "the other phone is still connected");
+    assert!(phone_session.is_none(), "the phone isn't connected before it's stored");
+    with_timeout("a ring to the other phone", pc.node.ring(other_id, true)).await.unwrap();
+
+    // What it said is there before it's shown online.
+    storing.release();
+    let named = wait_for(&mut pc, "the phone online again", {
+        let mut named = None;
+        move |e: &NodeEvent| match e {
+            NodeEvent::PeerInfoChanged { device, info } if *device == phone_id => {
+                named = Some(info.name.clone());
+                None
+            }
+            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+                if *device == phone_id && named.as_deref() == Some("Pixel, renamed") =>
+            {
+                named.take()
+            }
+            _ => None,
+        }
+    })
+    .await;
+    assert_eq!(named, "Pixel, renamed");
+    assert_eq!(shown(&pc, phone_id).unwrap().info.name, "Pixel, renamed");
+    for dev in [pc, phone, other] {
+        dev.node.shutdown().await;
+    }
+}
+
+/// A second connection of the same device comes in while the first is still being stored: what
+/// the newer one said stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn of_two_connections_that_cross_the_newer_ones_word_is_kept() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let storing = held_as_it_stores(&pc, &phone).await;
+
+    // The phone gives that one up and connects anew.
+    eventually("the phone's side is up", || phone.node.session_epoch(&pc_id).is_some()).await;
+    let first = phone.node.session_epoch(&pc_id);
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    phone.node.update_device_info(info("Pixel, renamed again", DeviceKind::Phone)).await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("the phone's next connection", || {
+        phone.node.session_epoch(&pc_id).is_some_and(|now| Some(now) != first)
+    })
+    .await;
+    storing.release();
+
+    eventually("the newer connection", || {
+        shown(&pc, phone_id).is_some_and(|d| {
+            matches!(d.link, LinkState::Online { .. }) && d.info.name == "Pixel, renamed again"
+        })
+    })
+    .await;
+    // Nothing older comes after it.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(shown(&pc, phone_id).unwrap().info.name, "Pixel, renamed again");
+    with_timeout("a ring over it", pc.node.ring(phone_id, true)).await.unwrap();
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Unpaired while what the phone said as it connected is being stored: it doesn't get in.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_unpaired_while_it_connects_stays_out() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let storing = held_as_it_stores(&pc, &phone).await;
+    with_timeout("unpair", pc.node.unpair(phone_id)).await.unwrap();
+    storing.release();
+
+    eventually("the phone is turned away", || phone.node.session_epoch(&pc_id).is_none()).await;
+    assert_eq!(pc.node.session_epoch(&phone_id), None);
+    assert!(shown(&pc, phone_id).is_none(), "nothing brought it back");
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// Reconnect turned off and back on while the reconnect loop is just seeing
 /// the session end still dials without `DEFER_DIAL`: it is a change on this
 /// device whenever it lands. The loop forgets changes made while connected

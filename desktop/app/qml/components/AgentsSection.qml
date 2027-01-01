@@ -445,7 +445,7 @@ Column {
                             role: "bodySmall"
                             muted: true
                             wrapMode: Text.WordWrap
-                            text: qsTr("A device's own permissions still apply. Sensitive actions always ask you.")
+                            text: qsTr("A device's own permissions still apply.")
                         }
                         Repeater {
                             model: modelData.api ? [] : section.scopes

@@ -83,7 +83,7 @@ Window {
     function pressPhoneButton(name) {
         // An app's own window has neither.
         if (info.app === true && (name === "recents" || name === "notifications")) {
-            localNotice = qsTr("Works in the phone's screen, not in an app's window.")
+            localNotice = qsTr("Only works in the phone's screen.")
             localNoticeTimer.restart()
             return
         }

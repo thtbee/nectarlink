@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">تنظیمات VPN</string>
     <string name="network_permission_off">این گوشی به NectarLink اجازهٔ استفاده از شبکه را نمی‌دهد. در اطلاعات برنامه، «مجوزها» را باز کنید و Network را مجاز کنید.</string>
     <string name="pair_failed_not_pairing">دستگاه دیگر آماده جفت شدن نیست. صفحه جفت‌سازی‌اش را باز کنید و دوباره امتحان کنید.</string>
+    <string name="pair_failed_too_old">نسخه NectarLink روی دستگاه دیگر خیلی قدیمی است. آنجا به‌روزش کنید و دوباره جفت کنید.</string>
     <string name="pair_failed_other">جفت نشد. صفحه جفت‌سازی را روی کامپیوتر باز کنید و دوباره امتحان کنید.</string>
     <string name="your_pc">کامپیوتر شما</string>
     <string name="camera_permission_needed">‏NectarLink برای اسکن کد جفت‌سازی به دوربین نیاز دارد. چیزی ضبط نمی‌شود.</string>
@@ -1917,7 +1918,7 @@
     <string name="report_reply_later">ارسال نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="your_reports_title">گزارش‌های شما</string>
     <string name="your_reports_check">بررسی جواب‌ها</string>
-    <string name="your_reports_intro">گزارش‌هایتان و جواب‌ها ۳۰ روز اینجا می‌مانند. پاسخ‌ها در GitHub برای همه دیده می‌شوند.</string>
+    <string name="your_reports_intro">گزارش‌هایتان و جواب‌ها ۳۰ روز اینجا می‌مانند. پاسخ‌های خودتان در GitHub برای همه دیده می‌شوند.</string>
     <string name="your_reports_none">هنوز گزارشی از این گوشی ارسال نشده.</string>
     <string name="your_reports_waiting">در انتظار ثبت</string>
     <string name="your_reports_closed">گزارش شماره %1$d · بسته</string>

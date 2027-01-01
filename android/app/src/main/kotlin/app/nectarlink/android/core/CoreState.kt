@@ -557,6 +557,8 @@ data class CoreState(
         }
         // Core opens Settings at that PC's away limits.
         is Event.ProximityAsked -> this
+        // Only an iPhone's, whose app is stopped whenever it isn't open.
+        is Event.TooOldChanged, is Event.DoorbellEnded, is Event.NetworkStuck, is Event.LanAnnouncementChanged -> this
         is Event.Battery -> update(event.id) { it.copy(battery = event.battery) }
         is Event.Capabilities -> update(event.id) { it.copy(features = event.features) }
         is Event.DeckLayout -> update(event.id) { it.copy(deckLayout = event.layout) }
@@ -618,6 +620,8 @@ data class CoreState(
         // Live PC audio frames are played directly by PcSpeakerPlayer in Core.
         is Event.PhotoAdded,
         is Event.PhotosChanged,
+        is Event.PhotoBackup,
+        is Event.PhotoBackupSending,
         is Event.CallChanged,
         is Event.CallLogChanged,
         is Event.ContactsChanged,
@@ -729,6 +733,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.MediaChanged,
     is Event.PhotoAdded,
     is Event.PhotosChanged,
+    is Event.PhotoBackup,
+    is Event.PhotoBackupSending,
     is Event.CallChanged,
     is Event.CallLogChanged,
     is Event.ContactsChanged,
@@ -766,6 +772,10 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.SecureDesktopEnrollAsk,
     is Event.SecureDesktopEnrollEnded,
     is Event.ProximityAsked,
+    is Event.TooOldChanged,
+    is Event.DoorbellEnded,
+    is Event.NetworkStuck,
+    is Event.LanAnnouncementChanged,
     -> false
     else -> true
 }

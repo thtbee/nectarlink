@@ -1,6 +1,6 @@
 # NectarLink User Guide
 
-NectarLink connects your Android phone and your PC directly over your local network: notifications, messages, calls, clipboard, files, photos, screen mirroring, camera, sound and input. The PC app runs on Windows, Linux and macOS (preview).
+NectarLink connects your Android phone and your PC directly over your local network: notifications, messages, calls, clipboard, files, photos, screen mirroring, camera, sound and input. The PC app runs on Windows, Linux and macOS (preview). An [iPhone app](iphone.md) is on its way.
 
 <p align="center">
   <img src="images/home-bloom.png" alt="Home in NectarLink for Windows, Bloom theme" width="760">
@@ -13,8 +13,9 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 ### Setup and Foundations
 
 - [Getting Started](getting-started.md): System requirements, installing on Windows, Linux, macOS and Android, the first-run walkthrough, pairing methods (QR code, 6-digit nearby code, USB auto-pair), and choosing an Android power level (`Standard`, `Assist`, or `Elevated`).
+- [NectarLink on iPhone](iphone.md): What the iPhone app does and when, pairing, sending both ways, unlocking the PC with Face ID, Control Center, and what iOS doesn't allow. Not out yet.
 - [Wake when PC is nearby](wake-when-nearby.md): How Android's Companion Device association wakes NectarLink when your PC's Bluetooth beacon is in range, what it needs, battery and privacy, and how to turn it off.
-- [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers.
+- [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers, with an Android phone or an iPhone.
 - [Niri and Noctalia](niri-and-noctalia.md): what works on the Niri compositor and what to set up, and the community plugin for the Noctalia shell.
 - [Two PCs Together](pc-to-pc.md): Pairing two PCs with each other and what they do without a phone: files, the clipboard, links, ringing, Send to and one mouse and keyboard.
 - [NectarLink on a Server](headless.md): Running `nectarlink daemon` on a server or NAS without a screen: pairing it, sending it files and text, its settings file, and systemd units.
@@ -35,7 +36,7 @@ Each page covers one area: what it does, what it needs, how to use it, where you
 - [Mirroring and App Windows](mirroring.md): Mirroring your phone screen at up to 120 fps (H.264 or H.265), forwarding phone audio, taking screenshots and MP4 recordings, keeping the phone awake or turning its physical screen off, remote touch and keyboard input (`Assist` and `Elevated`), opening individual phone apps in their own `app window`, reverse mirroring your PC screen to your phone, and seeing one of your phones on another phone or tablet.
 - [Cameras and Audio](cameras-and-audio.md): Using your phone as a webcam (`NectarLink Webcam` virtual camera add-on), lens and zoom controls, taking photos and scanning documents with the phone, with corner crop and black-and-white enhancement, using your phone as a low-latency wireless speaker for PC audio, and recording voice notes with timestamped markers.
 - [Input and Control](input-and-control.md): Controlling your PC from your phone (touchpad, gyroscope air mouse, keyboard with modifier bar, voice dictation, presentation remote with laser pointer), typing on your phone from your PC keyboard, the `Deck` macro pad, phone system controls on PC Home, Desk clock stand display with charging limit alerts, Lock, Sleep, and Wake-on-LAN actions, and running `adb` commands on the phone.
-- [Desktop Surfaces and Automation](desktop-surfaces.md): The slide-out `Shelf` edge panel, `Nectar Island` on-screen activity pill, the searchable cross-device `Timeline`, the global `Command Palette` (`Ctrl+Alt+Space`), rich `Handoff` for links, maps, videos, and documents, `notify-when` task completion alerts, trigger-action automations, the local HTTP API, and the command-line client.
+- [Desktop Surfaces and Automation](desktop-surfaces.md): The slide-out `Shelf` edge panel, `Nectar Island` on-screen activity pill, the searchable cross-device `Timeline`, the global `Command Palette` (`Ctrl+Alt+Space`), rich `Handoff` for links, maps, videos, and documents, `notify-when` task completion alerts, automations, the local HTTP API, and the command-line client.
 - [AI agents](ai-agents.md): Let Claude Code, Codex, Cursor and other AI assistants on your PC use NectarLink, with the permissions you choose and your approval for anything sensitive.
 
 ### Configuration, Privacy, and Support

@@ -58,6 +58,8 @@ pub enum NodeEvent {
     DeviceAdded(PairedDevice),
     DeviceRemoved(DeviceId),
     LinkChanged { device: DeviceId, link: LinkState },
+    AsleepChanged { device: DeviceId, asleep: bool },  // before its LinkChanged
+    NetworkStuck,                                      // after resume: start the node again
     PeerInfoChanged { device: DeviceId, info: DeviceInfo },
     Battery { device: DeviceId, level: u8, charging: bool },
     Capabilities(CapabilityMatrix),    // see capabilities.md
@@ -73,6 +75,13 @@ impl Node {
     /// Loads or creates the device key and trust store, starts networking.
     pub async fn start(config: NodeConfig, platform: Arc<dyn Platform>) -> Result<Node>;
     pub async fn shutdown(&self);
+
+    // An app its system stops whenever it isn't open (iOS; protocol §5.1)
+    pub async fn suspend(&self, deadline: Duration);  // sends finish, sessions close as "sleeping"
+    pub async fn resume(&self);                       // new sockets, every PC dialed at once
+    pub fn lan_peer_seen(&self, instance: &str, addresses: &[String], port: u16, name: Option<&str>);
+    pub fn lan_peer_lost(&self, instance: &str);      // Bonjour in place of the core's own mDNS
+    pub fn is_asleep(&self, peer: &DeviceId) -> bool; // of such a device, on the others
 
     pub fn device_id(&self) -> DeviceId;
     pub fn events(&self) -> EventReceiver;          // one stream per subscriber

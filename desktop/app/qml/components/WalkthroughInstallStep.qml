@@ -145,15 +145,6 @@ ColumnLayout {
                 }
             }
 
-            Txt {
-                Layout.fillWidth: true
-                visible: !usbPane.active
-                text: qsTranslate("WalkthroughPage", "NectarLink shows you each step.")
-                role: "bodySmall"
-                color: Theme.surfaceContentVariant
-                wrapMode: Text.WordWrap
-            }
-
             Button {
                 objectName: "walkthroughUsbInstall"
                 visible: !usbPane.active

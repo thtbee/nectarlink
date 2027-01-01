@@ -489,3 +489,18 @@ async fn a_flood_of_messages_is_slowed_down_and_none_is_lost() {
     // 2,000 at once, then 500 a second.
     assert!(started.elapsed() >= Duration::from_millis(2500), "{:?}", started.elapsed());
 }
+
+/// A type a newer device sends is answered as unknown, whatever its name begins with and
+/// whichever kinds of devices these are.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_message_type_from_a_newer_version_is_answered_as_unknown() {
+    let mut first = device("Pixel", DeviceKind::Phone).await;
+    let mut second = device("Galaxy", DeviceKind::Phone).await;
+    pair_qr(&mut first, &mut second).await;
+    let id = second.node.device_id();
+    for t in ["sms.something_new", "mirror.something_new", "not.a.message"] {
+        let env = nectarlink_protocol::Envelope::empty(t);
+        let answer = with_timeout(t, first.node.request_for_test(id, env)).await;
+        assert!(matches!(answer, Err(Error::Unsupported)), "{t}: {answer:?}");
+    }
+}

@@ -143,12 +143,12 @@ Item {
               title: qsTr("Back up texts and calls"),
               // Linux has no key store for its key yet: only file permissions protect it there.
               description: Qt.platform.os === "linux"
-                  ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions. Nothing on the phone changes.")
-                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") },
+                  ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions.")
+                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC.") },
             // #1591: the same rules, with a switch of its own.
             { toggle: "contacts_backup", feature: "contacts.backup", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
               title: qsTr("Back up contacts"),
-              description: qsTr("Keep its contacts as a vCard file in this PC's Documents folder, not encrypted. Nothing on the phone changes.") }
+              description: qsTr("Keep its contacts as a vCard file in this PC's Documents folder, not encrypted.") }
         ],
         notifications: [
             { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
@@ -170,7 +170,7 @@ Item {
             // The same switch for another PC (#731); this PC's own Open a link is on that PC's page.
             { toggle: "links", icon: StrokeIcons.openExternal, kinds: ["pc"],
               title: qsTr("Open links from this PC"), description: qsTr("Links sent from this PC open in your browser.") },
-            { toggle: "pc_folders", icon: StrokeIcons.folder, kinds: ["phone", "tablet", "pc"],
+            { toggle: "pc_folders", iphoneFeature: "remote.pc_files", icon: StrokeIcons.folder, kinds: ["phone", "tablet", "pc"],
               title: qsTr("See this PC's folders"), description: qsTr("Browse and download what “Your PC in your pocket” shares. It can't change anything there.") },
             { toggle: "remote_files", feature: "remote.pc_files", icon: StrokeIcons.globe, kinds: ["phone", "tablet"],
               title: qsTr("Remote PC file access"), description: qsTr("Lets this phone browse and download shared PC files over mobile data.") }
@@ -183,7 +183,7 @@ Item {
         screen: [
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
-            { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
+            { toggle: "pc_mirror", iphoneFeature: "mirror.windows", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
               title: qsTr("Share PC screen to phone"), description: qsTr("Lets this phone watch without asking.") },
             // Another PC has a switch of its own: what a phone was allowed never counts for it.
             { toggle: "pc_screen", platforms: ["windows", "linux"], icon: StrokeIcons.desktop, kinds: ["pc"],
@@ -192,14 +192,14 @@ Item {
         camera: [
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") },
-            { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
+            { toggle: "pc_camera", iphoneFeature: "mirror.camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Share PC webcam to phone"), description: qsTr("Lets this phone watch without asking.") },
             // As with the screen: only to take it back.
             { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["pc"], whileOn: true,
               title: qsTr("See this PC's webcam") }
         ],
         sound: [
-            { toggle: "media", feature: "media.phone_control", icon: StrokeIcons.music, kinds: ["phone", "tablet"],
+            { toggle: "media", feature: "media.phone_control", iphoneFeature: "media.pc_control", icon: StrokeIcons.music, kinds: ["phone", "tablet"],
               title: qsTr("Media controls"), description: qsTr("Play, pause and skip what's playing.") },
             { toggle: "mic", feature: "media.phone_mic", icon: StrokeIcons.mic, kinds: ["phone", "tablet"],
               title: qsTr("Phone as microphone"), description: qsTr("Use the phone's microphone on this PC.") }
@@ -210,7 +210,7 @@ Item {
               description: qsTr("Use this device to control this PC.") },
             { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only turn this on for a phone you trust.") },
-            { toggle: "toggles", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
+            { toggle: "toggles", iphoneFeature: "toggles.volume", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
               title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do Not Disturb, flashlight and volume, on Home.") }
         ],
         lock_wake: [
@@ -1592,11 +1592,14 @@ Item {
             id: deviceCard
             readonly property string deviceId: parent ? parent.deviceId : ""
             readonly property bool isPc: parent ? parent.role === "pc" : false
+            // An iPhone shows no screen here to keep off.
+            readonly property bool offered: !isPc && AppController.capsRevision >= 0
+                && !Iphone.out(AppController.featureState(deviceId, "mirroring.control"))
             width: parent ? parent.width : 0
-            Divider { width: parent.width }
+            Divider { width: parent.width; visible: deviceCard.isPc || deviceCard.offered }
             ListRow {
                 width: parent.width
-                visible: !deviceCard.isPc
+                visible: deviceCard.offered
                 iconPath: StrokeIcons.screenOff
                 title: qsTr("Keep phone screen off")
                 description: qsTr("Mirroring and app windows start with this phone's screen off. Needs Elevated.")
@@ -1632,6 +1635,9 @@ Item {
             }
             readonly property bool peerCanTakePointer: {
                 void settingsLogic.revision
+                // Nothing moves an iPhone's pointer.
+                if (Iphone.out(AppController.featureState(deviceCard.deviceId, "mirroring.control")))
+                    return false
                 return !deviceCard.isPc || deviceCard.isBeside || AppController.peerTakesPointer(deviceCard.deviceId)
             }
             readonly property var besideAll: {
@@ -1935,7 +1941,7 @@ Item {
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.settingsPointer
                 title: qsTr("Keep the mouse on this PC")
-                description: qsTr("It goes over to no device until you turn this off. Another PC's mouse can still come over here.")
+                description: qsTr("Another PC's mouse can still come over here.")
                 Toggle {
                     objectName: "besideMouseStays"
                     label: qsTr("Keep the mouse on this PC")
@@ -2319,7 +2325,7 @@ Item {
                 width: parent.width
                     visible: sheet.pcBase.length > 0
                 title: qsTr("Keep each folder's name")
-                description: qsTr("Each phone folder gets a folder of its own inside the one you chose.")
+                description: qsTr("Each gets its own folder in the one you chose.")
                 Toggle {
                     objectName: "folderSyncKeepNames"
                     label: qsTr("Keep each folder's name")

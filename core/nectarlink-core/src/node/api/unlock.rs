@@ -21,9 +21,15 @@ impl Node {
         crate::unlock::enroll(&self.shared, &session, user, user_name, &password).await
     }
 
-    /// Phone side: asks the paired PC to start a fresh biometric prompt.
+    /// Phone side: asks the paired PC to start a fresh biometric prompt. A Linux
+    /// PC takes it while its lock screen waits for the phone
+    /// ([`crate::linux_unlock::FROM_PHONE`]). `PcUnlockRefused` says why not, also once
+    /// a Linux PC doesn't offer it any more because unlocking is off there.
     pub async fn unlock_from_phone(&self, pc: DeviceId) -> Result<()> {
         let session = self.connected(&pc)?;
+        if self.shared.offers(&pc, crate::linux_unlock::PC)? {
+            return crate::linux_unlock::request_from_phone(&self.shared, &session).await;
+        }
         crate::unlock::request_from_phone(&self.shared, &session).await
     }
 
@@ -253,6 +259,23 @@ impl Node {
         }
         let session = self.connected(&challenge.phone)?;
         crate::linux_unlock::sign(&self.shared, &session, challenge).await
+    }
+
+    /// [`Self::linux_unlock_sign`] for a lock screen that asked to wait for a phone
+    /// that's asleep ([`Self::is_asleep`]): it's asked as soon as its app is opened,
+    /// within [`crate::linux_unlock::REQUEST_TTL`]. [`Error::Timeout`] when it
+    /// wasn't. The same as `linux_unlock_sign` for any other phone.
+    pub async fn linux_unlock_sign_when_awake(
+        &self,
+        challenge: nectarlink_protocol::LinuxUnlockChallenge,
+    ) -> Result<Vec<u8>> {
+        if challenge.pc != self.shared.id {
+            return Err(Error::Denied);
+        }
+        if !self.shared.store.is_paired(&challenge.phone)? {
+            return Err(Error::NotPaired);
+        }
+        crate::linux_unlock::sign_when_awake(&self.shared, challenge).await
     }
 
     /// Requests deletion of the phone's key. The PAM trust record is managed separately.

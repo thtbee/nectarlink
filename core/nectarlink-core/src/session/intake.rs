@@ -4,9 +4,10 @@
 
 use std::{sync::Arc, time::Duration};
 
-use nectarlink_protocol::{Envelope, messages::types};
+use nectarlink_protocol::Envelope;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+use super::rules::{Runs, runs};
 use crate::remote::TokenBucket;
 
 /// The memory all requests that run beside their stream may hold together, over every
@@ -67,23 +68,16 @@ impl Pace {
     }
 }
 
-/// Whether messages of type `t` are outside the [`Pace`]: hands on a mouse, a keyboard or a
-/// screen, and sound. They come as fast as the hardware reports, and one that waits is late.
+/// Whether messages of type `t` are outside the [`Pace`]: they come as fast as the hardware
+/// reports, and one that waits is late.
 pub(super) fn is_live(t: &str) -> bool {
-    matches!(
-        t,
-        types::REMOTE_INPUT
-            | types::MIRROR_INPUT
-            | types::MIRROR_MOUSE
-            | types::POINTER_MOVE
-            | types::POINTER_MOTION
-            | types::POINTER_ACT
-            | types::AUDIO_PCM
-    )
+    runs(t) == Runs::Live
 }
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::types;
+
     use super::*;
 
     /// A request with `items` short texts in a field.

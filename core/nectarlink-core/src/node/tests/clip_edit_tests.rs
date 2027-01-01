@@ -23,6 +23,7 @@ async fn node_with(
             accent: None,
             screen: None,
             install_id: None,
+            app: None,
         },
         "0.0.0-test",
     );

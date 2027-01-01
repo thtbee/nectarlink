@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">VPN-Einstellungen</string>
     <string name="network_permission_off">Dieses Telefon lässt NectarLink nicht ins Netzwerk. Öffne in der App-Info die Berechtigungen und erlaube „Network“.</string>
     <string name="pair_failed_not_pairing">Das andere Gerät ist nicht bereit zum Koppeln. Öffne dort den Kopplungsbildschirm und versuche es erneut.</string>
+    <string name="pair_failed_too_old">NectarLink auf dem anderen Gerät ist zu alt. Aktualisiere es dort und kopple dann erneut.</string>
     <string name="pair_failed_other">Koppeln hat nicht geklappt. Öffne den Kopplungsbildschirm auf deinem PC und versuche es erneut.</string>
     <string name="your_pc">dein PC</string>
     <string name="camera_permission_needed">NectarLink benötigt die Kamera, um den Kopplungscode zu scannen. Es wird nichts aufgenommen.</string>
@@ -2054,7 +2055,7 @@
     <string name="report_reply_later">Es konnte nicht gesendet werden. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="your_reports_title">Deine Berichte</string>
     <string name="your_reports_check">Nach Antworten sehen</string>
-    <string name="your_reports_intro">Deine Berichte und die Antworten bleiben 30 Tage hier. Antworten sind auf GitHub öffentlich.</string>
+    <string name="your_reports_intro">Deine Berichte und die Antworten bleiben 30 Tage hier. Was du antwortest, ist auf GitHub öffentlich.</string>
     <string name="your_reports_none">Von diesem Telefon wurden noch keine Berichte gesendet.</string>
     <string name="your_reports_waiting">Wartet auf Ablage</string>
     <string name="your_reports_closed">Bericht #%1$d · geschlossen</string>

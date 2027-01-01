@@ -27,6 +27,7 @@ mod node;
 mod offload;
 mod records;
 mod report;
+mod share;
 mod sinks;
 mod tuning;
 
@@ -38,6 +39,7 @@ pub use mirror_stream::*;
 pub use node::*;
 pub use records::*;
 pub use report::*;
+pub use share::*;
 pub use sinks::*;
 
 /// This phone's screen (or its sound) going to one PC.

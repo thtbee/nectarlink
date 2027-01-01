@@ -12,6 +12,15 @@ impl NectarlinkNode {
         self.run(async move { node.photos_changed().await }).await;
     }
 
+    /// Asks a PC to look for this phone's new photos and back them up now. It
+    /// answers with `Event::PhotoBackup`, and again whenever that changes.
+    /// `Unsupported`: the PC's app doesn't tell how its backup goes.
+    pub async fn photo_backup_now(&self, peer: String) -> Result<()> {
+        let peer = parse_id(&peer)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.photo_backup_now(peer).await?) }).await
+    }
+
     /// A folder on this phone changed (`""` for root): PCs that have it open
     /// in File Explorer refresh it (`storage.changed`, debounced).
     pub async fn storage_changed(&self, path: String) {

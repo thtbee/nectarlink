@@ -185,7 +185,7 @@ Item {
             verify(win.fullscreen)
             say({ phase: "ended" }, { monitor: true, why: "ask_again" })
             compare(part("pcScreenStatusText").text,
-                    "Try again asks on Studio. Choose Allow for this device there, and it comes back by itself next time.")
+                    "Choose Allow for this device on Studio, and it comes back by itself next time.")
             verify(part("pcScreenAgain").visible)
         }
 

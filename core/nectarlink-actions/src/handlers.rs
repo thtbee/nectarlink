@@ -363,6 +363,8 @@ handler!(devices_list, NoArgs, |ctx, _a| {
                     "os": clean(&d.info.os, 40),
                     "online": online,
                     "link": link,
+                    // An iPhone whose app isn't open: nothing is wrong, and what's sent waits.
+                    "asleep": d.asleep,
                 })
             })
             .collect::<Vec<_>>(),
@@ -378,6 +380,12 @@ handler!(device_get, DeviceOnly, |ctx, _a| {
     Ok(json!({
         "id": id.to_string(),
         "features": matrix.features.iter().map(|(k, v)| (k.to_string(), json!(feature_state(v)))).collect::<serde_json::Map<_, _>>(),
+        // Why the unsupported ones are: `iphone` means iOS never allows it,
+        // `iphoneLater` that the iPhone app doesn't do it yet.
+        "reasons": matrix.features.iter().filter_map(|(k, v)| match v {
+            nectarlink_core::FeatureState::Unsupported { reason } => Some((k.to_string(), json!(reason.describe()))),
+            _ => None,
+        }).collect::<serde_json::Map<_, _>>(),
         "permissions": toggles.iter().map(|(k, v)| (k.to_string(), json!(v))).collect::<serde_json::Map<_, _>>(),
     }))
 });

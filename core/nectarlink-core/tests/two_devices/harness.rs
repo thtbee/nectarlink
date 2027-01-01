@@ -65,6 +65,8 @@ pub(super) struct RecordingPlatform {
     /// Makes locking fail, as when Windows doesn't lock.
     pub(super) lock_fails: std::sync::atomic::AtomicBool,
     pub(super) links: Mutex<Vec<String>>,
+    /// How long opening one link takes, in ms.
+    pub(super) link_opens_ms: std::sync::atomic::AtomicU64,
     pub(super) calls: Mutex<Vec<(String, nectarlink_core::CallCommand)>>,
     pub(super) dialed: Mutex<Vec<String>>,
     pub(super) texts: Mutex<Vec<(Vec<String>, String)>>,
@@ -118,6 +120,20 @@ pub(super) struct RecordingPlatform {
     pub(super) photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     pub(super) photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// This phone's user chose which photos it shares, as on iOS.
+    pub(super) photos_limited: std::sync::atomic::AtomicBool,
+    /// How long listing the photos takes, in ms.
+    pub(super) photos_slow_ms: std::sync::atomic::AtomicU64,
+    /// Opening a photo can take long, as on iOS, where it may be in the cloud.
+    pub(super) photos_open_slowly: std::sync::atomic::AtomicBool,
+    /// The videos of Live Photos, by the photo's ID.
+    pub(super) live_videos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
+    /// The photos' files that aren't needed any more.
+    pub(super) photo_files_done: Mutex<Vec<std::path::PathBuf>>,
+    /// Reads opened for a PC, and those that ended.
+    pub(super) photo_reads: Mutex<(Vec<String>, Vec<String>)>,
+    /// Why a photo that's there can't be read.
+    pub(super) photo_unreadable: Mutex<Option<String>>,
     /// The formats each `open_photo` was told the PC shows.
     pub(super) photo_shows: Mutex<Vec<Vec<String>>>,
     pub(super) remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
@@ -136,6 +152,9 @@ pub(super) struct RecordingPlatform {
     pub(super) pointer_leave_delay_ms: std::sync::atomic::AtomicU64,
     /// Optional barrier `pointer_where` waits on twice to simulate a slow probe.
     pub(super) pointer_where_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The call of this platform that takes long, by name: it waits here once when it's
+    /// reached and once more before it goes on ([`answers_during`]).
+    pub(super) held: Mutex<Option<(&'static str, Arc<std::sync::Barrier>)>>,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     pub(super) unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -144,10 +163,18 @@ pub(super) struct RecordingPlatform {
     pub(super) unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
     /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
     pub(super) unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
+    /// Holds the next use of the phone's key until the test lets it go.
+    pub(super) unlock_pause: Mutex<Option<LinuxUnlockPause>>,
+    /// How often the phone was asked to sign for a Linux PC.
+    pub(super) linux_sign_asks: std::sync::atomic::AtomicUsize,
+    /// A signature the phone answers with instead of a new one.
+    pub(super) linux_old_signature: Mutex<Option<Vec<u8>>>,
     pub(super) linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
     pub(super) linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     pub(super) linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
     pub(super) linux_signing_pause: Mutex<Option<LinuxUnlockPause>>,
+    /// How long a Linux prompt that was taken back takes to close, in ms.
+    pub(super) linux_prompt_closes_ms: std::sync::atomic::AtomicU64,
     pub(super) linux_forget_pause: Mutex<Option<LinuxUnlockPause>>,
     pub(super) phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
     pub(super) proximity_asks: Mutex<Vec<String>>,
@@ -193,6 +220,18 @@ pub(super) struct RecordingPlatform {
     pub(super) screen_ask_fails: Mutex<Option<nectarlink_core::PhoneScreenAsk>>,
     pub(super) screen_overs: Mutex<Vec<(u64, nectarlink_core::PhoneScreenEnd)>>,
     pub(super) screen_inputs: Mutex<Vec<nectarlink_core::MirrorInput>>,
+}
+
+impl RecordingPlatform {
+    fn hold(&self, call: &str) {
+        let held = self.held.lock().unwrap().clone();
+        if let Some((name, barrier)) = held
+            && name == call
+        {
+            barrier.wait();
+            barrier.wait();
+        }
+    }
 }
 
 impl Platform for RecordingPlatform {
@@ -268,6 +307,8 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn open_link(&self, _from: &nectarlink_core::DeviceId, url: &str) -> Result<(), String> {
+        let ms = self.link_opens_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(ms));
         self.links.lock().unwrap().push(url.to_owned());
         Ok(())
     }
@@ -286,6 +327,9 @@ impl Platform for RecordingPlatform {
     ) -> Option<Arc<dyn nectarlink_core::MirrorSink>> {
         self.mirror_asks.lock().unwrap().push(format!("sink {session}"));
         Some(self.screen.clone())
+    }
+    fn phone_offers_screen(&self, _peer: &nectarlink_core::DeviceId) {
+        self.mirror_asks.lock().unwrap().push("show the phone's screen".into());
     }
     fn ordered_pc_mirror_control(&self) -> bool {
         self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
@@ -483,6 +527,11 @@ impl Platform for RecordingPlatform {
     ) -> Result<(), String> {
         self.call_audio_asks.lock().unwrap().push(format!("app {}", package.unwrap_or_default()));
         Ok(())
+    }
+    fn call_audio_apps(&self, _peer: &nectarlink_core::DeviceId) -> nectarlink_core::CallAudioApps {
+        self.hold("call_audio_apps");
+        let app = nectarlink_core::CallAudioApp { package: "com.example.party".into(), name: "Party".into() };
+        nectarlink_core::CallAudioApps { apps: vec![app] }
     }
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.call_audio_asks.lock().unwrap().push("stop".into());
@@ -981,6 +1030,38 @@ impl Platform for RecordingPlatform {
         }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
+    fn open_photo_as_jpeg(&self, id: &str) -> Result<OutgoingFile, String> {
+        // As an iPhone does: only HEIC is converted.
+        let mut file = self.open_photo(id, &[])?;
+        if let Some(stem) = file.name.strip_suffix(".HEIC") {
+            file.name = format!("{stem}.jpg");
+        }
+        Ok(file)
+    }
+    fn open_live_video(&self, id: &str) -> Option<OutgoingFile> {
+        let path = self.live_videos.lock().unwrap().get(id).cloned()?;
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        Some(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
+    }
+    fn open_photo_to_read(&self, id: &str) -> Result<Option<OutgoingFile>, String> {
+        self.photo_reads.lock().unwrap().0.push(id.to_owned());
+        if let Some(reason) = self.photo_unreadable.lock().unwrap().clone() {
+            return Err(reason);
+        }
+        Ok(self.open_photo(id, &[]).ok())
+    }
+    fn photo_read_over(&self, id: &str) {
+        self.photo_reads.lock().unwrap().1.push(id.to_owned());
+    }
+    fn photos_open_slowly(&self) -> bool {
+        self.photos_open_slowly.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn photo_file_done(&self, path: &std::path::Path) {
+        self.photo_files_done.lock().unwrap().push(path.to_owned());
+    }
+    fn photos_limited(&self) -> bool {
+        self.photos_limited.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
         use nectarlink_core::PhotoAlbum;
         Ok(vec![
@@ -1000,6 +1081,11 @@ impl Platform for RecordingPlatform {
         limit: u32,
     ) -> Result<Vec<nectarlink_core::PhotoItem>, String> {
         use nectarlink_core::PhotoItem;
+        let ms = self.photos_slow_ms.load(std::sync::atomic::Ordering::SeqCst);
+        if ms > 0 {
+            // Latency a test injects on purpose.
+            std::thread::sleep(Duration::from_millis(ms));
+        }
         let all = vec![
             PhotoItem {
                 id: "media:4".into(),
@@ -1010,6 +1096,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: None,
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:3".into(),
@@ -1020,6 +1108,8 @@ impl Platform for RecordingPlatform {
                 height: 2400,
                 duration: None,
                 album: Some("shots".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:2".into(),
@@ -1031,6 +1121,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: Some(14),
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:1".into(),
@@ -1041,6 +1133,8 @@ impl Platform for RecordingPlatform {
                 height: 1080,
                 duration: None,
                 album: Some("cam".into()),
+                edited: None,
+                live: false,
             },
             PhotoItem {
                 id: "media:0".into(),
@@ -1051,6 +1145,8 @@ impl Platform for RecordingPlatform {
                 height: 2400,
                 duration: None,
                 album: Some("shots".into()),
+                edited: None,
+                live: false,
             },
         ];
         Ok(all
@@ -1061,6 +1157,7 @@ impl Platform for RecordingPlatform {
             .collect())
     }
     fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
+        self.hold("photo_delete");
         if ids.iter().any(|id| id == "overcount") {
             return Ok(u32::MAX);
         }
@@ -1158,6 +1255,12 @@ impl Platform for RecordingPlatform {
             Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
         }
     }
+    fn linux_unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        self.unlock_from_phone(phone)
+    }
     fn unlock_wrap(
         &self,
         _pc: &nectarlink_core::DeviceId,
@@ -1178,6 +1281,7 @@ impl Platform for RecordingPlatform {
         wrapped: &[u8],
     ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
         self.unlock_asks.lock().unwrap().push(ask.clone());
+        wait_for_linux_biometric(&self.unlock_pause, &nectarlink_core::linux_unlock::Attempt::new())?;
         let key: Vec<u8> = wrapped.iter().skip(1).map(|b| b ^ FAKE_KEYSTORE_KEY).collect();
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Works => Ok(key),
@@ -1214,9 +1318,14 @@ impl Platform for RecordingPlatform {
         use nectarlink_core::unlock::KeyRefusal;
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 
+        self.linux_sign_asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if let Some(old) = self.linux_old_signature.lock().unwrap().take() {
+            return Ok(old);
+        }
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Declines => return Err(KeyRefusal::Declined),
             FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            FakeKeystore::KeyGone => return Err(KeyRefusal::KeyGone),
             _ => {}
         }
         let keys = self.linux_unlock_keys.lock().unwrap();
@@ -1225,7 +1334,10 @@ impl Platform for RecordingPlatform {
         let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng).unwrap();
         let signature = key.sign(&rng, transcript).unwrap().as_ref().to_vec();
         drop(keys);
-        wait_for_linux_biometric(&self.linux_signing_pause, attempt)?;
+        wait_for_linux_biometric(&self.linux_signing_pause, attempt).inspect_err(|_| {
+            let ms = self.linux_prompt_closes_ms.load(std::sync::atomic::Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(ms));
+        })?;
         Ok(signature)
     }
 
@@ -1527,15 +1639,68 @@ pub(super) fn info(name: &str, kind: DeviceKind) -> DeviceInfo {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     }
 }
 
 pub(super) fn init_logging() {
     // Set RUST_LOG=nectarlink_core=debug to see what the nodes are doing.
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-        .with_test_writer()
-        .try_init();
+    use tracing_subscriber::{
+        EnvFilter, Layer as _, filter, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+    };
+    let of_the_router = |meta: &tracing::Metadata<'_>| {
+        meta.target() == "iroh::protocol" && *meta.level() <= tracing::Level::WARN
+    };
+    let router = filter::filter_fn(of_the_router).with_max_level_hint(filter::LevelFilter::WARN);
+    let shown =
+        tracing_subscriber::fmt::layer().with_test_writer().with_filter(EnvFilter::from_default_env());
+    let _ = tracing_subscriber::registry().with(RouterWarnings.with_filter(router)).with(shown).try_init();
+}
+
+/// The warnings of iroh's router, from all tests of this run: it writes one for each
+/// connection that a door turns away with an error.
+struct RouterWarnings;
+
+static ROUTER_WARNINGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for RouterWarnings {
+    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        struct Message(String);
+        impl tracing::field::Visit for Message {
+            fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                if field.name() == "message" {
+                    self.0 = format!("{value:?}");
+                }
+            }
+        }
+        let mut message = Message(String::new());
+        event.record(&mut message);
+        ROUTER_WARNINGS.lock().unwrap().push(message.0);
+    }
+}
+
+/// Those about a device that isn't paired. Anyone can cause as many as they like.
+pub(super) fn warnings_about_strangers() -> Vec<String> {
+    let about = Error::NotPaired.to_string();
+    ROUTER_WARNINGS.lock().unwrap().iter().filter(|w| w.contains(&about)).cloned().collect()
+}
+
+/// A stranger's connection to `node` with the protocol name `alpn`, until `node` ends it.
+pub(super) async fn knock(node: &Node, alpn: &[u8]) {
+    let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::Minimal)
+        .secret_key(iroh::SecretKey::from_bytes(&rand::random()))
+        .relay_mode(iroh::RelayMode::Disabled)
+        .bind()
+        .await
+        .unwrap();
+    let id = iroh::PublicKey::from_bytes(&node.device_id().0).unwrap();
+    let addrs = node.direct_addrs().await;
+    let addr = addrs.iter().fold(iroh::EndpointAddr::new(id), |to, a| to.with_ip_addr(*a));
+    if let Ok(conn) = with_timeout("a connection", endpoint.connect(addr, alpn)).await {
+        with_timeout("turned away", conn.closed()).await;
+    }
+    // The router says what it has to once the door is done, a moment after that.
+    tokio::time::sleep(Duration::from_millis(100)).await;
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
@@ -1549,10 +1714,33 @@ pub(super) async fn start_in_emptied(
     kind: DeviceKind,
     start_empty: nectarlink_core::StartEmpty,
 ) -> TestDevice {
+    start_as(dir, name, info(name, kind), false, start_empty).await
+}
+
+/// A pretend iPhone: a phone whose system stops the app whenever it isn't open.
+pub(super) async fn start_iphone_in(dir: TempDir) -> TestDevice {
+    let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
+    start_as(dir, "iPhone", info, false, nectarlink_core::StartEmpty::default()).await
+}
+
+/// One whose app its system started without showing it.
+pub(super) async fn start_iphone_asleep_in(dir: TempDir) -> TestDevice {
+    let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
+    start_as(dir, "iPhone", info, true, nectarlink_core::StartEmpty::default()).await
+}
+
+async fn start_as(
+    dir: TempDir,
+    name: &'static str,
+    info: DeviceInfo,
+    asleep: bool,
+    start_empty: nectarlink_core::StartEmpty,
+) -> TestDevice {
     init_logging();
-    let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
+    let mut config = NodeConfig::new(dir.path(), info, "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
     config.lan_discovery = false;
+    config.asleep = asleep;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
@@ -1649,7 +1837,8 @@ pub(super) async fn pair_qr(pc: &mut TestDevice, phone: &mut TestDevice) {
     })
     .await;
     wait_online(phone, pc_id).await;
-    wait_online(pc, phone_id).await;
+    // One that still had an old pairing dials meanwhile, and can be online before "paired".
+    wait_online_after_start(pc, phone_id).await;
 }
 
 pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notification {
@@ -1861,4 +2050,26 @@ pub(super) async fn pc_hears_proximity(
         _ => None,
     })
     .await
+}
+
+/// Starts `ask`, a request from `pc` that ends in `call` of `phone`'s platform, and keeps it
+/// there. Says whether the phone answers something else meanwhile, then what came of `ask`.
+pub(super) async fn answers_during<T: Send + 'static>(
+    pc: &TestDevice,
+    phone: &TestDevice,
+    call: &'static str,
+    ask: impl Future<Output = T> + Send + 'static,
+) -> (bool, T) {
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.held.lock().unwrap() = Some((call, barrier.clone()));
+    let asked = tokio::spawn(ask);
+    let reached = barrier.clone();
+    tokio::task::spawn_blocking(move || reached.wait()).await.unwrap();
+    // Refused as unknown, so the answer needs nothing but the control stream.
+    let other = nectarlink_protocol::Envelope::empty("not.a.message");
+    let answer = pc.node.request_for_test(phone.node.device_id(), other).await;
+    // Let go before anything is asserted, so its thread never hangs.
+    *phone.platform.held.lock().unwrap() = None;
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    (matches!(answer, Err(Error::Unsupported)), asked.await.unwrap())
 }

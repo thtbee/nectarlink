@@ -225,7 +225,7 @@ SettingsSection {
                                 width: parent.width
                                 iconPath: StrokeIcons.window
                                 title: qsTranslate("SettingsPage", "Tray hover")
-                                description: qsTranslate("SettingsPage", "What shows when you rest the pointer on the tray icon.")
+                                property string searchKeywords: qsTranslate("SettingsPage", "pointer")
                                 Segmented {
                                     maxWidth: Math.max(180, trayHoverRow.width - 32)
                                     options: [
@@ -244,7 +244,8 @@ SettingsSection {
                                 width: parent.width
                                 iconPath: StrokeIcons.volumeUp
                                 title: qsTranslate("SettingsPage", "Tray mouse wheel")
-                                description: qsTranslate("SettingsPage", "What scrolling over the tray icon does. The phone comes first when both play.")
+                                description: qsTranslate("SettingsPage", "If both play, the phone comes first.")
+                                property string searchKeywords: qsTranslate("SettingsPage", "scrolling")
                                 Segmented {
                                     maxWidth: Math.max(180, trayWheelRow.width - 32)
                                     options: [
@@ -567,7 +568,7 @@ SettingsSection {
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Small pill")
                         newKey: "island-small"
-                        description: qsTranslate("SettingsPage", "No words or buttons. Point at it to open it. Something new shows it whole for a few seconds.")
+                        description: qsTranslate("SettingsPage", "No words or buttons until you point at it or something new happens.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "Small pill")
                             checked: Preferences.nectarIslandSmall
@@ -585,7 +586,7 @@ SettingsSection {
                         readonly property bool platformExcluded: page.onMac
                         visible: Preferences.nectarIslandMedia && !platformExcluded
                         title: qsTranslate("SettingsPage", "This PC's players too")
-                        description: qsTranslate("SettingsPage", "Also shows music and videos playing on this PC.")
+                        property string searchKeywords: qsTranslate("SettingsPage", "music videos")
                         Toggle {
                             label: qsTranslate("SettingsPage", "This PC's players too")
                             checked: Preferences.nectarIslandPcMedia

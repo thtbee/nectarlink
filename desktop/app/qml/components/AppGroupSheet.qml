@@ -73,7 +73,7 @@ Sheet {
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("One click opens these apps, each in a window of its own. A Deck tile can open them too.")
+            text: qsTr("Opens these apps with one click, each in a window of its own.")
         }
 
         component Box: Rectangle {

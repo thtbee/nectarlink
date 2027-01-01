@@ -28,7 +28,7 @@ QtObject {
     function stopCallAudioTest() { testStops++ }
     function pollCallAudioTest() { testPolls++ }
     property string contacts: "[]"
-    // What the Calls page reads (tst_mediamotion).
+    // The lists the Calls page shows (tst_iphone, tst_mediamotion).
     property string callLog: "[]"
     property string logStatus: "ready"
     property string contactsStatus: "ready"
@@ -39,8 +39,9 @@ QtObject {
     function open(device) {}
     function refresh() {}
     function loadOlder() {}
-    function copy(text) {}
     function chooseSim(id) { sim = id }
+    property string copied: ""
+    function copy(number) { copied = number }
     property bool canDial: false
     property bool dialing: false
     function ensureContacts(device) {}
@@ -73,6 +74,7 @@ QtObject {
     function refreshCallSpeakers() {}
     property string callerPhoto: ""
     property bool canHold: false
+    property bool handsFree: false
     function chooseCallMic(id) {}
     function connectPcAudio() {}
     property string device: ""

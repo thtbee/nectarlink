@@ -75,7 +75,7 @@ Rectangle {
                 : status.win.phase === "asking" ? qsTranslate("PcScreenWindow", "%1 asks whether this PC may see its screen.").arg(status.pcName)
                 : !status.ended ? ""
                 : status.why === "refused" ? qsTranslate("PcScreenWindow", "You can ask again in a minute.")
-                : status.why === "ask_again" ? qsTranslate("PcScreenWindow", "Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.").arg(status.pcName)
+                : status.why === "ask_again" ? qsTranslate("PcScreenWindow", "Choose Allow for this device on %1, and it comes back by itself next time.").arg(status.pcName)
                 : status.why === "views_this_pc" ? qsTranslate("PcScreenWindow", "Stop that first, then you can see its screen.")
                 : (status.win.info.reason || "")
         }

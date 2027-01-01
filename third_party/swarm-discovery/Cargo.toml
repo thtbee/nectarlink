@@ -1,4 +1,4 @@
-# swarm-discovery 0.6.6 from crates.io with one NectarLink patch
+# swarm-discovery 0.6.6 from crates.io with three NectarLink patches
 # (see NECTARLINK.md). Used through [patch.crates-io] in the workspace root.
 [package]
 name = "swarm-discovery"

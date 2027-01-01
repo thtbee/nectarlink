@@ -44,6 +44,9 @@ properties="$(dirname "$0")/../../android/app/version.properties"
     echo "versionName=${new}"
     echo "versionCode=${code}"
 } >"${properties}"
+# The iPhone app's (ios/project.yml), where Apple takes only the three numbers.
+sed -i.orig -e "s/^\( *MARKETING_VERSION:\) .*/\1 ${plain%%-*}/" "$(dirname "$0")/../../ios/project.yml"
+rm -f "$(dirname "$0")/../../ios/project.yml.orig"
 # The widget for KDE Plasma's, which Plasma shows (desktop/plasma/pack.py checks it matches).
 widget="$(dirname "$0")/../../desktop/plasma/package/metadata.json"
 sed -i.orig -e "s/^\( *\"Version\": \"\)[^\"]*\"/\1${new}\"/" "${widget}"

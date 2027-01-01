@@ -6,60 +6,8 @@
 //! radios, media and Deck answer a phone, not another PC
 //! ([`super::DESKTOP_PAIR_FEATURES`]). The switches per device come after this.
 
-use nectarlink_protocol::messages::types;
-
 use super::Role;
-
-/// What a phone or tablet takes from a PC only, by the start of the type.
-/// `storage.*` isn't here: a phone's storage has its own switch, off until
-/// turned on, for a paired phone too. One phone's screen on another lets a few
-/// `mirror.*` messages in beside this, for what its user allowed
-/// (`crate::phone_screen`).
-const PC_TO_PHONE: &[&str] = &[
-    "sms.",
-    "call.",
-    "contacts.",
-    "photos.",
-    "backup.",
-    "mirror.",
-    "pointer.",
-    "webcam.",
-    "mic.",
-    "camera.",
-    "wallpaper.",
-    "phone.toggle",
-    "media.",
-    "deck.",
-    types::PC_OUTPUTS,
-    types::REMOTE_RUMBLE,
-    types::PC_BACKLIGHTS,
-    "unlock.",
-    "wifi.",
-    // A Windows PC's administrator prompt, shown on the phone.
-    "sd.",
-];
-
-/// What a PC takes from a phone or tablet only.
-const PHONE_TO_PC: &[&str] = &[
-    types::PC_POWER,
-    types::PC_AUDIO_SET,
-    types::PC_OUTPUTS_WATCH,
-    types::PC_OUTPUT_SET,
-    types::PC_BACKLIGHTS_WATCH,
-    types::PC_BACKLIGHT_SET,
-    types::PC_RADIO_SET,
-    types::MEDIA_COMMAND,
-    types::DECK_PRESS,
-    types::DECK_IMAGE,
-    types::ADB_PROVE,
-    types::WIFI_OFFER,
-    types::SD_JOIN,
-    types::SD_PACKET,
-    types::SD_END,
-    types::SD_ENROLL_PHONE,
-    types::SD_ENROLL_DONE,
-    types::SD_ENROLL_END,
-];
+use crate::session::rules::{Takes, rules_of};
 
 /// The services a phone opens streams for with a PC only.
 const PC_SERVICES: &[&str] = &[
@@ -79,13 +27,16 @@ pub(crate) fn are_phones(here: Option<Role>, peer: Option<Role>) -> bool {
 
 /// Whether a device that plays `here` takes message `t` from one that plays
 /// `peer` (as it was when they paired). One whose role isn't known counts as
-/// no PC.
+/// no PC. A type without rules is taken from nobody.
 pub(crate) fn takes_message(here: Option<Role>, peer: Option<Role>, t: &str) -> bool {
+    let Some(rules) = rules_of(t) else { return false };
     match here {
         Some(Role::Phone) => {
-            peer == Some(Role::Desktop) || !PC_TO_PHONE.iter().any(|start| t.starts_with(start))
+            peer == Some(Role::Desktop) || !matches!(rules.takes, Takes::PhoneFromPc | Takes::PhoneAndPc)
         }
-        Some(Role::Desktop) => peer != Some(Role::Desktop) || !PHONE_TO_PC.contains(&t),
+        Some(Role::Desktop) => {
+            peer != Some(Role::Desktop) || !matches!(rules.takes, Takes::PcFromPhone | Takes::PhoneAndPc)
+        }
         None => true,
     }
 }
@@ -97,6 +48,8 @@ pub(crate) fn takes_stream(here: Option<Role>, peer: Option<Role>, svc: &str) ->
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::types;
+
     use super::*;
 
     const PHONE: Option<Role> = Some(Role::Phone);
@@ -126,6 +79,7 @@ mod tests {
             types::WALLPAPER_WATCH,
             types::PHONE_TOGGLE_SET,
             types::MEDIA_COMMAND,
+            types::BRIDGE_STATE,
             types::PC_OUTPUTS,
             types::REMOTE_RUMBLE,
             types::PC_BACKLIGHTS,
@@ -166,9 +120,46 @@ mod tests {
         assert!(takes_stream(PHONE, PHONE, "files") && takes_stream(PHONE, PHONE, "clip"));
     }
 
+    /// The doorbell is between a phone and a PC, whoever ends it.
+    #[test]
+    fn a_doorbell_is_between_a_phone_and_a_pc() {
+        for t in [types::DOORBELL_SETUP, types::DOORBELL_FORGET] {
+            assert!(takes_message(PC, PHONE, t) && !takes_message(PC, PC, t), "{t}");
+        }
+        assert!(takes_message(PHONE, PC, types::DOORBELL_FORGET));
+        assert!(!takes_message(PHONE, PHONE, types::DOORBELL_FORGET));
+    }
+
     #[test]
     fn a_pc_isnt_switched_off_by_another_pc() {
-        for t in PHONE_TO_PC {
+        for t in [
+            types::PC_POWER,
+            types::PC_AUDIO_SET,
+            types::PC_OUTPUTS_WATCH,
+            types::PC_OUTPUT_SET,
+            types::PC_BACKLIGHTS_WATCH,
+            types::PC_BACKLIGHT_SET,
+            types::PC_RADIO_SET,
+            types::MEDIA_COMMAND,
+            types::DECK_PRESS,
+            types::DECK_IMAGE,
+            types::LINUX_UNLOCK_FROM_PHONE,
+            types::MIRROR_VIEW_ASK,
+            types::ADB_PROVE,
+            types::SEND_HELPER_SET,
+            types::SEND_HELPER_CLEAR,
+            types::DOORBELL_SETUP,
+            types::DOORBELL_FORGET,
+            types::DOORBELL_VISIT,
+            types::DOORBELL_ENOUGH,
+            types::WIFI_OFFER,
+            types::SD_JOIN,
+            types::SD_PACKET,
+            types::SD_END,
+            types::SD_ENROLL_PHONE,
+            types::SD_ENROLL_DONE,
+            types::SD_ENROLL_END,
+        ] {
             assert!(takes_message(PC, PHONE, t), "{t} from a phone");
             assert!(!takes_message(PC, PC, t), "{t} from a PC");
         }

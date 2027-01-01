@@ -51,6 +51,8 @@ pub enum NotSent {
     ExpiredDay,
     /// Waited longer than 7 days.
     ExpiredWeek,
+    /// Waited longer than 14 days, for a device that sleeps.
+    ExpiredTwoWeeks,
     /// Anything else.
     Failed,
 }
@@ -80,6 +82,7 @@ impl fmt::Display for NotSent {
             NotSent::ExpiredRequest => "Expired (camera requests expire after 2 minutes)",
             NotSent::ExpiredDay => "Expired (waited more than 24 hours)",
             NotSent::ExpiredWeek => "Expired (waited more than 7 days)",
+            NotSent::ExpiredTwoWeeks => "Expired (waited more than 14 days)",
             NotSent::Failed => "Failed to send",
         })
     }
@@ -125,6 +128,7 @@ impl From<&str> for NotSent {
             "Expired (camera requests expire after 2 minutes)" => NotSent::ExpiredRequest,
             "Expired (waited more than 24 hours)" => NotSent::ExpiredDay,
             "Expired (waited more than 7 days)" => NotSent::ExpiredWeek,
+            "Expired (waited more than 14 days)" => NotSent::ExpiredTwoWeeks,
             _ => NotSent::Failed,
         }
     }
@@ -169,6 +173,7 @@ mod tests {
             (NotSent::ExpiredRequest, "Expired (camera requests expire after 2 minutes)"),
             (NotSent::ExpiredDay, "Expired (waited more than 24 hours)"),
             (NotSent::ExpiredWeek, "Expired (waited more than 7 days)"),
+            (NotSent::ExpiredTwoWeeks, "Expired (waited more than 14 days)"),
             (NotSent::Failed, "Failed to send"),
         ] {
             assert_eq!(why.to_string(), text);

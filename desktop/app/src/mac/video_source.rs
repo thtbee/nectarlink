@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn portrait_videos_play_to_the_end_and_say_how_theyre_turned() {
-        for clip in ["portrait-h264.mp4", "portrait-hevc.mp4"] {
+        for clip in ["portrait-h264.mp4", "portrait-hevc.mp4", "iphone-h264.mov"] {
             let said = run(clip, "play");
             let pictures = lines(&said, "picture");
             assert!(pictures.len() > 5, "{clip}: {} pictures", pictures.len());
@@ -363,13 +363,13 @@ mod tests {
     /// so white is darker than in SDR video. It has to stay easy to see.
     #[test]
     fn hdr_comes_out_as_sdr() {
-        let shown = ["hlg-hevc.mp4", "pq-hevc.mp4"].map(|clip| {
+        let shown = ["hlg-hevc.mp4", "pq-hevc.mp4", "iphone-hlg.mov"].map(|clip| {
             let first = lines(&run(clip, "play"), "picture").remove(0);
             [0, 1, 2, 3].map(|bar| first[2 + bar * 3 + 1])
         });
         for [black, gray, white, bright] in shown {
-            assert!(black <= 12 && gray >= 40 && gray < white, "HLG and PQ: {shown:?}");
-            assert!(white >= 120 && bright > white, "HLG and PQ: {shown:?}");
+            assert!(black <= 12 && gray >= 40 && gray < white, "HLG, PQ and an iPhone's: {shown:?}");
+            assert!(white >= 120 && bright > white, "HLG, PQ and an iPhone's: {shown:?}");
         }
     }
 

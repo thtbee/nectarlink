@@ -20,6 +20,23 @@ NectarLink aims to be completely transparent about what works out of the box, wh
 | **Wake-on-LAN & BLE Proximity Wake: Hardware dependencies** | Waking a powered-off PC over Wi-Fi rarely works, and [Wake when PC is nearby](wake-when-nearby.md) requires a Bluetooth LE radio that supports advertising on the PC and Bluetooth LE on the phone. | Most PC motherboards cut power to Wi-Fi cards during shutdown (`S5`), supporting Wake-on-LAN only over wired Ethernet or from low-power standby (`S0ix`/`S3`). Android emulators lack a Bluetooth LE controller. | Connect your desktop PC via Ethernet and enable **Wake on LAN** in Windows Device Manager and BIOS/UEFI for reliable Wake-on-LAN. |
 | **Linux: free space on the phone storage mount** | With a phone on 0.1.8 or older, `df` and file managers show about 1 PB free. The same for folders you picked on a phone that hasn't allowed **All files access**, when they aren't on its own storage. | Those don't tell the PC how much room there is, and a smaller number would make file managers refuse a copy that fits. | Check free space on the phone. If the phone runs out of room, copying says so for the files that didn't fit. |
 
+## With an iPhone
+
+iOS allows an app much less than Android does. The [iPhone app](iphone.md) works within that:
+
+| What | Why | What to do instead |
+| :--- | :--- | :--- |
+| **It's connected only while it's open** | iOS stops an app a few seconds after you leave it | The PC shows the iPhone as **Asleep** and keeps files and links for two weeks, copied text and pictures for a day. Open NectarLink and they arrive. |
+| **What you copy isn't sent by itself** | iOS lets an app read the clipboard only when you tap Paste | **Paste** on Home, or **Send clipboard** in Control Center |
+| **No texts, and no replies to notifications** | iOS gives no app your messages or other apps' notifications | iPhone over Bluetooth, below, shows notifications on the PC |
+| **The PC can't control the iPhone** | iOS lets no app tap, type or open apps for you | You can [show its screen](iphone.md#showing-your-iphones-screen-on-the-pc) on the PC with iOS 27, to look at |
+| **The PC can't look at photos while it's asleep** | The app answers, and it isn't running | Photos seen before stay on the page. Open NectarLink on the iPhone for more. |
+| **The PC's screen doesn't show from away** | **PC screen** works only while both are on the same network | Be on the PC's network, or a private one such as Tailscale |
+| **No USB** | Android's USB tools, which NectarLink uses for a cable, don't exist for iPhone | Wi-Fi, or **Connect away from home** |
+| **A new iPhone has to be paired again** | Its keys never leave the old one, not in a backup either | Pair it like a new phone |
+
+[iPhone over Bluetooth](notifications.md#an-iphones-notifications) is a preview. It gives no replies, no pictures and no texts from before, a call's sound stays on the iPhone, and it reaches about a room or two. Phone Link on the same PC may interrupt it. On a Mac, the system itself shows an iPhone's notifications.
+
 ## On Linux
 
 The Linux app is new in 0.1.5 and does what the Windows app does, with these differences:

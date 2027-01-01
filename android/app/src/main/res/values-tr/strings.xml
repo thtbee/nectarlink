@@ -48,6 +48,7 @@
     <string name="pair_open_vpn">VPN ayarları</string>
     <string name="network_permission_off">Bu telefon NectarLink\'in ağı kullanmasına izin vermiyor. Uygulama bilgilerinde İzinler\'i açıp Network iznini verin.</string>
     <string name="pair_failed_not_pairing">Diğer cihaz eşleşmeye hazır değil. Onun eşleştirme ekranını açın ve yeniden deneyin.</string>
+    <string name="pair_failed_too_old">Diğer cihazdaki NectarLink çok eski. Orada güncelleyin, sonra yeniden eşleştirin.</string>
     <string name="pair_failed_other">Eşleştirilemedi. Bilgisayarınızda eşleştirme ekranını açıp tekrar deneyin.</string>
     <string name="your_pc">bilgisayarınız</string>
     <string name="camera_permission_needed">NectarLink\'in eşleştirme kodunu taramak için kameraya ihtiyacı var. Hiçbir şey kaydedilmez.</string>
@@ -2053,7 +2054,7 @@
     <string name="report_reply_later">Gönderilemedi. Bağlantıyı denetleyip yeniden deneyin.</string>
     <string name="your_reports_title">Raporlarınız</string>
     <string name="your_reports_check">Yanıtları denetle</string>
-    <string name="your_reports_intro">Raporlarınız ve yanıtlar 30 gün burada kalır. Yanıtlar GitHub\'da herkese açıktır.</string>
+    <string name="your_reports_intro">Raporlarınız ve yanıtlar 30 gün burada kalır. Sizin yazdığınız yanıtlar GitHub\'da herkese açıktır.</string>
     <string name="your_reports_none">Bu telefondan henüz rapor gönderilmedi.</string>
     <string name="your_reports_waiting">Kaydedilmeyi bekliyor</string>
     <string name="your_reports_closed">Rapor #%1$d · kapatıldı</string>

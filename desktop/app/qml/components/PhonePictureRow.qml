@@ -28,7 +28,8 @@ Column {
                     || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux")))
                 continue
             const id = DeviceList.deviceIdAt(i)
-            const text = root.reason(PhonePicture.status(id))
+            const text = Iphone.is(id) ? qsTr("iPhone doesn't let apps read its wallpaper. A custom image works.")
+                : root.reason(PhonePicture.status(id))
             if (text.length > 0)
                 out.push({ id: id, name: DeviceList.deviceNameAt(i), text: text })
         }

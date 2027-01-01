@@ -20,6 +20,16 @@ GridLayout {
 
     FirstPhoneSharing { id: firstPhone }
 
+    // Without what an iPhone can't do, once one is paired.
+    readonly property var needs: ({ notifications: "notifications.mirror", messages: "messages.sms", calls: "calls.alerts",
+                                    pc_mirror: "mirror.windows", pc_folders: "remote.pc_files" })
+    function offered(rows) {
+        const id = share.paired ? (walkthrough.activeDeviceId || "") : ""
+        if (AppController.capsRevision < 0 || !Iphone.is(id))
+            return rows
+        return rows.filter(row => !needs[row.key] || !Iphone.out(AppController.featureState(id, needs[row.key])))
+    }
+
     component Choices: Rectangle {
         id: choices
         property string title
@@ -90,14 +100,14 @@ GridLayout {
 
     Choices {
         title: qsTranslate("WalkthroughPage", "On by default")
-        rows: [
+        rows: share.offered([
             { key: "notifications", label: qsTranslate("WalkthroughPage", "Notifications") },
             { key: "clipboard", label: qsTranslate("WalkthroughPage", "Clipboard") },
             { key: "files", label: qsTranslate("WalkthroughPage", "Send files") },
             { key: "media", label: qsTranslate("WalkthroughPage", "Now playing") },
             { key: "messages", label: qsTranslate("WalkthroughPage", "Messages") },
             { key: "calls", label: qsTranslate("WalkthroughPage", "Calls") }
-        ]
+        ])
         note: share.paired ? "" : qsTranslate("WalkthroughPage", "What you turn off here stays off for the first phone you pair.")
         isOn: (key) => share.paired ? share.walkthrough.isDeviceToggleOn(key) : firstPhone.isOn(key)
         onChanged: (key, on) => {
@@ -109,13 +119,13 @@ GridLayout {
     }
     Choices {
         title: qsTranslate("WalkthroughPage", "Off until you turn them on")
-        rows: [
+        rows: share.offered([
             // A Mac can't share its screen, as in Settings.
             { key: "pc_mirror", platforms: ["windows", "linux"], label: qsTranslate("WalkthroughPage", "See this PC's screen") },
             { key: "remote_input", label: qsTranslate("WalkthroughPage", "Control this PC") },
             // Not `storage`: on a PC that one shows the phone's files here.
             { key: "pc_folders", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
-        ].filter(row => row.platforms === undefined || row.platforms.includes(Qt.platform.os))
+        ].filter(row => row.platforms === undefined || row.platforms.includes(Qt.platform.os)))
         usable: share.paired
         note: share.paired ? qsTranslate("WalkthroughPage", "Your phone can ask for these later too.")
                            : qsTranslate("WalkthroughPage", "Pair a phone first. It can ask for these later too.")

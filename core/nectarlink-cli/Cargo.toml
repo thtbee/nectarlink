@@ -13,7 +13,7 @@ name = "nectarlink"
 path = "src/main.rs"
 
 [dependencies]
-nectarlink-core.workspace = true
+nectarlink-core = { workspace = true, features = ["adb"] }
 nectarlink-mcp.workspace = true
 anyhow.workspace = true
 clap = { workspace = true, features = ["env"] }

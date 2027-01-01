@@ -46,6 +46,7 @@
     <string name="pair_open_vpn">VPN 設定</string>
     <string name="network_permission_off">此手機不允許 NectarLink 使用網路。請在應用程式資訊中開啟「權限」，並允許 Network。</string>
     <string name="pair_failed_not_pairing">另一台裝置還沒準備好配對。請在那台裝置上開啟配對介面，然後重試。</string>
+    <string name="pair_failed_too_old">另一台裝置上的 NectarLink 版本太舊。請在那台裝置上更新，然後重新配對。</string>
     <string name="pair_failed_other">無法配對。請在電腦上開啟配對畫面，然後重試。</string>
     <string name="your_pc">你的電腦</string>
     <string name="camera_permission_needed">NectarLink 需要使用攝影機掃描配對碼，不會錄製任何內容。</string>
@@ -1910,7 +1911,7 @@
     <string name="report_reply_later">傳送失敗。請檢查網路後重試。</string>
     <string name="your_reports_title">你的報告</string>
     <string name="your_reports_check">查看回覆</string>
-    <string name="your_reports_intro">你的報告和答覆會在這裡保留 30 天。回覆會在 GitHub 上公開。</string>
+    <string name="your_reports_intro">你的報告和答覆會在這裡保留 30 天。你的回覆會在 GitHub 上公開。</string>
     <string name="your_reports_none">這部手機還沒有傳送過報告。</string>
     <string name="your_reports_waiting">等待提交</string>
     <string name="your_reports_closed">報告 #%1$d · 已關閉</string>

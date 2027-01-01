@@ -20,50 +20,68 @@ impl Shared {
         remote: nectarlink_protocol::messages::Hello,
     ) -> Option<Arc<Session>> {
         let peer = crate::device_id(&conn.remote_id());
-        if conn.close_reason().is_some() {
-            return None;
-        }
-        if !self.is_connection_still_allowed(&conn) {
-            tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
-            return None;
-        }
-        // Unpaired while the handshake ran (both sides check before it).
-        if !self.store.is_paired(&peer).unwrap_or(false) {
-            tracing::debug!(peer = %peer.short(), "refusing session: no longer paired");
-            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), b"unpaired");
-            return None;
-        }
-        // Either side may have dialed: while the user has reconnecting off,
-        // this device stays disconnected from that one.
-        if !self.reconnects(&peer) {
-            tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+        if self.turns_away(&conn, &peer) {
             return None;
         }
         let is_usb = self.is_usb_connection(&conn);
         #[cfg(feature = "test-support")]
         self.holds.pass_blocking("register.usb_read");
+        // One new session at a time: what's settled here stays so until it's in the map, and what
+        // an older one of the same device said is never stored over a newer one's.
+        let _turn = lock(&self.registering);
+        {
+            let sessions = lock(&self.sessions);
+            if self.takes_no_sessions() {
+                drop(sessions);
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
+                return None;
+            }
+            if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
+                // One that sleeps lost its sessions as its app was stopped, however new they are.
+                let kept_for =
+                    if self.sleeps(&peer) { KEPT_OVER_A_SLEEPERS_GREETING } else { KEPT_OVER_A_GREETING };
+                let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= kept_for;
+                if !over_there && keeps_existing_session(is_usb, existing, dialer) {
+                    drop(sessions);
+                    conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
+                    return None;
+                }
+            }
+        }
+        // Not under the sessions lock: whoever looks for a session, of any device, waits for
+        // that, and the disk can be slow. And before the session is in the map: whoever finds it
+        // there goes by what's stored.
+        #[cfg(feature = "test-support")]
+        self.holds.pass_blocking("register.store");
+        let (effective_device, caps) = self.store_hello(&peer, &remote);
+        // Things may have changed meanwhile.
+        if self.turns_away(&conn, &peer) {
+            return None;
+        }
+
         // Read before the sessions lock, which the proximity side doesn't nest in.
         let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
         // Shutting down: `Node::shutdown` cancels, then takes the sessions under
-        // this lock, so one registered after that would outlive it.
-        if self.cancel.is_cancelled() {
+        // this lock, so one registered after that would outlive it. The same with
+        // this app about to be stopped (`Node::suspend`).
+        if self.takes_no_sessions() {
             drop(sessions);
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
+            return None;
+        }
+        // The same with unpairing, which removes the device and then its session (read from
+        // memory: it was just read above).
+        if !self.store.is_paired(&peer).unwrap_or(false) {
+            drop(sessions);
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
             return None;
         }
         // The PC says `pc_active` only when it changes, so a new session takes it over.
         let quieted = sessions.get(&peer).is_some_and(|s| s.is_quieted());
         let mut carries_on = false;
+        // The one looked at above, unless it ended since: only this puts any there.
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= KEPT_OVER_A_GREETING;
-            if !over_there && keeps_existing_session(is_usb, existing, dialer) {
-                drop(sessions);
-                conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
-                return None;
-            }
             carries_on = moves_to_the_cable(is_usb, existing.path());
             existing.close(CLOSE_DUPLICATE, b"duplicate");
         }
@@ -78,23 +96,6 @@ impl Shared {
         };
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
-        }
-        // Before 0.1.8 no pairing said which account on the computer it was for, and before
-        // 0.1.9 none said which computer.
-        let place =
-            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
-        if let Err(e) = self.store.learn_place(&peer, &place) {
-            tracing::warn!(error = %e, "failed to store the peer's account and computer");
-        }
-        let remote_device = remote.device.sanitized();
-        if let Err(e) = self.update_peer_info(&peer, &remote_device) {
-            tracing::warn!(error = %e, "failed to update peer info");
-        }
-        // What the apps show is what's stored, so the event carries that.
-        let effective_device = self.store.get_peer(&peer).ok().flatten().map(|p| p.info);
-        let caps = features::sanitize_capabilities(remote.caps);
-        if let Err(e) = self.store.update_capabilities(&peer, Some(&caps), Some(remote.power.effective())) {
-            tracing::warn!(error = %e, "failed to update peer capabilities");
         }
 
         // The pen starts afresh with the session, before it can carry any:
@@ -181,6 +182,7 @@ impl Shared {
         self.refresh_capabilities(&peer);
         // Before anything goes out on it: notifications held while away stay held.
         self.prime_proximity(&session);
+        self.woke(&peer);
         self.publish_new_session(&session);
         // Only now: nothing the peer sends is handled before it's online here.
         let pointer_of = replaced.filter(|_| self.we_offer(crate::MIRROR_POINTER));
@@ -240,6 +242,9 @@ impl Shared {
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
             shared.send_allows(&s).await;
+            shared.tell_send_helper(&s).await;
+            shared.send_bridge_state(&s).await;
+            shared.send_doorbell_end(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
             shared.send_proximity_hello(&s).await;
@@ -248,6 +253,64 @@ impl Shared {
             shared.send_update_hints(&s).await;
         });
         Some(session)
+    }
+
+    /// Closes `conn`, a new one of `peer`, when it may not be a session as things are now.
+    fn turns_away(&self, conn: &Connection, peer: &DeviceId) -> bool {
+        if conn.close_reason().is_some() {
+            return true;
+        }
+        if !self.is_connection_still_allowed(conn) {
+            tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+            return true;
+        }
+        // Unpaired while the handshake ran (both sides check before it).
+        if !self.store.is_paired(peer).unwrap_or(false) {
+            tracing::debug!(peer = %peer.short(), "refusing session: no longer paired");
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
+            return true;
+        }
+        // Either side may have dialed: while the user has reconnecting off,
+        // this device stays disconnected from that one.
+        if !self.reconnects(peer) {
+            tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return true;
+        }
+        false
+    }
+
+    /// Stores what `peer` says about itself as it connects. Returns how it's described from now
+    /// on, and what it offers.
+    fn store_hello(
+        &self,
+        peer: &DeviceId,
+        remote: &nectarlink_protocol::messages::Hello,
+    ) -> (Option<DeviceInfo>, std::collections::BTreeSet<String>) {
+        // Before 0.1.8 no pairing said which account on the computer it was for, and before
+        // 0.1.9 none said which computer.
+        let place =
+            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
+        if let Err(e) = self.store.learn_place(peer, &place) {
+            tracing::warn!(error = %e, "failed to store the peer's account and computer");
+        }
+        let remote_device = remote.device.clone().sanitized();
+        if let Err(e) = self.update_peer_info(peer, &remote_device) {
+            tracing::warn!(error = %e, "failed to update peer info");
+        }
+        // What the apps show is what's stored, so the event carries that.
+        let effective_device = self.store.get_peer(peer).ok().flatten().map(|p| p.info);
+        let caps = features::sanitize_capabilities(remote.caps.clone());
+        let was_too_old = self.store.peer(peer).ok().flatten().is_some_and(|p| self.is_too_old(&p));
+        if let Err(e) = self.store.update_capabilities(peer, Some(&caps), Some(remote.power.effective())) {
+            tracing::warn!(error = %e, "failed to update peer capabilities");
+        }
+        // It got this far, so it isn't any more (`takes_hello`).
+        if was_too_old {
+            self.emit(NodeEvent::TooOldChanged { device: *peer, too_old: false });
+        }
+        (effective_device, caps)
     }
 
     fn on_session_end(&self, ended: &Arc<Session>) {
@@ -268,13 +331,16 @@ impl Shared {
                 let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
                 let cut = ended.was_cut();
                 tracing::info!(peer = %ended.peer.short(), %reason, cut, "disconnected");
-                if cut {
+                // One that sleeps goes silent whenever its app is stopped.
+                if cut && !self.sleeps(&ended.peer) {
                     crate::diag::health::count_cut(&ended.peer);
                 }
+                let now = crate::now_unix();
+                self.slept_or_left(ended, now);
                 // Still under the lock: a new session for the peer can't
                 // register (and say it's online) until this is said, so a
                 // stale "offline" never lands after a fresh "online".
-                self.set_link(ended.peer, LinkState::Offline { last_seen: Some(crate::now_unix()) });
+                self.set_link(ended.peer, LinkState::Offline { last_seen: Some(now) });
             }
             drop(sessions);
             self.stop_session_streams(&ended.peer);
@@ -309,6 +375,8 @@ impl Shared {
         self.stop_showing_all(peer);
         self.stop_webcam(peer);
         self.stop_mic(peer);
+        // One that was agreed on, and whose sound hadn't come yet.
+        self.stop_call_audio_test(peer);
         self.end_mirror_sends(peer);
         // It may have been the last phone that looked at this PC's outputs.
         self.deck.outputs.tell(&self.platform);
@@ -351,6 +419,7 @@ impl Shared {
         let wake = Arc::new(Notify::new());
         let own_change = Arc::new(std::sync::atomic::AtomicBool::new(own_change));
         let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let give_up_dial = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let by_pairing = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
         supervisors.insert(
@@ -359,11 +428,12 @@ impl Shared {
                 wake: wake.clone(),
                 own_change: own_change.clone(),
                 reconnect_on: reconnect_on.clone(),
+                give_up_dial: give_up_dial.clone(),
                 by_pairing: by_pairing.clone(),
                 cancel: cancel.clone(),
             },
         );
-        let signals = DialSignals { wake, own_change, reconnect_on, by_pairing };
+        let signals = DialSignals { wake, own_change, reconnect_on, give_up_dial, by_pairing };
         tokio::spawn(maintain(Arc::downgrade(self), peer, signals, cancel));
     }
 
@@ -446,7 +516,8 @@ impl Shared {
             // No cable, and nothing else may be tried.
             return Err(Error::Offline);
         }
-        let conn = match tokio::time::timeout(DIAL_TIMEOUT, self.endpoint.connect(addr, ALPN_SESSION)).await {
+        let within = if self.sleeps_here() { OPEN_DIAL_TIMEOUT } else { DIAL_TIMEOUT };
+        let conn = match tokio::time::timeout(within, self.endpoint.connect(addr, ALPN_SESSION)).await {
             Ok(Ok(conn)) => conn,
             Err(_)
             | Ok(Err(
@@ -504,7 +575,8 @@ impl Shared {
             return Err(Error::Declined);
         };
         let hello = session::local_hello(self, &peer);
-        let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello).await {
+        let takes = |remote: &nectarlink_protocol::messages::Hello| self.takes_hello(&peer, conn_ref, remote);
+        let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello, takes).await {
             Ok(parts) => parts,
             Err(e) => {
                 self.note_dial_refusal(peer, conn_ref);
@@ -534,7 +606,7 @@ impl Shared {
 
     /// The reason to give for closing a connection on a path that isn't allowed.
     pub(crate) fn path_refusal(&self) -> &'static [u8] {
-        if self.usb_only() { USB_ONLY } else { b"away mode disabled" }
+        if self.usb_only() { USB_ONLY } else { AWAY_OFF }
     }
 
     /// Remembers it when `peer` closes `conn` because USB only is on there: from then on
@@ -570,6 +642,10 @@ impl Shared {
             if refused == REMOVED_AFTER {
                 tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
                 self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
+                // An iPhone's app has the key, not this store: it's told either way.
+                if self.sleeps_here() || self.doorbell_is_set(&peer) {
+                    self.forget_doorbell(&peer);
+                }
             }
         }
     }
@@ -600,9 +676,9 @@ impl Shared {
         conn: &Connection,
     ) -> Option<Handshake<'_>> {
         let mut handshakes = lock(&self.handshakes);
-        if self.cancel.is_cancelled() {
+        if self.takes_no_sessions() {
             drop(handshakes);
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
             return None;
         }
         if !self.reconnects(&peer) {
@@ -623,12 +699,15 @@ impl Shared {
         }
     }
 
-    /// Closes every session handshake under way: this node is shutting down.
-    pub(in crate::node) fn close_all_handshakes(&self) {
+    /// Closes every session handshake under way: this node is shutting down, or its
+    /// app is about to be stopped.
+    /// Returns how many there were.
+    pub(in crate::node) fn close_all_handshakes(&self) -> usize {
         let running: Vec<_> = lock(&self.handshakes).drain().flat_map(|(_, conns)| conns).collect();
-        for conn in running {
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
+        for conn in &running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
         }
+        running.len()
     }
 
     /// Verifies a newly connected USB tunnel by completing a QUIC TLS 1.3 handshake

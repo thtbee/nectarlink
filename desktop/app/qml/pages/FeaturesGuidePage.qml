@@ -148,8 +148,37 @@ Item {
         { key: "permissions", label: qsTr("Permissions") },
         { key: "elevated", label: qsTr("Power levels") },
         { key: "troubleshooting", label: qsTr("Troubleshooting") },
-        { key: "faq", label: qsTr("FAQ") }
+        { key: "privacy", label: qsTr("Privacy") }
     ]
+
+    // The device shown is an iPhone: what it needs differs, and so does what
+    // it does without a feature of its own to ask the core about.
+    readonly property bool iphone: Iphone.is(guide.deviceId)
+    readonly property var iphoneFeatures: ({
+        quick_actions: { state: "unsupported", reason: "iphone", feature: "toggles.volume" },
+        speaker: { state: "unsupported", reason: "iphoneLater" },
+        desk_mode: { state: "unsupported", reason: "iphoneLater" }
+    })
+    // Why an iPhone doesn't do a feature of the guide, or null when it does.
+    function iphoneState(item) {
+        if (!guide.iphone || item.localAlways || item.wolCheck)
+            return null
+        const state = iphoneFeatures[item.id] || (item.capKey && AppController.capsRevision >= 0
+            ? AppController.featureState(guide.deviceId, item.capKey) : null)
+        return Iphone.out(state) ? state : null
+    }
+    // What a feature needs: on an iPhone no power level, and never an
+    // Android permission.
+    function needsFor(item) {
+        const state = iphoneState(item)
+        if (state !== null)
+            return Iphone.words(state, item.capKey)
+        if (guide.iphone && ["notifications.mirror", "calls.alerts", "media.phone_control"].indexOf(item.capKey) >= 0)
+            return qsTr("iPhone over Bluetooth, in Settings › Devices")
+        if (guide.iphone && item.id === "clipboard")
+            return qsTr("Clipboard on in Settings › Clipboard. What you copy on the iPhone comes over when you send it.")
+        return item.needsLabel
+    }
 
     readonly property var allFeatures: [
         {
@@ -202,7 +231,7 @@ Item {
             whereLabel: qsTr("Home › Now playing"),
             needsLabel: qsTr("Notification access on the phone"),
             targetId: "home:media",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "clipboard",
@@ -321,7 +350,7 @@ Item {
             whereLabel: qsTr("Home › Take photo"),
             needsLabel: qsTr("Camera permission on the phone"),
             targetId: "home:continuity",
-            docKey: "continuity-camera"
+            docKey: ""
         },
         {
             id: "speaker",
@@ -361,7 +390,7 @@ Item {
             whereLabel: qsTr("Left rail › Deck"),
             needsLabel: qsTr("Paired phone"),
             targetId: "deck:main",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "desk_mode",
@@ -400,7 +429,7 @@ Item {
             whereLabel: qsTr("Home › Type on phone"),
             needsLabel: qsTr("Assist or Elevated on the phone"),
             targetId: "home:type_on_phone",
-            docKey: "type-on-phone"
+            docKey: ""
         },
         {
             id: "quick_actions",
@@ -443,7 +472,7 @@ Item {
             whereLabel: qsTr("Settings › General › Nectar Island"),
             needsLabel: qsTr("Nectar Island enabled in Settings"),
             targetId: "settings:general:island",
-            docKey: "nectar-island"
+            docKey: ""
         },
         {
             id: "timeline",
@@ -473,7 +502,7 @@ Item {
             whereLabel: qsTr("Commands (%1)").arg(Format.keys("Ctrl+K")),
             needsLabel: qsTr("Nothing"),
             targetId: Qt.platform.os === "osx" ? "" : "settings:shortcuts:palette",
-            docKey: "command-palette"
+            docKey: ""
         },
         {
             id: "folder_sync",
@@ -523,7 +552,7 @@ Item {
             whereLabel: qsTr("Settings › Connection › Connection Doctor"),
             needsLabel: qsTr("Nothing"),
             targetId: "doctor:open",
-            docKey: "doctor"
+            docKey: ""
         }
     ]
 
@@ -570,6 +599,9 @@ Item {
                 return { label: qsTr("Ready on PC"), tone: "available", visible: true }
             return { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
+        const iphoneState = guide.iphoneState(item)
+        if (iphoneState !== null)
+            return { label: Iphone.label(iphoneState), tone: "off", visible: guide.hasConnectedPhone || Iphone.asleep(guide.deviceId) }
         if (item.prefKey && item.prefKey !== "") {
             // On a Mac the Island is also on in the menu bar unless the icon is hidden.
             let on = Boolean(Preferences[item.prefKey])
@@ -605,6 +637,8 @@ Item {
                     return { label: qsTr("Needs an update"), tone: "warn", visible: true }
                 if (actionName === "allowOnPhone")
                     return { label: qsTr("Allow on phone"), tone: "warn", visible: true }
+                if (actionName === "setUpBluetooth")
+                    return { label: qsTr("Set up Bluetooth"), tone: "warn", visible: true }
                 return { label: qsTr("Needs phone permission"), tone: "warn", visible: true }
             }
             if (stateName === "unsupported")
@@ -973,9 +1007,11 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Where:")
                                 role: "caption"
                                 weight: 600
@@ -987,15 +1023,17 @@ Item {
                                 text: modelData.whereLabel
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Needs:")
                                 role: "caption"
                                 weight: 600
@@ -1004,10 +1042,10 @@ Item {
 
                             Txt {
                                 Layout.fillWidth: true
-                                text: modelData.needsLabel
+                                text: guide.needsFor(modelData)
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }

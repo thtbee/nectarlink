@@ -340,6 +340,15 @@ Item {
             verify(!page.confirmViewerDelete)
         }
 
+        // An iPhone's IDs don't start with what they are.
+        function test_an_iphones_video_is_known_by_its_row() {
+            Photos.setProperty(1, "isVideo", true)
+            verify(page.isVideoId("p1"))
+            verify(!page.isVideoId("p0"))
+            verify(!page.isVideoId("gone"))
+            compare(page.canCopy(["p1"]), page.fileClipboard && page.canTransfer)
+        }
+
         function test_deleting_a_video_in_the_viewer_works_the_same_way() {
             Photos.setProperty(0, "isVideo", true)
             Photos.revision++

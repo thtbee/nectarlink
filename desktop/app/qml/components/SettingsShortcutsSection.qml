@@ -373,7 +373,7 @@ SettingsSection {
                     iconPath: StrokeIcons.phone
                     title: qsTranslate("SettingsPage", "In the phone's screen and app windows")
                     newKey: "mirror-shortcuts"
-                    description: qsTranslate("SettingsPage", "These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse's own software.")
+                    description: qsTranslate("SettingsPage", "To use a mouse button, give it the same keys in the mouse's own software.")
                 }
                 ShortcutRow {
                     width: parent.width
@@ -479,7 +479,9 @@ SettingsSection {
                                 : page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
-                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : ""
+                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : asleepNote
+                            reasonMuted: asleepNote.length > 0
+                            readonly property string asleepNote: ruleEditor.sleepNote(autoRuleDelegate.rule.trigger || "", autoRuleDelegate.rule.device || "")
                             Row {
                                 spacing: 8
                                 Button {

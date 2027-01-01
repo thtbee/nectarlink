@@ -389,6 +389,7 @@ mod tests {
                 accent: Some(accent),
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: i64::from(n),
             link: if online {
@@ -400,6 +401,8 @@ mod tests {
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             proximity: None,
         };
         // The stale pairing is listed first and has its own (old) color.
@@ -493,6 +496,7 @@ mod tests {
                 accent,
                 screen: None,
                 install_id: None,
+                app: None,
             },
             paired_at: i64::from(n),
             link: if online {
@@ -504,6 +508,8 @@ mod tests {
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
             removed_by_peer: false,
+            sleeps: false,
+            asleep: false,
             proximity: None,
         }
     }

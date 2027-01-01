@@ -56,6 +56,7 @@ async fn the_networks_at_the_start_are_what_the_first_change_compares_with() {
         accent: None,
         screen: None,
         install_id: None,
+        app: None,
     };
     let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
     config.localsend_port = 0;

@@ -292,14 +292,6 @@ Sheet {
             wrapMode: Text.WordWrap
         }
 
-        Txt {
-            width: parent.width
-            text: qsTr("Pick a running app, or browse for its program file (.exe).")
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-        }
-
         Item {
             width: parent.width
             height: runningList.height

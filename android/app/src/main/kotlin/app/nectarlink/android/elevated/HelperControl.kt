@@ -92,7 +92,7 @@ internal class HelperControl(
             reader.nextLineThatFits { start ->
                 System.err.println("left out a line longer than $MAX_LINE_CHARS")
                 val (verb, seq) = start.split(' ', limit = 3).takeIf { it.size > 1 } ?: return@nextLineThatFits
-                if (verb == "BW") seq.toLongOrNull()?.let { runCatching { reply("SW $it fail") } }
+                if (verb == "BW") seq.toLongOrNull()?.let { runCatching { this@HelperControl.reply("SW $it fail") } }
             }
         } catch (_: IOException) {
             null

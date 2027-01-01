@@ -1,7 +1,7 @@
 # Test clips
 
-One second each, 320x180 at 30 pictures a second, with a 440 Hz tone, made with
-FFmpeg from its own color sources. The index is at the end, as in long
+One second each, 320x180 at 30 pictures a second, with a 440 Hz tone. The MP4s
+are made with FFmpeg from its own color sources. The index is at the end, as in long
 recordings from Android.
 
 - `portrait-h264.mp4`, `portrait-hevc.mp4`: stored lying down, with a quarter
@@ -9,6 +9,10 @@ recordings from Android.
   below.
 - `hlg-hevc.mp4`, `pq-hevc.mp4`: 10-bit HDR. Four gray bars from left to right,
   as 10-bit brightness: 64, 397, white (721 in HLG, 573 in PQ) and 940.
+- `iphone-h264.mov`, `iphone-hlg.mov`: the pictures of `portrait-h264.mp4` and
+  `hlg-hevc.mp4` in a QuickTime file as an iPhone writes it: with a quarter turn
+  clockwise, the sound as AAC and once more as spatial audio (APAC), and a track
+  of metadata. Written on a Mac with Apple's own writer: `iphone.swift`.
 
 ```sh
 QUADS="color=red:s=160x90:r=30:d=1[a];color=green:s=160x90:r=30:d=1[b];color=blue:s=160x90:r=30:d=1[c];color=white:s=160x90:r=30:d=1[d];[a][b]hstack[t];[c][d]hstack[u];[t][u]vstack"

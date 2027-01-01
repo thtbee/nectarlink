@@ -65,7 +65,7 @@ SettingsSection {
                     iconPath: Icons.resize
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "App size")
-                    description: qsTranslate("SettingsPage", "Makes everything bigger, text included. Applies when you restart NectarLink.")
+                    description: qsTranslate("SettingsPage", "Applies when you restart NectarLink.")
                     Segmented {
                         options: [
                             { value: 100, label: "100%" },
@@ -207,7 +207,6 @@ SettingsSection {
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "System title bar")
                     newKey: "system-title-bar"
-                    description: qsTranslate("SettingsPage", "Your desktop's own title bar and buttons on NectarLink's window.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "System title bar")
                         checked: Preferences.systemTitleBar
@@ -621,8 +620,8 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Settings layout")
                 newKey: "settings-layout"
                 description: page.wideLayout
-                    ? qsTranslate("SettingsPage", "One section at a time, or all of them on one page.")
-                    : qsTranslate("SettingsPage", "One section at a time, or all of them on one page. A narrow window always shows one page.")
+                    ? ""
+                    : qsTranslate("SettingsPage", "A narrow window always shows one page.")
                 Segmented {
                     maxWidth: settingsLayoutRow.width
                     options: [

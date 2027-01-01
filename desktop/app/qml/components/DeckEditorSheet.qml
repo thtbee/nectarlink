@@ -491,7 +491,7 @@ Sheet {
                         elide: Text.ElideNone
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("DeckPage", "Opens a touchpad on the phone. Needs NectarLink 0.1.8 there.")
+                        text: qsTranslate("DeckPage", "Needs NectarLink 0.1.8 on the phone.")
                     }
 
                     // A macro's steps (#490): each an action, then a wait before the next.
