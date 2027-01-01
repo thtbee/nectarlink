@@ -1595,20 +1595,19 @@ Item {
                 if (index >= 0)
                     positionViewAtIndex(index, ListView.Contain)
             }
-            // Near the top, by scrolling or because the messages loaded don't fill the
-            // view (some of them were deleted here).
-            function loadOlderIfNeeded(short) {
-                if (!Messages.more || Messages.loadingOlder || count === 0)
-                    return
-                if (!short && contentY - originY > 240)
-                    return
-                Messages.loadOlder()
+            function loadOlderIfNeeded() {
+                if (Messages.more && !Messages.loadingOlder && count > 0 && contentY - originY <= 240)
+                    Messages.loadOlder()
             }
+            // The messages loaded don't fill the view, as some of them were deleted here.
+            // Called a moment later, when the window may be closing: the list is still there then,
+            // and its own functions aren't.
             function fill() {
-                if (contentHeight < height)
-                    loadOlderIfNeeded(true)
+                if (contentHeight < height && count > 0 && Messages?.more && !Messages.loadingOlder)
+                    Messages.loadOlder()
             }
-            onContentYChanged: loadOlderIfNeeded(false)
+            // Near the top, by scrolling.
+            onContentYChanged: loadOlderIfNeeded()
             onCountChanged: Qt.callLater(fill)
             onMovementStarted: page.focusId = ""
             header: Item { width: messageList.width; height: 8 }
