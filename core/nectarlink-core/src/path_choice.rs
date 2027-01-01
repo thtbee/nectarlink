@@ -8,7 +8,8 @@
 //! said that it takes a session along when the cable goes ([`crate::node::Shared::leave_tunnel`]),
 //! or when one of the two wants only the cable. A tunnel that ended comes last. In every other
 //! case this chooses exactly as iroh does, but for Bluetooth: it carries only light messages, so
-//! any other direct path is better, however slow it starts. A path that isn't chosen is closed,
+//! any other direct path is better, however slow it starts, and for a hotspot, whose own address
+//! comes before any other direct one ([`crate::hotspot`]). A path that isn't chosen is closed,
 //! and iroh tries again only a minute later. A device that's only reached over Bluetooth
 //! ([`OverBluetooth`]) has no other path: none is looked for, and none is used.
 
@@ -45,6 +46,8 @@ enum Kind {
     Only,
     /// Through a USB cable: its tunnel, or the phone's USB tethering.
     Cable,
+    /// The hotspot's own address of a device that shares one with this one.
+    Hotspot,
     Direct,
     /// The tunnel over Bluetooth.
     Bluetooth,
@@ -141,6 +144,7 @@ pub(crate) struct PathChoice {
     /// The devices that take a session along when the cable goes in or out (from 0.1.8).
     pub(crate) go_along: Arc<Mutex<HashSet<DeviceId>>>,
     pub(crate) bluetooth_only: Arc<OverBluetooth>,
+    pub(crate) hotspots: Arc<crate::hotspot::Hotspots>,
     local_nets: Arc<LocalNetworks>,
 }
 
@@ -154,6 +158,7 @@ impl PathChoice {
             cable_only_there: Arc::default(),
             go_along: Arc::default(),
             bluetooth_only: Arc::default(),
+            hotspots: Arc::default(),
             local_nets,
         }
     }
@@ -202,13 +207,36 @@ impl PathChoice {
         let tunnels = self.tunnels.lock().unwrap_or_else(|e| e.into_inner());
         // A tunnel's near end is on this device.
         if remote.ip().to_canonical().is_loopback() {
-            return tunnels.get_key_value(&remote.port()).and_then(|(port, peer)| kind(port, peer));
+            if let Some((port, peer)) = tunnels.get_key_value(&remote.port()) {
+                return kind(port, peer);
+            }
+            drop(tunnels);
+            return self.is_hotspots(*remote).then_some(Kind::Hotspot);
         }
         // USB tethering beside a tunnel is the same cable: the shorter round trip decides.
         // Without one it's a network like any other, as it can go while Wi-Fi stays.
         let cable_in = tunnels.iter().any(|(port, peer)| kind(port, peer) == Some(Kind::Cable));
         drop(tunnels);
-        (cable_in && self.local_nets.on_usb_network(*remote)).then_some(Kind::Cable)
+        if cable_in && self.local_nets.on_usb_network(*remote) {
+            return Some(Kind::Cable);
+        }
+        self.is_hotspots(*remote).then_some(Kind::Hotspot)
+    }
+
+    /// Whether `remote` is the address over a hotspot of a device that has no cable in: with
+    /// one, the cable comes first or iroh chooses, as it does without a hotspot.
+    fn is_hotspots(&self, remote: std::net::SocketAddr) -> bool {
+        if !self.hotspots.knows(remote) {
+            return false;
+        }
+        // Right after a network change nothing is known to be.
+        let Some(peer) = self.local_nets.unchanged().and_then(|now| self.hotspots.at(remote, &now)) else {
+            return false;
+        };
+        let tunnels = lock(&self.tunnels);
+        !tunnels.iter().any(|(port, id)| {
+            *id == peer && !lock(&self.ended).contains(port) && !lock(&self.bluetooth).contains(port)
+        })
     }
 }
 
@@ -340,6 +368,50 @@ mod tests {
         choice.ended.lock().unwrap().insert(4000);
         assert_eq!((kind("127.0.0.1:4000"), kind(tethered)), (Some(Kind::Ended), None));
         assert!(Kind::Relay < Kind::Ended);
+    }
+
+    /// A PC on the phone's hotspot: the hotspot's own address is used, however much faster the
+    /// phone's public one seems, and nothing changes for a PC anywhere else (#1919).
+    #[test]
+    fn a_hotspots_own_address_comes_before_the_phones_public_ones() {
+        fn reading() -> Reading {
+            let net = LocalNet {
+                net: "10.243.5.20/24".parse().unwrap(),
+                index: 1,
+                usb: false,
+                tunnel: false,
+                routed: true,
+            };
+            let router = crate::session::Gateway { ip: "10.243.5.214".parse().unwrap(), mac: [2; 6] };
+            Reading { nets: vec![net], ips: Arc::new([]), gateways: vec![router] }
+        }
+        let ms = Duration::from_millis;
+        let nets = LocalNetworks::reading_from(reading, reading());
+        let choice = PathChoice::new(false, nets.clone());
+        let (hotspot, public) = (ip("10.243.5.214:46510"), ip("[2001:db8:5::1]:46510"));
+        let phone = DeviceId([7; 32]);
+        assert_eq!(choice.special(&hotspot), None, "nobody said it's there");
+        let said: [std::net::SocketAddr; 1] = ["10.243.5.214:46510".parse().unwrap()];
+        choice.hotspots.note(phone, choice.hotspots.find(&said, &reading()));
+        assert_eq!((choice.special(&hotspot), choice.special(&public)), (Some(Kind::Hotspot), None));
+        let slow = rank(&hotspot, ms(300), choice.special(&hotspot));
+        let fast = rank(&public, ms(1), None);
+        assert!(slow < fast && moves(Some(fast), slow));
+        assert!(Kind::Cable < Kind::Hotspot && Kind::Hotspot < Kind::Direct);
+
+        // With the phone's cable in as well, all is as without a hotspot; not over Bluetooth
+        // or once the cable's tunnel ended.
+        lock(&choice.tunnels).insert(4000, phone);
+        assert_eq!(choice.special(&hotspot), None);
+        lock(&choice.bluetooth).insert(4000);
+        assert_eq!(choice.special(&hotspot), Some(Kind::Hotspot));
+        lock(&choice.bluetooth).clear();
+        lock(&choice.ended).insert(4000);
+        assert_eq!(choice.special(&hotspot), Some(Kind::Hotspot));
+
+        // The network changed: nothing counts until it's been read again.
+        nets.forget();
+        assert_eq!(choice.special(&hotspot), None);
     }
 
     #[test]

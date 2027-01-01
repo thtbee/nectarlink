@@ -253,6 +253,7 @@ impl Node {
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: path_choice.usb_only,
             bluetooth_only: path_choice.bluetooth_only,
+            hotspots: path_choice.hotspots,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets,
@@ -673,6 +674,13 @@ impl Node {
                 }
             }
         }
+    }
+
+    /// Names this device's own IPv4 addresses on the hotspot and tethering links it shares
+    /// (Android), none without one: a device on them is reached there rather than over its
+    /// address on the internet (#1919). Call [`Node::network_changed`] after.
+    pub fn set_hotspot_addresses(&self, addresses: impl IntoIterator<Item = std::net::Ipv4Addr>) {
+        self.shared.hotspots.set_own(addresses.into_iter().collect());
     }
 
     /// Enables or disables connecting over mobile data / non-LAN paths at runtime.

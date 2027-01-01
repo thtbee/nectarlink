@@ -485,6 +485,7 @@ impl Shared {
         lock(&self.go_along).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
+        self.hotspots.forget(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         self.bridges.forget(peer);

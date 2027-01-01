@@ -36,6 +36,7 @@ mod error;
 mod events;
 pub mod features;
 pub mod handoff;
+mod hotspot;
 mod identity;
 pub mod input_drops;
 pub mod iphone_bridge;
