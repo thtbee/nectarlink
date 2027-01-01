@@ -706,6 +706,13 @@
     <string name="pc_mirror_connecting">Łączenie z %1$s…</string>
     <string name="pc_mirror_capture_failed">Nie udało się udostępnić ekranu. Odblokuj komputer, sprawdź uprawnienia do udostępniania i spróbuj ponownie.</string>
     <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
+    <string name="pc_monitor_title">Nowy monitor</string>
+    <string name="pc_monitor_use">Użyj jako nowego monitora</string>
+    <string name="pc_monitor_use_text">%1$s dostanie dodatkowy monitor w kształcie tego ekranu.</string>
+    <string name="pc_monitor_wait">Jeśli %1$s zapyta, co udostępnić, wybierz nowy ekran wirtualny.</string>
+    <string name="pc_monitor_driver">%1$s potrzebuje do tego sterownika wirtualnego ekranu. Jeśli go ma, wybierz „Rozszerz te ekrany” w ustawieniach ekranu.</string>
+    <string name="pc_monitor_driver_open">Otwórz stronę sterownika na komputerze</string>
+    <string name="pc_monitor_none">%1$s: nie udało się utworzyć nowego monitora.</string>
     <string name="pc_mirror_secure_screen">Windows prosi o uprawnienia na komputerze. Odpowiedz na nim, a sterowanie wróci.</string>
     <string name="pc_mirror_secure_screen_turn_on">Aby odpowiedzieć tutaj, włącz „Odpowiadaj na monity administratora z telefonu” w NectarLink na komputerze, w Ustawienia › Sterowanie.</string>
     <string name="pc_mirror_pc_locked">Komputer jest zablokowany. Odblokuj go na miejscu, a sterowanie wróci.</string>

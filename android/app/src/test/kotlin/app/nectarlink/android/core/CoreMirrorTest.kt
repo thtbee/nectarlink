@@ -180,6 +180,21 @@ class CoreMirrorTest {
     }
 
     @Test
+    fun aPcWithoutAMonitorForThisPhoneIsAskedAgainOnlyBySomebody() {
+        host.startRun()
+        start()
+        mirror.noMonitorThere("other")
+        assertNull("another PC's answer is about nothing here", mirror.held.value)
+        mirror.noMonitorThere(PC)
+        assertEquals(CoreMirror.Held(PC, CoreMirror.Why.NO_MONITOR), mirror.held.value)
+        assertEquals(PC, captureFailed.value)
+        // The phone turned.
+        assertNull(start(byPerson = false))
+        assertNotNull(start())
+        assertNull(mirror.held.value)
+    }
+
+    @Test
     fun aPcThatNeverSaysHowItEndedCountsAsANo() {
         val mirror = mirror(answerMs = 20)
         host.startRun()

@@ -2203,6 +2203,13 @@
     <string name="settings_reset_home_all_hint">Kembali ke kartu dan urutan bawaan.</string>
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
     <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
+    <string name="pc_monitor_title">Monitor baru</string>
+    <string name="pc_monitor_use">Gunakan sebagai monitor baru</string>
+    <string name="pc_monitor_use_text">%1$s mendapat satu monitor lagi, sesuai bentuk layar ini.</string>
+    <string name="pc_monitor_wait">Jika %1$s bertanya apa yang ingin dibagikan, pilih layar virtual yang baru.</string>
+    <string name="pc_monitor_driver">%1$s memerlukan driver layar virtual untuk ini. Jika sudah ada, pilih Perluas tampilan ini di pengaturan tampilannya.</string>
+    <string name="pc_monitor_driver_open">Buka halaman driver di PC</string>
+    <string name="pc_monitor_none">%1$s tidak dapat membuat monitor baru.</string>
     <string name="pc_mirror_secure_screen">Windows meminta izin di PC. Jawab di sana, lalu kontrol akan kembali.</string>
     <string name="pc_mirror_secure_screen_turn_on">Untuk menjawabnya di sini, aktifkan \"Jawab permintaan administrator dari ponsel\" di NectarLink di PC, di Pengaturan › Kontrol.</string>
     <string name="pc_mirror_pc_locked">PC terkunci. Buka kunci di sana, lalu kontrol akan kembali.</string>

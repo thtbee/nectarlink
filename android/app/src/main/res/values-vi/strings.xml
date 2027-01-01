@@ -690,6 +690,13 @@
 <string name="pc_mirror_connecting">Đang kết nối với %1$s…</string>
 <string name="pc_mirror_capture_failed">Không thể chia sẻ màn hình. Hãy mở khóa PC, kiểm tra quyền chia sẻ và thử lại.</string>
 <string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
+    <string name="pc_monitor_title">Màn hình mới</string>
+    <string name="pc_monitor_use">Dùng làm màn hình mới</string>
+    <string name="pc_monitor_use_text">%1$s có thêm một màn hình theo hình dạng của màn hình này.</string>
+    <string name="pc_monitor_wait">Nếu %1$s hỏi muốn chia sẻ gì, hãy chọn màn hình ảo mới.</string>
+    <string name="pc_monitor_driver">%1$s cần trình điều khiển màn hình ảo cho việc này. Nếu đã có, hãy chọn Extend these displays trong cài đặt màn hình.</string>
+    <string name="pc_monitor_driver_open">Mở trang của trình điều khiển trên PC</string>
+    <string name="pc_monitor_none">%1$s không tạo được màn hình mới.</string>
 <string name="pc_mirror_secure_screen">Windows đang yêu cầu cấp quyền trên PC. Hãy trả lời tại đó rồi quyền điều khiển sẽ trở lại.</string>
 <string name="pc_mirror_secure_screen_turn_on">Để trả lời tại đây, hãy bật \"Trả lời yêu cầu quản trị viên từ điện thoại\" trong NectarLink trên PC, ở Cài đặt › Điều khiển.</string>
 <string name="pc_mirror_pc_locked">PC đang bị khóa. Hãy mở khóa tại đó rồi quyền điều khiển sẽ trở lại.</string>

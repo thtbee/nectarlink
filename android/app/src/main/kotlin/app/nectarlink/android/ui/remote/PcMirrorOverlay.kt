@@ -80,6 +80,10 @@ internal fun BoxScope.PcMirrorStatusCard(
     isFullScreen: Boolean,
     onExitFullScreen: () -> Unit,
     onTryAgain: () -> Unit,
+    // What to do on the PC meanwhile, when it may ask something.
+    whileConnecting: String? = null,
+    // This device is to be a new monitor of the PC, which has none for it.
+    noMonitor: NoMonitor? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -91,7 +95,25 @@ internal fun BoxScope.PcMirrorStatusCard(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        if (captureFailed) {
+        if (captureFailed && noMonitor != null) {
+            Text(
+                text = stringResource(if (noMonitor.onOpenDriver != null) R.string.pc_monitor_driver else R.string.pc_monitor_none, pcName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (noMonitor.onOpenDriver != null) {
+                TextButton(onClick = noMonitor.onOpenDriver) { Text(stringResource(R.string.pc_monitor_driver_open)) }
+            }
+            TextButton(onClick = onTryAgain) { Text(stringResource(R.string.action_try_again)) }
+            if (noMonitor.onChoose != null) {
+                TextButton(onClick = {
+                    if (isFullScreen) onExitFullScreen()
+                    noMonitor.onChoose()
+                }) { Text(stringResource(R.string.pc_mirror_choose_source)) }
+            }
+        } else if (captureFailed) {
             if (held == CoreMirror.Why.REFUSED) {
                 Text(
                     text = stringResource(R.string.see_screen_paused),
@@ -168,9 +190,20 @@ internal fun BoxScope.PcMirrorStatusCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (whileConnecting != null && held != CoreMirror.Why.ASKING) {
+                Text(
+                    text = whileConnecting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
+
+/** What there is to do when a PC has no monitor for this device: [onOpenDriver] on Windows, which needs a driver for it. */
+internal class NoMonitor(val onOpenDriver: (() -> Unit)?, val onChoose: (() -> Unit)?)
 
 /** Mouse mode's pointer ring: marks where the next click lands, independent of stream lag. */
 @Composable

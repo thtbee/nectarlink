@@ -53,6 +53,14 @@ internal class ControlPcScene(context: Context) {
             screenAsks++
             screenAnswer?.let { throw it }
         }
+        override suspend fun pcDisplays(pcId: String, wantPreviews: Boolean) = emptyList<app.nectarlink.core.PcDisplay>()
+        val monitors = mutableListOf<String>()
+        override suspend fun startPcMonitor(
+            pcId: String, maxSize: UInt, fps: UInt, bitrate: UInt, sound: Boolean, width: UInt, height: UInt,
+        ) {
+            monitors += "${width}x$height"
+            screenAnswer?.let { throw it }
+        }
         val pads = mutableListOf<Pair<PadSnapshot, Boolean>>()
         var unplugged = 0
         var padAnswer: NectarlinkException? = null
@@ -83,6 +91,9 @@ internal class ControlPcScene(context: Context) {
     /** How often the PC was asked for its screen, and what it answers instead of a yes. */
     val screenAsks by node::screenAsks
     var screenAnswer by node::screenAnswer
+
+    /** The monitors the PC was asked to make of this phone, as "720x1600". */
+    val monitors: List<String> by node::monitors
 
     val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
 

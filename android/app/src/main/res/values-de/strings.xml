@@ -696,6 +696,13 @@
     <string name="pc_mirror_connecting">%1$s wird verbunden…</string>
     <string name="pc_mirror_capture_failed">Die Bildschirmfreigabe ist fehlgeschlagen. Entsperre den PC, prüfe die Freigabeberechtigungen und versuche es erneut.</string>
     <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
+    <string name="pc_monitor_title">Neuer Monitor</string>
+    <string name="pc_monitor_use">Als neuen Monitor verwenden</string>
+    <string name="pc_monitor_use_text">%1$s bekommt einen weiteren Monitor in der Form dieses Bildschirms.</string>
+    <string name="pc_monitor_wait">Wenn %1$s fragt, was geteilt werden soll, wähle den neuen virtuellen Bildschirm.</string>
+    <string name="pc_monitor_driver">%1$s braucht dafür einen Treiber für virtuelle Bildschirme. Ist einer installiert, wähle in den Anzeigeeinstellungen „Diese Anzeigen erweitern“.</string>
+    <string name="pc_monitor_driver_open">Seite des Treibers auf dem PC öffnen</string>
+    <string name="pc_monitor_none">%1$s konnte keinen neuen Monitor anlegen.</string>
     <string name="pc_mirror_secure_screen">Windows fragt auf dem PC nach einer Berechtigung. Bestätige sie dort, dann kehrt die Steuerung zurück.</string>
     <string name="pc_mirror_secure_screen_turn_on">Um hier zu antworten, aktiviere „Administratoranfragen auf dem Handy beantworten“ in NectarLink auf dem PC unter Einstellungen › Steuerung.</string>
     <string name="pc_mirror_pc_locked">Der PC ist gesperrt. Entsperre ihn dort, dann kehrt die Steuerung zurück.</string>

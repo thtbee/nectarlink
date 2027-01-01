@@ -706,6 +706,13 @@
     <string name="pc_mirror_connecting">Підключення до %1$s…</string>
     <string name="pc_mirror_capture_failed">Не вдалося показати екран. Розблокуйте ПК, перевірте його дозволи на показ екрана й спробуйте ще раз.</string>
     <string name="pc_mirror_source_unavailable">Це джерело недоступне. Виберіть знову, що хочете показати.</string>
+    <string name="pc_monitor_title">Новий монітор</string>
+    <string name="pc_monitor_use">Використовувати як новий монітор</string>
+    <string name="pc_monitor_use_text">%1$s отримає ще один монітор за формою цього екрана.</string>
+    <string name="pc_monitor_wait">Якщо %1$s запитає, чим поділитися, виберіть новий віртуальний екран.</string>
+    <string name="pc_monitor_driver">Для цього на %1$s потрібен драйвер віртуального дисплея. Якщо він уже є, виберіть «Розширити ці екрани» в параметрах дисплея.</string>
+    <string name="pc_monitor_driver_open">Відкрити сторінку драйвера на ПК</string>
+    <string name="pc_monitor_none">%1$s: не вдалося створити новий монітор.</string>
     <string name="pc_mirror_secure_screen">Windows запитує дозвіл на ПК. Відповідь там поверне керування.</string>
     <string name="pc_mirror_secure_screen_turn_on">Щоб відповідати тут, увімкніть «Відповідати на запити адміністратора з телефона» у NectarLink на ПК: Налаштування › Керування.</string>
     <string name="pc_mirror_pc_locked">ПК заблоковано. Розблокуйте його там, і керування повернеться.</string>

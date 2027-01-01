@@ -169,6 +169,7 @@ class CoreStateEventsTest {
         Event.PcMirrorFrame(PC, true, 1_000uL, ByteArray(4)),
         Event.PcMirrorEnded(PC),
         Event.PcMirrorCaptureFailed(PC),
+        Event.PcMirrorNoMonitor(PC),
         Event.PcMirrorRefused(PC),
         Event.OtherPhoneInUse(PC, true),
         Event.PcMirrorSecureScreen(PC, true, false),

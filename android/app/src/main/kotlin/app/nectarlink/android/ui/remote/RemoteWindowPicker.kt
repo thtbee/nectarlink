@@ -63,6 +63,9 @@ internal fun PcWindowPicker(
     qualityLabel: String,
     onStreamQuality: () -> Unit,
     onDismiss: () -> Unit,
+    /** This device becomes a new monitor of the PC, [pcName]; null where the PC can't make one. */
+    onMonitor: (() -> Unit)? = null,
+    pcName: String = "",
     onChoose: (app.nectarlink.core.PcWindow?, Int?, String) -> Unit,
 ) {
     var screens by rememberSaveable(pcId, canShareWindows) { mutableStateOf(true) }
@@ -100,6 +103,7 @@ internal fun PcWindowPicker(
                     }
                 }
                 if (screens) {
+                    if (onMonitor != null) PcMonitorCard(pcName, compactCards, onMonitor)
                     val available = displays
                     if (displaysFailed) {
                         Text(stringResource(R.string.pc_mirror_displays_error))

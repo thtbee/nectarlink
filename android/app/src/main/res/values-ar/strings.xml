@@ -701,6 +701,13 @@
     <string name="pc_mirror_connecting">جارٍ الاتصال بـ %1$s…</string>
     <string name="pc_mirror_capture_failed">فشلت مشاركة الشاشة. افتح قفل الكمبيوتر، وتحقق من أذونات المشاركة فيه، ثم حاول مرة أخرى.</string>
     <string name="pc_mirror_source_unavailable">هذا المصدر غير متوفر. اختر ما تريد مشاركته مرة أخرى.</string>
+    <string name="pc_monitor_title">شاشة جديدة</string>
+    <string name="pc_monitor_use">استخدام كشاشة جديدة</string>
+    <string name="pc_monitor_use_text">يحصل %1$s على شاشة إضافية بشكل هذه الشاشة.</string>
+    <string name="pc_monitor_wait">إذا سأل %1$s عمّا تريد مشاركته، فاختر الشاشة الافتراضية الجديدة.</string>
+    <string name="pc_monitor_driver">يحتاج %1$s إلى برنامج تشغيل شاشة افتراضية لهذا. إذا كان مثبتًا، فاختر «توسيع شاشات العرض هذه» في إعدادات العرض.</string>
+    <string name="pc_monitor_driver_open">فتح صفحة برنامج التشغيل على الكمبيوتر</string>
+    <string name="pc_monitor_none">تعذّر على %1$s إنشاء شاشة جديدة.</string>
     <string name="pc_mirror_secure_screen">يطلب Windows إذنًا على الكمبيوتر. أجب عليه هناك، وسيعود التحكم بعدها.</string>
     <string name="pc_mirror_secure_screen_turn_on">للرد عليه من هنا، شغّل «الرد على مطالبات المسؤول من الهاتف» في NectarLink على الكمبيوتر ضمن الإعدادات › التحكم.</string>
     <string name="pc_mirror_pc_locked">الكمبيوتر مقفل. افتح قفله هناك، وسيعود التحكم بعدها.</string>

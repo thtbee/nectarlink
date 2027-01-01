@@ -736,6 +736,13 @@
     <string name="pc_mirror_connecting">Connecting to %1$s…</string>
     <string name="pc_mirror_capture_failed">Screen sharing failed. Unlock the PC, check its sharing permissions and try again.</string>
     <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
+    <string name="pc_monitor_title">New monitor</string>
+    <string name="pc_monitor_use">Use as a new monitor</string>
+    <string name="pc_monitor_use_text">%1$s gets one more monitor, in the shape of this screen.</string>
+    <string name="pc_monitor_wait">If %1$s asks what to share, choose the new virtual screen.</string>
+    <string name="pc_monitor_driver">%1$s needs a virtual display driver for this. If it has one, choose Extend these displays in its display settings.</string>
+    <string name="pc_monitor_driver_open">Open the driver\'s page on the PC</string>
+    <string name="pc_monitor_none">%1$s couldn\'t make a new monitor.</string>
     <string name="pc_mirror_secure_screen">Windows is asking for permission on the PC. Answer it there, then control comes back.</string>
     <string name="pc_mirror_secure_screen_turn_on">To answer it here, turn on Answer administrator prompts from the phone in NectarLink\'s Settings › Control on the PC.</string>
     <string name="pc_mirror_pc_locked">The PC is locked. Unlock it there, then control comes back.</string>

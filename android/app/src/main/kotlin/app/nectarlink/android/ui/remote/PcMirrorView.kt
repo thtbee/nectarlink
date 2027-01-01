@@ -84,6 +84,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -181,6 +182,8 @@ internal fun PcMirrorView(
     watch: String? = null,
     window: String? = null,
     camera: Boolean = false,
+    /** This device is a new monitor of the PC, in its own shape, rather than showing one the PC has. */
+    asMonitor: Boolean = false,
     selectedDisplay: Int? = null,
     onDisplayChange: (Int) -> Unit = {},
     onChooseSource: (() -> Unit)? = null,
@@ -291,7 +294,9 @@ internal fun PcMirrorView(
     // phone's Settings make it a finger; fingers stay gestures.
     val stylusPrefs by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
     val currentStylusPrefs by rememberUpdatedState(stylusPrefs)
-    val penTaken = pcInfo.takesPen && controlsEnabled && stylusPrefs.useAsPen
+    // On Linux the desktop puts a pen tablet on a screen of its own choice, which a new monitor
+    // isn't: there the stylus is a finger.
+    val penTaken = pcInfo.takesPen && controlsEnabled && stylusPrefs.useAsPen && !(asMonitor && pcInfo.os == "linux")
     val currentPenTaken by rememberUpdatedState(penTaken)
     val pen = remember(pcId) { PenTracker() }
     val penNearState: MutableState<Boolean> = remember(pcId) { mutableStateOf(false) }
@@ -525,7 +530,8 @@ internal fun PcMirrorView(
     var displays by remember(attempt) { mutableStateOf<List<PcDisplay>>(emptyList()) }
     var display by remember(attempt) { mutableStateOf(selectedDisplay) }
     LaunchedEffect(attempt, hasRenderedFrame, captureFailed) {
-        if (canView && controlsEnabled && hasRenderedFrame && !captureFailed && displays.isEmpty()) {
+        // A new monitor is the only one that shows here: no swipe leads to another.
+        if (canView && controlsEnabled && !asMonitor && hasRenderedFrame && !captureFailed && displays.isEmpty()) {
             val available = core.pcDisplays(pcId)
             ensureActive()
             if (viewingSession === session && available != null) displays = available
@@ -727,6 +733,18 @@ internal fun PcMirrorView(
         enteredViaButton = false
         rotateLock = null
         currentOnFullScreenChange(false)
+    }
+
+    // Just chosen to be a monitor: all of this screen is one, with nothing over it. Once for each
+    // time it's chosen, so leaving full screen counts also after the phone turned.
+    var monitorOpenedFor by rememberSaveable(pcId) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(asMonitor, sourceSelectionTick) {
+        if (asMonitor && monitorOpenedFor != sourceSelectionTick) {
+            monitorOpenedFor = sourceSelectionTick
+            enterFullScreen(fromButton = true)
+            controlsHidden = true
+            autoHiddenControls = false
+        }
     }
 
     LaunchedEffect(openPadNow) {
@@ -931,10 +949,13 @@ internal fun PcMirrorView(
     }
 
     val streamParams = PcMirrorStreamParams.of(resolution, frameRate)
-    val maxSize = streamParams.maxSize
+    // Turned, or beside another app, it's a monitor of another shape, and asked for as that.
+    val windowSize = LocalWindowInfo.current.containerSize
+    val monitor = if (asMonitor && controlsEnabled) PcMonitor.of(windowSize, resolution) else null
+    val maxSize = monitor?.let { maxOf(it.width, it.height) } ?: streamParams.maxSize
     val bitrate = streamParams.bitrate
 
-    LaunchedEffect(attempt, maxSize, frameRate, bitrate, streamGen, withSound) {
+    LaunchedEffect(attempt, maxSize, frameRate, bitrate, streamGen, withSound, monitor) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
         val initialRequest = !initialRequestFinished
         if (!initialRequest && captureFailed) return@LaunchedEffect
@@ -964,6 +985,7 @@ internal fun PcMirrorView(
             window = window,
             camera = camera,
             byPerson = byPerson,
+            monitor = monitor,
         )
         if (request == null) {
             // Not sent, as the PC still asks its user: a yes brings the picture here all the same.
@@ -1081,6 +1103,7 @@ internal fun PcMirrorView(
     val streamAspect = activeConfig?.takeIf { it.width > 0 && it.height > 0 }
         ?.let { it.width.toFloat() / it.height.toFloat() }
         ?: screenAspect(screenIndex)
+        ?: monitor?.let { it.width.toFloat() / it.height.toFloat() }
         ?: (16f / 9f)
     // A new screen's picture grows from its card's shape to its real one.
     val shownAspect = remember { Animatable(streamAspect) }
@@ -1628,6 +1651,17 @@ internal fun PcMirrorView(
                         isFullScreen = isFullScreen,
                         onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
                         onTryAgain = { requestTick++ },
+                        whileConnecting = if (monitor != null && pcInfo.os == "linux") stringResource(R.string.pc_monitor_wait, pcName) else null,
+                        noMonitor = if (heldFor == CoreMirror.Why.NO_MONITOR) {
+                            NoMonitor(
+                                onOpenDriver = if (pcInfo.os == "windows") ({
+                                    swipeScope.launch { Toast.makeText(context, core.openLinkOnPc(pcId, PcMonitor.DRIVER_PAGE), Toast.LENGTH_SHORT).show() }
+                                }) else null,
+                                onChoose = onChooseSource,
+                            )
+                        } else {
+                            null
+                        },
                     )
                 }
 

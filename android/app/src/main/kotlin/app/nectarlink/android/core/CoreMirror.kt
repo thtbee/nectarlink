@@ -73,6 +73,9 @@ internal class CoreMirror(
 
         /** It asks its user now. A yes is the picture. */
         ASKING,
+
+        /** It has no screen that this device could be a monitor with. */
+        NO_MONITOR,
     }
 
     data class Held(val pcId: String, val why: Why)
@@ -140,6 +143,8 @@ internal class CoreMirror(
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
      * With [sound] (Sound on phone), the PC's sound comes with its screen. With [camera], the
      * PC's webcam instead of its screen (`mirror.camera`): view only, without sound.
+     * With [monitor], a new screen of that size that this device is the monitor of
+     * (`mirror.monitor.phone`): nothing else of these then, but the sound.
      * [byPerson]: somebody here wants it now. Anything else doesn't ask a PC that's [held].
      */
     fun startPcMirror(
@@ -154,6 +159,7 @@ internal class CoreMirror(
         window: String?,
         camera: Boolean,
         byPerson: Boolean,
+        monitor: MonitorSize? = null,
     ): Job? {
         val left = leaving.remove(id)?.takeIf { it.isActive }
         left?.cancel()
@@ -168,7 +174,7 @@ internal class CoreMirror(
         return enqueue { node ->
             // Stopped there while this waited its turn.
             if (!byPerson && isHeld(id)) return@enqueue
-            start(node, id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera)
+            start(node, id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera, monitor)
         }
     }
 
@@ -184,12 +190,21 @@ internal class CoreMirror(
         sound: Boolean,
         window: String?,
         camera: Boolean,
+        monitor: MonitorSize?,
     ) {
         captureFailed.compareAndSet(id, null)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         if (clearCachedVideo) clearVideo(id)
         try {
-            node.startPcMirror(
+            if (monitor != null) node.startPcMonitor(
+                id,
+                maxSize.coerceIn(320, 2560).toUInt(),
+                fps.coerceIn(10, 90).toUInt(),
+                bitrate.coerceIn(500_000, 20_000_000).toUInt(),
+                sound,
+                monitor.width.toUInt(),
+                monitor.height.toUInt(),
+            ) else node.startPcMirror(
                 id,
                 maxSize.coerceIn(320, if (watch == null) 2560 else 1920).toUInt(),
                 fps.coerceIn(10, if (watch == null) 90 else 60).toUInt(),
@@ -226,6 +241,13 @@ internal class CoreMirror(
     fun refusedThere(id: String) {
         if (viewing != id) return
         _held.value = Held(id, Why.REFUSED)
+        captureFailed.value = id
+    }
+
+    /** [id] has no new screen for this device: somebody has to do something there first. */
+    fun noMonitorThere(id: String) {
+        if (viewing != id) return
+        _held.value = Held(id, Why.NO_MONITOR)
         captureFailed.value = id
     }
 
@@ -335,6 +357,9 @@ internal class CoreMirror(
         const val TURN_MS = 3_000L
     }
 }
+
+/** What this device is as a monitor of a PC, in pixels. */
+data class MonitorSize(val width: Int, val height: Int)
 
 /** Whether [e] is a PC's answer that its user stopped sharing, or that another device has its screen (docs/protocol/mirror.md §9.2). */
 internal fun saysStopped(e: NectarlinkException): Boolean =

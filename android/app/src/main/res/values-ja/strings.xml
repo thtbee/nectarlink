@@ -691,6 +691,13 @@
     <string name="pc_mirror_connecting">%1$sに接続中…</string>
     <string name="pc_mirror_capture_failed">画面共有に失敗しました。PCのロックを解除し、共有権限を確認してもう一度お試しください。</string>
     <string name="pc_mirror_source_unavailable">この共有元は利用できません。共有する対象を選び直してください。</string>
+    <string name="pc_monitor_title">新しいモニター</string>
+    <string name="pc_monitor_use">新しいモニターとして使う</string>
+    <string name="pc_monitor_use_text">この画面の形のモニターが %1$s に 1 台増えます。</string>
+    <string name="pc_monitor_wait">%1$s で共有するものを尋ねられたら、新しい仮想画面を選んでください。</string>
+    <string name="pc_monitor_driver">これには %1$s に仮想ディスプレイ ドライバーが必要です。インストール済みの場合は、ディスプレイ設定で「表示画面を拡張する」を選んでください。</string>
+    <string name="pc_monitor_driver_open">PC でドライバーのページを開く</string>
+    <string name="pc_monitor_none">%1$s は新しいモニターを作成できませんでした。</string>
     <string name="pc_mirror_secure_screen">PCでWindowsの許可確認が表示されています。PC側で応答すると操作が戻ります。</string>
     <string name="pc_mirror_secure_screen_turn_on">ここで応答するには、PCのNectarLinkの設定 › 操作で「スマートフォンから管理者の確認に応答」をオンにしてください。</string>
     <string name="pc_mirror_pc_locked">PCがロックされています。PC側でロックを解除すると操作が戻ります。</string>

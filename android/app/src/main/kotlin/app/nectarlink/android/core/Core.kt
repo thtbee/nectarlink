@@ -1357,6 +1357,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
                 pcMirror.failedThere(event.id)
             }
+            is Event.PcMirrorNoMonitor -> pcHasNoMonitor(event.id)
             is Event.PcMirrorRefused -> pcScreenRefused(event.id)
             is Event.OtherPhoneInUse -> sayAnywhere(
                 context.getString(
@@ -3546,7 +3547,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         window: String? = null,
         camera: Boolean = false,
         byPerson: Boolean = true,
-    ): Job? = pcMirror.startPcMirror(id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera, byPerson)
+        monitor: MonitorSize? = null,
+    ): Job? = pcMirror.startPcMirror(id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera, byPerson, monitor)
 
     /** The PC that stopped showing its screen here or refused to ([CoreMirror.held]). */
     internal val pcMirrorHeld: StateFlow<CoreMirror.Held?> get() = pcMirror.held
@@ -3556,6 +3558,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** The user of [pcId] said no to this phone, or didn't answer. */
     internal fun pcScreenRefused(pcId: String) = pcMirror.refusedThere(pcId)
+
+    /** [pcId] has no screen that this device could be a monitor with. */
+    internal fun pcHasNoMonitor(pcId: String) = pcMirror.noMonitorThere(pcId)
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) = pcMirror.stopPcMirror(id)

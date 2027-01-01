@@ -220,10 +220,13 @@ fun RemoteScreen(
     var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
     var showWindowPicker by rememberSaveable(device.id) { mutableStateOf(false) }
     var sourceSelectionTick by rememberSaveable(device.id) { mutableIntStateOf(0) }
+    // This device is a new monitor of the PC, rather than showing one it has (#1908).
+    var sharedAsMonitor by rememberSaveable(device.id) { mutableStateOf(false) }
+    val canBeMonitor = !device.isAndroid && device.has(PcMonitor.CAPABILITY)
     val canShareWindows = device.has("mirror.windows")
     // Only a PC that can list its screens or windows gets the picker: elsewhere it would offer a
     // single "Entire screen" card, and picking it restarts the share for nothing.
-    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
+    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows || canBeMonitor)
     var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
     var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
     var requestedFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
@@ -438,6 +441,7 @@ fun RemoteScreen(
                             )
                         }
                     }
+                    val monitorTitle = stringResource(R.string.pc_monitor_title)
                     if (showWindowPicker && canChooseSource) {
                         PcWindowPicker(
                             device.id,
@@ -446,8 +450,18 @@ fun RemoteScreen(
                             qualityLabel = pcMirrorQualityLabel(streamResolution, streamFrameRate),
                             onStreamQuality = { showStreamQuality = true },
                             onDismiss = { showWindowPicker = false },
+                            onMonitor = if (canBeMonitor) ({
+                                sourceSelectionTick++
+                                sharedAsMonitor = true
+                                sharedDisplay = null
+                                sharedWindowId = null
+                                sharedWindowTitle = monitorTitle
+                                showWindowPicker = false
+                            }) else null,
+                            pcName = device.name,
                         ) { window, display, label ->
                             sourceSelectionTick++
+                            sharedAsMonitor = false
                             sharedDisplay = display
                             sharedWindowId = window?.id
                             sharedWindowTitle = label
@@ -474,6 +488,7 @@ fun RemoteScreen(
                     PcMirrorView(
                         pcId = device.id,
                         window = sharedWindowId,
+                        asMonitor = sharedAsMonitor,
                         selectedDisplay = sharedDisplay,
                         onDisplayChange = { sharedDisplay = it; sharedWindowTitle = "" },
                         onChooseSource = if (canChooseSource) ({ showWindowPicker = true }) else null,

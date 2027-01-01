@@ -660,6 +660,13 @@
     <string name="pc_mirror_connecting">Connexion à %1$s…</string>
     <string name="pc_mirror_capture_failed">Le partage d\'écran a échoué. Déverrouillez le PC, vérifiez ses autorisations de partage et réessayez.</string>
     <string name="pc_mirror_source_unavailable">Cette source n\'est plus disponible. Choisissez à nouveau quoi partager.</string>
+    <string name="pc_monitor_title">Nouvel écran</string>
+    <string name="pc_monitor_use">Utiliser comme nouvel écran</string>
+    <string name="pc_monitor_use_text">%1$s obtient un écran de plus, de la forme de celui-ci.</string>
+    <string name="pc_monitor_wait">Si %1$s demande quoi partager, choisissez le nouvel écran virtuel.</string>
+    <string name="pc_monitor_driver">%1$s a besoin d\'un pilote d\'écran virtuel pour cela. S\'il en a un, choisissez Étendre ces affichages dans ses paramètres d\'affichage.</string>
+    <string name="pc_monitor_driver_open">Ouvrir la page du pilote sur le PC</string>
+    <string name="pc_monitor_none">%1$s n\'a pas pu créer de nouvel écran.</string>
     <string name="pc_mirror_secure_screen">Windows demande une autorisation sur le PC. Répondez-y là-bas pour retrouver le contrôle.</string>
     <string name="pc_mirror_secure_screen_turn_on">Pour répondre ici, activez « Répondre aux demandes d\'administrateur depuis le téléphone » dans NectarLink sur le PC, dans Paramètres › Contrôle.</string>
     <string name="pc_mirror_pc_locked">Le PC est verrouillé. Déverrouillez-le là-bas pour retrouver le contrôle.</string>

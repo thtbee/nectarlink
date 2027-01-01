@@ -693,6 +693,13 @@
     <string name="pc_mirror_connecting">Подключение к %1$s…</string>
     <string name="pc_mirror_capture_failed">Не удалось показать экран. Разблокируйте ПК, проверьте разрешения на показ экрана и попробуйте снова.</string>
     <string name="pc_mirror_source_unavailable">Этот источник недоступен. Выберите, чем поделиться, ещё раз.</string>
+    <string name="pc_monitor_title">Новый монитор</string>
+    <string name="pc_monitor_use">Использовать как новый монитор</string>
+    <string name="pc_monitor_use_text">%1$s получит ещё один монитор по форме этого экрана.</string>
+    <string name="pc_monitor_wait">Если %1$s спросит, чем поделиться, выберите новый виртуальный экран.</string>
+    <string name="pc_monitor_driver">Для этого на %1$s нужен драйвер виртуального дисплея. Если он уже есть, выберите «Расширить эти экраны» в параметрах дисплея.</string>
+    <string name="pc_monitor_driver_open">Открыть страницу драйвера на ПК</string>
+    <string name="pc_monitor_none">%1$s: не удалось создать новый монитор.</string>
     <string name="pc_mirror_secure_screen">Windows запрашивает разрешение на ПК. Ответьте там, и управление вернётся.</string>
     <string name="pc_mirror_secure_screen_turn_on">Чтобы отвечать здесь, включите «Отвечать на запросы администратора с телефона» в NectarLink на ПК: Настройки › Управление.</string>
     <string name="pc_mirror_pc_locked">ПК заблокирован. Разблокируйте его там, и управление вернётся.</string>
