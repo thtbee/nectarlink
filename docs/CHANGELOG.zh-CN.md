@@ -327,6 +327,10 @@ missing.
   手机文件夹很满时卸载并重新安装，重启后不再缺少文件
 - Cut-off texts on the PC's Home
   电脑首页上的文字不再被截断
+- Nectar Island shows the notification that just came
+  Nectar Island 只显示刚收到的通知，不再弹出旧通知
+- Your own message no longer comes back as a notification
+  自己发出的消息不会再作为通知弹出
 - Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app
   电脑上的波斯语和阿拉伯语文字始终使用 Vazirmatn 字体
 - In Persian and Arabic, letters are no longer cut off below while you type on the PC

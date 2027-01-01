@@ -407,6 +407,12 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   leaves it without files after that restart. Windows.
 - **Cut-off texts on the PC's Home:** the connection, the phone's name with larger text and the player's app are
   whole, or make room for what matters. In a small window, the red sharing pill says what it's for.
+- **Nectar Island shows the notification that just came.** When it was gone again at once, because you read it on the
+  phone, an older one came up as if it were new. Thanks to
+  [@mohammadshabannejad](https://github.com/mohammadshabannejad) for the report
+  ([#1917](https://github.com/thtbee/nectarlink/issues/1917)).
+- **Your own message no longer comes back as a notification** when a messaging app adds it to the conversation
+  ([#1917](https://github.com/thtbee/nectarlink/issues/1917)).
 - **Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app.** Messages,
   notifications and songs had the system's letters unless NectarLink itself was in Persian or Arabic. Thanks to
   [@mohammadmahdim1](https://github.com/mohammadmahdim1) for the report
