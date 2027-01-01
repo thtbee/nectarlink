@@ -397,7 +397,9 @@ impl Pc {
                 || !lock(&root.uploads).active.is_empty()
                 || lock(&root.tending).is_running()
                 // Catching up with a phone that's back reads every folder once.
-                || lock(&root.refreshing).0;
+                || lock(&root.refreshing).0
+                // One that changed twice is read once more, after a pause.
+                || !lock(&REREADS).0.is_empty();
             if busy {
                 quiet = Instant::now();
             }
