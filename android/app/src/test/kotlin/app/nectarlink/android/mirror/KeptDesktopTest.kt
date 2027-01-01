@@ -62,6 +62,9 @@ class KeptDesktopTest {
         private val bytes = LinkedBlockingQueue<Int>()
         @Volatile var closed = false
 
+        /** How long closing takes, after its pictures have ended. */
+        @Volatile var closesForMs = 0L
+
         init {
             picture(AppDisplay.KIND_KEYFRAME)
         }
@@ -92,6 +95,7 @@ class KeptDesktopTest {
         override fun close() {
             closed = true
             bytes.put(END)
+            Thread.sleep(closesForMs)
         }
 
         private companion object {
@@ -170,6 +174,16 @@ class KeptDesktopTest {
         windows.close(pc, 1u, 6u)
         assertTrue(helpers.single().closed)
         assertTrue(told.isEmpty())
+    }
+
+    @Test
+    fun `the PC that closes it isn't told that it closed by itself`() {
+        showsDesktop()
+        // Its pictures end well before the window is off the list.
+        helpers.single().closesForMs = 500
+        windows.close(pc, 1u, 5u)
+        until("its stream is over") { streams.single().gone }
+        assertTrue("$told", told.isEmpty())
     }
 
     @Test
