@@ -34,6 +34,7 @@ QtObject {
         case "app.uninstall": return qsTranslate("AgentConfirmSheet", "Uninstall a phone app")
         case "deck.run": return qsTranslate("AgentConfirmSheet", "Press a Deck tile")
         case "phone.type": return qsTranslate("AgentConfirmSheet", "Type on the phone")
+        case "island.status": return qsTranslate("AgentConfirmSheet", "Show a status in Nectar Island")
         case "transfer.accept": return qsTranslate("AgentConfirmSheet", "Accept incoming files")
         default: return fallback
         }

@@ -50,6 +50,7 @@ Item {
         function init() {
             Agents.confirmation = ""
             Agents.sendFolders = "[]"
+            Agents.islandPrograms = "[]"
             Preferences.agentAccessEnabled = true
             Preferences.localApiEnabled = false
             Agents.clients = "[]"
@@ -194,6 +195,39 @@ Item {
             tryVerify(() => sheet.opened)
             verify(!findChild(root.Window.contentItem, "agentOutside").visible)
             verify(sheetButton("Allow once"))
+        }
+
+        function test_a_program_is_allowed_into_the_island_for_good_or_not() {
+            Agents.confirmation = JSON.stringify({
+                id: "cf_4", client: "Local automation API", action: "island.status",
+                title: "Show a status in Nectar Island", device: null,
+                target: [{ label: "app", value: "CC Switch" }], details: [], canRemember: false, api: true
+            })
+            tryVerify(() => sheet.opened)
+            verify(root.find(findChild(root.Window.contentItem, "agentTarget"), i => i.text === "CC Switch"))
+            verify(findChild(root.Window.contentItem, "agentIsland").visible)
+            verify(sheetButton("Deny") && !sheetButton("Allow once") && !sheetButton("Always allow for tools"))
+            const allow = sheetButton("Allow")
+            tryVerify(() => allow.enabled, 3000)
+            allow.clicked()
+            compare(Agents.answers[Agents.answers.length - 1], ["cf_4", "allow"])
+        }
+
+        function test_each_program_in_the_island_has_its_switch() {
+            const card = findChild(section, "islandPrograms")
+            Preferences.localApiEnabled = true
+            verify(!card.visible, "nobody asked yet")
+            Agents.islandPrograms = JSON.stringify([{ name: "CC Switch", allowed: true }, { name: "Build", allowed: false }])
+            tryVerify(() => card.visible)
+            const toggle = name => root.find(card, i => i.label === name && i.flip !== undefined)
+            tryVerify(() => toggle("Build") !== null)
+            verify(toggle("CC Switch").checked && !toggle("Build").checked)
+            toggle("CC Switch").flip()
+            compare(Agents.calls[Agents.calls.length - 1], ["allowIslandProgram", "CC Switch", false])
+            root.find(card, i => i.text === "Remove from list" && i.clicked !== undefined).clicked()
+            compare(Agents.calls[Agents.calls.length - 1], ["removeIslandProgram", "CC Switch"])
+            Preferences.localApiEnabled = false
+            verify(!card.visible)
         }
 
         function test_the_folders_agents_send_from_can_be_added_and_removed() {

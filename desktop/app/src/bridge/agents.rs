@@ -40,6 +40,12 @@ pub mod qobject {
         /// The folders agents may send files from without asking, as JSON:
         /// `[{ path, name }]`, `name` being the path as it's shown.
         #[qproperty(QString, send_folders, cxx_name = "sendFolders")]
+        /// The programs that asked to show a status in Nectar Island, as JSON:
+        /// `[{ name, allowed }]`. Kept up to date while the page shows.
+        #[qproperty(QString, island_programs, cxx_name = "islandPrograms")]
+        /// What programs show in Nectar Island now, the newest first
+        /// (`crate::island_status`), as JSON.
+        #[qproperty(QString, island_statuses, cxx_name = "islandStatuses")]
         /// The confirmation waiting for the user, as JSON, or "".
         #[qproperty(QString, confirmation)]
         /// The port agents connect to, or 0 while agent access is off.
@@ -113,6 +119,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "removeSendFolder"]
         fn remove_send_folder(self: &Agents, path: &QString);
+        /// Lets a program show its status in Nectar Island, or stops it.
+        #[qinvokable]
+        #[cxx_name = "allowIslandProgram"]
+        fn allow_island_program(self: &Agents, name: &QString, allowed: bool);
+        /// Takes a program off that list: it's asked about again.
+        #[qinvokable]
+        #[cxx_name = "removeIslandProgram"]
+        fn remove_island_program(self: &Agents, name: &QString);
     }
 }
 
@@ -122,6 +136,8 @@ pub struct AgentsRust {
     devices: QString,
     activity: QString,
     send_folders: QString,
+    island_programs: QString,
+    island_statuses: QString,
     confirmation: QString,
     port: i32,
 }
@@ -172,7 +188,9 @@ fn read_lists() {
     )
     .to_string();
     let folders = folders_json(&crate::agents::send_folders()).to_string();
+    let programs = json!(crate::agents::island_programs()).to_string();
     let _ = qt.queue(move |mut object| {
+        object.as_mut().set_island_programs(QString::from(&programs));
         object.as_mut().set_send_folders(QString::from(&folders));
         object.as_mut().set_clients(QString::from(&clients));
         object.as_mut().set_devices(QString::from(&devices));
@@ -225,6 +243,8 @@ impl cxx_qt::Initialize for qobject::Agents {
         let qt = self.qt_thread();
         super::attach(&AGENTS, qt.clone(), || ());
         super::subscribe(qt, Changes::AGENTS | Changes::PREFS | Changes::DEVICES, Self::refresh);
+        // A program can have been quicker than the window.
+        self.set_island_statuses(QString::from(&crate::island_status::shown()));
     }
 }
 
@@ -289,6 +309,7 @@ impl qobject::Agents {
             .map(|(request, previews)| confirmation_json(&request, previews.as_ref()).to_string())
             .unwrap_or_default();
         self.as_mut().set_confirmation(QString::from(&confirmation));
+        self.as_mut().set_island_statuses(QString::from(&crate::island_status::shown()));
         if view().shown {
             LISTS.ask(read_lists);
         }
@@ -344,6 +365,14 @@ impl qobject::Agents {
 
     pub fn remove_send_folder(&self, path: &QString) {
         crate::agents::remove_send_folder(std::path::Path::new(&String::from(path)));
+    }
+
+    pub fn allow_island_program(&self, name: &QString, allowed: bool) {
+        crate::agents::allow_island_program(&String::from(name), allowed);
+    }
+
+    pub fn remove_island_program(&self, name: &QString) {
+        crate::agents::remove_island_program(&String::from(name));
     }
 
     pub fn add_agent(&self, label: &QString, name: &QString, kind: &QString, preset: &QString) -> QString {

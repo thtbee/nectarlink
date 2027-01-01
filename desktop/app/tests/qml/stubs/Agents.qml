@@ -13,6 +13,10 @@ QtObject {
     property string sendFolders: "[]"
     function addSendFolder(path) { called(["addSendFolder", path]) }
     function removeSendFolder(path) { called(["removeSendFolder", path]) }
+    property string islandPrograms: "[]"
+    property string islandStatuses: "[]"
+    function allowIslandProgram(name, allowed) { called(["allowIslandProgram", name, allowed]) }
+    function removeIslandProgram(name) { called(["removeIslandProgram", name]) }
     property string confirmation: ""
     property var answers: []
     // What the page asked for, each as [function, arguments...].

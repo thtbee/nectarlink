@@ -274,6 +274,8 @@ const QML: &[&str] = &[
     "qml/components/WalkthroughWelcomeStep.qml",
     "qml/components/IslandCompactView.qml",
     "qml/components/IslandExpandedView.qml",
+    "qml/components/IslandStatusDetails.qml",
+    "qml/components/IslandStatusMark.qml",
     "qml/components/MessagesAttachMenu.qml",
     "qml/components/MessagesBubble.qml",
     "qml/components/MessagesKeptRow.qml",

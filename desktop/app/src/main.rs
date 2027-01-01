@@ -75,6 +75,7 @@ mod input_share;
 mod iphone_bridge;
 mod iphone_calls;
 mod iphone_texts;
+mod island_status;
 mod keymap;
 mod last_private;
 mod launch;

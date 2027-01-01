@@ -22,6 +22,7 @@ pub(super) async fn route_request(req: HttpRequest) -> Reply {
         ("POST", "/v1/phone-toggle") => controls::set_toggle(&req.body).await,
         ("GET", "/v1/widget") => widget::read(&req.query).await,
         ("POST", "/v1/widget") => widget::press(&req.body).await,
+        ("POST", "/v1/island") => island::status(&req.body).await,
         ("POST", "/v1/page") => pages::read(&req.body).await,
         ("POST", "/v1/page-action") => pages::act(&req.body).await,
         _ => (404, "Not Found", json!({ "ok": false, "error": "not_found" })),

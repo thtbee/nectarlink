@@ -96,6 +96,14 @@ Item {
             }
         }
 
+        IslandStatusMark {
+            anchors.fill: parent
+            visible: islandWin.mode === "status"
+            islandWin: expandedView.islandWin
+            stroke: 3.4
+            iconSize: 20
+        }
+
         Rectangle {
             anchors.fill: parent
             radius: 24
@@ -134,8 +142,21 @@ Item {
         }
     }
 
+    // What a program shows, in the place of the title and subtitle
+    IslandStatusDetails {
+        objectName: "islandStatusDetails"
+        islandWin: expandedView.islandWin
+        visible: islandWin.mode === "status"
+        anchors.left: expLeftSlot.right
+        anchors.leftMargin: 12
+        anchors.right: expandedControlsRow.left
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     // Center title + subtitle + thin progress bar
     Column {
+        visible: islandWin.mode !== "status"
         anchors.left: expLeftSlot.right
         anchors.leftMargin: 12
         anchors.right: expandedControlsRow.left
@@ -452,6 +473,59 @@ Item {
             TapHandler {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: islandWin.dismissMedia()
+            }
+        }
+
+        // ---- A program's status: the next program's, and hide this one ----
+        Rectangle {
+            objectName: "statusNextButton"
+            visible: islandWin.mode === "status" && islandWin.visibleStatuses.length > 1
+            width: 32; height: 32; radius: 16
+            anchors.verticalCenter: parent.verticalCenter
+            color: expStatusNextHover.hovered ? islandWin.wash(0.20) : "transparent"
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTranslate("IslandWindow", "Show the next program")
+            Accessible.onPressAction: {
+                if (visible && islandWin.expanded)
+                    islandWin.nextStatus()
+            }
+            Icon {
+                grade: islandWin.iconGrade
+                anchors.centerIn: parent
+                size: Theme.iconMd
+                name: Icons.chevronRight
+                color: islandWin.wash(0.85)
+            }
+            HoverHandler { id: expStatusNextHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: islandWin.nextStatus()
+            }
+        }
+
+        Rectangle {
+            objectName: "statusHideButton"
+            visible: islandWin.mode === "status"
+            width: 32; height: 32; radius: 16
+            anchors.verticalCenter: parent.verticalCenter
+            color: expStatusHideHover.hovered ? islandWin.wash(0.20) : "transparent"
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTranslate("IslandWindow", "Hide")
+            Accessible.onPressAction: {
+                if (visible && islandWin.expanded)
+                    islandWin.dismissStatus()
+            }
+            Icon {
+                grade: islandWin.iconGrade
+                anchors.centerIn: parent
+                size: Theme.iconSm
+                name: Icons.close
+                color: expStatusHideHover.hovered ? islandWin.ink : islandWin.wash(0.68)
+            }
+            HoverHandler { id: expStatusHideHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: islandWin.dismissStatus()
             }
         }
 

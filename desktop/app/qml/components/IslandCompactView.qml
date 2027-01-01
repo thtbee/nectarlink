@@ -98,6 +98,15 @@ Item {
             }
         }
 
+        // A program's status: its icon, and its value as a ring
+        IslandStatusMark {
+            anchors.fill: parent
+            visible: islandWin.mode === "status"
+            islandWin: compactView.islandWin
+            stroke: islandWin.small ? 2.2 : 2.6
+            iconSize: islandWin.small ? 11 : 14
+        }
+
         // 3. Call / Notification / Waiting / Ready badge
         Rectangle {
             anchors.fill: parent
@@ -281,6 +290,18 @@ Item {
             color: islandWin.accent
             text: Format.percent(Math.round(islandWin.activeTransferProgress * 100))
         }
+
+        // A program's value. In the small pill the ring says it.
+        Txt {
+            objectName: "compactStatusValue"
+            visible: islandWin.mode === "status" && !islandWin.small && islandWin.status.value !== null
+            anchors.verticalCenter: parent.verticalCenter
+            role: "caption"
+            size: 11
+            weight: Font.Bold
+            color: islandWin.accent
+            text: visible ? Format.percent(islandWin.status.value) : ""
+        }
     }
 
     // Center slot: Scrolling / crisp title + subtle artist/subtitle
@@ -303,6 +324,8 @@ Item {
         readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
             && islandWin.visible && !islandWin.expanded && !islandWin.small
             && compactTitleClip.visible && !Theme.reduceMotion
+            // A program's name stays in view while it says something.
+            && islandWin.mode !== "status"
         // A long title goes past twice, then rests with its end cut off.
         property bool scrolled: false
 
@@ -318,7 +341,8 @@ Item {
             id: compactTitleTxt
             objectName: "compactTitleTxt"
             anchors.verticalCenter: parent.verticalCenter
-            width: compactTitleClip.shouldMarquee && !compactTitleClip.scrolled ? compactTitleMetrics.width : compactTitleClip.width
+            width: compactTitleClip.shouldMarquee && !compactTitleClip.scrolled ? compactTitleMetrics.width
+                : islandWin.mode === "status" ? Math.min(Math.ceil(compactTitleMetrics.width) + 2, compactTitleClip.width) : compactTitleClip.width
             role: "label"
             verbatim: true
             size: islandWin.small ? 11 : 12
@@ -355,6 +379,19 @@ Item {
                 if (marquee.running)
                     marquee.restart()
             }
+        }
+
+        // What the program named before it says.
+        Txt {
+            objectName: "compactStatusText"
+            visible: islandWin.mode === "status" && !islandWin.small && width > 24
+            anchors { left: compactTitleTxt.right; leftMargin: 8; right: parent.right; verticalCenter: parent.verticalCenter }
+            role: "label"
+            verbatim: true
+            size: 12
+            weight: Font.Normal
+            color: islandWin.wash(0.75)
+            text: islandWin.mode === "status" ? islandWin.status.text : ""
         }
     }
 }

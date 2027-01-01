@@ -17,6 +17,8 @@ Column {
     readonly property var sendFolders: { try { return JSON.parse(Agents.sendFolders) } catch (e) { return [] } }
     // The user wants to pick a folder agents may send from.
     signal sendFolderRequested()
+    // The programs that asked to show a status in Nectar Island, and what the user said.
+    readonly property var islandPrograms: { try { return JSON.parse(Agents.islandPrograms) } catch (e) { return [] } }
     readonly property var activity: { try { return JSON.parse(Agents.activity) } catch (e) { return [] } }
     // The same with an ID for each, so a new one comes in above the others:
     // when, who and what, counted from the oldest where that's the same.
@@ -536,6 +538,59 @@ Column {
                         text: qsTranslate("SettingsPage", "Remove from list")
                         Accessible.name: text + ": " + modelData.name
                         onClicked: Agents.removeSendFolder(modelData.path)
+                    }
+                }
+            }
+        }
+    }
+
+    // The programs the user was asked about for Nectar Island, each with its switch.
+    Card {
+        width: parent.width
+        objectName: "islandPrograms"
+        visible: Preferences.localApiEnabled && section.islandPrograms.length > 0
+        Column {
+            width: parent.width
+            spacing: 8
+            Glides {}
+            Txt { text: qsTr("Programs in Nectar Island"); role: "title" }
+            Txt {
+                width: parent.width
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: Preferences.nectarIsland
+                    ? qsTr("They can show a short status there through the local automation API.")
+                    : qsTr("They can show a short status there through the local automation API. Nectar Island is off now.")
+            }
+            Repeater {
+                model: SyncModel { rows: section.islandPrograms.map(p => Object.assign({ id: p.name }, p)) }
+                Item {
+                    id: programRow
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
+                    width: parent.width
+                    height: Math.max(programName.implicitHeight, removeProgram.height, programSwitch.height)
+                    Txt {
+                        id: programName
+                        anchors { left: parent.left; right: removeProgram.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        text: programRow.modelData.name
+                    }
+                    Button {
+                        id: removeProgram
+                        anchors { right: programSwitch.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        variant: "text"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Remove from list")
+                        Accessible.name: text + ": " + programRow.modelData.name
+                        onClicked: Agents.removeIslandProgram(programRow.modelData.name)
+                    }
+                    Toggle {
+                        id: programSwitch
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        label: programRow.modelData.name
+                        checked: programRow.modelData.allowed
+                        onToggled: (on) => Agents.allowIslandProgram(programRow.modelData.name, on)
                     }
                 }
             }

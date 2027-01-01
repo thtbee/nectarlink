@@ -20,7 +20,7 @@ use nectarlink_actions::{
     Store, Switches,
     deck::{DeckTile, TileEffects},
     host::BoxFuture,
-    store::label_ok,
+    store::{IslandProgram, label_ok},
 };
 use nectarlink_core::{DataKey, DeviceId, KeyProtector, MediaPlayer, NodeEvent, Notification, PowerAction};
 use serde_json::{Value, json};
@@ -978,10 +978,40 @@ pub fn remove_client(id: &str) {
 /// Changes a client's settings with `f`.
 pub fn update_client(id: &str, f: impl FnOnce(&mut Client)) {
     let Some(a) = agents() else { return };
-    if let Err(e) = a.gateway.store().change_client(id, f) {
-        tracing::warn!(error = %e, "can't save an agent's settings");
+    match a.gateway.store().change_client(id, f) {
+        // Paused, its tools show nothing either.
+        Ok(Some(client)) if client.is_api() && client.paused => crate::island_status::clear(),
+        Ok(_) => {}
+        Err(e) => tracing::warn!(error = %e, "can't save an agent's settings"),
     }
     a.gateway.client_changed(id);
+    core_host::host().hub.changed(Changes::AGENTS);
+}
+
+/// The programs the user was asked about for Nectar Island.
+pub fn island_programs() -> Vec<IslandProgram> {
+    agents().and_then(|a| a.gateway.store().island_programs().ok()).unwrap_or_default()
+}
+
+/// Turns `program` on or off in Nectar Island. Off, what it shows goes at once.
+pub fn allow_island_program(program: &str, allowed: bool) {
+    let Some(a) = agents() else { return };
+    if let Err(e) = a.gateway.store().set_island_program(program, allowed) {
+        tracing::warn!(error = %e, "can't save a program in Nectar Island");
+    }
+    if !allowed {
+        crate::island_status::take_away(program);
+    }
+    core_host::host().hub.changed(Changes::AGENTS);
+}
+
+/// Forgets `program`: it's asked about when it comes again.
+pub fn remove_island_program(program: &str) {
+    let Some(a) = agents() else { return };
+    if let Err(e) = a.gateway.store().remove_island_program(program) {
+        tracing::warn!(error = %e, "can't remove a program in Nectar Island");
+    }
+    crate::island_status::take_away(program);
     core_host::host().hub.changed(Changes::AGENTS);
 }
 

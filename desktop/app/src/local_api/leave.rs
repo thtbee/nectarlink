@@ -22,10 +22,11 @@ static ON: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn set_on(on: bool) {
     let was = ON.swap(on, Ordering::AcqRel);
-    // What its tools asked goes from the screen.
+    // What its tools asked goes from the screen, and so does what they show in Nectar Island.
     #[cfg(not(test))]
     if was && !on {
         crate::agents::api_off();
+        crate::island_status::clear();
     }
     #[cfg(test)]
     let _ = was;
@@ -51,7 +52,7 @@ pub(super) fn gateway() -> Result<Arc<Gateway>, Reply> {
 pub(super) fn time_for(method: &str, path: &str) -> Duration {
     let questions = match (method, path) {
         ("POST", "/v1/send") => 2,
-        ("POST", "/v1/page-action" | "/v1/session" | "/v1/type" | "/v1/phone-toggle") => 1,
+        ("POST", "/v1/island" | "/v1/page-action" | "/v1/session" | "/v1/type" | "/v1/phone-toggle") => 1,
         _ => 0,
     };
     ROUTE_TIMEOUT + CONFIRM_WAIT * questions
@@ -166,6 +167,7 @@ pub(super) mod tests {
         assert_eq!(time_for("GET", "/v1/widget"), ROUTE_TIMEOUT);
         assert_eq!(time_for("POST", "/v1/widget"), ROUTE_TIMEOUT);
         assert_eq!(time_for("POST", "/v1/page-action"), ROUTE_TIMEOUT + CONFIRM_WAIT);
+        assert_eq!(time_for("POST", "/v1/island"), ROUTE_TIMEOUT + CONFIRM_WAIT);
         assert_eq!(time_for("POST", "/v1/send"), ROUTE_TIMEOUT + CONFIRM_WAIT * 2);
     }
 }
