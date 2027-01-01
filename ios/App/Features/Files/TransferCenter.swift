@@ -592,6 +592,12 @@ final class TransferCenter {
             model.lastError = Problem(why)
             if let job = jobs.first(where: { $0.id == batch.id }), job.transfer == nil {
                 over(job, .failed(why))
+            } else if !batch.items.isEmpty, let transfer = batch.transfer,
+                      model.transfers.first(where: { $0.id == transfer })?.isOver != true {
+                // Its files are still on their way from here. Only the words are given up, and the
+                // rest goes with the transfer.
+                batch.words = []
+                try? sources.save(batch)
             } else {
                 sources.remove(batch.id)
             }

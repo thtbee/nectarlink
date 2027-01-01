@@ -559,7 +559,7 @@ final class AppServices {
         model.backup.note(event)
         switch event {
         case .lanAnnouncementChanged: announce()
-        case .doorbellEnded(let pc), .deviceRemoved(let pc): doorbell.ended(pc)
+        case .doorbellEnded(let pc): doorbell.ended(pc)
         case .transfer(let transfer): TransferCenter.shared.apply(transfer)
         case .queueChanged, .queueDroppedOnUnpair: TransferCenter.shared.queueChanged()
         case .diagLogAsked(let pc):
@@ -590,6 +590,7 @@ final class AppServices {
             // Updated, perhaps, and takes the share sheet's key now, or no more.
             if model.pc(pc)?.isConnected == true { model.shareKeys?.connected(pc) }
         case .deviceRemoved(let pc):
+            doorbell.ended(pc)
             tasks.forget(pc)
             model.shareKeys?.unpaired(pc)
         case .chatReceived(let pc, let id, let text):
