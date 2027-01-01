@@ -738,6 +738,7 @@ async fn asked(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> 
         return Envelope::error(ErrorCode::BadMessage, "only the screen itself, without sound");
     };
     let offers = shared.store.peer_has_cap(&peer, mirror::VIEW_PHONE).unwrap_or(false);
+    shared.prefer_hotspot(session).await;
     let refused = if !offers || !shared.we_offer(mirror::CAPTURE_PHONE) {
         Some(PhoneScreenEnd::TooOld)
     } else if !shared.toggle_on(&peer, TOGGLE) {
@@ -913,6 +914,7 @@ pub(crate) async fn ask(
     if !shared.store.peer_has_cap(&peer, mirror::CAPTURE_PHONE)? {
         return Ok(Some(PhoneScreenEnd::TooOld));
     }
+    shared.prefer_hotspot(session).await;
     if !is_local(shared, session).await {
         return Ok(Some(PhoneScreenEnd::NotLocal));
     }

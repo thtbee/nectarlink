@@ -83,6 +83,25 @@ impl Node {
         self.shared.local_nets.usb_ports.lock().unwrap_or_else(|e| e.into_inner()).insert(port);
     }
 
+    /// Takes a device at `port` of this computer for one over a hotspot, as all of this
+    /// computer is one address.
+    #[cfg(feature = "test-support")]
+    pub fn take_for_hotspot(&self, port: u16) {
+        self.shared.hotspots.ports.lock().unwrap_or_else(|e| e.into_inner()).insert(port);
+    }
+
+    /// Names `addr` as another address of this device to those it's connected to.
+    #[cfg(feature = "test-support")]
+    pub async fn name_addr(&self, addr: std::net::SocketAddr) {
+        self.shared.endpoint.add_external_addr(addr).await;
+    }
+
+    /// The address of `peer` the session uses now, `None` over a relay or a tunnel.
+    #[cfg(feature = "test-support")]
+    pub fn link_addr(&self, peer: &DeviceId) -> Option<std::net::SocketAddr> {
+        self.shared.session(peer)?.selected_direct_addr()
+    }
+
     /// Starts opening a path to `addr`, where nobody answers, on the session with `peer`.
     #[cfg(feature = "test-support")]
     pub async fn link_tries(&self, peer: &DeviceId, addr: std::net::SocketAddr) {
