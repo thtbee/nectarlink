@@ -183,8 +183,8 @@ SettingsSection {
                             : link === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired over Bluetooth yet. Open Bluetooth settings on the phone, then select Pair over Bluetooth.")
                             : isOn || link === "" ? (deviceCard.online || link === "" ? "" : qsTranslate("SettingsPage", "Waiting for the phone"))
                             : only.there ? qsTranslate("SettingsPage", "It's on for this PC on %1. Turn it off there, or bring it near to connect over Bluetooth.").arg(deviceCard.name)
-                            : link === "off" ? qsTranslate("SettingsPage", "Turn on Bluetooth when there's no network first, under Connection.")
-                            : !only.possible ? qsTranslate("SettingsPage", "Turn on Bluetooth when there's no network on %1 first. It needs NectarLink 0.1.9.").arg(deviceCard.name)
+                            : link === "off" ? qsTranslate("SettingsPage", "Turn on \"Bluetooth when there's no network\" first, under Connection.")
+                            : !only.possible ? qsTranslate("SettingsPage", "Turn on \"Bluetooth when there's no network\" on %1 first. It needs NectarLink 0.1.9.").arg(deviceCard.name)
                             : ""
                         reasonMuted: isOn && link !== "no_adapter" && link !== "bt_off" && link !== "not_paired"
                         Toggle {

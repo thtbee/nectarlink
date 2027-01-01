@@ -2441,14 +2441,14 @@ Item {
             Diagnostics.bluetoothLinkStatus = "off"
             stands(off)
             verify(!toggle.checked && !toggle.enabled)
-            compare(row.reason, "Turn on Bluetooth when there's no network first, under Connection.")
+            compare(row.reason, "Turn on \"Bluetooth when there's no network\" first, under Connection.")
             verify(!row.reasonMuted)
 
             Preferences.bluetoothLink = true
             Diagnostics.bluetoothLinkStatus = "no_adapter"
             compare(row.reason, "This PC has no Bluetooth")
             Diagnostics.bluetoothLinkStatus = "ready"
-            compare(row.reason, "Turn on Bluetooth when there's no network on " + name + " first. It needs NectarLink 0.1.9.")
+            compare(row.reason, "Turn on \"Bluetooth when there's no network\" on " + name + " first. It needs NectarLink 0.1.9.")
             verify(!toggle.enabled)
 
             stands({ on: false, there: false, possible: true })
