@@ -1761,6 +1761,14 @@
     <string name="bt_link_status_connected">Conectado por Bluetooth</string>
     <string name="bt_link_fix_turn_on">Ligar o Bluetooth</string>
     <string name="bt_link_fix_pair">Parear por Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Somente Bluetooth</string>
+    <string name="settings_bluetooth_only_body">Nunca usa Wi-Fi, dados móveis nem cabo com este PC. Arquivos, fotos e a tela precisam de um deles.</string>
+    <string name="settings_bluetooth_link_held">Continua ativado para %1$s, que está em Somente Bluetooth.</string>
+    <string name="settings_usb_only_held">%1$s está em Somente Bluetooth. Desative isso primeiro.</string>
+    <string name="bt_only_usb_only">Desative Somente USB primeiro</string>
+    <string name="bt_only_link_off">Ative \"Bluetooth quando não há rede\" primeiro</string>
+    <string name="bt_only_pc_needs">Ative \"Bluetooth quando não há rede\" em %1$s primeiro. É preciso o NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">Está ativado para este celular em %1$s. Desative lá ou chegue perto para conectar por Bluetooth.</string>
     <string name="desk_customize">Personalizar</string>
     <string name="desk_background">Fundo</string>
     <string name="desk_background_black">Preto</string>

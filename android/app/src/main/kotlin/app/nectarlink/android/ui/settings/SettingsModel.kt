@@ -360,6 +360,7 @@ internal enum class SettingRow(
     DEV_AUTO_START("dev.auto", dev(DeviceKinds.PC), R.string.start_without_asking_toggle, gate = RowGate.NOT_PLAY, also = listOf(R.string.elevated_title)),
     DEV_WIFI("dev.wifi", dev(DeviceKinds.PC), R.string.wifi_toggle, R.string.wifi_toggle_hint, "Wi-Fi WLAN"),
     DEV_WIFI_SHARE("dev.wifiShare", dev(DeviceKinds.PC), R.string.wifi_share_row, R.string.wifi_share_row_hint, "Wi-Fi WLAN WPA QR"),
+    DEV_BLUETOOTH_ONLY("dev.bluetoothOnly", dev(DeviceKinds.PC), R.string.settings_bluetooth_only_title, R.string.settings_bluetooth_only_body, "Bluetooth"),
     DEV_CLIP_SHARE("dev.share", dev(DeviceKinds.ANY), R.string.clip_share_toggle, R.string.clip_share_hint),
     DEV_CLIP_ACCEPT("dev.accept", dev(DeviceKinds.ANY), R.string.clip_accept_toggle, R.string.clip_accept_hint),
     DEV_LINKS("dev.links", dev(DeviceKinds.ANY), R.string.links_device_toggle),

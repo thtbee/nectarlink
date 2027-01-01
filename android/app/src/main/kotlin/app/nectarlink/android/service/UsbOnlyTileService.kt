@@ -9,6 +9,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.bluetooth.onlyOverBluetooth
 import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.android.ui.Preferences
 
@@ -46,9 +47,21 @@ class UsbOnlyTileService : TileService() {
 
     private fun render(usbOnly: Boolean) {
         val tile = qsTile ?: return
-        tile.state = if (usbOnly) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        // A PC that's only reached over Bluetooth: it can't be turned on ([Core.setUsbOnly]).
+        val held = !usbOnly && (application as? NectarlinkApplication)?.coreIfInitialized()?.state?.value?.onlyOverBluetooth?.isNotEmpty() == true
+        tile.state = when {
+            usbOnly -> Tile.STATE_ACTIVE
+            held -> Tile.STATE_UNAVAILABLE
+            else -> Tile.STATE_INACTIVE
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = getString(if (usbOnly) R.string.power_tile_on else R.string.power_tile_off)
+            tile.subtitle = getString(
+                when {
+                    usbOnly -> R.string.power_tile_on
+                    held -> R.string.settings_bluetooth_only_title
+                    else -> R.string.power_tile_off
+                },
+            )
         }
         tile.updateTile()
     }

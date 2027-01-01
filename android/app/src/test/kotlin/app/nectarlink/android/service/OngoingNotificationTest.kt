@@ -4,10 +4,13 @@ package app.nectarlink.android.service
 
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.DialingPause
 import app.nectarlink.android.service.ConnectionService.OngoingLook
 import app.nectarlink.android.service.ConnectionService.OngoingLook.Line
 import app.nectarlink.android.service.ConnectionService.Status
+import app.nectarlink.core.DeviceKind
+import app.nectarlink.core.Link
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -35,6 +38,19 @@ class OngoingNotificationTest {
         assertEquals(OngoingLook(Line.STOPPED_LOOKING), OngoingLook.of(status(pause = DialingPause.GaveUp)))
         assertEquals(OngoingLook(Line.UNKNOWN_NETWORK), OngoingLook.of(status(pause = DialingPause.UnknownNetwork)))
         assertEquals(OngoingLook(Line.WAITING), OngoingLook.of(status()))
+    }
+
+    /** A PC that's only reached over Bluetooth needs no network, so none is missing (#1905). */
+    @Test
+    fun `without a network it waits for a PC that only uses Bluetooth`() {
+        fun pc(id: String, bluetoothOnly: Boolean) = Device(
+            id = id, name = id, kind = DeviceKind.DESKTOP, model = null, pairedAt = 1, link = Link.Offline(null), bluetoothOnly = bluetoothOnly,
+        )
+        val state = CoreState(status = CoreStatus.Ready("id"), hasNetwork = false, dialingPause = DialingPause.GaveUp)
+        val only = state.copy(devices = listOf(pc("Desk", true)))
+        assertEquals(OngoingLook(Line.WAITING), OngoingLook.of(Status.of(only)))
+        val one = state.copy(devices = listOf(pc("Desk", true), pc("Laptop", false)))
+        assertEquals(OngoingLook(Line.NO_NETWORK), OngoingLook.of(Status.of(one)))
     }
 
     /** The first start after an update can take a while; the service has to be running by then. */

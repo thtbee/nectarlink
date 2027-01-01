@@ -378,6 +378,14 @@
     <string name="bt_link_status_connected">Terhubung lewat Bluetooth</string>
     <string name="bt_link_fix_turn_on">Nyalakan Bluetooth</string>
     <string name="bt_link_fix_pair">Sandingkan lewat Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Hanya Bluetooth</string>
+    <string name="settings_bluetooth_only_body">Tidak pernah memakai Wi-Fi, data seluler, atau kabel dengan PC ini. File, foto, dan layar memerlukan salah satunya.</string>
+    <string name="settings_bluetooth_link_held">Tetap aktif untuk %1$s, yang disetel ke Hanya Bluetooth.</string>
+    <string name="settings_usb_only_held">%1$s disetel ke Hanya Bluetooth. Matikan itu dulu.</string>
+    <string name="bt_only_usb_only">Matikan Hanya USB dulu</string>
+    <string name="bt_only_link_off">Aktifkan \"Bluetooth saat tidak ada jaringan\" dulu</string>
+    <string name="bt_only_pc_needs">Aktifkan \"Bluetooth saat tidak ada jaringan\" di %1$s dulu. Perlu NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">Ini aktif untuk ponsel ini di %1$s. Matikan di sana, atau mendekat untuk terhubung lewat Bluetooth.</string>
     <string name="settings_theme_artwork_body">Sesuaikan warna aplikasi dengan sampul yang sedang diputar</string>
     <string name="relay_waiting">Menunggu layanan koneksi…</string>
     <string name="relay_away_hint">Aktifkan Hubungkan lewat data seluler untuk memakai relay yang Anda aktifkan.</string>

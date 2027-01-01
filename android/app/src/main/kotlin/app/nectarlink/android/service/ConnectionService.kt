@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.nectarlink.android.bluetooth.networkHelps
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
@@ -445,8 +446,9 @@ class ConnectionService : LifecycleService() {
                 // Nobody knows yet while the core starts, so it doesn't say that nothing is paired.
                 if (state.status is app.nectarlink.android.core.CoreStatus.Starting) maxOf(state.devices.size, 1) else state.devices.size,
                 // Not trying to reach PCs then (#397), so it shouldn't look like it is.
-                noNetwork = !state.hasNetwork && !state.awayMode && !state.usbOnly,
-                pause = state.dialingPause.takeIf { !state.awayMode },
+                // With only PCs that are reached over Bluetooth, no network is missing.
+                noNetwork = !state.hasNetwork && !state.awayMode && !state.usbOnly && state.networkHelps,
+                pause = state.dialingPause.takeIf { !state.awayMode && state.networkHelps },
                 usbOnly = state.usbOnly,
             )
 

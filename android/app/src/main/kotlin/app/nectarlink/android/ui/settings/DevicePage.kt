@@ -27,6 +27,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.bluetooth.BluetoothLinkStatus
+import app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic
+import app.nectarlink.android.bluetooth.BluetoothOnlyHold
+import app.nectarlink.android.bluetooth.BluetoothOnlyLogic
 import app.nectarlink.android.clipboard.ClipboardPeers
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.mirror.AppManage
@@ -185,6 +189,19 @@ internal fun DevicePage(
             }
         }
 
+        // The PC reached over nothing but Bluetooth (#1905).
+        if (pc) {
+            SettingsGroup(stringResource(R.string.settings_section_connection)) {
+                BluetoothOnlyRow(
+                    device = device,
+                    usbOnly = state.usbOnly,
+                    link = state.bluetoothLinkStatus,
+                    onChange = { on -> core.setBluetoothOnly(device.id, on) },
+                    onConnection = { env.go(SettingsPage.Section(SettingsSection.CONNECTION)) },
+                )
+            }
+        }
+
         SettingsGroup(stringResource(R.string.settings_device_clipboard_links)) {
             val notShared by ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
             SwitchRow(
@@ -290,6 +307,47 @@ internal fun DevicePage(
             )
         }
     }
+}
+
+/**
+ * "Bluetooth only" for one PC: what it needs when it can't be turned on, with the way to
+ * Connection where the phone's own side is what's missing. It can always be turned off.
+ */
+@Composable
+internal fun SettingsCardScope.BluetoothOnlyRow(
+    device: Device,
+    usbOnly: Boolean,
+    link: BluetoothLinkStatus,
+    onChange: (Boolean) -> Unit,
+    onConnection: () -> Unit,
+) {
+    val hold = BluetoothOnlyLogic.hold(device, usbOnly, link)
+    val why: String? = when (hold) {
+        BluetoothOnlyHold.NONE -> null
+        BluetoothOnlyHold.MAC -> stringResource(R.string.pages_lack_not_on_mac)
+        BluetoothOnlyHold.USB_ONLY -> stringResource(R.string.bt_only_usb_only)
+        BluetoothOnlyHold.LINK_OFF -> stringResource(R.string.bt_only_link_off)
+        BluetoothOnlyHold.LINK -> BluetoothLinkStatusLogic.text(link)?.let { stringResource(it) }
+        BluetoothOnlyHold.ON_THERE -> stringResource(R.string.bt_only_on_there, device.name)
+        BluetoothOnlyHold.PC -> stringResource(R.string.bt_only_pc_needs, device.name)
+    }
+    val here = hold == BluetoothOnlyHold.USB_ONLY || hold == BluetoothOnlyHold.LINK_OFF || hold == BluetoothOnlyHold.LINK
+    SwitchRow(
+        key = SettingRow.DEV_BLUETOOTH_ONLY.key,
+        title = stringResource(R.string.settings_bluetooth_only_title),
+        hint = stringResource(R.string.settings_bluetooth_only_body),
+        checked = device.bluetoothOnly,
+        // From the PC it can be taken over as well, where the phone's own link works.
+        enabled = device.bluetoothOnly || (device.bluetoothOnlyPossible && (hold == BluetoothOnlyHold.NONE || hold == BluetoothOnlyHold.ON_THERE)),
+        icon = NectarIcons.Pref.Connection,
+        onCheckedChange = onChange,
+        note = if (why != null) {
+            { NeedsPermissionLine(why) }
+        } else {
+            null
+        },
+        action = if (here) RowAction(stringResource(R.string.settings_section_connection), onConnection) else null,
+    )
 }
 
 /** The device's badge, its name large, and whether it's connected. */

@@ -1652,6 +1652,14 @@
     <string name="bt_link_status_connected">متصل عبر Bluetooth</string>
     <string name="bt_link_fix_turn_on">تشغيل Bluetooth</string>
     <string name="bt_link_fix_pair">الإقران عبر Bluetooth</string>
+    <string name="settings_bluetooth_only_title">\u200FBluetooth فقط</string>
+    <string name="settings_bluetooth_only_body">لا يستخدم Wi-Fi أو بيانات الجوال أو الكابل مع هذا الكمبيوتر أبدًا. الملفات والصور والشاشة تحتاج إلى أحدها.</string>
+    <string name="settings_bluetooth_link_held">يبقى مشغّلًا من أجل %1$s، المضبوط على Bluetooth فقط.</string>
+    <string name="settings_usb_only_held">\u200F%1$s مضبوط على Bluetooth فقط. أوقف ذلك أولًا.</string>
+    <string name="bt_only_usb_only">أوقف \"USB فقط\" أولًا</string>
+    <string name="bt_only_link_off">شغّل \"Bluetooth عند عدم توفر شبكة\" أولًا</string>
+    <string name="bt_only_pc_needs">شغّل \"Bluetooth عند عدم توفر شبكة\" على %1$s أولًا. يتطلب ذلك NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">إنه مشغّل لهذا الهاتف على %1$s. أوقفه هناك، أو اقترب للاتصال عبر Bluetooth.</string>
     <string name="desk_customize">تخصيص</string>
     <string name="desk_background">الخلفية</string>
     <string name="desk_background_black">أسود</string>

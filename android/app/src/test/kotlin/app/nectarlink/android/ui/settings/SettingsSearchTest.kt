@@ -76,6 +76,7 @@ class SettingsSearchTest {
         // A device's name finds what that device may do.
         val studio = search("studio")
         assertTrue(studio.any { it.row == SettingRow.DEV_MIC })
+        assertTrue(search("bluetooth only").any { it.row == SettingRow.DEV_BLUETOOTH_ONLY })
         assertTrue(studio.none { it.row == SettingRow.DEV_CONTROL })
         assertTrue(search("pixel tablet").any { it.row == SettingRow.DEV_CONTROL })
     }

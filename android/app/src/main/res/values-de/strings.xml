@@ -1760,6 +1760,14 @@
     <string name="bt_link_status_connected">Über Bluetooth verbunden</string>
     <string name="bt_link_fix_turn_on">Bluetooth einschalten</string>
     <string name="bt_link_fix_pair">Über Bluetooth koppeln</string>
+    <string name="settings_bluetooth_only_title">Nur Bluetooth</string>
+    <string name="settings_bluetooth_only_body">Nutzt mit diesem PC nie WLAN, mobile Daten oder ein Kabel. Dateien, Fotos und der Bildschirm brauchen eins davon.</string>
+    <string name="settings_bluetooth_link_held">Bleibt an für %1$s: dort ist „Nur Bluetooth“ eingestellt.</string>
+    <string name="settings_usb_only_held">Für %1$s ist „Nur Bluetooth“ eingestellt. Schalte das zuerst aus.</string>
+    <string name="bt_only_usb_only">Schalte zuerst „Nur USB“ aus</string>
+    <string name="bt_only_link_off">Schalte zuerst „Bluetooth, wenn kein Netzwerk da ist“ ein</string>
+    <string name="bt_only_pc_needs">Schalte zuerst auf %1$s „Bluetooth, wenn kein Netzwerk da ist“ ein. Dort ist NectarLink 0.1.9 nötig.</string>
+    <string name="bt_only_on_there">Auf %1$s ist es für dieses Telefon eingeschaltet. Schalte es dort aus oder komm in die Nähe, um dich über Bluetooth zu verbinden.</string>
     <string name="desk_customize">Anpassen</string>
     <string name="desk_background">Hintergrund</string>
     <string name="desk_background_black">Schwarz</string>

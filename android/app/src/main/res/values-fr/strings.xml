@@ -2347,6 +2347,14 @@
         <item quantity="other">%1$d activées</item>
     </plurals>
     <string name="bt_link_fix_pair">Associer par Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Bluetooth uniquement</string>
+    <string name="settings_bluetooth_only_body">N’utilise jamais le Wi-Fi, les données mobiles ni un câble avec ce PC. Les fichiers, les photos et l’écran en ont besoin.</string>
+    <string name="settings_bluetooth_link_held">Reste activé pour %1$s, réglé sur Bluetooth uniquement.</string>
+    <string name="settings_usb_only_held">%1$s est réglé sur Bluetooth uniquement. Désactivez-le d’abord.</string>
+    <string name="bt_only_usb_only">Désactivez d’abord USB uniquement</string>
+    <string name="bt_only_link_off">Activez d’abord « Bluetooth sans réseau »</string>
+    <string name="bt_only_pc_needs">Activez d’abord « Bluetooth sans réseau » sur %1$s. Il faut NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">C’est activé pour ce téléphone sur %1$s. Désactivez-le là-bas ou approchez-vous pour vous connecter par Bluetooth.</string>
     <string name="bt_link_fix_turn_on">Activer le Bluetooth</string>
     <string name="bt_link_status_bluetooth_off">Le Bluetooth est désactivé</string>
     <string name="bt_link_status_connected">Connecté par Bluetooth</string>

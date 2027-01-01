@@ -60,6 +60,7 @@ import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.android.wifi.CopiedPassword
 import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
+import app.nectarlink.android.bluetooth.onlyOverBluetooth
 import app.nectarlink.android.wifi.WifiOffers
 import app.nectarlink.android.wifi.WifiSharing
 import app.nectarlink.android.wifi.apart
@@ -2387,7 +2388,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val state = _state.value
         val anyOnline = state.devices.any { it.online }
         val trying = state.hasNetwork && state.dialingPause == null && !state.awayMode && !state.usbOnly &&
-            state.devices.any { !it.isAndroid && it.reconnect }
+            state.devices.any { !it.isAndroid && it.reconnect && !it.bluetoothOnly }
         val now = android.os.SystemClock.elapsedRealtime()
         val gaveUpBefore = reconnect.gaveUp
         reconnect.note(anyOnline, trying, now)
@@ -2431,7 +2432,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 val currentState = _state.value
                 if (LocalLinks.shouldNudgeOnResume(
-                        hasOfflineReconnectingPeer = currentState.devices.any { !it.isAndroid && !it.online && it.reconnect },
+                        hasOfflineReconnectingPeer = currentState.devices.any { !it.isAndroid && !it.online && it.reconnect && !it.bluetoothOnly },
                         hasNetwork = currentState.hasNetwork,
                         awayMode = currentState.awayMode,
                         usbOnly = currentState.usbOnly,
@@ -2483,6 +2484,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Reaches PCs only through a USB cable (the Quick Settings tile and Settings both switch this). */
     fun setUsbOnly(enabled: Boolean) {
+        // A PC that's only reached over Bluetooth would be cut off: the two exclude each other.
+        if (enabled && _state.value.onlyOverBluetooth.isNotEmpty()) return
         app.nectarlink.android.ui.Preferences.setUsbOnlyEnabled(context, enabled)
         _state.update { it.copy(usbOnly = enabled) }
         if (!enabled) {
@@ -2492,6 +2495,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         scope.launch(Dispatchers.IO) {
             startJob?.join()
+            // From the tile as the core starts, which knows the PCs only now.
+            if (enabled && runCatching { node?.anyBluetoothOnly() }.getOrNull() == true) {
+                setUsbOnly(false)
+                return@launch
+            }
             runCatching { node?.setUsbOnly(enabled) }
             updateLocalSendMulticast(_state.value.localsendEnabled)
         }
@@ -2517,7 +2525,26 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) {
             startJob?.join()
             val running = node
-            if (enabled && running != null) startBluetoothLink(running) else bluetoothLink.stop()
+            if (running != null && bluetoothLinkWanted(running)) startBluetoothLink(running) else bluetoothLink.stop()
+            refreshBluetoothLinkStatus()
+        }
+    }
+
+    /** Whether the link runs: it's on in Settings, or a PC is reached over nothing else. */
+    private fun bluetoothLinkWanted(node: NectarlinkNode?): Boolean =
+        app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context) ||
+            runCatching { node?.anyBluetoothOnly() }.getOrNull() == true
+
+    /**
+     * Reaches the PC [pcId] over nothing but Bluetooth, or in every way again (#1905). The PC
+     * takes it over once the two are connected that way.
+     */
+    fun setBluetoothOnly(pcId: String, on: Boolean) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            runCatching { currentNode.setBluetoothOnly(pcId, on) }
+                .onFailure { Log.w(TAG, "set Bluetooth only failed", it) }
             refreshBluetoothLinkStatus()
         }
     }
@@ -2534,7 +2561,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     private fun startBluetoothLink(node: NectarlinkNode) {
-        if (!app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context)) return
+        if (!bluetoothLinkWanted(node)) return
         if (!app.nectarlink.android.bluetooth.BluetoothLink.hasPermission(context)) return
         val port = runCatching { node.startBluetoothListener() }.getOrNull() ?: return
         bluetoothLink.start(port.toInt())
@@ -2545,7 +2572,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val link = app.nectarlink.android.bluetooth.BluetoothLink
         val pcs = _state.value.devices.filter { !it.isAndroid }
         val facts = app.nectarlink.android.bluetooth.BluetoothLinkFacts(
-            enabled = app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context),
+            enabled = bluetoothLinkWanted(node),
             hasAdapter = link.hasAdapter(context),
             permitted = link.hasPermission(context),
             adapterOn = link.isOn(context),
@@ -2555,6 +2582,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         )
         val status = app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic.status(facts)
         _state.update { if (it.bluetoothLinkStatus == status) it else it.copy(bluetoothLinkStatus = status) }
+        // PCs are told through it: only then can one be reached over nothing else.
+        runCatching { node?.setBluetoothLink(app.nectarlink.android.bluetooth.BluetoothOnlyLogic.works(status)) }
         if (loggedBluetoothLinkStatus.getAndSet(status) != status) {
             Log.i(TAG, "Bluetooth link: ${status.logWord}")
             // The activity log, which a report includes.

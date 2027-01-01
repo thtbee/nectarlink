@@ -1759,6 +1759,14 @@
     <string name="bt_link_status_connected">Bluetooth ile bağlı</string>
     <string name="bt_link_fix_turn_on">Bluetooth\'u aç</string>
     <string name="bt_link_fix_pair">Bluetooth ile eşleştir</string>
+    <string name="settings_bluetooth_only_title">Yalnızca Bluetooth</string>
+    <string name="settings_bluetooth_only_body">Bu bilgisayarla asla Wi-Fi, mobil veri veya kablo kullanmaz. Dosyalar, fotoğraflar ve ekran için bunlardan biri gerekir.</string>
+    <string name="settings_bluetooth_link_held">Yalnızca Bluetooth olarak ayarlanan %1$s için açık kalır.</string>
+    <string name="settings_usb_only_held">%1$s, Yalnızca Bluetooth olarak ayarlı. Önce onu kapatın.</string>
+    <string name="bt_only_usb_only">Önce Yalnızca USB ayarını kapatın</string>
+    <string name="bt_only_link_off">Önce \"Ağ yokken Bluetooth\" ayarını açın</string>
+    <string name="bt_only_pc_needs">Önce %1$s üzerinde \"Ağ yokken Bluetooth\" ayarını açın. NectarLink 0.1.9 gerekir.</string>
+    <string name="bt_only_on_there">%1$s üzerinde bu telefon için açık. Oradan kapatın veya Bluetooth ile bağlanmak için yaklaşın.</string>
     <string name="desk_customize">Özelleştir</string>
     <string name="desk_background">Arka plan</string>
     <string name="desk_background_black">Siyah</string>

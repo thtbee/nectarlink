@@ -1621,6 +1621,14 @@
     <string name="bt_link_status_connected">已透過藍牙連線</string>
     <string name="bt_link_fix_turn_on">開啟藍牙</string>
     <string name="bt_link_fix_pair">透過藍牙配對</string>
+    <string name="settings_bluetooth_only_title">僅藍牙</string>
+    <string name="settings_bluetooth_only_body">與這台電腦連線時從不使用 Wi-Fi、行動數據或傳輸線。檔案、相片和螢幕需要其中之一。</string>
+    <string name="settings_bluetooth_link_held">因 %1$s 設為「僅藍牙」而保持開啟。</string>
+    <string name="settings_usb_only_held">%1$s 已設為「僅藍牙」。請先將其關閉。</string>
+    <string name="bt_only_usb_only">請先關閉「僅 USB」</string>
+    <string name="bt_only_link_off">請先開啟「沒有網路時使用藍牙」</string>
+    <string name="bt_only_pc_needs">請先在 %1$s 上開啟「沒有網路時使用藍牙」。需要 NectarLink 0.1.9。</string>
+    <string name="bt_only_on_there">%1$s 上已為這支手機開啟此項。請在那裡關閉，或靠近以透過藍牙連線。</string>
     <string name="desk_customize">自訂</string>
     <string name="desk_background">背景</string>
     <string name="desk_background_black">黑色</string>

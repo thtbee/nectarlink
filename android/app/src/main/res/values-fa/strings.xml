@@ -1632,6 +1632,14 @@
     <string name="bt_link_status_connected">وصل با بلوتوث</string>
     <string name="bt_link_fix_turn_on">روشن کردن بلوتوث</string>
     <string name="bt_link_fix_pair">جفت کردن با بلوتوث</string>
+    <string name="settings_bluetooth_only_title">فقط بلوتوث</string>
+    <string name="settings_bluetooth_only_body">با این کامپیوتر هرگز از وای‌فای، اینترنت موبایل یا کابل استفاده نمی‌کند. فایل‌ها، عکس‌ها و صفحه‌نمایش به یکی از آن‌ها نیاز دارند.</string>
+    <string name="settings_bluetooth_link_held">برای %1$s که روی «فقط بلوتوث» است روشن می‌ماند.</string>
+    <string name="settings_usb_only_held">%1$s روی «فقط بلوتوث» است. اول آن را خاموش کنید.</string>
+    <string name="bt_only_usb_only">اول «فقط USB» را خاموش کنید</string>
+    <string name="bt_only_link_off">اول «بلوتوث وقتی شبکه‌ای نیست» را روشن کنید</string>
+    <string name="bt_only_pc_needs">اول «بلوتوث وقتی شبکه‌ای نیست» را در %1$s روشن کنید. به NectarLink 0.1.9 نیاز دارد.</string>
+    <string name="bt_only_on_there">در %1$s برای این گوشی روشن است. آنجا خاموشش کنید یا برای اتصال با بلوتوث نزدیک شوید.</string>
     <string name="desk_customize">سفارشی کردن</string>
     <string name="desk_background">پس‌زمینه</string>
     <string name="desk_background_black">سیاه</string>

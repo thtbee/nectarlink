@@ -176,6 +176,12 @@ data class Device(
     val reconnect: Boolean = true,
     /** It removed this phone over there: nothing dials it until they're paired again. */
     val removedByPeer: Boolean = false,
+    /** Whether it's reached over nothing but Bluetooth (#1905). */
+    val bluetoothOnly: Boolean = false,
+    /** Whether that's on over there though not here, so it turns this phone away on a network. */
+    val bluetoothOnlyThere: Boolean = false,
+    /** Whether it can be turned on here now: both keep a Bluetooth link up. */
+    val bluetoothOnlyPossible: Boolean = false,
     val battery: app.nectarlink.core.Battery? = null,
     val power: PowerLevel = PowerLevel.NOT_APPLICABLE,
     val features: List<Feature> = emptyList(),
@@ -553,6 +559,9 @@ data class CoreState(
         }
         is Event.ReconnectChanged -> update(event.id) { it.copy(reconnect = event.on) }
         is Event.RemovedByPeer -> update(event.id) { it.copy(removedByPeer = event.removed) }
+        is Event.BluetoothOnlyChanged -> update(event.id) {
+            it.copy(bluetoothOnly = event.on, bluetoothOnlyThere = event.there, bluetoothOnlyPossible = event.possible)
+        }
         is Event.Proximity -> {
             val view = event.view
             if (view == null) copy(proximity = proximity - event.id) else copy(proximity = proximity + (event.id to view))
@@ -816,6 +825,9 @@ internal fun PairedDevice.toDevice() = Device(
     canWake = canWake,
     reconnect = reconnect,
     removedByPeer = removedByPeer,
+    bluetoothOnly = bluetoothOnly,
+    bluetoothOnlyThere = bluetoothOnlyThere,
+    bluetoothOnlyPossible = canBeBluetoothOnly,
 )
 
 /** Why the phone holds back from looking for its PCs on a network it has (#397). */

@@ -1813,6 +1813,18 @@
     <string name="bt_link_status_connected">Connected over Bluetooth</string>
     <string name="bt_link_fix_turn_on">Turn on Bluetooth</string>
     <string name="bt_link_fix_pair">Pair over Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Bluetooth only</string>
+    <string name="settings_bluetooth_only_body">Never uses Wi-Fi, mobile data or a cable with this PC. Files, photos and the screen need one of those.</string>
+    <!-- %1$s: one or more PCs, by name. -->
+    <string name="settings_bluetooth_link_held">Stays on for %1$s, which is set to Bluetooth only.</string>
+    <!-- %1$s: one or more PCs, by name. -->
+    <string name="settings_usb_only_held">%1$s is set to Bluetooth only. Turn that off first.</string>
+    <string name="bt_only_usb_only">Turn off USB only first</string>
+    <string name="bt_only_link_off">Turn on \"Bluetooth when there\'s no network\" first</string>
+    <!-- %1$s: the PC, by name. -->
+    <string name="bt_only_pc_needs">Turn on \"Bluetooth when there\'s no network\" on %1$s first. It needs NectarLink 0.1.9.</string>
+    <!-- %1$s: the PC, by name. -->
+    <string name="bt_only_on_there">It\'s on for this phone on %1$s. Turn it off there, or come near to connect over Bluetooth.</string>
     <string name="desk_customize">Customize</string>
     <string name="desk_background">Background</string>
     <string name="desk_background_black">Black</string>

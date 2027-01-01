@@ -212,6 +212,7 @@ class CoreStateEventsTest {
         Event.WakeInfoChanged(PC, true),
         Event.ReconnectChanged(PC, false),
         Event.RemovedByPeer(PC, true),
+        Event.BluetoothOnlyChanged(PC, on = true, there = false, possible = true),
         Event.DeckLayout(PC, DeckLayout(emptyList())),
         Event.DeckState(PC, deckState),
         Event.StorageRequested(PC),
@@ -226,7 +227,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(81, kinds.size)
+        assertEquals(82, kinds.size)
     }
 
     @Test
@@ -370,6 +371,10 @@ class CoreStateEventsTest {
 
         state = state.reduce(Event.ReconnectChanged(PC, false))
         assertFalse(state.device(PC)!!.reconnect)
+
+        state = state.reduce(Event.BluetoothOnlyChanged(PC, on = true, there = false, possible = true))
+        assertTrue(state.device(PC)!!.let { it.bluetoothOnly && !it.bluetoothOnlyThere && it.bluetoothOnlyPossible })
+        assertFalse(state.device(PHONE)!!.bluetoothOnly)
 
         val layout = DeckLayout(emptyList())
         state = state.reduce(Event.DeckLayout(PC, layout)).reduce(Event.DeckState(PC, deckState))

@@ -1638,6 +1638,14 @@
     <string name="bt_link_status_connected">Подключено по Bluetooth</string>
     <string name="bt_link_fix_turn_on">Включить Bluetooth</string>
     <string name="bt_link_fix_pair">Сопрячь по Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Только Bluetooth</string>
+    <string name="settings_bluetooth_only_body">С этим ПК никогда не использует Wi-Fi, мобильные данные или кабель. Для файлов, фото и экрана нужно что-то из этого.</string>
+    <string name="settings_bluetooth_link_held">Остаётся включённым для %1$s: там выбрано «Только Bluetooth».</string>
+    <string name="settings_usb_only_held">Для %1$s выбрано «Только Bluetooth». Сначала отключите это.</string>
+    <string name="bt_only_usb_only">Сначала отключите «Только USB»</string>
+    <string name="bt_only_link_off">Сначала включите «Bluetooth, когда нет сети»</string>
+    <string name="bt_only_pc_needs">Сначала включите «Bluetooth, когда нет сети» на %1$s. Нужен NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">На %1$s это включено для этого телефона. Отключите там или подойдите ближе, чтобы подключиться по Bluetooth.</string>
     <string name="desk_customize">Настроить</string>
     <string name="desk_background">Фон</string>
     <string name="desk_background_black">Чёрный</string>

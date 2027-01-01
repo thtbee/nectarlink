@@ -41,6 +41,7 @@ import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
 import app.nectarlink.android.bluetooth.BluetoothLinkStatusLogic
+import app.nectarlink.android.bluetooth.onlyOverBluetooth
 import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.companion.PcCompanion
@@ -274,7 +275,7 @@ private fun SettingsCardScope.ScreenshotsRow(env: SettingsEnv) {
 
 /** "Needs Photos" with the warning glyph, beside the button that allows it. */
 @Composable
-private fun NeedsPermissionLine(text: String) {
+internal fun NeedsPermissionLine(text: String) {
     val color = warnColor()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
         Icon(painterResource(NectarIcons.Pref.Warning), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
@@ -517,15 +518,19 @@ private fun ConnectionPage(env: SettingsEnv) {
     }
     // Back from Android's settings: allowed, turned on or paired there meanwhile.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, state.bluetoothLink) {
-        if (state.bluetoothLink) core.recheckBluetoothLink()
+    val rechecks = state.bluetoothLink || state.onlyOverBluetooth.isNotEmpty()
+    DisposableEffect(lifecycleOwner, rechecks) {
+        if (rechecks) core.recheckBluetoothLink()
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && state.bluetoothLink) core.recheckBluetoothLink()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && rechecks) core.recheckBluetoothLink()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val btStatus = if (state.bluetoothLink) state.bluetoothLinkStatus else BluetoothLinkStatus.OFF
+    // PCs that are only reached over Bluetooth keep the link on, and USB only off.
+    val onlyBluetooth = state.onlyOverBluetooth.joinToString { it.name }
+    val linkOn = state.bluetoothLink || onlyBluetooth.isNotEmpty()
+    val btStatus = if (linkOn) state.bluetoothLinkStatus else BluetoothLinkStatus.OFF
     val btFix = BluetoothLinkStatusLogic.fix(btStatus)
     val btText = BluetoothLinkStatusLogic.text(btStatus)
     SettingsGroup(stringResource(R.string.settings_group_ways)) {
@@ -545,15 +550,25 @@ private fun ConnectionPage(env: SettingsEnv) {
         SwitchRow(
             key = SettingRow.USB_ONLY.key,
             title = stringResource(R.string.settings_usb_only_title),
-            hint = stringResource(R.string.settings_usb_only_body),
+            hint = if (onlyBluetooth.isEmpty()) {
+                stringResource(R.string.settings_usb_only_body)
+            } else {
+                stringResource(R.string.settings_usb_only_held, onlyBluetooth)
+            },
             checked = state.usbOnly,
+            enabled = state.usbOnly || onlyBluetooth.isEmpty(),
             onCheckedChange = env.onToggleUsbOnly,
         )
         SwitchRow(
             key = SettingRow.BLUETOOTH.key,
             title = stringResource(R.string.settings_bluetooth_link_title),
-            hint = stringResource(R.string.settings_bluetooth_link_body),
-            checked = state.bluetoothLink,
+            hint = if (onlyBluetooth.isEmpty()) {
+                stringResource(R.string.settings_bluetooth_link_body)
+            } else {
+                stringResource(R.string.settings_bluetooth_link_held, onlyBluetooth)
+            },
+            checked = linkOn,
+            enabled = onlyBluetooth.isEmpty(),
             onCheckedChange = { on ->
                 val permission = BluetoothLink.permission
                 when {

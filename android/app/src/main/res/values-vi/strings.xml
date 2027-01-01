@@ -1687,6 +1687,14 @@
     <string name="bt_link_status_connected">Đã kết nối qua Bluetooth</string>
     <string name="bt_link_fix_turn_on">Bật Bluetooth</string>
     <string name="bt_link_fix_pair">Ghép nối qua Bluetooth</string>
+    <string name="settings_bluetooth_only_title">Chỉ Bluetooth</string>
+    <string name="settings_bluetooth_only_body">Không bao giờ dùng Wi-Fi, dữ liệu di động hay cáp với PC này. Tệp, ảnh và màn hình cần một trong số đó.</string>
+    <string name="settings_bluetooth_link_held">Vẫn bật cho %1$s, được đặt là Chỉ Bluetooth.</string>
+    <string name="settings_usb_only_held">%1$s được đặt là Chỉ Bluetooth. Hãy tắt mục đó trước.</string>
+    <string name="bt_only_usb_only">Hãy tắt Chỉ USB trước</string>
+    <string name="bt_only_link_off">Hãy bật \"Bluetooth khi không có mạng\" trước</string>
+    <string name="bt_only_pc_needs">Hãy bật \"Bluetooth khi không có mạng\" trên %1$s trước. Cần NectarLink 0.1.9.</string>
+    <string name="bt_only_on_there">Mục này đang bật cho điện thoại này trên %1$s. Hãy tắt ở đó, hoặc lại gần để kết nối qua Bluetooth.</string>
 <string name="desk_customize">Tùy chỉnh</string>
 <string name="desk_background">Nền</string>
 <string name="desk_background_black">Đen</string>

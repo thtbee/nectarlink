@@ -1751,6 +1751,14 @@
     <string name="bt_link_status_connected">Bluetooth で接続中</string>
     <string name="bt_link_fix_turn_on">Bluetooth をオンにする</string>
     <string name="bt_link_fix_pair">Bluetooth でペアリング</string>
+    <string name="settings_bluetooth_only_title">Bluetoothのみ</string>
+    <string name="settings_bluetooth_only_body">このPCとの接続にWi-Fi、モバイルデータ通信、ケーブルを使いません。ファイル、写真、画面にはそのいずれかが必要です。</string>
+    <string name="settings_bluetooth_link_held">%1$sが「Bluetoothのみ」になっているため、オンのままです。</string>
+    <string name="settings_usb_only_held">%1$sは「Bluetoothのみ」になっています。先にオフにしてください。</string>
+    <string name="bt_only_usb_only">先に「USBのみ」をオフにしてください</string>
+    <string name="bt_only_link_off">先に「ネットワークがないときは Bluetooth」をオンにしてください</string>
+    <string name="bt_only_pc_needs">先に%1$sで「ネットワークがないときは Bluetooth」をオンにしてください。NectarLink 0.1.9が必要です。</string>
+    <string name="bt_only_on_there">%1$sでこのスマートフォンに対してオンになっています。そちらでオフにするか、近づいてBluetoothで接続してください。</string>
     <string name="desk_customize">カスタマイズ</string>
     <string name="desk_background">背景</string>
     <string name="desk_background_black">ブラック</string>

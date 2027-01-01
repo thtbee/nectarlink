@@ -188,7 +188,7 @@ class SettingsFileTest {
             ),
             "the apps on that phone" to listOf(SettingRow.BANKING, SettingRow.BANKING_CHOOSE, SettingRow.BANKING_SERVICES, SettingRow.RECEIVED_FOLDER),
             "files and folders of that phone" to listOf(SettingRow.FOLDERS, SettingRow.SAVE_FOLDER, SettingRow.RING_SOUND),
-            "how that phone reaches its PCs now" to listOf(SettingRow.USB_ONLY, SettingRow.RELAY, SettingRow.RELAY_CHECK, SettingRow.RELAY_ADD),
+            "how that phone reaches its PCs now" to listOf(SettingRow.USB_ONLY, SettingRow.RELAY, SettingRow.RELAY_CHECK, SettingRow.RELAY_ADD, SettingRow.DEV_BLUETOOTH_ONLY),
             "lets a PC or phone in, so it's turned on by hand for each" to listOf(
                 SettingRow.DEV_STORAGE, SettingRow.DEV_CONTROL, SettingRow.DEV_SCREEN_ASKS, SettingRow.DEV_MANAGE_APPS, SettingRow.DEV_AUTO_START,
                 SettingRow.DEV_BACKUP, SettingRow.DEV_BACKUP_CONTACTS, SettingRow.DEV_UNLOCK,
