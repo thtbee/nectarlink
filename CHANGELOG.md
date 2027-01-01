@@ -178,6 +178,12 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   [@Im-Haim](https://github.com/Im-Haim) for the idea ([#1847](https://github.com/thtbee/nectarlink/issues/1847)).
 - **Connection Doctor says when macOS doesn't let NectarLink find devices on your network,** with a button to the
   setting.
+- **Other programs can show a status in Nectar Island.** A script or program on your PC can put its name, an icon, a
+  short text and a percentage there, such as a quota or a build, through the local automation API. NectarLink asks you
+  once for each program, and **Settings › AI agents** has a switch for each. Calls, transfers, media and notifications
+  still come first. [Example scripts](https://github.com/thtbee/nectarlink/blob/main/docs/guide/examples/island-status/README.md)
+  are in the docs. Thanks to [@ZiYan416](https://github.com/ZiYan416) for the idea
+  ([#1506](https://github.com/thtbee/nectarlink/issues/1506)).
 - **Choose the shared screens again on Linux.** With Wayland, your system asks once which screens a phone or another PC
   may see, so a monitor you added later was missing. **Ask again** in **Settings › Screen** brings that question back
   the next time a device looks at this PC.

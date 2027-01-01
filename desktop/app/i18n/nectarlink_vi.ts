@@ -747,86 +747,101 @@
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="37"/>
+        <source>Show a status in Nectar Island</source>
+        <translation>Hiện trạng thái trong Nectar Island</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentWords.qml" line="38"/>
         <source>Accept incoming files</source>
         <translation>Nhận các tệp được gửi đến</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="51"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="53"/>
         <source>%1 wants to: %2</source>
         <translation>%1 muốn: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="58"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="60"/>
         <source>On %1</source>
         <translation>Trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="86"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="88"/>
         <source>Getting the pictures from the phone…</source>
         <translation>Đang lấy ảnh từ điện thoại…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="137"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="139"/>
         <source>No picture to show: %1. Deny it if you aren&apos;t sure which they are.</source>
         <translation>Không có ảnh để hiển thị: %1. Hãy từ chối nếu bạn không chắc đó là những ảnh nào.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="190"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="192"/>
         <source>Scroll to read all of it before you allow it.</source>
         <translation>Cuộn để đọc hết trước khi cho phép.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="199"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
         <source>Tools may not send from this folder. If you always allow it, agents and tools can send what&apos;s in it without asking.</source>
         <translation>Các công cụ không được gửi từ thư mục này. Nếu bạn luôn cho phép, tác nhân và công cụ có thể gửi nội dung trong đó mà không cần hỏi.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="203"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
         <translation>Tác nhân không được gửi từ thư mục này. Nếu bạn luôn cho phép, mọi tác nhân được gửi tệp đều có thể gửi nội dung trong đó mà không cần hỏi.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="202"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="204"/>
         <source>Agents may not send from there without asking.</source>
         <translation>Tác nhân không được gửi từ đó mà không hỏi.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="211"/>
+        <source>Its name and a short text, while there&apos;s no call, transfer, music or notification. You can turn it off in Settings › AI agents.</source>
+        <translation>Tên của nó và một đoạn ngắn, khi không có cuộc gọi, lượt truyền, nhạc hay thông báo. Bạn có thể tắt trong Cài đặt › Tác nhân AI.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
         <source>This request came from a script or tool that uses the local automation API. Only allow it if you expected it.</source>
         <translation>Yêu cầu này đến từ một tập lệnh hoặc công cụ dùng API tự động hóa cục bộ. Chỉ cho phép nếu bạn đang chờ nó.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="212"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="221"/>
         <source>This request came from an AI agent, not from you. Only allow it if you asked for it.</source>
         <translation>Yêu cầu này đến từ một tác nhân AI, không phải từ bạn. Chỉ cho phép nếu bạn đã yêu cầu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="229"/>
         <source>Deny</source>
         <translation>Từ chối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for this agent</source>
         <translation>Luôn cho phép tác nhân này</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="227"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
+        <source>Allow</source>
+        <translation>Cho phép</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="236"/>
         <source>Always from this folder</source>
         <translation>Luôn cho phép từ thư mục này</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for tools</source>
         <translation>Luôn cho phép các công cụ</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Allow once</source>
         <translation>Cho phép một lần</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Send once</source>
         <translation>Gửi một lần</translation>
     </message>
@@ -863,187 +878,187 @@
 <context>
     <name>AgentWords</name>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="46"/>
+        <location filename="../qml/components/AgentWords.qml" line="47"/>
         <source>To</source>
         <translation>Đến</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="47"/>
+        <location filename="../qml/components/AgentWords.qml" line="48"/>
         <source>To the group</source>
         <translation>Đến nhóm</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="48"/>
+        <location filename="../qml/components/AgentWords.qml" line="49"/>
         <source>From</source>
         <translation>Từ</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="49"/>
+        <location filename="../qml/components/AgentWords.qml" line="50"/>
         <source>App</source>
         <translation>Ứng dụng</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="50"/>
+        <location filename="../qml/components/AgentWords.qml" line="51"/>
         <source>Message</source>
         <translation>Tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="51"/>
+        <location filename="../qml/components/AgentWords.qml" line="52"/>
         <source>Notification</source>
         <translation>Thông báo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="52"/>
+        <location filename="../qml/components/AgentWords.qml" line="53"/>
         <source>Button</source>
         <translation>Nút</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="53"/>
+        <location filename="../qml/components/AgentWords.qml" line="54"/>
         <source>Call</source>
         <translation>Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="54"/>
+        <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>What it does</source>
         <translation>Tác dụng</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="55"/>
+        <location filename="../qml/components/AgentWords.qml" line="56"/>
         <source>Opens</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="56"/>
+        <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Replaces</source>
         <translation>Thay thế</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="57"/>
+        <location filename="../qml/components/AgentWords.qml" line="58"/>
         <source>Address</source>
         <translation>Địa chỉ</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="58"/>
+        <location filename="../qml/components/AgentWords.qml" line="59"/>
         <source>File</source>
         <translation>Tệp</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="59"/>
+        <location filename="../qml/components/AgentWords.qml" line="60"/>
         <source>Files</source>
         <translation>Tệp</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="60"/>
+        <location filename="../qml/components/AgentWords.qml" line="61"/>
         <source>Folder</source>
         <translation>Thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="61"/>
+        <location filename="../qml/components/AgentWords.qml" line="62"/>
         <source>Names</source>
         <translation>Tên</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="62"/>
+        <location filename="../qml/components/AgentWords.qml" line="63"/>
         <source>File or folder</source>
         <translation>Tệp hoặc thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="63"/>
+        <location filename="../qml/components/AgentWords.qml" line="64"/>
         <source>Files and folders</source>
         <translation>Tệp và thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="64"/>
+        <location filename="../qml/components/AgentWords.qml" line="65"/>
         <source>Photos</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="65"/>
+        <location filename="../qml/components/AgentWords.qml" line="66"/>
         <source>Picture</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="66"/>
+        <location filename="../qml/components/AgentWords.qml" line="67"/>
         <source>Text</source>
         <translation>Văn bản</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="67"/>
+        <location filename="../qml/components/AgentWords.qml" line="68"/>
         <source>Setting</source>
         <translation>Cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="68"/>
+        <location filename="../qml/components/AgentWords.qml" line="69"/>
         <source>Set to</source>
         <translation>Giá trị mới</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="69"/>
+        <location filename="../qml/components/AgentWords.qml" line="70"/>
         <source>SIM</source>
         <translation>SIM</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="70"/>
+        <location filename="../qml/components/AgentWords.qml" line="71"/>
         <source>Key</source>
         <translation>Phím</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="78"/>
+        <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>The phone&apos;s whole screen</source>
         <translation>Toàn bộ màn hình điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="80"/>
+        <location filename="../qml/components/AgentWords.qml" line="81"/>
         <source>When the device is connected again</source>
         <translation>Khi thiết bị kết nối lại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="82"/>
+        <location filename="../qml/components/AgentWords.qml" line="83"/>
         <source>Everything in this folder</source>
         <translation>Mọi thứ trong thư mục này</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="84"/>
+        <location filename="../qml/components/AgentWords.qml" line="85"/>
         <source>An unknown device nearby</source>
         <translation>Một thiết bị lạ ở gần</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="86"/>
+        <location filename="../qml/components/AgentWords.qml" line="87"/>
         <source>The file with that name, for good</source>
         <translation>Tệp có tên đó, vĩnh viễn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="88"/>
+        <location filename="../qml/components/AgentWords.qml" line="89"/>
         <source>On</source>
         <translation>Bật</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="90"/>
+        <location filename="../qml/components/AgentWords.qml" line="91"/>
         <source>Off</source>
         <translation>Tắt</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="93"/>
+        <location filename="../qml/components/AgentWords.qml" line="94"/>
         <source>Locks it</source>
         <translation>Khóa PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="94"/>
+        <location filename="../qml/components/AgentWords.qml" line="95"/>
         <source>Puts it to sleep</source>
         <translation>Chuyển PC sang chế độ ngủ</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="95"/>
+        <location filename="../qml/components/AgentWords.qml" line="96"/>
         <source>Hibernates it</source>
         <translation>Chuyển PC sang chế độ ngủ đông</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="96"/>
+        <location filename="../qml/components/AgentWords.qml" line="97"/>
         <source>Shuts it down</source>
         <translation>Tắt PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="97"/>
+        <location filename="../qml/components/AgentWords.qml" line="98"/>
         <source>Moves them to the phone&apos;s trash</source>
         <translation>Chuyển chúng vào thùng rác của điện thoại</translation>
     </message>
@@ -1144,419 +1159,434 @@
 <context>
     <name>AgentsSection</name>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="33"/>
+        <location filename="../qml/components/AgentsSection.qml" line="35"/>
         <source>Devices</source>
         <translation>Thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="34"/>
+        <location filename="../qml/components/AgentsSection.qml" line="36"/>
         <source>Notifications</source>
         <translation>Thông báo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="35"/>
+        <location filename="../qml/components/AgentsSection.qml" line="37"/>
         <source>One-time codes and private notifications</source>
         <translation>Mã dùng một lần và thông báo riêng tư</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="36"/>
+        <location filename="../qml/components/AgentsSection.qml" line="38"/>
         <source>Messages</source>
         <translation>Tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="37"/>
+        <location filename="../qml/components/AgentsSection.qml" line="39"/>
         <source>Calls</source>
         <translation>Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="38"/>
+        <location filename="../qml/components/AgentsSection.qml" line="40"/>
         <source>Contacts</source>
         <translation>Danh bạ</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="39"/>
+        <location filename="../qml/components/AgentsSection.qml" line="41"/>
         <source>Clipboard</source>
         <translation>Bảng nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="40"/>
+        <location filename="../qml/components/AgentsSection.qml" line="42"/>
         <source>Files and Timeline</source>
         <translation>Tệp và Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="41"/>
+        <location filename="../qml/components/AgentsSection.qml" line="43"/>
         <source>Media</source>
         <translation>Media</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="42"/>
+        <location filename="../qml/components/AgentsSection.qml" line="44"/>
         <source>Photos</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="43"/>
+        <location filename="../qml/components/AgentsSection.qml" line="45"/>
         <source>Phone storage</source>
         <translation>Bộ nhớ điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="44"/>
+        <location filename="../qml/components/AgentsSection.qml" line="46"/>
         <source>Phone quick settings</source>
         <translation>Cài đặt nhanh của điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="45"/>
+        <location filename="../qml/components/AgentsSection.qml" line="47"/>
         <source>Phone app windows</source>
         <translation>Cửa sổ ứng dụng điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="46"/>
+        <location filename="../qml/components/AgentsSection.qml" line="48"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="47"/>
+        <location filename="../qml/components/AgentsSection.qml" line="49"/>
         <source>Lock, sleep, shut down and wake PCs</source>
         <translation>Khóa, cho ngủ, tắt và đánh thức PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="207"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="209"/>
         <source>Everyday</source>
         <translation>Hằng ngày</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="206"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="208"/>
         <source>Read only</source>
         <translation>Chỉ đọc</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
         <source>Custom</source>
         <translation>Tùy chỉnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="116"/>
+        <location filename="../qml/components/AgentsSection.qml" line="118"/>
         <source>done</source>
         <translation>xong</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="117"/>
+        <location filename="../qml/components/AgentsSection.qml" line="119"/>
         <source>denied by you</source>
         <translation>bạn đã từ chối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="118"/>
+        <location filename="../qml/components/AgentsSection.qml" line="120"/>
         <source>not approved in time</source>
         <translation>không được duyệt kịp</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="119"/>
+        <location filename="../qml/components/AgentsSection.qml" line="121"/>
         <source>waiting for you</source>
         <translation>đang chờ bạn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="145"/>
         <source>Each agent gets only the permissions you give it. Sensitive actions always ask you first.</source>
         <translation>Mỗi tác nhân chỉ có các quyền bạn cấp. Hành động nhạy cảm luôn hỏi bạn trước.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="266"/>
+        <location filename="../qml/components/AgentsSection.qml" line="268"/>
         <source>Paste this into your agent. It sets itself up.</source>
         <translation>Dán đoạn này vào tác nhân của bạn. Nó tự thiết lập.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="448"/>
+        <location filename="../qml/components/AgentsSection.qml" line="450"/>
         <source>A device&apos;s own permissions still apply.</source>
         <translation>Quyền của chính thiết bị vẫn được áp dụng.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="120"/>
+        <location filename="../qml/components/AgentsSection.qml" line="122"/>
         <source>allowed later</source>
         <translation>được cho phép sau</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="121"/>
+        <location filename="../qml/components/AgentsSection.qml" line="123"/>
         <source>not permitted</source>
         <translation>không được phép</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="122"/>
+        <location filename="../qml/components/AgentsSection.qml" line="124"/>
         <source>blocked, read-only</source>
         <translation>bị chặn, chỉ đọc</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="123"/>
+        <location filename="../qml/components/AgentsSection.qml" line="125"/>
         <source>off for that device</source>
         <translation>đang tắt cho thiết bị đó</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="124"/>
+        <location filename="../qml/components/AgentsSection.qml" line="126"/>
         <source>too many requests</source>
         <translation>quá nhiều yêu cầu</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="125"/>
+        <location filename="../qml/components/AgentsSection.qml" line="127"/>
         <source>refused</source>
         <translation>đã từ chối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="126"/>
+        <location filename="../qml/components/AgentsSection.qml" line="128"/>
         <source>stopped, took too long</source>
         <translation>đã dừng, mất quá nhiều thời gian</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="127"/>
+        <location filename="../qml/components/AgentsSection.qml" line="129"/>
         <source>not for that device</source>
         <translation>không dành cho thiết bị đó</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="128"/>
+        <location filename="../qml/components/AgentsSection.qml" line="130"/>
         <source>failed</source>
         <translation>thất bại</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="141"/>
-        <location filename="../qml/components/AgentsSection.qml" line="146"/>
+        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="148"/>
         <source>Let AI agents use NectarLink</source>
         <translation>Cho phép tác nhân AI dùng NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="144"/>
+        <location filename="../qml/components/AgentsSection.qml" line="146"/>
         <source>AI assistants on this PC can read and act through NectarLink, with your approval.</source>
         <translation>Trợ lý AI trên máy tính này có thể đọc và thao tác qua NectarLink, khi bạn cho phép.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="179"/>
+        <location filename="../qml/components/AgentsSection.qml" line="181"/>
         <source>Name it, choose what it may do, then paste one prompt into it.</source>
         <translation>Đặt tên, chọn những gì nó được làm, rồi dán một prompt vào đó.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="218"/>
+        <location filename="../qml/components/AgentsSection.qml" line="220"/>
         <source>Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.</source>
         <translation>Đọc mọi thứ trừ bảng nhớ tạm và mã dùng một lần. Có thể gửi tin nhắn, tệp và thông báo, điều khiển nội dung phát, sao chép ảnh, mở ứng dụng điện thoại trên PC này và thay đổi cài đặt nhanh. Luôn hỏi trước khi nhắn tin, trả lời, gọi hoặc xóa.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="225"/>
+        <location filename="../qml/components/AgentsSection.qml" line="227"/>
         <source>Create</source>
         <translation>Tạo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="295"/>
+        <location filename="../qml/components/AgentsSection.qml" line="297"/>
         <source>Copy prompt</source>
         <translation>Sao chép lời nhắc</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Connected</source>
         <translation>Đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Waiting for the agent…</source>
         <translation>Đang chờ tác tử…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="318"/>
+        <location filename="../qml/components/AgentsSection.qml" line="320"/>
         <source>Set up by hand</source>
         <translation>Thiết lập thủ công</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="327"/>
+        <location filename="../qml/components/AgentsSection.qml" line="329"/>
         <source>MCP</source>
         <translation>MCP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="328"/>
+        <location filename="../qml/components/AgentsSection.qml" line="330"/>
         <source>Command line</source>
         <translation>Dòng lệnh</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="329"/>
+        <location filename="../qml/components/AgentsSection.qml" line="331"/>
         <source>HTTP</source>
         <translation>HTTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="340"/>
+        <location filename="../qml/components/AgentsSection.qml" line="342"/>
         <source>Run commands like these. The first lists everything the agent may do.</source>
         <translation>Chạy các lệnh như thế này. Lệnh đầu liệt kê mọi việc tác tử được làm.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="342"/>
+        <location filename="../qml/components/AgentsSection.qml" line="344"/>
         <source>For your own scripts. Read the token from that file each time; never paste it anywhere.</source>
         <translation>Dành cho script của bạn. Mỗi lần hãy đọc token từ tệp đó; đừng dán nó vào đâu cả.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="343"/>
+        <location filename="../qml/components/AgentsSection.qml" line="345"/>
         <source>Add this to the agent&apos;s MCP settings.</source>
         <translation>Thêm phần này vào cài đặt MCP của tác tử.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="398"/>
+        <location filename="../qml/components/AgentsSection.qml" line="400"/>
         <source>requests that ask you are paused</source>
         <translation>các yêu cầu cần hỏi bạn đang tạm dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="399"/>
+        <location filename="../qml/components/AgentsSection.qml" line="401"/>
         <source>Scripts and tools on this PC</source>
         <translation>Tập lệnh và công cụ trên PC này</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="400"/>
+        <location filename="../qml/components/AgentsSection.qml" line="402"/>
         <source>chosen devices only</source>
         <translation>chỉ các thiết bị đã chọn</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="504"/>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Folders agents can send files from</source>
         <translation>Thư mục mà tác nhân có thể gửi tệp</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
+        <location filename="../qml/components/AgentsSection.qml" line="508"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
         <translation>Mọi tác nhân được gửi tệp đều có thể gửi nội dung trong các thư mục này mà không cần hỏi. Với tệp khác, NectarLink sẽ hỏi bạn trước.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="511"/>
+        <location filename="../qml/components/AgentsSection.qml" line="513"/>
         <source>Add folder</source>
         <translation>Thêm thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="595"/>
+        <location filename="../qml/components/AgentsSection.qml" line="556"/>
+        <source>Programs in Nectar Island</source>
+        <translation>Chương trình trong Nectar Island</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
+        <source>They can show a short status there through the local automation API.</source>
+        <translation>Chúng có thể hiện trạng thái ngắn ở đó qua API tự động hóa cục bộ.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="564"/>
+        <source>They can show a short status there through the local automation API. Nectar Island is off now.</source>
+        <translation>Chúng có thể hiện trạng thái ngắn ở đó qua API tự động hóa cục bộ. Nectar Island hiện đang tắt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="650"/>
         <source>Show more</source>
         <translation>Hiện thêm</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="156"/>
-        <location filename="../qml/components/AgentsSection.qml" line="159"/>
+        <location filename="../qml/components/AgentsSection.qml" line="158"/>
+        <location filename="../qml/components/AgentsSection.qml" line="161"/>
         <source>Read-only for every agent</source>
         <translation>Chỉ đọc cho mọi tác nhân</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="157"/>
+        <location filename="../qml/components/AgentsSection.qml" line="159"/>
         <source>Agents can look, but can&apos;t send, change or delete anything.</source>
         <translation>Tác nhân có thể xem nhưng không thể gửi, thay đổi hay xóa gì.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="173"/>
+        <location filename="../qml/components/AgentsSection.qml" line="175"/>
         <source>Add an agent</source>
         <translation>Thêm tác nhân</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="191"/>
-        <location filename="../qml/components/AgentsSection.qml" line="227"/>
+        <location filename="../qml/components/AgentsSection.qml" line="193"/>
+        <location filename="../qml/components/AgentsSection.qml" line="229"/>
         <source>My agent</source>
         <translation>Tác tử của tôi</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="200"/>
+        <location filename="../qml/components/AgentsSection.qml" line="202"/>
         <source>Agent name</source>
         <translation>Tên tác tử</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="219"/>
+        <location filename="../qml/components/AgentsSection.qml" line="221"/>
         <source>Reads devices, notifications, messages, calls, contacts, photos, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
         <translation>Đọc thiết bị, thông báo, tin nhắn, cuộc gọi, danh bạ, ảnh, tệp và nội dung phát. Không thể thay đổi gì. Bảng nhớ tạm và mã dùng một lần vẫn riêng tư.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="259"/>
+        <location filename="../qml/components/AgentsSection.qml" line="261"/>
         <source>Connect %1</source>
         <translation>Kết nối %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="364"/>
+        <location filename="../qml/components/AgentsSection.qml" line="366"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="371"/>
+        <location filename="../qml/components/AgentsSection.qml" line="373"/>
         <source>Done</source>
         <translation>Xong</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="384"/>
+        <location filename="../qml/components/AgentsSection.qml" line="386"/>
         <source>Agents</source>
         <translation>Tác nhân</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="397"/>
+        <location filename="../qml/components/AgentsSection.qml" line="399"/>
         <source>paused</source>
         <translation>đã tạm dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="402"/>
+        <location filename="../qml/components/AgentsSection.qml" line="404"/>
         <source>last used %1</source>
         <translation>dùng lần cuối %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="403"/>
+        <location filename="../qml/components/AgentsSection.qml" line="405"/>
         <source>not connected yet</source>
         <translation>chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="410"/>
+        <location filename="../qml/components/AgentsSection.qml" line="412"/>
         <source>Connect</source>
         <translation>Kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="417"/>
+        <location filename="../qml/components/AgentsSection.qml" line="419"/>
         <source>Permissions</source>
         <translation>Quyền</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Resume</source>
         <translation>Tiếp tục</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Pause</source>
         <translation>Tạm dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="430"/>
+        <location filename="../qml/components/AgentsSection.qml" line="432"/>
         <source>Remove</source>
         <translation>Xóa</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Off</source>
         <translation>Tắt</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Read</source>
         <translation>Đọc</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
         <source>Read and act</source>
         <translation>Đọc và thao tác</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="507"/>
+        <location filename="../qml/components/AgentsSection.qml" line="509"/>
         <source>None yet. NectarLink asks before an agent sends any file, except from folders you add here.</source>
         <translation>Chưa có. NectarLink hỏi trước khi tác nhân gửi bất kỳ tệp nào, trừ các thư mục bạn thêm ở đây.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="554"/>
+        <location filename="../qml/components/AgentsSection.qml" line="609"/>
         <source>Activity</source>
         <translation>Hoạt động</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="560"/>
+        <location filename="../qml/components/AgentsSection.qml" line="615"/>
         <source>Clear</source>
         <translation>Xóa hết</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="566"/>
+        <location filename="../qml/components/AgentsSection.qml" line="621"/>
         <source>All agents</source>
         <translation>Mọi tác nhân</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="574"/>
+        <location filename="../qml/components/AgentsSection.qml" line="629"/>
         <source>Nothing yet.</source>
         <translation>Chưa có gì.</translation>
     </message>
@@ -1664,7 +1694,7 @@
         <translation>Điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1091"/>
+        <location filename="../qml/IslandWindow.qml" line="1163"/>
         <location filename="rust_strings.h" line="122"/>
         <source>Quit NectarLink</source>
         <translation>Thoát NectarLink</translation>
@@ -3443,7 +3473,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="439"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>
-        <location filename="../qml/IslandWindow.qml" line="1914"/>
+        <location filename="../qml/IslandWindow.qml" line="1993"/>
         <location filename="rust_strings.h" line="222"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
         <translation>Tai nghe của bạn không có ở đây. Âm thanh đang ở điện thoại.</translation>
@@ -3451,7 +3481,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="447"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="45"/>
-        <location filename="../qml/IslandWindow.qml" line="986"/>
+        <location filename="../qml/IslandWindow.qml" line="1046"/>
         <source>Play here</source>
         <translation>Phát ở đây</translation>
     </message>
@@ -11885,310 +11915,332 @@ Nó cần gì
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="783"/>
+        <location filename="../qml/IslandWindow.qml" line="784"/>
         <source>%1 KB/s</source>
         <translation>%1 KB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="784"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
         <source>%1 MB/s</source>
         <translation>%1 MB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="908"/>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Resets: %1</source>
+        <translation>Đặt lại: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Ends: %1</source>
+        <translation>Kết thúc: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="968"/>
         <source>Open Now playing</source>
         <translation>Mở Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone as speaker</source>
         <translation>Điện thoại làm loa</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="928"/>
+        <location filename="../qml/IslandWindow.qml" line="988"/>
         <source>Phone sound on this PC</source>
         <translation>Âm thanh điện thoại trên PC này</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="938"/>
+        <location filename="../qml/IslandWindow.qml" line="998"/>
         <source>Hide until the next song</source>
         <translation>Ẩn cho đến bài hát tiếp theo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1004"/>
+        <location filename="../qml/IslandWindow.qml" line="1064"/>
         <source>Hide during this call</source>
         <translation>Ẩn trong cuộc gọi này</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1014"/>
-        <location filename="../qml/IslandWindow.qml" line="1050"/>
+        <location filename="../qml/IslandWindow.qml" line="1074"/>
+        <location filename="../qml/IslandWindow.qml" line="1110"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1019"/>
+        <location filename="../qml/IslandWindow.qml" line="1079"/>
         <source>Show in folder</source>
         <translation>Hiện trong thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1026"/>
-        <location filename="../qml/IslandWindow.qml" line="1040"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="513"/>
+        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1100"/>
+        <location filename="../qml/IslandWindow.qml" line="1122"/>
         <source>Hide</source>
         <translation>Ẩn</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1033"/>
+        <location filename="../qml/IslandWindow.qml" line="1093"/>
         <source>Cancel transfer</source>
         <translation>Hủy truyền tệp</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1055"/>
+        <location filename="../qml/IslandWindow.qml" line="1115"/>
         <source>Dismiss</source>
         <translation>Bỏ qua</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1062"/>
+        <location filename="../qml/IslandWindow.qml" line="1127"/>
+        <source>Turn off for %1</source>
+        <translation>Tắt cho %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1134"/>
         <source>Open NectarLink</source>
         <translation>Mở NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1069"/>
+        <location filename="../qml/IslandWindow.qml" line="1141"/>
         <source>Resume phone notifications</source>
         <translation>Tiếp tục thông báo điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1070"/>
+        <location filename="../qml/IslandWindow.qml" line="1142"/>
         <source>Pause phone notifications</source>
         <translation>Tạm dừng thông báo điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1080"/>
+        <location filename="../qml/IslandWindow.qml" line="1152"/>
         <source>Hide for 1 hour</source>
         <translation>Ẩn trong 1 giờ</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1158"/>
         <source>Island settings…</source>
         <translation>Cài đặt Island…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1869"/>
+        <location filename="../qml/IslandWindow.qml" line="1946"/>
         <source>Phone call</source>
         <translation>Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer complete</source>
         <translation>Chuyển xong</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer failed</source>
         <translation>Chuyển thất bại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1875"/>
+        <location filename="../qml/IslandWindow.qml" line="1952"/>
         <source>Transferring 1 file…</source>
         <translation>Đang chuyển 1 tệp…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1953"/>
         <source>Transferring %n files…</source>
         <translation>
             <numerusform>Đang chuyển %n tệp…</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1885"/>
+        <location filename="../qml/IslandWindow.qml" line="1962"/>
         <source>1 phone notification</source>
         <translation>1 thông báo điện thoại</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1886"/>
+        <location filename="../qml/IslandWindow.qml" line="1963"/>
         <source>%n phone notifications</source>
         <translation>
             <numerusform>%n thông báo điện thoại</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1888"/>
-        <location filename="../qml/IslandWindow.qml" line="1931"/>
-        <location filename="../qml/IslandWindow.qml" line="1940"/>
+        <location filename="../qml/IslandWindow.qml" line="1965"/>
+        <location filename="../qml/IslandWindow.qml" line="2010"/>
+        <location filename="../qml/IslandWindow.qml" line="2019"/>
         <source>%n waiting</source>
         <translation>
             <numerusform>%n đang chờ</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1891"/>
+        <location filename="../qml/IslandWindow.qml" line="1970"/>
         <source>No phone paired</source>
         <translation>Chưa ghép đôi điện thoại nào</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1893"/>
+        <location filename="../qml/IslandWindow.qml" line="1972"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1956"/>
+        <location filename="../qml/IslandWindow.qml" line="2037"/>
         <source>Live calls, transfers and media</source>
         <translation>Cuộc gọi trực tiếp, chuyển tệp và media</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1879"/>
+        <location filename="../qml/IslandWindow.qml" line="1956"/>
         <source>Now playing</source>
         <translation>Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1912"/>
+        <location filename="../qml/IslandWindow.qml" line="1991"/>
         <source>Incoming call</source>
         <translation>Cuộc gọi đến</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1918"/>
+        <location filename="../qml/IslandWindow.qml" line="1997"/>
         <source>On hold</source>
         <translation>Đang giữ máy</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On PC</source>
         <translation>Trên PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On phone</source>
         <translation>Trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic off</source>
         <translation>Tắt micrô</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic on</source>
         <translation>Bật micrô</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Pause</source>
         <translation>Tạm dừng</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Play</source>
         <translation>Phát</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="255"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="416"/>
-        <location filename="../qml/IslandWindow.qml" line="902"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="264"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="437"/>
+        <location filename="../qml/IslandWindow.qml" line="962"/>
         <source>Next track</source>
         <translation>Bài tiếp theo</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="206"/>
-        <location filename="../qml/IslandWindow.qml" line="949"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="227"/>
+        <location filename="../qml/IslandWindow.qml" line="1009"/>
         <source>Answer call</source>
         <translation>Nghe cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="231"/>
-        <location filename="../qml/IslandWindow.qml" line="956"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="252"/>
+        <location filename="../qml/IslandWindow.qml" line="1016"/>
         <source>Silence</source>
         <translation>Tắt chuông</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Unmute microphone</source>
         <translation>Bật tiếng micrô</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Mute microphone</source>
         <translation>Tắt tiếng micrô</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
         <source>Back to phone</source>
         <translation>Trở lại điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="963"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1023"/>
         <source>Decline call</source>
         <translation>Từ chối cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="993"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1053"/>
         <source>End call</source>
         <translation>Kết thúc cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="328"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="349"/>
         <source>Switch to the next player</source>
         <translation>Chuyển sang trình phát tiếp theo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>This PC</source>
         <translation>PC này</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>Phone</source>
         <translation>Điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1945"/>
+        <location filename="../qml/IslandWindow.qml" line="2024"/>
         <source>Click to view in NectarLink</source>
         <translation>Nhấp để xem trong NectarLink</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1947"/>
+        <location filename="../qml/IslandWindow.qml" line="2026"/>
         <source>%1 · %n notifications</source>
         <translation>
             <numerusform>%1 · %n thông báo</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1953"/>
+        <location filename="../qml/IslandWindow.qml" line="2032"/>
         <source>Will send when %1 is back</source>
         <translation>Sẽ gửi khi %1 quay lại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="2033"/>
         <source>Will send when connected</source>
         <translation>Sẽ gửi khi đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="351"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="372"/>
         <source>Previous track</source>
         <translation>Bài trước</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="442"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="463"/>
         <source>Hide media</source>
         <translation>Ẩn media</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="467"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="487"/>
+        <source>Show the next program</source>
+        <translation>Hiện chương trình tiếp theo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IslandExpandedView.qml" line="541"/>
         <source>Transfer options</source>
         <translation>Tùy chọn chuyển tệp</translation>
     </message>
@@ -25407,7 +25459,8 @@ Nó cần gì
         <translation>Xóa toàn bộ lịch sử và bộ nhớ đệm cục bộ?</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="536"/>
+        <location filename="../qml/components/AgentsSection.qml" line="538"/>
+        <location filename="../qml/components/AgentsSection.qml" line="584"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3435"/>
         <source>Remove from list</source>
         <translation>Gỡ khỏi danh sách</translation>

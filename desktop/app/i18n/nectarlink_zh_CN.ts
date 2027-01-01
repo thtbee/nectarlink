@@ -747,86 +747,101 @@
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="37"/>
+        <source>Show a status in Nectar Island</source>
+        <translation>在 Nectar Island 中显示状态</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentWords.qml" line="38"/>
         <source>Accept incoming files</source>
         <translation>接收传入的文件</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="51"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="53"/>
         <source>%1 wants to: %2</source>
         <translation>%1 想要:%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="58"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="60"/>
         <source>On %1</source>
         <translation>在 %1 上</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="86"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="88"/>
         <source>Getting the pictures from the phone…</source>
         <translation>正在从手机获取图片…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="137"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="139"/>
         <source>No picture to show: %1. Deny it if you aren&apos;t sure which they are.</source>
         <translation>没有可显示的图片：%1。如果不确定是哪些，请拒绝。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="190"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="192"/>
         <source>Scroll to read all of it before you allow it.</source>
         <translation>滚动阅读全部内容后才能允许。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="199"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
         <source>Tools may not send from this folder. If you always allow it, agents and tools can send what&apos;s in it without asking.</source>
         <translation>工具不能从此文件夹发送文件。如果始终允许，智能体和工具都能直接发送其中的内容，不再询问。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="203"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
         <translation>智能体不能从此文件夹发送文件。如果始终允许，所有可以发送文件的智能体都能直接发送其中的内容，不再询问。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="202"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="204"/>
         <source>Agents may not send from there without asking.</source>
         <translation>智能体不能不经询问就从那里发送文件。</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="211"/>
+        <source>Its name and a short text, while there&apos;s no call, transfer, music or notification. You can turn it off in Settings › AI agents.</source>
+        <translation>没有通话、传输、音乐或通知时，显示它的名称和一小段文字。你可以在设置 › AI 智能体中关闭。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
         <source>This request came from a script or tool that uses the local automation API. Only allow it if you expected it.</source>
         <translation>这个请求来自使用本地自动化 API 的脚本或工具。只有在你预料到时才允许。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="212"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="221"/>
         <source>This request came from an AI agent, not from you. Only allow it if you asked for it.</source>
         <translation>这个请求来自 AI 智能体，不是你本人。只有在你自己要求时才允许。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="229"/>
         <source>Deny</source>
         <translation>拒绝</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for this agent</source>
         <translation>始终允许此智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="227"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
+        <source>Allow</source>
+        <translation>允许</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="236"/>
         <source>Always from this folder</source>
         <translation>始终允许此文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for tools</source>
         <translation>始终允许工具</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Allow once</source>
         <translation>允许一次</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Send once</source>
         <translation>发送一次</translation>
     </message>
@@ -863,187 +878,187 @@
 <context>
     <name>AgentWords</name>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="46"/>
+        <location filename="../qml/components/AgentWords.qml" line="47"/>
         <source>To</source>
         <translation>收件人</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="47"/>
+        <location filename="../qml/components/AgentWords.qml" line="48"/>
         <source>To the group</source>
         <translation>发送到群组</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="48"/>
+        <location filename="../qml/components/AgentWords.qml" line="49"/>
         <source>From</source>
         <translation>来自</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="49"/>
+        <location filename="../qml/components/AgentWords.qml" line="50"/>
         <source>App</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="50"/>
+        <location filename="../qml/components/AgentWords.qml" line="51"/>
         <source>Message</source>
         <translation>消息</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="51"/>
+        <location filename="../qml/components/AgentWords.qml" line="52"/>
         <source>Notification</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="52"/>
+        <location filename="../qml/components/AgentWords.qml" line="53"/>
         <source>Button</source>
         <translation>按钮</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="53"/>
+        <location filename="../qml/components/AgentWords.qml" line="54"/>
         <source>Call</source>
         <translation>通话</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="54"/>
+        <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>What it does</source>
         <translation>作用</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="55"/>
+        <location filename="../qml/components/AgentWords.qml" line="56"/>
         <source>Opens</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="56"/>
+        <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Replaces</source>
         <translation>替换</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="57"/>
+        <location filename="../qml/components/AgentWords.qml" line="58"/>
         <source>Address</source>
         <translation>地址</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="58"/>
+        <location filename="../qml/components/AgentWords.qml" line="59"/>
         <source>File</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="59"/>
+        <location filename="../qml/components/AgentWords.qml" line="60"/>
         <source>Files</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="60"/>
+        <location filename="../qml/components/AgentWords.qml" line="61"/>
         <source>Folder</source>
         <translation>文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="61"/>
+        <location filename="../qml/components/AgentWords.qml" line="62"/>
         <source>Names</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="62"/>
+        <location filename="../qml/components/AgentWords.qml" line="63"/>
         <source>File or folder</source>
         <translation>文件或文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="63"/>
+        <location filename="../qml/components/AgentWords.qml" line="64"/>
         <source>Files and folders</source>
         <translation>文件和文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="64"/>
+        <location filename="../qml/components/AgentWords.qml" line="65"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="65"/>
+        <location filename="../qml/components/AgentWords.qml" line="66"/>
         <source>Picture</source>
         <translation>图片</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="66"/>
+        <location filename="../qml/components/AgentWords.qml" line="67"/>
         <source>Text</source>
         <translation>文本</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="67"/>
+        <location filename="../qml/components/AgentWords.qml" line="68"/>
         <source>Setting</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="68"/>
+        <location filename="../qml/components/AgentWords.qml" line="69"/>
         <source>Set to</source>
         <translation>新值</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="69"/>
+        <location filename="../qml/components/AgentWords.qml" line="70"/>
         <source>SIM</source>
         <translation>SIM</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="70"/>
+        <location filename="../qml/components/AgentWords.qml" line="71"/>
         <source>Key</source>
         <translation>按键</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="78"/>
+        <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>The phone&apos;s whole screen</source>
         <translation>整个手机屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="80"/>
+        <location filename="../qml/components/AgentWords.qml" line="81"/>
         <source>When the device is connected again</source>
         <translation>当设备重新连接时</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="82"/>
+        <location filename="../qml/components/AgentWords.qml" line="83"/>
         <source>Everything in this folder</source>
         <translation>此文件夹中的所有内容</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="84"/>
+        <location filename="../qml/components/AgentWords.qml" line="85"/>
         <source>An unknown device nearby</source>
         <translation>附近的未知设备</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="86"/>
+        <location filename="../qml/components/AgentWords.qml" line="87"/>
         <source>The file with that name, for good</source>
         <translation>同名文件，无法恢复</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="88"/>
+        <location filename="../qml/components/AgentWords.qml" line="89"/>
         <source>On</source>
         <translation>开</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="90"/>
+        <location filename="../qml/components/AgentWords.qml" line="91"/>
         <source>Off</source>
         <translation>已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="93"/>
+        <location filename="../qml/components/AgentWords.qml" line="94"/>
         <source>Locks it</source>
         <translation>锁定电脑</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="94"/>
+        <location filename="../qml/components/AgentWords.qml" line="95"/>
         <source>Puts it to sleep</source>
         <translation>使电脑睡眠</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="95"/>
+        <location filename="../qml/components/AgentWords.qml" line="96"/>
         <source>Hibernates it</source>
         <translation>使电脑休眠</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="96"/>
+        <location filename="../qml/components/AgentWords.qml" line="97"/>
         <source>Shuts it down</source>
         <translation>关闭电脑</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="97"/>
+        <location filename="../qml/components/AgentWords.qml" line="98"/>
         <source>Moves them to the phone&apos;s trash</source>
         <translation>移到手机的回收站</translation>
     </message>
@@ -1144,419 +1159,434 @@
 <context>
     <name>AgentsSection</name>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="33"/>
+        <location filename="../qml/components/AgentsSection.qml" line="35"/>
         <source>Devices</source>
         <translation>设备</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="34"/>
+        <location filename="../qml/components/AgentsSection.qml" line="36"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="35"/>
+        <location filename="../qml/components/AgentsSection.qml" line="37"/>
         <source>One-time codes and private notifications</source>
         <translation>一次性验证码和私密通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="36"/>
+        <location filename="../qml/components/AgentsSection.qml" line="38"/>
         <source>Messages</source>
         <translation>消息</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="37"/>
+        <location filename="../qml/components/AgentsSection.qml" line="39"/>
         <source>Calls</source>
         <translation>通话</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="38"/>
+        <location filename="../qml/components/AgentsSection.qml" line="40"/>
         <source>Contacts</source>
         <translation>联系人</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="39"/>
+        <location filename="../qml/components/AgentsSection.qml" line="41"/>
         <source>Clipboard</source>
         <translation>剪贴板</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="40"/>
+        <location filename="../qml/components/AgentsSection.qml" line="42"/>
         <source>Files and Timeline</source>
         <translation>文件和 Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="41"/>
+        <location filename="../qml/components/AgentsSection.qml" line="43"/>
         <source>Media</source>
         <translation>媒体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="42"/>
+        <location filename="../qml/components/AgentsSection.qml" line="44"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="43"/>
+        <location filename="../qml/components/AgentsSection.qml" line="45"/>
         <source>Phone storage</source>
         <translation>手机存储</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="44"/>
+        <location filename="../qml/components/AgentsSection.qml" line="46"/>
         <source>Phone quick settings</source>
         <translation>手机快捷设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="45"/>
+        <location filename="../qml/components/AgentsSection.qml" line="47"/>
         <source>Phone app windows</source>
         <translation>手机应用窗口</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="46"/>
+        <location filename="../qml/components/AgentsSection.qml" line="48"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="47"/>
+        <location filename="../qml/components/AgentsSection.qml" line="49"/>
         <source>Lock, sleep, shut down and wake PCs</source>
         <translation>锁定、睡眠、关闭和唤醒电脑</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="207"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="209"/>
         <source>Everyday</source>
         <translation>日常</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="206"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="208"/>
         <source>Read only</source>
         <translation>只读</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
         <source>Custom</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="116"/>
+        <location filename="../qml/components/AgentsSection.qml" line="118"/>
         <source>done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="117"/>
+        <location filename="../qml/components/AgentsSection.qml" line="119"/>
         <source>denied by you</source>
         <translation>你已拒绝</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="118"/>
+        <location filename="../qml/components/AgentsSection.qml" line="120"/>
         <source>not approved in time</source>
         <translation>未及时批准</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="119"/>
+        <location filename="../qml/components/AgentsSection.qml" line="121"/>
         <source>waiting for you</source>
         <translation>等待你确认</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="145"/>
         <source>Each agent gets only the permissions you give it. Sensitive actions always ask you first.</source>
         <translation>每个智能体只有你给它的权限。敏感操作总会先问你。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="266"/>
+        <location filename="../qml/components/AgentsSection.qml" line="268"/>
         <source>Paste this into your agent. It sets itself up.</source>
         <translation>把这段内容粘贴给你的智能体，它会自行设置。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="448"/>
+        <location filename="../qml/components/AgentsSection.qml" line="450"/>
         <source>A device&apos;s own permissions still apply.</source>
         <translation>设备自身的权限仍然有效。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="120"/>
+        <location filename="../qml/components/AgentsSection.qml" line="122"/>
         <source>allowed later</source>
         <translation>稍后已允许</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="121"/>
+        <location filename="../qml/components/AgentsSection.qml" line="123"/>
         <source>not permitted</source>
         <translation>无权限</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="122"/>
+        <location filename="../qml/components/AgentsSection.qml" line="124"/>
         <source>blocked, read-only</source>
         <translation>已阻止(只读)</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="123"/>
+        <location filename="../qml/components/AgentsSection.qml" line="125"/>
         <source>off for that device</source>
         <translation>该设备已关闭此项</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="124"/>
+        <location filename="../qml/components/AgentsSection.qml" line="126"/>
         <source>too many requests</source>
         <translation>请求过多</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="125"/>
+        <location filename="../qml/components/AgentsSection.qml" line="127"/>
         <source>refused</source>
         <translation>已拒绝</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="126"/>
+        <location filename="../qml/components/AgentsSection.qml" line="128"/>
         <source>stopped, took too long</source>
         <translation>已停止，耗时过长</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="127"/>
+        <location filename="../qml/components/AgentsSection.qml" line="129"/>
         <source>not for that device</source>
         <translation>不适用于该设备</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="128"/>
+        <location filename="../qml/components/AgentsSection.qml" line="130"/>
         <source>failed</source>
         <translation>失败</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="141"/>
-        <location filename="../qml/components/AgentsSection.qml" line="146"/>
+        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="148"/>
         <source>Let AI agents use NectarLink</source>
         <translation>允许 AI 智能体使用 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="144"/>
+        <location filename="../qml/components/AgentsSection.qml" line="146"/>
         <source>AI assistants on this PC can read and act through NectarLink, with your approval.</source>
         <translation>这台电脑上的 AI 助手可以在你同意后，通过 NectarLink 读取和操作。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="179"/>
+        <location filename="../qml/components/AgentsSection.qml" line="181"/>
         <source>Name it, choose what it may do, then paste one prompt into it.</source>
         <translation>给它起个名字，选择它能做什么，然后把一段提示词粘贴给它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="218"/>
+        <location filename="../qml/components/AgentsSection.qml" line="220"/>
         <source>Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.</source>
         <translation>读取除剪贴板和一次性验证码以外的所有内容。可以发送消息、文件和通知，控制媒体，复制照片，在此电脑上打开手机应用，以及更改快捷设置。发短信、回复、拨打电话或删除前总会先问你。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="225"/>
+        <location filename="../qml/components/AgentsSection.qml" line="227"/>
         <source>Create</source>
         <translation>创建</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="295"/>
+        <location filename="../qml/components/AgentsSection.qml" line="297"/>
         <source>Copy prompt</source>
         <translation>复制提示词</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Connected</source>
         <translation>已连接</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Waiting for the agent…</source>
         <translation>正在等待智能体…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="318"/>
+        <location filename="../qml/components/AgentsSection.qml" line="320"/>
         <source>Set up by hand</source>
         <translation>手动设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="327"/>
+        <location filename="../qml/components/AgentsSection.qml" line="329"/>
         <source>MCP</source>
         <translation>MCP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="328"/>
+        <location filename="../qml/components/AgentsSection.qml" line="330"/>
         <source>Command line</source>
         <translation>命令行</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="329"/>
+        <location filename="../qml/components/AgentsSection.qml" line="331"/>
         <source>HTTP</source>
         <translation>HTTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="340"/>
+        <location filename="../qml/components/AgentsSection.qml" line="342"/>
         <source>Run commands like these. The first lists everything the agent may do.</source>
         <translation>运行类似这样的命令。第一条会列出智能体能做的所有事情。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="342"/>
+        <location filename="../qml/components/AgentsSection.qml" line="344"/>
         <source>For your own scripts. Read the token from that file each time; never paste it anywhere.</source>
         <translation>用于你自己的脚本。每次都从该文件读取令牌，不要粘贴到任何地方。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="343"/>
+        <location filename="../qml/components/AgentsSection.qml" line="345"/>
         <source>Add this to the agent&apos;s MCP settings.</source>
         <translation>把这段添加到智能体的 MCP 设置中。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="398"/>
+        <location filename="../qml/components/AgentsSection.qml" line="400"/>
         <source>requests that ask you are paused</source>
         <translation>需要询问你的请求已暂停</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="399"/>
+        <location filename="../qml/components/AgentsSection.qml" line="401"/>
         <source>Scripts and tools on this PC</source>
         <translation>这台电脑上的脚本和工具</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="400"/>
+        <location filename="../qml/components/AgentsSection.qml" line="402"/>
         <source>chosen devices only</source>
         <translation>仅限所选设备</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="504"/>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Folders agents can send files from</source>
         <translation>智能体可以从中发送文件的文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
+        <location filename="../qml/components/AgentsSection.qml" line="508"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
         <translation>所有可以发送文件的智能体都能直接发送这些文件夹中的内容，不再询问。对于其他文件，NectarLink 会先询问你。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="511"/>
+        <location filename="../qml/components/AgentsSection.qml" line="513"/>
         <source>Add folder</source>
         <translation>添加文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="595"/>
+        <location filename="../qml/components/AgentsSection.qml" line="556"/>
+        <source>Programs in Nectar Island</source>
+        <translation>Nectar Island 中的程序</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
+        <source>They can show a short status there through the local automation API.</source>
+        <translation>它们可以通过本地自动化 API 在那里显示简短状态。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="564"/>
+        <source>They can show a short status there through the local automation API. Nectar Island is off now.</source>
+        <translation>它们可以通过本地自动化 API 在那里显示简短状态。Nectar Island 现在已关闭。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="650"/>
         <source>Show more</source>
         <translation>显示更多</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="156"/>
-        <location filename="../qml/components/AgentsSection.qml" line="159"/>
+        <location filename="../qml/components/AgentsSection.qml" line="158"/>
+        <location filename="../qml/components/AgentsSection.qml" line="161"/>
         <source>Read-only for every agent</source>
         <translation>所有智能体只读</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="157"/>
+        <location filename="../qml/components/AgentsSection.qml" line="159"/>
         <source>Agents can look, but can&apos;t send, change or delete anything.</source>
         <translation>智能体可以查看，但不能发送、修改或删除任何内容。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="173"/>
+        <location filename="../qml/components/AgentsSection.qml" line="175"/>
         <source>Add an agent</source>
         <translation>添加智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="191"/>
-        <location filename="../qml/components/AgentsSection.qml" line="227"/>
+        <location filename="../qml/components/AgentsSection.qml" line="193"/>
+        <location filename="../qml/components/AgentsSection.qml" line="229"/>
         <source>My agent</source>
         <translation>我的智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="200"/>
+        <location filename="../qml/components/AgentsSection.qml" line="202"/>
         <source>Agent name</source>
         <translation>智能体名称</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="219"/>
+        <location filename="../qml/components/AgentsSection.qml" line="221"/>
         <source>Reads devices, notifications, messages, calls, contacts, photos, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
         <translation>读取设备、通知、消息、通话、联系人、照片、文件和媒体。不能修改任何内容。剪贴板和一次性验证码保持私密。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="259"/>
+        <location filename="../qml/components/AgentsSection.qml" line="261"/>
         <source>Connect %1</source>
         <translation>连接 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="364"/>
+        <location filename="../qml/components/AgentsSection.qml" line="366"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="371"/>
+        <location filename="../qml/components/AgentsSection.qml" line="373"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="384"/>
+        <location filename="../qml/components/AgentsSection.qml" line="386"/>
         <source>Agents</source>
         <translation>智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="397"/>
+        <location filename="../qml/components/AgentsSection.qml" line="399"/>
         <source>paused</source>
         <translation>已暂停</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="402"/>
+        <location filename="../qml/components/AgentsSection.qml" line="404"/>
         <source>last used %1</source>
         <translation>上次使用 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="403"/>
+        <location filename="../qml/components/AgentsSection.qml" line="405"/>
         <source>not connected yet</source>
         <translation>尚未连接</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="410"/>
+        <location filename="../qml/components/AgentsSection.qml" line="412"/>
         <source>Connect</source>
         <translation>连接</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="417"/>
+        <location filename="../qml/components/AgentsSection.qml" line="419"/>
         <source>Permissions</source>
         <translation>权限</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Resume</source>
         <translation>继续</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="430"/>
+        <location filename="../qml/components/AgentsSection.qml" line="432"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Off</source>
         <translation>已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Read</source>
         <translation>读取</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
         <source>Read and act</source>
         <translation>读取和操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="507"/>
+        <location filename="../qml/components/AgentsSection.qml" line="509"/>
         <source>None yet. NectarLink asks before an agent sends any file, except from folders you add here.</source>
         <translation>还没有。除了你在这里添加的文件夹，智能体发送任何文件前 NectarLink 都会先问你。</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="554"/>
+        <location filename="../qml/components/AgentsSection.qml" line="609"/>
         <source>Activity</source>
         <translation>活动</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="560"/>
+        <location filename="../qml/components/AgentsSection.qml" line="615"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="566"/>
+        <location filename="../qml/components/AgentsSection.qml" line="621"/>
         <source>All agents</source>
         <translation>所有智能体</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="574"/>
+        <location filename="../qml/components/AgentsSection.qml" line="629"/>
         <source>Nothing yet.</source>
         <translation>暂无记录。</translation>
     </message>
@@ -1664,7 +1694,7 @@
         <translation>手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1091"/>
+        <location filename="../qml/IslandWindow.qml" line="1163"/>
         <location filename="rust_strings.h" line="122"/>
         <source>Quit NectarLink</source>
         <translation>退出 NectarLink</translation>
@@ -3443,7 +3473,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="439"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>
-        <location filename="../qml/IslandWindow.qml" line="1914"/>
+        <location filename="../qml/IslandWindow.qml" line="1993"/>
         <location filename="rust_strings.h" line="222"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
         <translation>耳机未连接，声音在手机上。</translation>
@@ -3451,7 +3481,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="447"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="45"/>
-        <location filename="../qml/IslandWindow.qml" line="986"/>
+        <location filename="../qml/IslandWindow.qml" line="1046"/>
         <source>Play here</source>
         <translation>在此播放</translation>
     </message>
@@ -11885,310 +11915,332 @@ What it needs
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="783"/>
+        <location filename="../qml/IslandWindow.qml" line="784"/>
         <source>%1 KB/s</source>
         <translation>%1 KB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="784"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
         <source>%1 MB/s</source>
         <translation>%1 MB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="908"/>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Resets: %1</source>
+        <translation>重置时间：%1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Ends: %1</source>
+        <translation>结束时间：%1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="968"/>
         <source>Open Now playing</source>
         <translation>打开“正在播放”</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone as speaker</source>
         <translation>手机作为扬声器</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="928"/>
+        <location filename="../qml/IslandWindow.qml" line="988"/>
         <source>Phone sound on this PC</source>
         <translation>在此电脑上播放手机声音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="938"/>
+        <location filename="../qml/IslandWindow.qml" line="998"/>
         <source>Hide until the next song</source>
         <translation>隐藏直到下一首歌曲</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1004"/>
+        <location filename="../qml/IslandWindow.qml" line="1064"/>
         <source>Hide during this call</source>
         <translation>在此通话期间隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1014"/>
-        <location filename="../qml/IslandWindow.qml" line="1050"/>
+        <location filename="../qml/IslandWindow.qml" line="1074"/>
+        <location filename="../qml/IslandWindow.qml" line="1110"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1019"/>
+        <location filename="../qml/IslandWindow.qml" line="1079"/>
         <source>Show in folder</source>
         <translation>在文件夹中显示</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1026"/>
-        <location filename="../qml/IslandWindow.qml" line="1040"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="513"/>
+        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1100"/>
+        <location filename="../qml/IslandWindow.qml" line="1122"/>
         <source>Hide</source>
         <translation>隐藏</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1033"/>
+        <location filename="../qml/IslandWindow.qml" line="1093"/>
         <source>Cancel transfer</source>
         <translation>取消传输</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1055"/>
+        <location filename="../qml/IslandWindow.qml" line="1115"/>
         <source>Dismiss</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1062"/>
+        <location filename="../qml/IslandWindow.qml" line="1127"/>
+        <source>Turn off for %1</source>
+        <translation>对 %1 关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1134"/>
         <source>Open NectarLink</source>
         <translation>打开 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1069"/>
+        <location filename="../qml/IslandWindow.qml" line="1141"/>
         <source>Resume phone notifications</source>
         <translation>恢复手机通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1070"/>
+        <location filename="../qml/IslandWindow.qml" line="1142"/>
         <source>Pause phone notifications</source>
         <translation>暂停手机通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1080"/>
+        <location filename="../qml/IslandWindow.qml" line="1152"/>
         <source>Hide for 1 hour</source>
         <translation>隐藏 1 小时</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1158"/>
         <source>Island settings…</source>
         <translation>Island 设置…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1869"/>
+        <location filename="../qml/IslandWindow.qml" line="1946"/>
         <source>Phone call</source>
         <translation>手机通话</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer complete</source>
         <translation>传输完成</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer failed</source>
         <translation>传输失败</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1875"/>
+        <location filename="../qml/IslandWindow.qml" line="1952"/>
         <source>Transferring 1 file…</source>
         <translation>正在传输 1 个文件…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1953"/>
         <source>Transferring %n files…</source>
         <translation>
             <numerusform>正在传输 %n 个文件…</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1885"/>
+        <location filename="../qml/IslandWindow.qml" line="1962"/>
         <source>1 phone notification</source>
         <translation>1 条手机通知</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1886"/>
+        <location filename="../qml/IslandWindow.qml" line="1963"/>
         <source>%n phone notifications</source>
         <translation>
             <numerusform>%n 条手机通知</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1888"/>
-        <location filename="../qml/IslandWindow.qml" line="1931"/>
-        <location filename="../qml/IslandWindow.qml" line="1940"/>
+        <location filename="../qml/IslandWindow.qml" line="1965"/>
+        <location filename="../qml/IslandWindow.qml" line="2010"/>
+        <location filename="../qml/IslandWindow.qml" line="2019"/>
         <source>%n waiting</source>
         <translation>
             <numerusform>%n 项等待中</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1891"/>
+        <location filename="../qml/IslandWindow.qml" line="1970"/>
         <source>No phone paired</source>
         <translation>未配对手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1893"/>
+        <location filename="../qml/IslandWindow.qml" line="1972"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1956"/>
+        <location filename="../qml/IslandWindow.qml" line="2037"/>
         <source>Live calls, transfers and media</source>
         <translation>实时通话、传输与媒体</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1879"/>
+        <location filename="../qml/IslandWindow.qml" line="1956"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1912"/>
+        <location filename="../qml/IslandWindow.qml" line="1991"/>
         <source>Incoming call</source>
         <translation>来电</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1918"/>
+        <location filename="../qml/IslandWindow.qml" line="1997"/>
         <source>On hold</source>
         <translation>已保持</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On PC</source>
         <translation>电脑</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On phone</source>
         <translation>手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic off</source>
         <translation>麦克风已关</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic on</source>
         <translation>麦克风已开</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="255"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="416"/>
-        <location filename="../qml/IslandWindow.qml" line="902"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="264"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="437"/>
+        <location filename="../qml/IslandWindow.qml" line="962"/>
         <source>Next track</source>
         <translation>下一曲</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="206"/>
-        <location filename="../qml/IslandWindow.qml" line="949"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="227"/>
+        <location filename="../qml/IslandWindow.qml" line="1009"/>
         <source>Answer call</source>
         <translation>接听来电</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="231"/>
-        <location filename="../qml/IslandWindow.qml" line="956"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="252"/>
+        <location filename="../qml/IslandWindow.qml" line="1016"/>
         <source>Silence</source>
         <translation>关闭铃声</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Unmute microphone</source>
         <translation>取消麦克风静音</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Mute microphone</source>
         <translation>麦克风静音</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
         <source>Back to phone</source>
         <translation>切回手机</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="963"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1023"/>
         <source>Decline call</source>
         <translation>拒接来电</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="993"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1053"/>
         <source>End call</source>
         <translation>结束通话</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="328"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="349"/>
         <source>Switch to the next player</source>
         <translation>切换到下一个播放器</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>This PC</source>
         <translation>本机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>Phone</source>
         <translation>手机</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1945"/>
+        <location filename="../qml/IslandWindow.qml" line="2024"/>
         <source>Click to view in NectarLink</source>
         <translation>点击在 NectarLink 中查看</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1947"/>
+        <location filename="../qml/IslandWindow.qml" line="2026"/>
         <source>%1 · %n notifications</source>
         <translation>
             <numerusform>%1 · %n 条通知</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1953"/>
+        <location filename="../qml/IslandWindow.qml" line="2032"/>
         <source>Will send when %1 is back</source>
         <translation>%1 恢复后发送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="2033"/>
         <source>Will send when connected</source>
         <translation>连接后发送</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="351"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="372"/>
         <source>Previous track</source>
         <translation>上一曲</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="442"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="463"/>
         <source>Hide media</source>
         <translation>隐藏媒体</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="467"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="487"/>
+        <source>Show the next program</source>
+        <translation>显示下一个程序</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IslandExpandedView.qml" line="541"/>
         <source>Transfer options</source>
         <translation>传输选项</translation>
     </message>
@@ -25681,7 +25733,8 @@ What it needs
         <translation>清除所有本地历史记录和缓存？</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="536"/>
+        <location filename="../qml/components/AgentsSection.qml" line="538"/>
+        <location filename="../qml/components/AgentsSection.qml" line="584"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3435"/>
         <source>Remove from list</source>
         <translation>从列表中移除</translation>

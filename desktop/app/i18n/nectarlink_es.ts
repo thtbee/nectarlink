@@ -747,86 +747,101 @@
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="37"/>
+        <source>Show a status in Nectar Island</source>
+        <translation>Mostrar un estado en Nectar Island</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentWords.qml" line="38"/>
         <source>Accept incoming files</source>
         <translation>Aceptar archivos entrantes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="51"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="53"/>
         <source>%1 wants to: %2</source>
         <translation>%1 quiere: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="58"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="60"/>
         <source>On %1</source>
         <translation>En %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="86"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="88"/>
         <source>Getting the pictures from the phone…</source>
         <translation>Obteniendo las imágenes del teléfono…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="137"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="139"/>
         <source>No picture to show: %1. Deny it if you aren&apos;t sure which they are.</source>
         <translation>No hay imagen que mostrar: %1. Recházalo si no sabes con seguridad cuáles son.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="190"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="192"/>
         <source>Scroll to read all of it before you allow it.</source>
         <translation>Desplázate para leerlo todo antes de permitirlo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="199"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
         <source>Tools may not send from this folder. If you always allow it, agents and tools can send what&apos;s in it without asking.</source>
         <translation>Las herramientas no pueden enviar desde esta carpeta. Si la permites siempre, los agentes y las herramientas podrán enviar lo que contiene sin preguntar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="203"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
         <translation>Los agentes no pueden enviar desde esta carpeta. Si la permites siempre, todos los agentes que pueden enviar archivos podrán enviar lo que contiene sin preguntar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="202"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="204"/>
         <source>Agents may not send from there without asking.</source>
         <translation>Los agentes no pueden enviar desde ahí sin preguntar.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="211"/>
+        <source>Its name and a short text, while there&apos;s no call, transfer, music or notification. You can turn it off in Settings › AI agents.</source>
+        <translation>Su nombre y un texto corto, mientras no haya llamada, transferencia, música ni notificación. Puedes desactivarlo en Ajustes › Agentes de IA.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
         <source>This request came from a script or tool that uses the local automation API. Only allow it if you expected it.</source>
         <translation>Esta solicitud viene de un script o una herramienta que usa la API de automatización local. Permítela solo si la esperabas.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="212"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="221"/>
         <source>This request came from an AI agent, not from you. Only allow it if you asked for it.</source>
         <translation>Esta solicitud viene de un agente de IA, no de ti. Permítela solo si la pediste.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="229"/>
         <source>Deny</source>
         <translation>Denegar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for this agent</source>
         <translation>Permitir siempre a este agente</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="227"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
+        <source>Allow</source>
+        <translation>Permitir</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="236"/>
         <source>Always from this folder</source>
         <translation>Siempre desde esta carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="237"/>
         <source>Always allow for tools</source>
         <translation>Permitir siempre a las herramientas</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Allow once</source>
         <translation>Permitir una vez</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="243"/>
         <source>Send once</source>
         <translation>Enviar una vez</translation>
     </message>
@@ -863,187 +878,187 @@
 <context>
     <name>AgentWords</name>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="46"/>
+        <location filename="../qml/components/AgentWords.qml" line="47"/>
         <source>To</source>
         <translation>Para</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="47"/>
+        <location filename="../qml/components/AgentWords.qml" line="48"/>
         <source>To the group</source>
         <translation>Para el grupo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="48"/>
+        <location filename="../qml/components/AgentWords.qml" line="49"/>
         <source>From</source>
         <translation>De</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="49"/>
+        <location filename="../qml/components/AgentWords.qml" line="50"/>
         <source>App</source>
         <translation>Aplicación</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="50"/>
+        <location filename="../qml/components/AgentWords.qml" line="51"/>
         <source>Message</source>
         <translation>Mensaje</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="51"/>
+        <location filename="../qml/components/AgentWords.qml" line="52"/>
         <source>Notification</source>
         <translation>Notificación</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="52"/>
+        <location filename="../qml/components/AgentWords.qml" line="53"/>
         <source>Button</source>
         <translation>Botón</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="53"/>
+        <location filename="../qml/components/AgentWords.qml" line="54"/>
         <source>Call</source>
         <translation>Llamada</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="54"/>
+        <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>What it does</source>
         <translation>Qué hace</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="55"/>
+        <location filename="../qml/components/AgentWords.qml" line="56"/>
         <source>Opens</source>
         <translation>Abre</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="56"/>
+        <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Replaces</source>
         <translation>Reemplaza</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="57"/>
+        <location filename="../qml/components/AgentWords.qml" line="58"/>
         <source>Address</source>
         <translation>Dirección</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="58"/>
+        <location filename="../qml/components/AgentWords.qml" line="59"/>
         <source>File</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="59"/>
+        <location filename="../qml/components/AgentWords.qml" line="60"/>
         <source>Files</source>
         <translation>Archivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="60"/>
+        <location filename="../qml/components/AgentWords.qml" line="61"/>
         <source>Folder</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="61"/>
+        <location filename="../qml/components/AgentWords.qml" line="62"/>
         <source>Names</source>
         <translation>Nombres</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="62"/>
+        <location filename="../qml/components/AgentWords.qml" line="63"/>
         <source>File or folder</source>
         <translation>Archivo o carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="63"/>
+        <location filename="../qml/components/AgentWords.qml" line="64"/>
         <source>Files and folders</source>
         <translation>Archivos y carpetas</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="64"/>
+        <location filename="../qml/components/AgentWords.qml" line="65"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="65"/>
+        <location filename="../qml/components/AgentWords.qml" line="66"/>
         <source>Picture</source>
         <translation>Imagen</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="66"/>
+        <location filename="../qml/components/AgentWords.qml" line="67"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="67"/>
+        <location filename="../qml/components/AgentWords.qml" line="68"/>
         <source>Setting</source>
         <translation>Ajuste</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="68"/>
+        <location filename="../qml/components/AgentWords.qml" line="69"/>
         <source>Set to</source>
         <translation>Nuevo valor</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="69"/>
+        <location filename="../qml/components/AgentWords.qml" line="70"/>
         <source>SIM</source>
         <translation>SIM</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="70"/>
+        <location filename="../qml/components/AgentWords.qml" line="71"/>
         <source>Key</source>
         <translation>Tecla</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="78"/>
+        <location filename="../qml/components/AgentWords.qml" line="79"/>
         <source>The phone&apos;s whole screen</source>
         <translation>Toda la pantalla del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="80"/>
+        <location filename="../qml/components/AgentWords.qml" line="81"/>
         <source>When the device is connected again</source>
         <translation>Cuando el dispositivo vuelva a conectarse</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="82"/>
+        <location filename="../qml/components/AgentWords.qml" line="83"/>
         <source>Everything in this folder</source>
         <translation>Todo lo que hay en esta carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="84"/>
+        <location filename="../qml/components/AgentWords.qml" line="85"/>
         <source>An unknown device nearby</source>
         <translation>Un dispositivo desconocido cercano</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="86"/>
+        <location filename="../qml/components/AgentWords.qml" line="87"/>
         <source>The file with that name, for good</source>
         <translation>El archivo con ese nombre, para siempre</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="88"/>
+        <location filename="../qml/components/AgentWords.qml" line="89"/>
         <source>On</source>
         <translation>Activado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="90"/>
+        <location filename="../qml/components/AgentWords.qml" line="91"/>
         <source>Off</source>
         <translation>Desactivado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="93"/>
+        <location filename="../qml/components/AgentWords.qml" line="94"/>
         <source>Locks it</source>
         <translation>Lo bloquea</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="94"/>
+        <location filename="../qml/components/AgentWords.qml" line="95"/>
         <source>Puts it to sleep</source>
         <translation>Lo suspende</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="95"/>
+        <location filename="../qml/components/AgentWords.qml" line="96"/>
         <source>Hibernates it</source>
         <translation>Lo hiberna</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="96"/>
+        <location filename="../qml/components/AgentWords.qml" line="97"/>
         <source>Shuts it down</source>
         <translation>Lo apaga</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="97"/>
+        <location filename="../qml/components/AgentWords.qml" line="98"/>
         <source>Moves them to the phone&apos;s trash</source>
         <translation>Las mueve a la papelera del teléfono</translation>
     </message>
@@ -1144,419 +1159,434 @@
 <context>
     <name>AgentsSection</name>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="33"/>
+        <location filename="../qml/components/AgentsSection.qml" line="35"/>
         <source>Devices</source>
         <translation>Dispositivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="34"/>
+        <location filename="../qml/components/AgentsSection.qml" line="36"/>
         <source>Notifications</source>
         <translation>Notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="35"/>
+        <location filename="../qml/components/AgentsSection.qml" line="37"/>
         <source>One-time codes and private notifications</source>
         <translation>Códigos de un solo uso y notificaciones privadas</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="36"/>
+        <location filename="../qml/components/AgentsSection.qml" line="38"/>
         <source>Messages</source>
         <translation>Mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="37"/>
+        <location filename="../qml/components/AgentsSection.qml" line="39"/>
         <source>Calls</source>
         <translation>Llamadas</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="38"/>
+        <location filename="../qml/components/AgentsSection.qml" line="40"/>
         <source>Contacts</source>
         <translation>Contactos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="39"/>
+        <location filename="../qml/components/AgentsSection.qml" line="41"/>
         <source>Clipboard</source>
         <translation>Portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="40"/>
+        <location filename="../qml/components/AgentsSection.qml" line="42"/>
         <source>Files and Timeline</source>
         <translation>Archivos y Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="41"/>
+        <location filename="../qml/components/AgentsSection.qml" line="43"/>
         <source>Media</source>
         <translation>Multimedia</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="42"/>
+        <location filename="../qml/components/AgentsSection.qml" line="44"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="43"/>
+        <location filename="../qml/components/AgentsSection.qml" line="45"/>
         <source>Phone storage</source>
         <translation>Almacenamiento del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="44"/>
+        <location filename="../qml/components/AgentsSection.qml" line="46"/>
         <source>Phone quick settings</source>
         <translation>Ajustes rápidos del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="45"/>
+        <location filename="../qml/components/AgentsSection.qml" line="47"/>
         <source>Phone app windows</source>
         <translation>Ventanas de aplicaciones del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="46"/>
+        <location filename="../qml/components/AgentsSection.qml" line="48"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="47"/>
+        <location filename="../qml/components/AgentsSection.qml" line="49"/>
         <source>Lock, sleep, shut down and wake PCs</source>
         <translation>Bloquear, suspender, apagar y activar PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="207"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="209"/>
         <source>Everyday</source>
         <translation>Uso diario</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
-        <location filename="../qml/components/AgentsSection.qml" line="206"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="208"/>
         <source>Read only</source>
         <translation>Solo lectura</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="114"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="116"/>
+        <location filename="../qml/components/AgentsSection.qml" line="118"/>
         <source>done</source>
         <translation>hecho</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="117"/>
+        <location filename="../qml/components/AgentsSection.qml" line="119"/>
         <source>denied by you</source>
         <translation>denegado por ti</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="118"/>
+        <location filename="../qml/components/AgentsSection.qml" line="120"/>
         <source>not approved in time</source>
         <translation>no aprobado a tiempo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="119"/>
+        <location filename="../qml/components/AgentsSection.qml" line="121"/>
         <source>waiting for you</source>
         <translation>esperándote</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="145"/>
         <source>Each agent gets only the permissions you give it. Sensitive actions always ask you first.</source>
         <translation>Cada agente tiene solo los permisos que le das. Las acciones delicadas siempre te preguntan antes.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="266"/>
+        <location filename="../qml/components/AgentsSection.qml" line="268"/>
         <source>Paste this into your agent. It sets itself up.</source>
         <translation>Pega esto en tu agente. Se configura solo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="448"/>
+        <location filename="../qml/components/AgentsSection.qml" line="450"/>
         <source>A device&apos;s own permissions still apply.</source>
         <translation>Los permisos del dispositivo se siguen aplicando.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="120"/>
+        <location filename="../qml/components/AgentsSection.qml" line="122"/>
         <source>allowed later</source>
         <translation>permitido más tarde</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="121"/>
+        <location filename="../qml/components/AgentsSection.qml" line="123"/>
         <source>not permitted</source>
         <translation>no permitido</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="122"/>
+        <location filename="../qml/components/AgentsSection.qml" line="124"/>
         <source>blocked, read-only</source>
         <translation>bloqueado, solo lectura</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="123"/>
+        <location filename="../qml/components/AgentsSection.qml" line="125"/>
         <source>off for that device</source>
         <translation>desactivado para ese dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="124"/>
+        <location filename="../qml/components/AgentsSection.qml" line="126"/>
         <source>too many requests</source>
         <translation>demasiadas solicitudes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="125"/>
+        <location filename="../qml/components/AgentsSection.qml" line="127"/>
         <source>refused</source>
         <translation>rechazado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="126"/>
+        <location filename="../qml/components/AgentsSection.qml" line="128"/>
         <source>stopped, took too long</source>
         <translation>detenido, tardó demasiado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="127"/>
+        <location filename="../qml/components/AgentsSection.qml" line="129"/>
         <source>not for that device</source>
         <translation>no es para ese dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="128"/>
+        <location filename="../qml/components/AgentsSection.qml" line="130"/>
         <source>failed</source>
         <translation>fallido</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="141"/>
-        <location filename="../qml/components/AgentsSection.qml" line="146"/>
+        <location filename="../qml/components/AgentsSection.qml" line="143"/>
+        <location filename="../qml/components/AgentsSection.qml" line="148"/>
         <source>Let AI agents use NectarLink</source>
         <translation>Permitir que agentes de IA usen NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="144"/>
+        <location filename="../qml/components/AgentsSection.qml" line="146"/>
         <source>AI assistants on this PC can read and act through NectarLink, with your approval.</source>
         <translation>Los asistentes de IA de este PC pueden leer y actuar a través de NectarLink, con tu aprobación.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="179"/>
+        <location filename="../qml/components/AgentsSection.qml" line="181"/>
         <source>Name it, choose what it may do, then paste one prompt into it.</source>
         <translation>Ponle nombre, elige qué puede hacer y pega en él un solo prompt.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="218"/>
+        <location filename="../qml/components/AgentsSection.qml" line="220"/>
         <source>Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.</source>
         <translation>Lee todo menos el portapapeles y los códigos de un solo uso. Puede enviar mensajes, archivos y notificaciones, controlar la reproducción, copiar fotos, abrir aplicaciones del teléfono en este PC y cambiar los ajustes rápidos. Siempre pregunta antes de enviar un mensaje, responder, llamar o eliminar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="225"/>
+        <location filename="../qml/components/AgentsSection.qml" line="227"/>
         <source>Create</source>
         <translation>Crear</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="295"/>
+        <location filename="../qml/components/AgentsSection.qml" line="297"/>
         <source>Copy prompt</source>
         <translation>Copiar prompt</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Connected</source>
         <translation>Conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="310"/>
+        <location filename="../qml/components/AgentsSection.qml" line="312"/>
         <source>Waiting for the agent…</source>
         <translation>Esperando al agente…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="318"/>
+        <location filename="../qml/components/AgentsSection.qml" line="320"/>
         <source>Set up by hand</source>
         <translation>Configurar a mano</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="327"/>
+        <location filename="../qml/components/AgentsSection.qml" line="329"/>
         <source>MCP</source>
         <translation>MCP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="328"/>
+        <location filename="../qml/components/AgentsSection.qml" line="330"/>
         <source>Command line</source>
         <translation>Línea de comandos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="329"/>
+        <location filename="../qml/components/AgentsSection.qml" line="331"/>
         <source>HTTP</source>
         <translation>HTTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="340"/>
+        <location filename="../qml/components/AgentsSection.qml" line="342"/>
         <source>Run commands like these. The first lists everything the agent may do.</source>
         <translation>Ejecuta comandos como estos. El primero lista todo lo que el agente puede hacer.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="342"/>
+        <location filename="../qml/components/AgentsSection.qml" line="344"/>
         <source>For your own scripts. Read the token from that file each time; never paste it anywhere.</source>
         <translation>Para tus propios scripts. Lee el token de ese archivo cada vez; no lo pegues en ningún sitio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="343"/>
+        <location filename="../qml/components/AgentsSection.qml" line="345"/>
         <source>Add this to the agent&apos;s MCP settings.</source>
         <translation>Añade esto a la configuración MCP del agente.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="398"/>
+        <location filename="../qml/components/AgentsSection.qml" line="400"/>
         <source>requests that ask you are paused</source>
         <translation>las solicitudes que te preguntan están en pausa</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="399"/>
+        <location filename="../qml/components/AgentsSection.qml" line="401"/>
         <source>Scripts and tools on this PC</source>
         <translation>Scripts y herramientas de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="400"/>
+        <location filename="../qml/components/AgentsSection.qml" line="402"/>
         <source>chosen devices only</source>
         <translation>solo dispositivos elegidos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="504"/>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Folders agents can send files from</source>
         <translation>Carpetas desde las que los agentes pueden enviar archivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="506"/>
+        <location filename="../qml/components/AgentsSection.qml" line="508"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
         <translation>Todos los agentes que pueden enviar archivos pueden enviar lo que contienen sin preguntar. Para cualquier otro archivo, NectarLink te pregunta antes.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="511"/>
+        <location filename="../qml/components/AgentsSection.qml" line="513"/>
         <source>Add folder</source>
         <translation>Añadir carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="595"/>
+        <location filename="../qml/components/AgentsSection.qml" line="556"/>
+        <source>Programs in Nectar Island</source>
+        <translation>Programas en Nectar Island</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="563"/>
+        <source>They can show a short status there through the local automation API.</source>
+        <translation>Pueden mostrar ahí un estado breve con la API de automatización local.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="564"/>
+        <source>They can show a short status there through the local automation API. Nectar Island is off now.</source>
+        <translation>Pueden mostrar ahí un estado breve con la API de automatización local. Nectar Island está desactivada ahora.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="650"/>
         <source>Show more</source>
         <translation>Mostrar más</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="156"/>
-        <location filename="../qml/components/AgentsSection.qml" line="159"/>
+        <location filename="../qml/components/AgentsSection.qml" line="158"/>
+        <location filename="../qml/components/AgentsSection.qml" line="161"/>
         <source>Read-only for every agent</source>
         <translation>Solo lectura para todos los agentes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="157"/>
+        <location filename="../qml/components/AgentsSection.qml" line="159"/>
         <source>Agents can look, but can&apos;t send, change or delete anything.</source>
         <translation>Los agentes pueden mirar, pero no enviar, cambiar ni borrar nada.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="173"/>
+        <location filename="../qml/components/AgentsSection.qml" line="175"/>
         <source>Add an agent</source>
         <translation>Añadir un agente</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="191"/>
-        <location filename="../qml/components/AgentsSection.qml" line="227"/>
+        <location filename="../qml/components/AgentsSection.qml" line="193"/>
+        <location filename="../qml/components/AgentsSection.qml" line="229"/>
         <source>My agent</source>
         <translation>Mi agente</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="200"/>
+        <location filename="../qml/components/AgentsSection.qml" line="202"/>
         <source>Agent name</source>
         <translation>Nombre del agente</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="219"/>
+        <location filename="../qml/components/AgentsSection.qml" line="221"/>
         <source>Reads devices, notifications, messages, calls, contacts, photos, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
         <translation>Lee dispositivos, notificaciones, mensajes, llamadas, contactos, fotos, archivos y multimedia. No puede cambiar nada. El portapapeles y los códigos de un solo uso siguen privados.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="259"/>
+        <location filename="../qml/components/AgentsSection.qml" line="261"/>
         <source>Connect %1</source>
         <translation>Conectar %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="364"/>
+        <location filename="../qml/components/AgentsSection.qml" line="366"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="371"/>
+        <location filename="../qml/components/AgentsSection.qml" line="373"/>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="384"/>
+        <location filename="../qml/components/AgentsSection.qml" line="386"/>
         <source>Agents</source>
         <translation>Agentes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="397"/>
+        <location filename="../qml/components/AgentsSection.qml" line="399"/>
         <source>paused</source>
         <translation>en pausa</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="402"/>
+        <location filename="../qml/components/AgentsSection.qml" line="404"/>
         <source>last used %1</source>
         <translation>último uso %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="403"/>
+        <location filename="../qml/components/AgentsSection.qml" line="405"/>
         <source>not connected yet</source>
         <translation>aún sin conectar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="410"/>
+        <location filename="../qml/components/AgentsSection.qml" line="412"/>
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="417"/>
+        <location filename="../qml/components/AgentsSection.qml" line="419"/>
         <source>Permissions</source>
         <translation>Permisos</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="423"/>
+        <location filename="../qml/components/AgentsSection.qml" line="425"/>
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="430"/>
+        <location filename="../qml/components/AgentsSection.qml" line="432"/>
         <source>Remove</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Off</source>
         <translation>Desactivado</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
-        <location filename="../qml/components/AgentsSection.qml" line="471"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
+        <location filename="../qml/components/AgentsSection.qml" line="473"/>
         <source>Read</source>
         <translation>Leer</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="470"/>
+        <location filename="../qml/components/AgentsSection.qml" line="472"/>
         <source>Read and act</source>
         <translation>Leer y actuar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="507"/>
+        <location filename="../qml/components/AgentsSection.qml" line="509"/>
         <source>None yet. NectarLink asks before an agent sends any file, except from folders you add here.</source>
         <translation>Ninguna todavía. NectarLink pregunta antes de que un agente envíe un archivo, salvo desde las carpetas que añadas aquí.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="554"/>
+        <location filename="../qml/components/AgentsSection.qml" line="609"/>
         <source>Activity</source>
         <translation>Actividad</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="560"/>
+        <location filename="../qml/components/AgentsSection.qml" line="615"/>
         <source>Clear</source>
         <translation>Borrar</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="566"/>
+        <location filename="../qml/components/AgentsSection.qml" line="621"/>
         <source>All agents</source>
         <translation>Todos los agentes</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="574"/>
+        <location filename="../qml/components/AgentsSection.qml" line="629"/>
         <source>Nothing yet.</source>
         <translation>Nada todavía.</translation>
     </message>
@@ -1664,7 +1694,7 @@
         <translation>Teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1091"/>
+        <location filename="../qml/IslandWindow.qml" line="1163"/>
         <location filename="rust_strings.h" line="122"/>
         <source>Quit NectarLink</source>
         <translation>Salir de NectarLink</translation>
@@ -3443,7 +3473,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="439"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>
-        <location filename="../qml/IslandWindow.qml" line="1914"/>
+        <location filename="../qml/IslandWindow.qml" line="1993"/>
         <location filename="rust_strings.h" line="222"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
         <translation>Tus auriculares no están. El sonido está en el teléfono.</translation>
@@ -3451,7 +3481,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="447"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="45"/>
-        <location filename="../qml/IslandWindow.qml" line="986"/>
+        <location filename="../qml/IslandWindow.qml" line="1046"/>
         <source>Play here</source>
         <translation>Reproducir aquí</translation>
     </message>
@@ -11900,120 +11930,137 @@ Qué necesitas
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
-        <location filename="../qml/IslandWindow.qml" line="25"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
+        <location filename="../qml/IslandWindow.qml" line="26"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="783"/>
+        <location filename="../qml/IslandWindow.qml" line="784"/>
         <source>%1 KB/s</source>
         <translation>%1 KB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="784"/>
+        <location filename="../qml/IslandWindow.qml" line="785"/>
         <source>%1 MB/s</source>
         <translation>%1 MB/s</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="908"/>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Resets: %1</source>
+        <translation>Se restablece: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <source>Ends: %1</source>
+        <translation>Termina: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="968"/>
         <source>Open Now playing</source>
         <translation>Abrir Reproduciendo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone as speaker</source>
         <translation>Teléfono como altavoz</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="928"/>
+        <location filename="../qml/IslandWindow.qml" line="988"/>
         <source>Phone sound on this PC</source>
         <translation>Sonido del teléfono en este PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="938"/>
+        <location filename="../qml/IslandWindow.qml" line="998"/>
         <source>Hide until the next song</source>
         <translation>Ocultar hasta la siguiente canción</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1004"/>
+        <location filename="../qml/IslandWindow.qml" line="1064"/>
         <source>Hide during this call</source>
         <translation>Ocultar durante esta llamada</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1014"/>
-        <location filename="../qml/IslandWindow.qml" line="1050"/>
+        <location filename="../qml/IslandWindow.qml" line="1074"/>
+        <location filename="../qml/IslandWindow.qml" line="1110"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1019"/>
+        <location filename="../qml/IslandWindow.qml" line="1079"/>
         <source>Show in folder</source>
         <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1026"/>
-        <location filename="../qml/IslandWindow.qml" line="1040"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="513"/>
+        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1100"/>
+        <location filename="../qml/IslandWindow.qml" line="1122"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1033"/>
+        <location filename="../qml/IslandWindow.qml" line="1093"/>
         <source>Cancel transfer</source>
         <translation>Cancelar transferencia</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1055"/>
+        <location filename="../qml/IslandWindow.qml" line="1115"/>
         <source>Dismiss</source>
         <translation>Descartar</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1062"/>
+        <location filename="../qml/IslandWindow.qml" line="1127"/>
+        <source>Turn off for %1</source>
+        <translation>Desactivar para %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1134"/>
         <source>Open NectarLink</source>
         <translation>Abrir NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1069"/>
+        <location filename="../qml/IslandWindow.qml" line="1141"/>
         <source>Resume phone notifications</source>
         <translation>Reanudar notificaciones del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1070"/>
+        <location filename="../qml/IslandWindow.qml" line="1142"/>
         <source>Pause phone notifications</source>
         <translation>Pausar notificaciones del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1080"/>
+        <location filename="../qml/IslandWindow.qml" line="1152"/>
         <source>Hide for 1 hour</source>
         <translation>Ocultar durante 1 hora</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1086"/>
+        <location filename="../qml/IslandWindow.qml" line="1158"/>
         <source>Island settings…</source>
         <translation>Ajustes de Island…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1869"/>
+        <location filename="../qml/IslandWindow.qml" line="1946"/>
         <source>Phone call</source>
         <translation>Llamada telefónica</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer complete</source>
         <translation>Transferencia completada</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1949"/>
         <source>Transfer failed</source>
         <translation>Transferencia fallida</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1875"/>
+        <location filename="../qml/IslandWindow.qml" line="1952"/>
         <source>Transferring 1 file…</source>
         <translation>Transfiriendo 1 archivo…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1953"/>
         <source>Transferring %n files…</source>
         <translation>
             <numerusform>Transfiriendo %n archivo…</numerusform>
@@ -12021,12 +12068,12 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1885"/>
+        <location filename="../qml/IslandWindow.qml" line="1962"/>
         <source>1 phone notification</source>
         <translation>1 notificación del teléfono</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1886"/>
+        <location filename="../qml/IslandWindow.qml" line="1963"/>
         <source>%n phone notifications</source>
         <translation>
             <numerusform>%n notificación del teléfono</numerusform>
@@ -12034,9 +12081,9 @@ Qué necesitas
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1888"/>
-        <location filename="../qml/IslandWindow.qml" line="1931"/>
-        <location filename="../qml/IslandWindow.qml" line="1940"/>
+        <location filename="../qml/IslandWindow.qml" line="1965"/>
+        <location filename="../qml/IslandWindow.qml" line="2010"/>
+        <location filename="../qml/IslandWindow.qml" line="2019"/>
         <source>%n waiting</source>
         <translation>
             <numerusform>%n en espera</numerusform>
@@ -12044,142 +12091,142 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1891"/>
+        <location filename="../qml/IslandWindow.qml" line="1970"/>
         <source>No phone paired</source>
         <translation>No hay ningún teléfono emparejado</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1893"/>
+        <location filename="../qml/IslandWindow.qml" line="1972"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1956"/>
+        <location filename="../qml/IslandWindow.qml" line="2037"/>
         <source>Live calls, transfers and media</source>
         <translation>Llamadas, transferencias y contenido multimedia en curso</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1879"/>
+        <location filename="../qml/IslandWindow.qml" line="1956"/>
         <source>Now playing</source>
         <translation>Reproduciendo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1912"/>
+        <location filename="../qml/IslandWindow.qml" line="1991"/>
         <source>Incoming call</source>
         <translation>Llamada entrante</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1918"/>
+        <location filename="../qml/IslandWindow.qml" line="1997"/>
         <source>On hold</source>
         <translation>En espera</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On PC</source>
         <translation>En el PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1920"/>
+        <location filename="../qml/IslandWindow.qml" line="1999"/>
         <source>On phone</source>
         <translation>En el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic off</source>
         <translation>Micro desactivado</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1921"/>
+        <location filename="../qml/IslandWindow.qml" line="2000"/>
         <source>Mic on</source>
         <translation>Micro activado</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="216"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="895"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="225"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="398"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>Play</source>
         <translation>Reproducir</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandCompactView.qml" line="255"/>
-        <location filename="../qml/components/IslandExpandedView.qml" line="416"/>
-        <location filename="../qml/IslandWindow.qml" line="902"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="264"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="437"/>
+        <location filename="../qml/IslandWindow.qml" line="962"/>
         <source>Next track</source>
         <translation>Pista siguiente</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="206"/>
-        <location filename="../qml/IslandWindow.qml" line="949"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="227"/>
+        <location filename="../qml/IslandWindow.qml" line="1009"/>
         <source>Answer call</source>
         <translation>Responder llamada</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="231"/>
-        <location filename="../qml/IslandWindow.qml" line="956"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="252"/>
+        <location filename="../qml/IslandWindow.qml" line="1016"/>
         <source>Silence</source>
         <translation>Silenciar</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Unmute microphone</source>
         <translation>Activar micrófono</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="275"/>
+        <location filename="../qml/IslandWindow.qml" line="1032"/>
         <source>Mute microphone</source>
         <translation>Silenciar micrófono</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="300"/>
+        <location filename="../qml/IslandWindow.qml" line="1039"/>
         <source>Back to phone</source>
         <translation>Volver al teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="963"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1023"/>
         <source>Decline call</source>
         <translation>Rechazar llamada</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="993"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="324"/>
+        <location filename="../qml/IslandWindow.qml" line="1053"/>
         <source>End call</source>
         <translation>Finalizar llamada</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="328"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="349"/>
         <source>Switch to the next player</source>
         <translation>Cambiar al siguiente reproductor</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>This PC</source>
         <translation>Este PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1935"/>
+        <location filename="../qml/IslandWindow.qml" line="2014"/>
         <source>Phone</source>
         <translation>Teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1945"/>
+        <location filename="../qml/IslandWindow.qml" line="2024"/>
         <source>Click to view in NectarLink</source>
         <translation>Haz clic para verlo en NectarLink</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1947"/>
+        <location filename="../qml/IslandWindow.qml" line="2026"/>
         <source>%1 · %n notifications</source>
         <translation>
             <numerusform>%1 · %n notificación</numerusform>
@@ -12187,27 +12234,32 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1953"/>
+        <location filename="../qml/IslandWindow.qml" line="2032"/>
         <source>Will send when %1 is back</source>
         <translation>Se enviará cuando %1 vuelva</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1954"/>
+        <location filename="../qml/IslandWindow.qml" line="2033"/>
         <source>Will send when connected</source>
         <translation>Se enviará cuando esté conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="351"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="372"/>
         <source>Previous track</source>
         <translation>Pista anterior</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="442"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="463"/>
         <source>Hide media</source>
         <translation>Ocultar multimedia</translation>
     </message>
     <message>
-        <location filename="../qml/components/IslandExpandedView.qml" line="467"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="487"/>
+        <source>Show the next program</source>
+        <translation>Mostrar el siguiente programa</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/IslandExpandedView.qml" line="541"/>
         <source>Transfer options</source>
         <translation>Opciones de transferencia</translation>
     </message>
@@ -25483,7 +25535,8 @@ Qué necesitas
         <translation>¿Borrar todo el historial y las cachés locales?</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="536"/>
+        <location filename="../qml/components/AgentsSection.qml" line="538"/>
+        <location filename="../qml/components/AgentsSection.qml" line="584"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3435"/>
         <source>Remove from list</source>
         <translation>Quitar de la lista</translation>
