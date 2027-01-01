@@ -857,6 +857,7 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
     start_filing(&id, move || {
         std::thread::Builder::new().name("photo-backup-file".into()).spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
+            let files = if let TransferState::Done { saved } = &outcome { saved.len() } else { 0 };
             let turn = disk();
             let (tell, saved) = {
                 let mut s = state();
@@ -870,15 +871,18 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                 let mut saved = None;
                 match (backup.pending.remove(&transfer), &filed) {
                     (Some(item), Ok(size)) => {
-                        backup.retries.remove(&item.id);
+                        // A Live Photo whose phone couldn't give its video came alone: asked for
+                        // again later, less and less often.
+                        let live = item.live && files > 1;
+                        if item.live && !live {
+                            record_failure(backup, &item.id, now_ms());
+                        } else {
+                            backup.retries.remove(&item.id);
+                        }
                         // As it's listed, which is what it's compared with later.
                         let size = if item.size > 0 { item.size } else { *size };
-                        let done = Done {
-                            size,
-                            listed: Some((item.date, item.name)),
-                            edited: item.edited,
-                            live: item.live,
-                        };
+                        let done =
+                            Done { size, listed: Some((item.date, item.name)), edited: item.edited, live };
                         backup.done.insert(item.id.clone(), done.clone());
                         saved = Some((item.id, done));
                     }
