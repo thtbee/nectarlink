@@ -18,6 +18,9 @@ const NOTE_FILE: &str = "native-crash.txt";
 const NOTE_HEADER: &str = "nectarlink-native-crash 1";
 /// The most frames a record keeps: all that a note has (`win::crash_note`).
 const MAX_FRAMES: usize = 16;
+/// What a note can say of the memory at an address outside every module
+/// (`win::crash_note`'s `memory_at`).
+pub const MEMORY: [&str; 5] = ["none", "free", "reserved", "protected", "held"];
 /// The longest `cause` line kept on a native crash record.
 const MAX_CAUSE: usize = 200;
 
@@ -119,7 +122,32 @@ pub fn native_crash_since(started: u64, version: &str, note: Option<FaultNote>) 
     let note = note.filter(|n| n.at >= started);
     let exe = std::env::current_exe().ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
     let event = exe.and_then(|exe| newest_crash(&query_events()?, &exe, started, version));
-    combine(event, note, version)
+    let record = combine(event, note, version);
+    // An update since has put other files in their place.
+    #[cfg(windows)]
+    if version == env!("CARGO_PKG_VERSION") {
+        return record.map(|record| with_files(record, crate::platform::app_files::damaged()));
+    }
+    record
+}
+
+/// Adds to a crash's record whether the files it ran from are whole, as
+/// `win::app_files` found them.
+#[cfg(any(windows, test))]
+fn with_files(mut record: CrashRecord, damaged: Option<Vec<String>>) -> CrashRecord {
+    /// The most names said.
+    const NAMES: usize = 3;
+    let Some(damaged) = damaged else { return record };
+    if damaged.is_empty() {
+        record.message.push_str(", files whole");
+        return record;
+    }
+    let names: Vec<&str> = damaged.iter().take(NAMES).map(|name| module_or_unknown(name)).collect();
+    record.message.push_str(&format!(", files damaged: {}", names.join(" ")));
+    if damaged.len() > NAMES {
+        record.message.push_str(&format!(" +{} more", damaged.len() - NAMES));
+    }
+    record
 }
 
 /// What the crashing process noted (`win::crash_note`), checked: only the
@@ -133,6 +161,8 @@ pub struct FaultNote {
     /// For an access violation: `read null+0x10`, `write Qt6Gui.dll+0x1a2b`,
     /// `execute elsewhere`.
     access: Option<String>,
+    /// One of [`MEMORY`]: what was at that address, when it's `elsewhere`.
+    memory: Option<&'static str>,
     /// Redacted single-line reason when known before termination (e.g. `qFatal`).
     cause: Option<String>,
     thread: Option<String>,
@@ -154,6 +184,7 @@ fn parse_note(text: &str) -> Option<FaultNote> {
         at: 0,
         code: String::new(),
         access: None,
+        memory: None,
         cause: None,
         thread: None,
         frames: Vec::new(),
@@ -172,6 +203,7 @@ fn parse_note(text: &str) -> Option<FaultNote> {
                     Some(format!("{kind} {}", checked_place(place)?))
                 });
             }
+            "memory" => note.memory = MEMORY.into_iter().find(|word| *word == value),
             "cause" => note.cause = checked_cause(value),
             "thread" if thread_name_ok(value) => note.thread = Some(value.to_owned()),
             "frame" if note.frames.len() < MAX_FRAMES => {
@@ -406,7 +438,8 @@ fn combine(event: Option<CrashRecord>, note: Option<FaultNote>, version: &str) -
         record.sig = native_signature(blame, &note.code);
     }
     if let Some(access) = &note.access {
-        record.message = format!("{} ({access})", record.message);
+        let memory = note.memory.map(|memory| format!(", memory {memory}")).unwrap_or_default();
+        record.message = format!("{} ({access}{memory})", record.message);
     }
     if !note.frames.is_empty() {
         let mut frames = note.frames;
@@ -726,6 +759,36 @@ mod tests {
 
         assert_eq!(combine(None, None, "v"), None);
         assert_eq!(combine(event.clone(), None, "v"), event);
+    }
+
+    #[test]
+    fn a_record_says_what_was_at_an_address_elsewhere_and_if_the_files_are_whole() {
+        let note = |memory: &str| {
+            parse_note(&format!(
+                "nectarlink-native-crash 1\nat 5\ncode c0000005\naccess read elsewhere\n{memory}\
+                 thread main\nframe Qt6Qml.dll+0xe634a\n"
+            ))
+        };
+        let record = combine(None, note("memory none\n"), "v").unwrap();
+        assert_eq!(record.message, "exception c0000005 (read elsewhere, memory none)");
+        // The number stays the one it was reported under (#1742).
+        assert_eq!(record.sig, "f6a244fa5137");
+        for other in ["", "memory 0x7ff6a1b2c3d4\n"] {
+            let record = combine(None, note(other), "v").unwrap();
+            assert_eq!(record.message, "exception c0000005 (read elsewhere)");
+        }
+
+        let files = |damaged: Option<&[&str]>| {
+            let damaged = damaged.map(|names| names.iter().map(|name| (*name).to_owned()).collect());
+            with_files(record.clone(), damaged).message
+        };
+        assert_eq!(files(None), record.message);
+        assert_eq!(files(Some(&[])), format!("{}, files whole", record.message));
+        assert_eq!(files(Some(&["Qt6Qml.dll"])), format!("{}, files damaged: Qt6Qml.dll", record.message));
+        assert_eq!(
+            files(Some(&["Qt6 b.dll", "Qt6c.dll", "Qt6d.dll", "Qt6e.dll"])),
+            format!("{}, files damaged: <unknown> Qt6c.dll Qt6d.dll +1 more", record.message)
+        );
     }
 
     #[test]
