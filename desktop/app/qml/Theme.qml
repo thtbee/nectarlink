@@ -456,7 +456,11 @@ QtObject {
     function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
     // How far Arabic and Persian letters at `px` pixels reach below their line, which is
     // as tall as in other languages: what cuts text off at its edge leaves this much more.
-    function belowLine(px) { return arabic ? Math.ceil(px * 0.22) : 0 }
+    // In another language only while `text` has such letters (#1914).
+    function belowLine(px, text) {
+        return arabic || /[\u0600-\u06ff\u0750-\u077f\u0870-\u08ff\ufb50-\ufdff\ufe70-\ufefc]/.test(text)
+            ? Math.ceil(px * 0.22) : 0
+    }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
     readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0

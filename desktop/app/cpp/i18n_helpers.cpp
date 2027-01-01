@@ -110,16 +110,20 @@ static void use_cjk_fonts(const QLocale &locale)
 }
 
 // The app's fonts have no Arabic or Persian letters either, and each system
-// drew them in another font. In those languages they come from the bundled
-// Vazirmatn, for whatever the font in use doesn't have: Latin letters, and a
-// font picked in Settings with Arabic letters of its own, stay as they are.
-// Digits and punctuation count as Common, not Arabic, when they stand alone.
+// drew them in another font. They come from the bundled Vazirmatn, in every
+// language of the app: a message or a song can be Persian in an English one
+// (#1914). That's for whatever the font in use doesn't have: Latin letters, and
+// a font picked in Settings with Arabic letters of its own, stay as they are.
+// Only a system in Urdu keeps its own, which has the slanted letters read there.
+// Digits and punctuation count as Common, not Arabic, when they stand alone;
+// those change only with the app in Arabic or Persian.
 static void use_arabic_font(const QLocale &locale)
 {
     const bool arabic = locale.language() == QLocale::Arabic || locale.language() == QLocale::Persian;
-    const QStringList font = arabic ? QStringList{QStringLiteral("Vazirmatn NL")} : QStringList{};
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Arabic, font);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Common, font);
+    const bool urdu = !arabic && QLocale::system().language() == QLocale::Urdu;
+    const QStringList font{QStringLiteral("Vazirmatn NL")};
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Arabic, urdu ? QStringList{} : font);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Common, arabic ? font : QStringList{});
 }
 
 bool install_translator(rust::Str dir, rust::Str language)

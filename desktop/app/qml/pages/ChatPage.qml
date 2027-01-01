@@ -558,7 +558,7 @@ Item {
             Flickable {
                 id: inputScroll
                 // Room for what reaches below the last line.
-                readonly property real below: Theme.belowLine(input.font.pixelSize)
+                readonly property real below: Theme.belowLine(input.font.pixelSize, input.text)
                 opacity: page.canWrite ? 1 : 0.7
                 anchors.left: attachButton.right
                 anchors.leftMargin: 6

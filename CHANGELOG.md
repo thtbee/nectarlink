@@ -390,6 +390,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   leaves it without files after that restart. Windows.
 - **Cut-off texts on the PC's Home:** the connection, the phone's name with larger text and the player's app are
   whole, or make room for what matters. In a small window, the red sharing pill says what it's for.
+- **Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app.** Messages,
+  notifications and songs had the system's letters unless NectarLink itself was in Persian or Arabic. Thanks to
+  [@mohammadmahdim1](https://github.com/mohammadmahdim1) for the report
+  ([#1914](https://github.com/thtbee/nectarlink/issues/1914)).
 - **In Persian and Arabic, letters are no longer cut off below while you type on the PC**
   ([#1800](https://github.com/thtbee/nectarlink/issues/1800)).
 - **Arabic and Persian: headings on Apps and Calls** and the caret in empty text boxes are on the right side.

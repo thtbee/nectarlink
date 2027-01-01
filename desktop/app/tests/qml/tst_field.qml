@@ -69,6 +69,7 @@ Item {
             return [
                 { tag: "Persian", language: "fa", text: "چچ ج ع ح" },
                 { tag: "Arabic", language: "ar", text: "ي في ج ع" },
+                { tag: "Persian in an English app", language: "en", text: "چچ ج ع ح" },
             ]
         }
         function test_letters_that_reach_below_the_line_arent_cut(row) {
@@ -97,6 +98,8 @@ Item {
         }
 
         function test_other_languages_have_the_box_they_had() {
+            compare(search.field.implicitHeight, search.field.contentHeight)
+            search.field.text = "Größe жук 你好"
             compare(search.field.implicitHeight, search.field.contentHeight)
         }
 

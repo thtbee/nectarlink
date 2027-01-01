@@ -9,7 +9,7 @@ each license sits next to its font and is packaged with it.
 | `Figtree.ttf` | Figtree (variable, weights 300 to 900) | All text in Bloom; body text in Graphite |
 | `InstrumentSerif-Regular.ttf` | Instrument Serif | Graphite headings |
 | `SpaceMono-Regular.ttf`, `SpaceMono-Bold.ttf` | Space Mono | Codes, IDs and Graphite labels |
-| `VazirmatnNL.ttf` | Vazirmatn NL (variable, weights 400 to 700) | Arabic and Persian letters, with the app in one of those languages |
+| `VazirmatnNL.ttf` | Vazirmatn NL (variable, weights 400 to 700) | Arabic and Persian letters: on the PC in every language, on the phone with the app in one of those languages |
 
 All but the last are taken unmodified from [google/fonts](https://github.com/google/fonts) at
 commit `6e8069ff8ba3dab2a397fb30e7fbd243aba9b57a` (`ofl/figtree`,

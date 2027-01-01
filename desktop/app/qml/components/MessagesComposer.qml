@@ -109,7 +109,7 @@ Rectangle {
     Flickable {
         id: inputScroll
         // Room for what reaches below the last line.
-        readonly property real below: Theme.belowLine(input.font.pixelSize)
+        readonly property real below: Theme.belowLine(input.font.pixelSize, input.text)
         anchors.left: simChip.visible ? simChip.right : (attachButton.visible ? attachButton.right : parent.left)
         anchors.leftMargin: simChip.visible || attachButton.visible ? 4 : 18
         anchors.right: sendButton.left

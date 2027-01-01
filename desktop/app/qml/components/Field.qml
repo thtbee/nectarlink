@@ -16,7 +16,7 @@ TextInput {
     clip: true
     // As tall as its line, it would cut off what reaches below that. A box that fills
     // another one has the room.
-    readonly property real below: anchors.fill ? 0 : Theme.belowLine(font.pixelSize)
+    readonly property real below: anchors.fill ? 0 : Theme.belowLine(font.pixelSize, text)
     topPadding: below
     bottomPadding: below
     color: Theme.surfaceContent

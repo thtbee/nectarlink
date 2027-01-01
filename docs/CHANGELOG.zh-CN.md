@@ -319,6 +319,8 @@ missing.
   手机文件夹很满时卸载并重新安装，重启后不再缺少文件
 - Cut-off texts on the PC's Home
   电脑首页上的文字不再被截断
+- Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app
+  电脑上的波斯语和阿拉伯语文字始终使用 Vazirmatn 字体
 - In Persian and Arabic, letters are no longer cut off below while you type on the PC
   使用波斯语或阿拉伯语输入时，字母下方不再被截断
 - Arabic and Persian: headings on Apps and Calls
