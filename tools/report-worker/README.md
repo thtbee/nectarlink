@@ -223,7 +223,7 @@ through its own address (`/stars`), so its pages call no other site.
 Once, as the repository owner:
 
 1. **GitHub App** (done: NectarLink Reports, App ID 5845100, installed on
-   this repository only as installation 183952957). Its only permission is
+   this repository only as installation 200275958). Its only permission is
    Repository › Issues: Read and write, and its webhook is off. Generate a
    private key on the app's page.
 2. **Labels.** `from-app`, `needs-triage`, `crash`, and `area:connection`,

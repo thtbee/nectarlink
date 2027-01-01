@@ -9,7 +9,7 @@ routes = [{ pattern = "reports.nectarlink.org", custom_domain = true }]
 [vars]
 REPO = "offhive/nectarlink"
 GITHUB_APP_ID = "5845100"
-GITHUB_INSTALLATION = "183952957"
+GITHUB_INSTALLATION = "200275958"
 POW_BITS = "20"
 DAILY_ISSUES = "50"
 SENDER_DAILY = "5"
