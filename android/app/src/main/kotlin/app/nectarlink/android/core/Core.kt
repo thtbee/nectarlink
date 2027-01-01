@@ -176,14 +176,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setPcSoundBufferMs(ms: Int) {
         pcSpeakerPlayer.bufferMs = ms
     }
+    /** What the PCs get of it: not what they play themselves (#1909). */
+    private val pcStandIns = app.nectarlink.android.media.PcStandIns(
+        now = { android.os.SystemClock.elapsedRealtime() },
+        later = { delayMs, task ->
+            scope.launch {
+                delay(delayMs)
+                task()
+            }
+        },
+    ) { players -> enqueueNotificationOp { it.mediaChanged(players) } }
+
     /** What plays on this phone, for PCs (needs notification access), and for the media center (#536). */
-    val phoneMedia = PhoneMedia(this.context) { players ->
+    val phoneMedia = PhoneMedia(this.context) { players, remote ->
         // The phone's own playback keeps its volume buttons (#643).
         pcMedia.phonePlaying(players.any { it.playing })
         // While the phone's sound plays on a PC, a player starting takes the keys back (#1043).
         PcSoundVolume.phonePlaying(players.filter { it.playing }.map { it.id }.toSet())
         syncActiveMediaColor()
-        enqueueNotificationOp { it.mediaChanged(players) }
+        pcStandIns.phone(players, remote)
     }
     private val platform = PhonePlatform(
         this.context,
@@ -516,6 +527,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     init {
         // The volume buttons are the phone's own while it's a PC's speaker (#1641).
         scope.launch { pcSpeakerPlayer.playing.collect { pcMedia.phoneIsSpeaker(it) } }
+        scope.launch { pcMedia.all.collect { all -> pcStandIns.pcs(all.map { it.player }) } }
         // A PC connecting over Bluetooth, or going offline, changes the link's status. The
         // first look is when the core starts, once the activity log is ready for it.
         scope.launch(Dispatchers.Default) {
