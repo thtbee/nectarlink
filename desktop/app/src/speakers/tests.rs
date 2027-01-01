@@ -360,8 +360,10 @@ fn closing_puts_everything_back_and_changes_nothing_after() {
 #[test]
 fn notes_of_earlier_versions_are_read_once() {
     let dir = tempfile::tempdir().unwrap();
+    assert!(!has_old_notes(dir.path()), "so nobody asks for the default output");
     assert_eq!(old_notes(dir.path(), "laptop".into()), None);
     std::fs::write(dir.path().join("speakers-muted-for-phone"), b"").unwrap();
+    assert!(has_old_notes(dir.path()));
     std::fs::write(dir.path().join("speakers-lowered-for-call"), "72 18").unwrap();
     let old = old_notes(dir.path(), "laptop".into()).unwrap();
     assert_eq!(old.volume, Some(Was { was: 72, set: 18 }));

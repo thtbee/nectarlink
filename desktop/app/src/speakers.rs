@@ -110,7 +110,11 @@ pub(crate) fn close() {
 
 /// At start: puts back what a crash left changed.
 pub(crate) fn recover() {
-    let old = data_dir().zip(Live.default_id()).and_then(|(dir, device)| old_notes(&dir, device));
+    // Windows' sound service is asked only if there's something to put back:
+    // the start waits for its answer (#1923).
+    let old = data_dir()
+        .filter(|dir| has_old_notes(dir))
+        .and_then(|dir| Live.default_id().and_then(|device| old_notes(&dir, device)));
     keeper().recover(old, &Live, &NoteFile);
 }
 
@@ -509,10 +513,20 @@ fn data_dir() -> Option<PathBuf> {
     crate::core_host::try_host().map(|host| host.data_dir.clone())
 }
 
+/// The notes of earlier versions: muted for a phone, and lowered for a call.
+fn old_note_files(dir: &Path) -> (PathBuf, PathBuf) {
+    (dir.join("speakers-muted-for-phone"), dir.join("speakers-lowered-for-call"))
+}
+
+fn has_old_notes(dir: &Path) -> bool {
+    let (muted, lowered) = old_note_files(dir);
+    muted.exists() || lowered.exists()
+}
+
 /// What the notes of earlier versions say, which didn't name the device: the
 /// default one was meant. Removes them.
 fn old_notes(dir: &Path, device: String) -> Option<Changed> {
-    let (muted, lowered) = (dir.join("speakers-muted-for-phone"), dir.join("speakers-lowered-for-call"));
+    let (muted, lowered) = old_note_files(dir);
     let changed = Changed {
         device,
         volume: std::fs::read_to_string(&lowered).ok().and_then(|text| {
