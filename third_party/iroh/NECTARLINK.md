@@ -45,7 +45,9 @@ answer on it before it chose another. `Connection::set_stays` keeps a connection
 for other paths: with "USB only" on, the side that dialed opened the other one's way over
 Wi-Fi itself as the cable died, before it noticed. `Connection::handshake_confirmed` passes
 noq's on, for the check of a new tunnel: closed any sooner, it could be gone before the other
-device had it up.
+device had it up. `Connection::addrs_remote_named` passes on the addresses the other device says
+it has, which it sends for hole punching: on a phone's hotspot, the one among them that's the
+hotspot's own is opened and kept (`core/nectarlink-core/src/hotspot.rs`).
 
 ## A device that's only reached one way
 

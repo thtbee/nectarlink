@@ -1207,6 +1207,14 @@ impl Connection<HandshakeCompleted> {
         self.data.paths.set_stays(stays);
     }
 
+    /// NectarLink patch: the addresses the other side names as its own, which it sends over the
+    /// connection for hole punching. Only the side that dialed gets them: none on the other.
+    pub fn addrs_remote_named(&self) -> Vec<std::net::SocketAddr> {
+        self.inner
+            .get_remote_nat_traversal_addresses()
+            .unwrap_or_default()
+    }
+
     /// NectarLink patch: opens a path to `remote` beside the ones the connection has, and
     /// says whether it opened. The path selector then decides whether it's used, as for any
     /// other path. Only the side that dialed can open one: `false` on the other.
