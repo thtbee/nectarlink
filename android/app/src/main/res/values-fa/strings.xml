@@ -614,6 +614,7 @@
     <string name="remote_air_keep_aiming">ادامه نشانه‌گیری</string>
     <string name="remote_air_keep_aiming_hint">حرکت نشانگر بدون نگه داشتن پد</string>
     <string name="gamepad_open">دسته بازی</string>
+    <string name="gamepad_over_screen">دسته بازی روی صفحهٔ کامپیوتر</string>
     <string name="gamepad_title">دسته بازی برای %1$s</string>
     <string name="gamepad_close">بستن</string>
     <string name="gamepad_retry">تلاش دوباره</string>
@@ -693,6 +694,7 @@
     <string name="pc_mirror_capture_failed">اشتراک صفحه انجام نشد. قفل کامپیوتر را باز کنید، مجوزهای اشتراکش را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="pc_mirror_source_unavailable">این منبع در دسترس نیست. دوباره انتخاب کنید چه چیزی به اشتراک گذاشته شود.</string>
     <string name="pc_mirror_secure_screen">ویندوز روی کامپیوتر اجازه می‌خواهد. آنجا جواب بدهید تا کنترل برگردد.</string>
+    <string name="pc_mirror_secure_screen_turn_on">برای پاسخ دادن از اینجا، «پاسخ به درخواست‌های مدیر از گوشی» را در NectarLink روی کامپیوتر در تنظیمات › کنترل روشن کنید.</string>
     <string name="pc_mirror_pc_locked">کامپیوتر قفل است. قفلش را آنجا باز کنید تا کنترل برگردد.</string>
     <string name="pc_secure_desktop_prompt_title">درخواست مدیر در %1$s</string>
     <string name="pc_secure_desktop_yes">بله</string>

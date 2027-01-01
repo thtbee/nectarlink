@@ -603,6 +603,7 @@
     <string name="remote_air_keep_aiming">保持指向开启</string>
     <string name="remote_air_keep_aiming_hint">无需按住触控区即可移动指针</string>
     <string name="gamepad_open">手柄</string>
+    <string name="gamepad_over_screen">电脑屏幕上的手柄</string>
     <string name="gamepad_title">%1$s 的手柄</string>
     <string name="gamepad_close">关闭</string>
     <string name="gamepad_retry">重试</string>
@@ -682,6 +683,7 @@
     <string name="pc_mirror_capture_failed">屏幕共享失败。请解锁电脑，检查共享权限后重试。</string>
     <string name="pc_mirror_source_unavailable">此共享来源不可用。请重新选择要共享的内容。</string>
     <string name="pc_mirror_secure_screen">Windows 正在电脑上请求权限。在电脑上回应后即可恢复控制。</string>
+    <string name="pc_mirror_secure_screen_turn_on">要在这里回应，请在电脑上 NectarLink 的“设置 › 控制”中开启“用手机回应管理员提示”。</string>
     <string name="pc_mirror_pc_locked">电脑已锁定。在电脑上解锁后即可恢复控制。</string>
     <string name="pc_secure_desktop_prompt_title">%1$s 上的管理员提示</string>
     <string name="pc_secure_desktop_yes">是</string>

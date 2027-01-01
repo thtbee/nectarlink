@@ -79,7 +79,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 - The quality button sets the resolution (480p, 720p, 1080p or 1440p) and frame rate (15, 30 or 60 fps, plus 90 fps on compatible displays). Change the defaults under **Settings › Screen and control** on the phone. The PC can override either setting under **Settings › Screen › This PC's screen on your phones**.
 - 1440p and 90 fps are experimental limits. A smaller source stays at its own size. The PC, network and phone can all limit the frame rate. If playback stutters, try 1080p at 60 fps.
 - On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
-- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. You can let a phone [answer administrator prompts](#administrator-prompts) itself. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window. A program running as administrator can also hold the focus without showing a window, often once every other window is closed. NectarLink takes the focus back from it within a second or two. If the pointer still doesn't move, open any window on the PC.
+- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why, and how to answer it there the next time; once you answer or unlock it on the PC, the picture and control come back on their own. You can let a phone [answer administrator prompts](#administrator-prompts) itself. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window. A program running as administrator can also hold the focus without showing a window, often once every other window is closed. NectarLink takes the focus back from it within a second or two. If the pointer still doesn't move, open any window on the PC.
 
 #### <a id="administrator-prompts"></a>Answering administrator prompts from the phone
 
@@ -120,7 +120,7 @@ A button the PC can't do is faint and says why. Keys that really stay down, for 
 
 #### Gamepad
 
-Tap the controller button at the top of **Control PC** to use your phone as a game controller. The phone turns sideways and the PC gets an Xbox controller that games see like a real one.
+Tap the controller button at the top of **Control PC** and pick **Gamepad** to use your phone as a game controller, or **Gamepad over the PC's screen** to [see the game behind it](#gamepad-over-the-picture). The phone turns sideways and the PC gets an Xbox controller that games see like a real one.
 
 - Two sticks, a d-pad, **A B X Y**, the bumpers and triggers, **Back**, **Home** and **Start**. Put your thumbs on the sticks and your index fingers on top.
 - A stick starts wherever your thumb lands on its side of the screen, and stays with that thumb until it lifts. Tap it twice, quickly and without moving, and hold to click it in.
@@ -139,7 +139,7 @@ Tap the controller button at the top of **Control PC** to use your phone as a ga
 
 ##### Gamepad over the picture
 
-To see the game on the phone and play it there, open **Screen**, go to full screen and tap **Gamepad**. The same pad then lies over the PC's picture, see-through, with a bar at the top:
+To see the game on the phone and play it there, tap the controller button at the top of **Control PC** and pick **Gamepad over the PC's screen**. In full screen, **Gamepad** does the same. The same pad then lies over the PC's picture, see-through, with a bar at the top:
 
 - **Mouse** takes the pad away, and the whole picture moves the PC's pointer: drag to move it, tap to click. The bar gets **Right click** and **Esc**. **Gamepad** brings the pad back.
 - **Keyboard** opens the phone's keyboard. Close it to go back to what was there.

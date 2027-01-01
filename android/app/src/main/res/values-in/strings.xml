@@ -58,6 +58,7 @@
         <item quantity="other">%1$d item</item>
     </plurals>
     <string name="gamepad_open">Gamepad</string>
+    <string name="gamepad_over_screen">Gamepad di atas layar PC</string>
     <string name="gamepad_title">Gamepad untuk %1$s</string>
     <string name="gamepad_close">Tutup</string>
     <string name="gamepad_retry">Coba lagi</string>
@@ -2203,6 +2204,7 @@
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
     <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
     <string name="pc_mirror_secure_screen">Windows meminta izin di PC. Jawab di sana, lalu kontrol akan kembali.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Untuk menjawabnya di sini, aktifkan \"Jawab permintaan administrator dari ponsel\" di NectarLink di PC, di Pengaturan › Kontrol.</string>
     <string name="pc_mirror_pc_locked">PC terkunci. Buka kunci di sana, lalu kontrol akan kembali.</string>
     <string name="pc_secure_desktop_prompt_title">Permintaan admin di %1$s</string>
     <string name="pc_secure_desktop_yes">Ya</string>

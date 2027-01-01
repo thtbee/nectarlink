@@ -30,9 +30,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 
 ### New
 
-- **Play over your PC's picture.** In full screen, **Gamepad** lays the controller over the PC's screen on your
-  phone, see-through. One tap at the top swaps it for the mouse or the keyboard, and the game keeps its controller.
-  **Visibility** sets how solid it is. For Windows and Linux PCs. Thanks to Salme Bale for the idea.
+- **Play over your PC's picture.** Tap the controller at the top of **Control PC** and pick **Gamepad over the PC's
+  screen**: the controller lies over the picture on your phone, see-through. One tap there swaps it for the mouse or
+  the keyboard, and the game keeps its controller. **Visibility** sets how solid it is. For Windows and Linux PCs.
+  Thanks to Salme Bale for the idea.
 - **Move the Gamepad's buttons where you want them.** **Customize** in the Gamepad's options: drag the sticks and
   buttons, make them larger or smaller, or hide them. The pad over your PC's picture has its own arrangement. Thanks
   to [@Kyrillos-AI](https://github.com/Kyrillos-AI) for the idea

@@ -624,6 +624,7 @@
     <string name="remote_air_keep_aiming">Seguir apuntando</string>
     <string name="remote_air_keep_aiming_hint">Mueve el puntero sin mantener pulsado el panel</string>
     <string name="gamepad_open">Mando</string>
+    <string name="gamepad_over_screen">Mando sobre la pantalla del PC</string>
     <string name="gamepad_title">Mando para %1$s</string>
     <string name="gamepad_close">Cerrar</string>
     <string name="gamepad_retry">Reintentar</string>
@@ -703,6 +704,7 @@
     <string name="pc_mirror_capture_failed">No se pudo compartir la pantalla. Desbloquea el PC, comprueba los permisos para compartir y vuelve a intentarlo.</string>
     <string name="pc_mirror_source_unavailable">Esta fuente no está disponible. Vuelve a elegir qué quieres compartir.</string>
     <string name="pc_mirror_secure_screen">Windows está pidiendo permiso en el PC. Respóndelo allí y el control volverá.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Para responder aquí, activa «Responder a las solicitudes de administrador desde el teléfono» en NectarLink en el PC, en Ajustes › Control.</string>
     <string name="pc_mirror_pc_locked">El PC está bloqueado. Desbloquéalo allí y el control volverá.</string>
     <string name="pc_secure_desktop_prompt_title">Solicitud de administrador en %1$s</string>
     <string name="pc_secure_desktop_yes">Sí</string>

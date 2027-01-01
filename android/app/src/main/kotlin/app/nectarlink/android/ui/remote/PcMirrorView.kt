@@ -125,6 +125,7 @@ import app.nectarlink.android.ui.remote.pages.Runs
 import app.nectarlink.android.ui.remote.pages.ScreenEditing
 import app.nectarlink.android.ui.remote.pages.rememberScreenButtons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.unlock.FingerCheck
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.PenSample
@@ -197,6 +198,9 @@ internal fun PcMirrorView(
     editing: ScreenEditing? = null,
     /** Starts editing from full screen; the card's pencil is in the header. */
     onEdit: (() -> Unit)? = null,
+    /** Somebody picked the Gamepad over the picture outside of it: it opens in full screen, and [onPadOpened] hears it. */
+    openPadNow: Boolean = false,
+    onPadOpened: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val screen = page?.screen ?: PageKinds.screen()
@@ -723,6 +727,14 @@ internal fun PcMirrorView(
         enteredViaButton = false
         rotateLock = null
         currentOnFullScreenChange(false)
+    }
+
+    LaunchedEffect(openPadNow) {
+        if (openPadNow) {
+            enterFullScreen(fromButton = true)
+            openPad()
+            onPadOpened()
+        }
     }
 
     // The rotate button, only in full screen: it turns the picture the other way round and
@@ -1609,6 +1621,9 @@ internal fun PcMirrorView(
                         pcOnline = watch != null || pcInfo.online,
                         onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,
+                        mayAnswerPrompts = remember(pcId, secureScreen != null) {
+                            secureScreen != null && FingerCheck.supported(context) && !core.promptKeys.has(pcId)
+                        },
                         chooseAfterFailure = chooseAfterFailure,
                         isFullScreen = isFullScreen,
                         onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },

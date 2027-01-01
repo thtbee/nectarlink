@@ -611,6 +611,7 @@
     <string name="remote_air_keep_aiming">Giữ chế độ điều khiển</string>
     <string name="remote_air_keep_aiming_hint">Di chuyển con trỏ mà không cần giữ vào vùng cảm ứng</string>
     <string name="gamepad_open">Tay cầm</string>
+    <string name="gamepad_over_screen">Tay cầm trên màn hình PC</string>
     <string name="gamepad_title">Tay cầm cho %1$s</string>
     <string name="gamepad_close">Đóng</string>
     <string name="gamepad_retry">Thử lại</string>
@@ -690,6 +691,7 @@
 <string name="pc_mirror_capture_failed">Không thể chia sẻ màn hình. Hãy mở khóa PC, kiểm tra quyền chia sẻ và thử lại.</string>
 <string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
 <string name="pc_mirror_secure_screen">Windows đang yêu cầu cấp quyền trên PC. Hãy trả lời tại đó rồi quyền điều khiển sẽ trở lại.</string>
+<string name="pc_mirror_secure_screen_turn_on">Để trả lời tại đây, hãy bật \"Trả lời yêu cầu quản trị viên từ điện thoại\" trong NectarLink trên PC, ở Cài đặt › Điều khiển.</string>
 <string name="pc_mirror_pc_locked">PC đang bị khóa. Hãy mở khóa tại đó rồi quyền điều khiển sẽ trở lại.</string>
 <string name="pc_secure_desktop_prompt_title">Yêu cầu quản trị viên trên %1$s</string>
     <string name="pc_secure_desktop_yes">Có</string>

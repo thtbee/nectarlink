@@ -616,6 +616,7 @@
     <string name="remote_air_keep_aiming">계속 가리키기</string>
     <string name="remote_air_keep_aiming_hint">패드를 누르지 않고 포인터 이동</string>
     <string name="gamepad_open">게임패드</string>
+    <string name="gamepad_over_screen">PC 화면 위의 게임패드</string>
     <string name="gamepad_title">%1$s용 게임패드</string>
     <string name="gamepad_close">닫기</string>
     <string name="gamepad_retry">다시 시도</string>
@@ -695,6 +696,7 @@
     <string name="pc_mirror_capture_failed">화면 공유에 실패했습니다. PC 잠금을 해제하고 공유 권한을 확인한 다음 다시 시도하세요.</string>
     <string name="pc_mirror_source_unavailable">이 소스를 사용할 수 없습니다. 공유할 대상을 다시 선택하세요.</string>
     <string name="pc_mirror_secure_screen">PC에서 Windows가 권한을 요청하고 있습니다. PC에서 응답하면 다시 제어할 수 있습니다.</string>
+    <string name="pc_mirror_secure_screen_turn_on">여기서 응답하려면 PC의 NectarLink에서 설정 › 제어의 \"휴대폰에서 관리자 확인에 응답\"을(를) 켜세요.</string>
     <string name="pc_mirror_pc_locked">PC가 잠겨 있습니다. PC에서 잠금을 해제하면 다시 제어할 수 있습니다.</string>
     <string name="pc_secure_desktop_prompt_title">%1$s의 관리자 확인</string>
     <string name="pc_secure_desktop_yes">예</string>

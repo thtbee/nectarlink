@@ -627,6 +627,7 @@
     <string name="remote_air_keep_aiming">Celuj bez przytrzymania</string>
     <string name="remote_air_keep_aiming_hint">Poruszaj kursorem bez trzymania palca na panelu</string>
     <string name="gamepad_open">Gamepad</string>
+    <string name="gamepad_over_screen">Gamepad na ekranie komputera</string>
     <string name="gamepad_title">Gamepad dla %1$s</string>
     <string name="gamepad_close">Zamknij</string>
     <string name="gamepad_retry">Spróbuj ponownie</string>
@@ -706,6 +707,7 @@
     <string name="pc_mirror_capture_failed">Nie udało się udostępnić ekranu. Odblokuj komputer, sprawdź uprawnienia do udostępniania i spróbuj ponownie.</string>
     <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
     <string name="pc_mirror_secure_screen">Windows prosi o uprawnienia na komputerze. Odpowiedz na nim, a sterowanie wróci.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Aby odpowiedzieć tutaj, włącz „Odpowiadaj na monity administratora z telefonu” w NectarLink na komputerze, w Ustawienia › Sterowanie.</string>
     <string name="pc_mirror_pc_locked">Komputer jest zablokowany. Odblokuj go na miejscu, a sterowanie wróci.</string>
     <string name="pc_secure_desktop_prompt_title">Monit administratora na %1$s</string>
     <string name="pc_secure_desktop_yes">Tak</string>

@@ -649,6 +649,7 @@
     <string name="remote_air_keep_aiming">Keep aiming</string>
     <string name="remote_air_keep_aiming_hint">Move the pointer without holding the pad</string>
     <string name="gamepad_open">Gamepad</string>
+    <string name="gamepad_over_screen">Gamepad over the PC\'s screen</string>
     <string name="gamepad_title">Gamepad for %1$s</string>
     <string name="gamepad_close">Close</string>
     <string name="gamepad_retry">Try again</string>
@@ -736,6 +737,7 @@
     <string name="pc_mirror_capture_failed">Screen sharing failed. Unlock the PC, check its sharing permissions and try again.</string>
     <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
     <string name="pc_mirror_secure_screen">Windows is asking for permission on the PC. Answer it there, then control comes back.</string>
+    <string name="pc_mirror_secure_screen_turn_on">To answer it here, turn on Answer administrator prompts from the phone in NectarLink\'s Settings › Control on the PC.</string>
     <string name="pc_mirror_pc_locked">The PC is locked. Unlock it there, then control comes back.</string>
     <string name="pc_secure_desktop_prompt_title">Administrator prompt on %1$s</string>
     <string name="pc_secure_desktop_yes">Yes</string>

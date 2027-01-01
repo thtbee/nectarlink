@@ -66,6 +66,11 @@ class PcPadOverPictureTest {
     }
 
     private fun fullScreen(device: Device = ControlPcScene.pc()) {
+        open(device, RemoteMode.Screen)
+        press(R.string.pc_mirror_fullscreen)
+    }
+
+    private fun open(device: Device, mode: RemoteMode) {
         scene.running()
         scene.paired(device)
         compose.setContent {
@@ -85,7 +90,7 @@ class PcPadOverPictureTest {
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         RemoteScreen(
-                            device = device, core = scene.core, sensitivity = 1f, onBack = {}, initialMode = RemoteMode.Screen,
+                            device = device, core = scene.core, sensitivity = 1f, onBack = {}, initialMode = mode,
                             defaultResolution = 720, defaultFrameRate = 30,
                         )
                     }
@@ -93,7 +98,6 @@ class PcPadOverPictureTest {
             }
         }
         compose.waitForIdle()
-        press(R.string.pc_mirror_fullscreen)
     }
 
     private fun button(id: Int, vararg args: Any): SemanticsNodeInteraction =
@@ -125,6 +129,26 @@ class PcPadOverPictureTest {
     private fun back() {
         compose.runOnUiThread { backs.onBackPressed() }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `picked at the top of any page it opens over the screen`() {
+        upright = true
+        open(ControlPcScene.pc(), RemoteMode.Touchpad)
+        assertEquals(0, scene.screenAsks)
+        press(R.string.gamepad_open)
+        compose.onNodeWithText(app.getString(R.string.gamepad_over_screen)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("the PC is asked for its screen", 1, scene.screenAsks)
+        // It asks Android to turn the phone.
+        upright = false
+        compose.waitForIdle()
+        pad().assertExists()
+        press(R.string.gamepad_options, "Studio PC")
+        compose.onNodeWithText(app.getString(R.string.gamepad_leave)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        pad().assertDoesNotExist()
+        button(R.string.pc_mirror_exit_fullscreen).assertExists()
     }
 
     @Test

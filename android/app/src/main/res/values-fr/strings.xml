@@ -581,6 +581,7 @@
     <string name="remote_air_keep_aiming">Continuer à viser</string>
     <string name="remote_air_keep_aiming_hint">Déplace le pointeur sans maintenir le pavé</string>
     <string name="gamepad_open">Manette</string>
+    <string name="gamepad_over_screen">Manette sur l\'écran du PC</string>
     <string name="gamepad_title">Manette pour %1$s</string>
     <string name="gamepad_close">Fermer</string>
     <string name="gamepad_retry">Réessayer</string>
@@ -660,6 +661,7 @@
     <string name="pc_mirror_capture_failed">Le partage d\'écran a échoué. Déverrouillez le PC, vérifiez ses autorisations de partage et réessayez.</string>
     <string name="pc_mirror_source_unavailable">Cette source n\'est plus disponible. Choisissez à nouveau quoi partager.</string>
     <string name="pc_mirror_secure_screen">Windows demande une autorisation sur le PC. Répondez-y là-bas pour retrouver le contrôle.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Pour répondre ici, activez « Répondre aux demandes d\'administrateur depuis le téléphone » dans NectarLink sur le PC, dans Paramètres › Contrôle.</string>
     <string name="pc_mirror_pc_locked">Le PC est verrouillé. Déverrouillez-le là-bas pour retrouver le contrôle.</string>
     <string name="pc_secure_desktop_prompt_title">Demande d\'administrateur sur %1$s</string>
     <string name="pc_secure_desktop_yes">Oui</string>

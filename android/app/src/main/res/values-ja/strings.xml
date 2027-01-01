@@ -612,6 +612,7 @@
     <string name="remote_air_keep_aiming">操作をオンに保つ</string>
     <string name="remote_air_keep_aiming_hint">パッドを押し続けずにポインタを動かす</string>
     <string name="gamepad_open">ゲームパッド</string>
+    <string name="gamepad_over_screen">PCの画面に重ねたゲームパッド</string>
     <string name="gamepad_title">%1$s 用ゲームパッド</string>
     <string name="gamepad_close">閉じる</string>
     <string name="gamepad_retry">再試行</string>
@@ -691,6 +692,7 @@
     <string name="pc_mirror_capture_failed">画面共有に失敗しました。PCのロックを解除し、共有権限を確認してもう一度お試しください。</string>
     <string name="pc_mirror_source_unavailable">この共有元は利用できません。共有する対象を選び直してください。</string>
     <string name="pc_mirror_secure_screen">PCでWindowsの許可確認が表示されています。PC側で応答すると操作が戻ります。</string>
+    <string name="pc_mirror_secure_screen_turn_on">ここで応答するには、PCのNectarLinkの設定 › 操作で「スマートフォンから管理者の確認に応答」をオンにしてください。</string>
     <string name="pc_mirror_pc_locked">PCがロックされています。PC側でロックを解除すると操作が戻ります。</string>
     <string name="pc_secure_desktop_prompt_title">%1$s で管理者の確認</string>
     <string name="pc_secure_desktop_yes">はい</string>

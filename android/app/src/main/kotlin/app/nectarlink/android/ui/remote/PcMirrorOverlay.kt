@@ -74,6 +74,8 @@ internal fun BoxScope.PcMirrorStatusCard(
     // Wakes the PC, when it can be.
     onWake: (() -> Unit)?,
     secureScreen: Core.PcMirrorSecureScreenState?,
+    // This phone could answer the PC's administrator prompts, and nobody turned that on there.
+    mayAnswerPrompts: Boolean,
     chooseAfterFailure: (() -> Unit)?,
     isFullScreen: Boolean,
     onExitFullScreen: () -> Unit,
@@ -132,6 +134,14 @@ internal fun BoxScope.PcMirrorStatusCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (mayAnswerPrompts && !secureScreen.locked) {
+                Text(
+                    text = stringResource(R.string.pc_mirror_secure_screen_turn_on),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         } else if (!pcOnline) {
             Text(
                 text = stringResource(R.string.remote_offline_text, pcName),

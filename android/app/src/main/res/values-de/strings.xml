@@ -617,6 +617,7 @@
     <string name="remote_air_keep_aiming">Weiter zielen</string>
     <string name="remote_air_keep_aiming_hint">Zeiger bewegen, ohne das Feld zu halten</string>
     <string name="gamepad_open">Gamepad</string>
+    <string name="gamepad_over_screen">Gamepad über dem PC-Bildschirm</string>
     <string name="gamepad_title">Gamepad für %1$s</string>
     <string name="gamepad_close">Schließen</string>
     <string name="gamepad_retry">Erneut versuchen</string>
@@ -696,6 +697,7 @@
     <string name="pc_mirror_capture_failed">Die Bildschirmfreigabe ist fehlgeschlagen. Entsperre den PC, prüfe die Freigabeberechtigungen und versuche es erneut.</string>
     <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
     <string name="pc_mirror_secure_screen">Windows fragt auf dem PC nach einer Berechtigung. Bestätige sie dort, dann kehrt die Steuerung zurück.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Um hier zu antworten, aktiviere „Administratoranfragen auf dem Handy beantworten“ in NectarLink auf dem PC unter Einstellungen › Steuerung.</string>
     <string name="pc_mirror_pc_locked">Der PC ist gesperrt. Entsperre ihn dort, dann kehrt die Steuerung zurück.</string>
     <string name="pc_secure_desktop_prompt_title">Administratoranfrage auf %1$s</string>
     <string name="pc_secure_desktop_yes">Ja</string>

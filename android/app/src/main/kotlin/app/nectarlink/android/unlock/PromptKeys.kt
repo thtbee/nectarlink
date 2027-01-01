@@ -81,6 +81,9 @@ internal class PromptKeys(context: Context) : YesKeys {
         clear(pcId)
     }
 
+    /** Whether this phone was let in to answer [pcId]'s prompts. Its key may be gone since ([signer]). */
+    fun has(pcId: String): Boolean = prefs.contains(pcId)
+
     /**
      * What signs one Yes for [pcId], once a finger let it ([FingerCheck.ask]). Null when there's no
      * key any more, as after a fingerprint was added: the owner has to turn it on again at the PC.

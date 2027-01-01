@@ -622,6 +622,7 @@
     <string name="remote_air_keep_aiming">استمر في التصويب</string>
     <string name="remote_air_keep_aiming_hint">حرّك المؤشر دون الضغط على اللوحة</string>
     <string name="gamepad_open">يد التحكم</string>
+    <string name="gamepad_over_screen">يد التحكم فوق شاشة الكمبيوتر</string>
     <string name="gamepad_title">يد التحكم لـ %1$s</string>
     <string name="gamepad_close">إغلاق</string>
     <string name="gamepad_retry">حاول مرة أخرى</string>
@@ -701,6 +702,7 @@
     <string name="pc_mirror_capture_failed">فشلت مشاركة الشاشة. افتح قفل الكمبيوتر، وتحقق من أذونات المشاركة فيه، ثم حاول مرة أخرى.</string>
     <string name="pc_mirror_source_unavailable">هذا المصدر غير متوفر. اختر ما تريد مشاركته مرة أخرى.</string>
     <string name="pc_mirror_secure_screen">يطلب Windows إذنًا على الكمبيوتر. أجب عليه هناك، وسيعود التحكم بعدها.</string>
+    <string name="pc_mirror_secure_screen_turn_on">للرد عليه من هنا، شغّل «الرد على مطالبات المسؤول من الهاتف» في NectarLink على الكمبيوتر ضمن الإعدادات › التحكم.</string>
     <string name="pc_mirror_pc_locked">الكمبيوتر مقفل. افتح قفله هناك، وسيعود التحكم بعدها.</string>
     <string name="pc_secure_desktop_prompt_title">مطالبة مسؤول على %1$s</string>
     <string name="pc_secure_desktop_yes">نعم</string>

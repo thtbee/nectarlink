@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -34,8 +35,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,6 +80,7 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.ToolTitle
+import app.nectarlink.android.ui.kit.cardBorder
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.remote.pages.Board
 import app.nectarlink.android.ui.remote.pages.BoardEdits
@@ -186,6 +191,9 @@ fun RemoteScreen(
     }
     val page = pages.page(pageId) ?: pages.shown.first()
     val onScreenPage = page.surface == Surface.SCREEN
+    val screenPage = (pages.shown + pages.pages).firstOrNull { it.surface == Surface.SCREEN }
+    // Picked from the header, until the Screen page has opened it.
+    var padWanted by remember(device.id) { mutableStateOf(false) }
     val editing = state?.editing == true
     fun goTo(id: String) {
         // As they are by now: it may be a page that was just added.
@@ -333,6 +341,16 @@ fun RemoteScreen(
                     onBack = onBack,
                     onEdit = state?.let { it::edit },
                     onGamepad = { if (onOpenGamepadOverlay != null) onOpenGamepadOverlay() else gamepadOpen = true },
+                    onGamepadOverScreen = if (onOpenGamepadOverlay == null && screenPage != null) ({
+                        // The pad is for the whole screen, not for one app's window.
+                        if (sharedWindowId != null) {
+                            sourceSelectionTick++
+                            sharedWindowId = null
+                            sharedWindowTitle = ""
+                        }
+                        goTo(screenPage.id)
+                        padWanted = true
+                    }) else null,
                 )
             }
 
@@ -473,6 +491,8 @@ fun RemoteScreen(
                         stage = stage(shown),
                         editing = if (editing) rememberScreenEditing(state, shown, stage(shown), screenFullScreen) else null,
                         onEdit = state?.let { it::edit },
+                        openPadNow = padWanted,
+                        onPadOpened = { padWanted = false },
                         // With the touchpad on, the screen keeps its minimum free below it and
                         // the touchpad then takes whatever the screen's picture didn't need.
                         modifier = Modifier
@@ -524,7 +544,14 @@ fun RemoteScreen(
 
 /** Back, what this is and which PC it's for, the pencil and the Gamepad. */
 @Composable
-private fun RemoteHeader(device: Device, onBack: () -> Unit, onEdit: (() -> Unit)?, onGamepad: () -> Unit) {
+internal fun RemoteHeader(
+    device: Device,
+    onBack: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onGamepad: () -> Unit,
+    /** The Gamepad over the PC's picture, where there can be one: the button asks which. */
+    onGamepadOverScreen: (() -> Unit)?,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -552,11 +579,25 @@ private fun RemoteHeader(device: Device, onBack: () -> Unit, onEdit: (() -> Unit
             }
         }
         if (device.has("input.gamepad")) {
-            IconButton(onClick = onGamepad) {
-                Icon(
-                    painter = painterResource(NectarIcons.Gamepad),
-                    contentDescription = stringResource(R.string.gamepad_open),
-                )
+            var choosing by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { if (onGamepadOverScreen != null) choosing = true else onGamepad() }) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Gamepad),
+                        contentDescription = stringResource(R.string.gamepad_open),
+                    )
+                }
+                DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }, shape = MaterialTheme.shapes.small, border = cardBorder()) {
+                    for ((name, open) in listOf(R.string.gamepad_open to onGamepad, R.string.gamepad_over_screen to onGamepadOverScreen)) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(name)) },
+                            onClick = {
+                                choosing = false
+                                open?.invoke()
+                            },
+                        )
+                    }
+                }
             }
         }
     }

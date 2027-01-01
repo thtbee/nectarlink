@@ -614,6 +614,7 @@
     <string name="remote_air_keep_aiming">Не отпускать наведение</string>
     <string name="remote_air_keep_aiming_hint">Двигайте курсор, не удерживая панель</string>
     <string name="gamepad_open">Геймпад</string>
+    <string name="gamepad_over_screen">Геймпад поверх экрана ПК</string>
     <string name="gamepad_title">Геймпад для %1$s</string>
     <string name="gamepad_close">Закрыть</string>
     <string name="gamepad_retry">Повторить</string>
@@ -693,6 +694,7 @@
     <string name="pc_mirror_capture_failed">Не удалось показать экран. Разблокируйте ПК, проверьте разрешения на показ экрана и попробуйте снова.</string>
     <string name="pc_mirror_source_unavailable">Этот источник недоступен. Выберите, чем поделиться, ещё раз.</string>
     <string name="pc_mirror_secure_screen">Windows запрашивает разрешение на ПК. Ответьте там, и управление вернётся.</string>
+    <string name="pc_mirror_secure_screen_turn_on">Чтобы отвечать здесь, включите «Отвечать на запросы администратора с телефона» в NectarLink на ПК: Настройки › Управление.</string>
     <string name="pc_mirror_pc_locked">ПК заблокирован. Разблокируйте его там, и управление вернётся.</string>
     <string name="pc_secure_desktop_prompt_title">Запрос администратора на %1$s</string>
     <string name="pc_secure_desktop_yes">Да</string>
