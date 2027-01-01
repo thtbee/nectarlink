@@ -83,7 +83,7 @@ jobs:
       # run's: its code and data are the real ones, its signature isn't tested.
       - name: Get 0.1.7 and sign it with the same key
         env:
-          APK: https://github.com/offhive/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk
+          APK: https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk
           SHA256: d5d7b35702892f0f2b93381ac818a57e6149e9d3920bd8a0ed493d156de21bce
         run: |
           set -euo pipefail

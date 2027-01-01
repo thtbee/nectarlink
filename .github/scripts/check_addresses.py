@@ -50,6 +50,11 @@ OLD_ON_PURPOSE = {
     "ios/scripts/check-ios-store-build.py": BOTH,
     "ios/scripts/test_check_ios_store_build.py": BOTH,
     "scripts/test-updater.ps1": FEEDS,
+    ".github/workflows/ci.yml": "only for a check before the move",
+    ".github/workflows/android-emulator.yml": "only for a check before the move",
+    "scripts/smoke-real-update.ps1": "only for a check before the move",
+    "scripts/smoke-update-arrives.ps1": "only for a check before the move",
+    "scripts/smoke-upgrade.ps1": "only for a check before the move",
 }
 # The changelog is newest first: from this heading down it's from before the move.
 LAST_BEFORE_THE_MOVE = "## 0.1.9"

@@ -76,7 +76,7 @@ function Get-Setup([string]$wanted) {
     $name = "Nectarlink-$wanted-x64-setup.exe"
     $to = Join-Path $work $wanted
     for ($round = 1; ; $round++) {
-        gh release download "v$wanted" --repo offhive/nectarlink --dir $to --clobber --pattern $name --pattern SHA256SUMS.txt | Out-Host
+        gh release download "v$wanted" --repo thtbee/nectarlink --dir $to --clobber --pattern $name --pattern SHA256SUMS.txt | Out-Host
         if ($LASTEXITCODE -eq 0) { break }
         if ($round -eq 4) { throw "can't download $name" }
         Start-Sleep (20 * $round)

@@ -192,7 +192,7 @@ jobs:
         timeout-minutes: 8
         env:
           NECTARLINK_LOOPBACK_ONLY: "0"
-          ARCHIVE: https://github.com/offhive/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
+          ARCHIVE: https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64-cli.tar.xz
           SHA256: 3789c5e95715d74416f23033d7dbad883ea63f9e89742df0e9c2be3c823ac843
         run: |
           set -euo pipefail

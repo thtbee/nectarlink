@@ -93,7 +93,7 @@ New-Item -ItemType Directory -Force (Join-Path $served 'channels') | Out-Null
 # What the app has to find: the newer of what the two channels' feeds name.
 $feeds = foreach ($channel in 'stable', 'nightly') {
     $file = Join-Path $served "channels\$channel.sig.json"
-    curl.exe -fsSL --retry 5 --retry-all-errors -o $file "https://raw.githubusercontent.com/offhive/nectarlink/channels/$channel.sig.json"
+    curl.exe -fsSL --retry 5 --retry-all-errors -o $file "https://raw.githubusercontent.com/thtbee/nectarlink/channels/$channel.sig.json"
     if ($LASTEXITCODE) { throw "can't read the $channel feed" }
     (Get-Content $file -Raw | ConvertFrom-Json).feed | ConvertFrom-Json
 }
