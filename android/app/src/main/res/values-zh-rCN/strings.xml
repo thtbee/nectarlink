@@ -268,6 +268,10 @@
     <string name="app_window_cant_ask">手机无法询问。请在手机上打开 NectarLink 的通知，或打开 NectarLink，然后再次打开应用。</string>
     <string name="app_window_allowed_late">已允许。请在 %1$s 上再次打开应用。</string>
     <string name="pc_input_own_screen">只有手机本身或已获 USB 调试授权的电脑可以点按这里。</string>
+    <string name="pc_input_debugging_off">要从电脑点按这里，请在手机上开启 USB 调试或无线调试。</string>
+    <string name="pc_input_checking">正在确认这台电脑能否点按这里，请稍后再试。</string>
+    <string name="pc_input_pc_setting">要点按这里，请在电脑的 NectarLink 中开启“使用 USB 调试”。</string>
+    <string name="pc_input_not_reached">电脑上的 adb 连接不到这部手机，请使用数据线或无线调试。</string>
     <string name="pc_input_answer_here">请在手机上，或从已获 USB 调试授权的电脑点按此处。</string>
     <string name="pc_own_screens_note">只有当这台电脑拥有对这部手机的 USB 调试权限时，这里的 NectarLink 自身界面才接受来自它的点按。</string>
     <string name="app_window_locked">手机已锁定。请解锁后再打开应用。</string>

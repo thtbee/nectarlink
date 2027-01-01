@@ -17,6 +17,11 @@ pub(super) fn own_send_helper_key(pc: &DeviceId) -> String {
     format!("own_send_helper:{pc}")
 }
 
+/// PC side: this PC's adb reached that phone once ([`Store::adb_reached`]).
+pub(super) fn adb_reached_key(phone: &DeviceId) -> String {
+    format!("adb_reached:{phone}")
+}
+
 fn read_key(hex: &str) -> Option<DeviceId> {
     data_encoding::HEXLOWER.decode(hex.as_bytes()).ok()?.try_into().ok().map(DeviceId)
 }
@@ -494,6 +499,25 @@ impl Store {
         self.with(|c| c.execute("DELETE FROM meta WHERE key = ?1 AND value = 'none'", [key]).map(|_| ()))
     }
 
+    /// PC side: whether this PC's adb ever reached the paired `phone`, which showed through
+    /// it who it is.
+    #[cfg_attr(not(feature = "adb"), allow(dead_code))]
+    pub(crate) fn adb_reached(&self, phone: &DeviceId) -> Result<bool> {
+        let key = adb_reached_key(phone);
+        let kept =
+            self.with(|c| c.query_row("SELECT 1 FROM meta WHERE key = ?1", [key], |_| Ok(())).optional())?;
+        Ok(kept.is_some())
+    }
+
+    /// Keeps that it did. Only for a paired device, so nothing outlives its pairing.
+    #[cfg_attr(not(feature = "adb"), allow(dead_code))]
+    pub(crate) fn note_adb_reached(&self, phone: &DeviceId) -> Result<()> {
+        if !self.is_paired(phone)? || self.adb_reached(phone)? {
+            return Ok(());
+        }
+        self.set_meta(&adb_reached_key(phone), Some("1"))
+    }
+
     fn set_meta(&self, key: &str, value: Option<&str>) -> Result<()> {
         self.with(|c| {
             match value {
@@ -633,6 +657,7 @@ impl Store {
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [adb_reached_key(id)]);
             let _ = super::doorbell::forget(c, id);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)]);
@@ -671,6 +696,7 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [adb_reached_key(id)])?;
             super::doorbell::forget(&tx, id)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)])?;

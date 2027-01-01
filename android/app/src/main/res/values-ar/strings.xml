@@ -274,6 +274,10 @@
     <string name="app_window_cant_ask">تعذّر على الهاتف أن يسأل. فعّل إشعارات NectarLink عليه، أو افتح NectarLink عليه، ثم افتح التطبيق مرة أخرى.</string>
     <string name="app_window_allowed_late">تم السماح. افتح التطبيق مرة أخرى على %1$s.</string>
     <string name="pc_input_own_screen">لا يُقبل النقر هنا إلا من الهاتف أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
+    <string name="pc_input_debugging_off">للنقر هنا من الكمبيوتر، فعّل تصحيح أخطاء USB أو تصحيح الأخطاء اللاسلكي على الهاتف.</string>
+    <string name="pc_input_checking">جارٍ التحقق مما إذا كان يُسمح لهذا الكمبيوتر بالنقر هنا. حاول مجددًا بعد لحظات.</string>
+    <string name="pc_input_pc_setting">للنقر هنا، فعّل «استخدام تصحيح أخطاء USB» في NectarLink على الكمبيوتر.</string>
+    <string name="pc_input_not_reached">لا يصل adb على الكمبيوتر إلى هذا الهاتف. استخدم كابلًا أو تصحيح الأخطاء اللاسلكي.</string>
     <string name="pc_input_answer_here">انقر على هذا من الهاتف، أو من كمبيوتر يُسمح له بتصحيح أخطاء USB.</string>
     <string name="pc_own_screens_note">لا تقبل شاشات NectarLink نفسه هنا النقر من هذا الكمبيوتر إلا ما دام لديه وصول إلى هذا الهاتف عبر تصحيح أخطاء USB.</string>
     <string name="action_close_all">إغلاق الكل</string>

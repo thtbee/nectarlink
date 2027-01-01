@@ -80,8 +80,13 @@ class AdbProofsTest {
         proofs.changed()
         assertFalse(proofs.holds("a"))
         // An answer to a question from before it says nothing about now.
-        proofs.answered("c", late, proved = true)
+        assertFalse(proofs.answered("c", late, proved = true))
         assertFalse(proofs.holds("c"))
-        for (pc in listOf("a", "b", "c")) assertNotNull("$pc is asked again at once", proofs.ask(pc, blocked = false))
+        for (pc in listOf("a", "b", "c")) {
+            val again = proofs.ask(pc, blocked = false)
+            assertNotNull("$pc is asked again at once", again)
+            assertTrue("and that answer counts", proofs.answered(pc, again!!, proved = true))
+            assertTrue(proofs.holds(pc))
+        }
     }
 }

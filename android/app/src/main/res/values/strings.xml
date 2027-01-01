@@ -293,6 +293,10 @@
     <string name="app_window_cant_ask">The phone couldn\'t ask. Turn on NectarLink\'s notifications there, or open NectarLink on it, then open the app again.</string>
     <string name="app_window_allowed_late">Allowed. Open the app again on %1$s.</string>
     <string name="pc_input_own_screen">Only the phone, or a PC with USB debugging access to it, can tap here.</string>
+    <string name="pc_input_debugging_off">To tap here from a PC, turn on USB or Wireless debugging on the phone.</string>
+    <string name="pc_input_checking">Checking whether this PC may tap here. Try again in a moment.</string>
+    <string name="pc_input_pc_setting">To tap here, turn on “Use USB debugging” in NectarLink on the PC.</string>
+    <string name="pc_input_not_reached">The PC\'s adb doesn\'t reach this phone. Use a cable or Wireless debugging.</string>
     <string name="pc_input_answer_here">Tap this on the phone, or from a PC with USB debugging access to it.</string>
     <string name="pc_own_screens_note">NectarLink\'s own screens here take this PC\'s taps only while it has USB debugging access to this phone.</string>
     <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>

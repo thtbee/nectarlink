@@ -76,7 +76,7 @@ phone whose own screen is broken.
 | `adb.proof` | PC | Shows a phone that it has debugging access to it, when asked |
 
 ```
-t = "adb.prove"   id = n   b = { nonce: text }
+t = "adb.prove"   id = n   b = { nonce: text, ? port: uint }
 t = "ok"          re = n
 ```
 
@@ -93,6 +93,22 @@ t = "ok"          re = n
    UID is the shell's or root's. Android runs a computer's commands as the shell
    only after it accepted that computer's debugging key.
 4. The PC answers `ok`, or `UNSUPPORTED` when its adb doesn't reach the phone.
+
+**A PC whose adb lost the phone.** adb connects by itself only to a phone whose wireless
+debugging it hears announced, and that doesn't always get from Wi-Fi to a PC on a network
+cable. When a PC that is held back doesn't show its access and wireless debugging is on,
+the phone asks again with a new `nonce` and `port`, where its own wireless debugging
+listens (it looks on its loopback). A PC that finds no connection in step 2 **MAY** then
+have adb connect to that port, or to where adb heard the phone announced, but only:
+
+- at an address on this network that it knows to be the phone's, and a port from 1024 up,
+- when its adb has reached this phone before, since the two were paired,
+- while its user lets NectarLink use the network for that phone.
+
+It has the phone prove itself over that connection first (§5), and disconnects it when
+that fails. `adb connect` never pairs: adbd takes only a key the phone's user accepted.
+`port` proves nothing; only the nonce does. Older PCs ignore it, and older phones don't
+send it.
 
 The phone **MUST** go only by the nonce: it has to be there, kept for the ID of
 the PC it asked, each used once. The PC's answer proves nothing. A phone **MUST

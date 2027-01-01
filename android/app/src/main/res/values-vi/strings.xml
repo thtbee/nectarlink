@@ -271,6 +271,10 @@
     <string name="app_window_cant_ask">Điện thoại không hỏi được. Hãy bật thông báo của NectarLink trên điện thoại hoặc mở NectarLink trên đó, rồi mở lại ứng dụng.</string>
     <string name="app_window_allowed_late">Đã cho phép. Hãy mở lại ứng dụng trên %1$s.</string>
     <string name="pc_input_own_screen">Chỉ điện thoại, hoặc PC có quyền gỡ lỗi USB, mới chạm được ở đây.</string>
+    <string name="pc_input_debugging_off">Để chạm ở đây từ PC, hãy bật gỡ lỗi USB hoặc Gỡ lỗi không dây trên điện thoại.</string>
+    <string name="pc_input_checking">Đang kiểm tra xem PC này có được chạm ở đây không. Hãy thử lại sau giây lát.</string>
+    <string name="pc_input_pc_setting">Để chạm ở đây, hãy bật “Dùng gỡ lỗi USB” trong NectarLink trên PC.</string>
+    <string name="pc_input_not_reached">adb trên PC không tới được điện thoại này. Hãy dùng cáp hoặc Gỡ lỗi không dây.</string>
     <string name="pc_input_answer_here">Hãy chạm vào đây trên điện thoại hoặc từ PC có quyền gỡ lỗi USB.</string>
     <string name="pc_own_screens_note">Màn hình của chính NectarLink ở đây chỉ nhận thao tác chạm từ PC này khi PC có quyền gỡ lỗi USB với điện thoại này.</string>
 <string name="app_window_locked">Điện thoại đang khóa. Hãy mở khóa rồi mở lại ứng dụng.</string>

@@ -20,6 +20,8 @@ const USUAL_PORT: u16 = 5555;
 const MAX_TRIED: usize = 3;
 /// How long a phone adb just connected to may take to come online in its list.
 const ONLINE_LIMIT: Duration = Duration::from_secs(3);
+/// How long one address may take when adb connects again by itself ([`connect_again`]).
+const AGAIN_LIMIT: Duration = Duration::from_secs(12);
 
 /// An adb device that proved to be a paired phone.
 #[derive(Clone, PartialEq, Eq)]
@@ -179,7 +181,76 @@ pub(crate) async fn find_phone(shared: &Shared, phone: DeviceId, how: &AdbLook) 
         let states: Vec<&str> = devices.iter().map(|d| d.state.as_str()).collect();
         why_not(&states, &look.said, refused)
     };
-    tokio::time::timeout(FIND_LIMIT, find).await.unwrap_or(AdbPhone::NoAnswer)
+    let found = tokio::time::timeout(FIND_LIMIT, find).await.unwrap_or(AdbPhone::NoAnswer);
+    if matches!(found, AdbPhone::Ready(_)) {
+        let _ = shared.store.note_adb_reached(&phone);
+    }
+    found
+}
+
+/// Has adb connect again to `phone`, whose Wireless debugging is on but which adb doesn't
+/// list: it connects by itself only to what it hears announced, and announcements often don't
+/// get from Wi-Fi to a PC on a network cable. At `port` of the phone's addresses on this
+/// network, when the phone said where its debugging listens, or where adb found it.
+///
+/// Nobody at this PC asked for it, so: only a phone this PC's adb has reached before, only
+/// where NectarLink may use the network for it, and only a connection on which the phone
+/// proves itself is kept. adb never pairs here, and the phone asks nothing.
+pub(crate) async fn connect_again(
+    shared: &Shared,
+    server: SocketAddr,
+    phone: DeviceId,
+    port: Option<u16>,
+) -> Option<ProvedAdb> {
+    if shared.usb_only()
+        || !shared.bluetooth_only.allows_network(&phone)
+        || !shared.store.adb_reached(&phone).unwrap_or(false)
+    {
+        return None;
+    }
+    let devices = nectarlink_adb::list_devices(server).await.ok()?;
+    if devices.iter().any(|device| device.transport().is_none()) {
+        return None;
+    }
+    let in_use: Vec<IpAddr> = shared
+        .session(&phone)
+        .map(|s| s.remote_ip_addrs().into_iter().map(|a| a.ip().to_canonical()).collect())
+        .unwrap_or_default();
+    let mut ips = known_ips(shared, &phone);
+    ips.retain(|ip| !ip.is_loopback() && shared.is_lan_peer_ip(&phone, *ip));
+    ips.sort_by_key(|ip| (!in_use.contains(ip), ip.is_ipv6()));
+    let found = nectarlink_adb::wireless_debugging(server).await;
+    let mut look = Look::new(shared, server, phone, None);
+    for addr in where_again(&found, port, &ips, &devices) {
+        let proved = tokio::time::timeout(AGAIN_LIMIT, look.at(addr, &devices, &ips)).await;
+        if let Ok(Some(proved)) = proved {
+            tracing::info!(peer = %phone.short(), "adb is connected to a phone's wireless debugging again");
+            return Some(proved);
+        }
+        let _ = nectarlink_adb::disconnect(server, addr).await;
+    }
+    None
+}
+
+/// Where adb is to connect again: first where the phone says its debugging listens, which is
+/// newer than what was announced. Not where adb is connected already, by address or by name.
+fn where_again(
+    found: &[WirelessPhone],
+    port: Option<u16>,
+    ips: &[IpAddr],
+    devices: &[AdbDevice],
+) -> Vec<SocketAddr> {
+    let listed = |addr: &SocketAddr| {
+        let mut named = found.iter().filter(|phone| phone.addr == *addr);
+        named.any(|p| devices.iter().any(|d| d.is_online() && d.serial.trim_end_matches('.') == p.serial))
+    };
+    let port = port.filter(|port| *port >= 1024);
+    let mut said: Vec<SocketAddr> =
+        ips.iter().filter_map(|ip| Some(SocketAddr::new(*ip, port?))).filter(|addr| !listed(addr)).collect();
+    let mut addrs: Vec<SocketAddr> = said.drain(..said.len().min(1)).collect();
+    addrs.extend(reachable(found, ips, devices));
+    addrs.extend(said);
+    to_try(&addrs, &[], devices)
 }
 
 /// The serial `phone` has on its cable now, if it's on one.
@@ -558,6 +629,31 @@ mod tests {
         assert!(to_try(&[], &[], &[]).is_empty());
         let many: Vec<SocketAddr> = (1..9).map(|n| SocketAddr::from(([10, 0, 0, n], 5555))).collect();
         assert_eq!(to_try(&many, &[], &[]).len(), MAX_TRIED);
+    }
+
+    #[test]
+    fn adb_connects_again_where_the_phone_says_first() {
+        let addr = |text: &str| text.parse::<SocketAddr>().unwrap();
+        let ips = ["192.168.1.40", "10.0.0.7"].map(|ip| ip.parse::<IpAddr>().unwrap());
+        let announced = WirelessPhone {
+            serial: "adb-PIXEL9-abc (2)._adb-tls-connect._tcp".into(),
+            addr: addr("192.168.1.40:37123"),
+        };
+        let found = std::slice::from_ref(&announced);
+        // The one announced can be from before its debugging was turned off and on.
+        assert_eq!(
+            where_again(found, Some(41009), &ips, &[]),
+            [addr("192.168.1.40:41009"), announced.addr, addr("10.0.0.7:41009")]
+        );
+        assert_eq!(where_again(found, None, &ips, &[]), [announced.addr]);
+        assert_eq!(where_again(&[], Some(41009), &ips[..1], &[]), [addr("192.168.1.40:41009")]);
+        assert!(where_again(&[], Some(80), &ips, &[]).is_empty(), "never adb's port");
+        assert!(where_again(found, Some(41009), &[], &[]).is_empty(), "no address known to be the phone's");
+        // Connected already, under its name or its address.
+        for serial in [announced.serial.as_str(), "192.168.1.40:37123"] {
+            let there = [device(serial, "device", "4")];
+            assert!(where_again(found, Some(37123), &ips[..1], &there).is_empty(), "{serial}");
+        }
     }
 
     #[test]
