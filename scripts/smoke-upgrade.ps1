@@ -413,6 +413,14 @@ foreach ($name in 'Nectarlink Finish Update', 'Nectarlink Watch Update') {
 Check 'updates install by themselves again, and no failure is counted' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld) -and (FailedUpdates) -eq 0)
 Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup finished')
 Check 'so does the result' ((LastResult).outcome -eq 'worked')
+# Until this build has 0.1.9's number, it's older than oldest-ok.txt itself, and setup can't go by that
+# file: 0.1.8-nightly.10 stays as the version before. It goes here, as it would after its time.
+$keys = 'HKLM:\Software\Nectarlink'
+if ([version]($newVersion -replace '-.*') -lt [version]'0.1.9' -and (Get-ItemProperty $keys).PSObject.Properties['Previous']) {
+    Check "$oldVersion is kept, as it put itself in place" ((Get-ItemProperty $keys).Previous -eq $oldVersion -and $oldVersion -eq '0.1.8-nightly.10')
+    Remove-Item -Recurse -Force (Join-Path $dir 'previous'), (Join-Path $dir 'previous.added') -ErrorAction SilentlyContinue
+    Remove-ItemProperty $keys -Name Previous, PreviousUntil
+}
 # The camera service may keep a DLL set aside until the next restart.
 $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
