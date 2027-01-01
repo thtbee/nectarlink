@@ -14,7 +14,10 @@ import kotlin.math.abs
  * go first, and a player that shows nothing of them gets keys:
  *
  * - Play and pause go again as a key after [REACT_MS]. Both say what should
- *   be, so a player that was only slow ends up the same.
+ *   be, so a player that was only slow ends up the same. Not for a player
+ *   whose sound is on another device: its answer has to come back from there,
+ *   and some take a second play that gets there as a pause (#1909). It's
+ *   treated like a skip.
  * - Next and previous are never sent again, since a slow player would skip
  *   twice. The next press goes as a key instead.
  * - Seeking has no key, so it only ever goes to the controls.
@@ -30,6 +33,9 @@ internal class PlayerCommands(
     interface Player {
         /** Its app's package. */
         val app: String
+
+        /** Whether its sound is on another device (a TV, a speaker, a PC). */
+        val remote: Boolean
 
         /** What it shows now, or null when it shows no state; what it plays only [withTrack]. */
         fun now(withTrack: Boolean): Seen?
@@ -61,6 +67,8 @@ internal class PlayerCommands(
         val way: Way,
         /** Whether the other way was tried before this one. */
         val again: Boolean,
+        /** Sent once only: the next press goes the other way instead. */
+        val once: Boolean,
     )
 
     /** Commands whose player hasn't reacted yet, by session. */
@@ -69,8 +77,8 @@ internal class PlayerCommands(
     /** What each app's players reacted to last. */
     private val known = mutableMapOf<String, Way>()
 
-    /** Apps that ignored a skip by the controls: the next one goes as a key. */
-    private val skipByKey = mutableSetOf<String>()
+    /** Apps that ignored what's sent only once by the controls: the next goes as a key. */
+    private val nextByKey = mutableSetOf<String>()
 
     /** Sends [action] to [player], whose session is [session]. */
     @Synchronized
@@ -87,12 +95,13 @@ internal class PlayerCommands(
         // from ever running out.
         val pending = last?.takeIf { it.action == action }
         val way = pending?.way ?: known[player.app]
-            ?: if (action.isSkip && player.app in skipByKey) Way.KEYS else Way.CONTROLS
+            ?: if (player.app in nextByKey && (action.isSkip || player.remote)) Way.KEYS else Way.CONTROLS
         if (pending == null) {
             waiting.remove(session)
             val before = player.now(withTrack = action.isSkip)
             if (before != null && !action.isSoAlready(before)) {
-                await(session, Waiting(player, action, before, way, again = false))
+                val once = action.isSkip || player.remote
+                await(session, Waiting(player, action, before, way, again = false, once))
             }
         }
         player.send(action, way)
@@ -123,23 +132,23 @@ internal class PlayerCommands(
         }
         waiting.remove(session)
         val app = command.player.app
-        if (command.action.isSkip) {
-            // A player with nothing to skip to shows nothing either, so this
-            // takes back nothing that's known.
-            if (app !in known && !skipByKey.remove(app) && command.way == Way.CONTROLS) skipByKey.add(app)
+        // A player with nothing to skip to shows nothing either, so a skip
+        // takes back nothing that's known.
+        if (!command.action.isSkip) known.remove(app)
+        if (command.once) {
+            if (app !in known && !nextByKey.remove(app) && command.way == Way.CONTROLS) nextByKey.add(app)
             return
         }
-        known.remove(app)
         if (command.again) return
         val other = if (command.way == Way.CONTROLS) Way.KEYS else Way.CONTROLS
-        await(session, Waiting(command.player, command.action, command.before, other, again = true))
+        await(session, Waiting(command.player, command.action, command.before, other, again = true, once = false))
         runCatching { command.player.send(command.action, other) }
     }
 
     private fun learn(session: Any, command: Waiting) {
         waiting.remove(session)
         known[command.player.app] = command.way
-        skipByKey.remove(command.player.app)
+        nextByKey.remove(command.player.app)
     }
 
     private fun Player.send(action: MediaAction, way: Way) = when (way) {

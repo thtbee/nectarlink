@@ -36,6 +36,7 @@ class PlayerCommandsTest {
         playing: Boolean = false,
         /** Whether it has a state at all. */
         val shows: Boolean = true,
+        override val remote: Boolean = false,
     ) : PlayerCommands.Player {
         val got = mutableListOf<String>()
         var track = 1
@@ -300,6 +301,38 @@ class PlayerCommandsTest {
         p.press(MediaAction.SEEK, 42_000)
         pass(5_000)
         assertEquals(listOf("control SEEK 42000"), p.got)
+    }
+
+    // A music app that plays on the PC took a second play, sent while the
+    // first still loaded, as a pause (#1909).
+    @Test
+    fun `a player that plays on another device gets play and pause once`() {
+        for (action in listOf(MediaAction.PLAY, MediaAction.PAUSE)) {
+            val p = Fake(
+                app = "remote $action",
+                slowMs = PlayerCommands.REACT_MS + 2_000,
+                playing = action == MediaAction.PAUSE,
+                remote = true,
+            )
+            p.press(action)
+            pass(10_000)
+            assertEquals(listOf("control $action"), p.got)
+            assertEquals(action == MediaAction.PLAY, p.playing)
+        }
+    }
+
+    @Test
+    fun `one on another device that ignores the controls gets the next press as a key`() {
+        val p = Fake(controls = false, remote = true)
+        p.press(MediaAction.PLAY)
+        pass(5_000)
+        assertFalse(p.playing)
+        p.press(MediaAction.PLAY)
+        pass(5_000)
+        assertTrue(p.playing)
+        p.press(MediaAction.PAUSE)
+        pass(5_000)
+        assertEquals(listOf("control PLAY", "key PLAY", "key PAUSE"), p.got)
     }
 
     @Test
