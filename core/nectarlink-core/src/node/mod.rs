@@ -415,6 +415,8 @@ pub(crate) struct Shared {
     usb_only: Arc<std::sync::atomic::AtomicBool>,
     /// The devices that are only reached over Bluetooth ([`Node::set_bluetooth_only`]).
     pub(crate) bluetooth_only: Arc<crate::path_choice::OverBluetooth>,
+    /// This device's own hotspot, and which devices are reached over one.
+    pub(crate) hotspots: Arc<crate::hotspot::Hotspots>,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
     /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
     /// says otherwise.

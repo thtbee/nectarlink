@@ -141,6 +141,8 @@ pub(crate) struct Session {
     goes_along: AtomicBool,
     /// See [`Session::goes_on_trying`].
     tries_cable: Mutex<Option<std::net::SocketAddr>>,
+    /// See [`Session::begins_hotspot_look`].
+    looks_for_hotspot: AtomicBool,
     /// See [`Session::network_addr`].
     network_addr: Mutex<Option<std::net::SocketAddr>>,
     /// Within [`CABLE_SETTLES_WITHIN`] of its start, or of a cable going in.
@@ -301,6 +303,7 @@ impl Session {
             carries_on: AtomicBool::new(false),
             goes_along: AtomicBool::new(false),
             tries_cable: Mutex::new(None),
+            looks_for_hotspot: AtomicBool::new(false),
             network_addr: Mutex::new(None),
             settling: AtomicBool::new(true),
             cable_went_in: Default::default(),
@@ -508,6 +511,21 @@ impl Session {
     /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
     pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
         self.dialed() && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+    }
+
+    /// The addresses the peer says are its own, over the connection itself. Only the side that
+    /// dialed hears them: none on the other.
+    pub(crate) fn addrs_it_named(&self) -> Vec<std::net::SocketAddr> {
+        self.conn.addrs_remote_named()
+    }
+
+    /// Notes that one looks for the peer over a hotspot. False when another does already.
+    pub(crate) fn begins_hotspot_look(&self) -> bool {
+        !self.looks_for_hotspot.swap(true, Ordering::AcqRel)
+    }
+
+    pub(crate) fn ends_hotspot_look(&self) {
+        self.looks_for_hotspot.store(false, Ordering::Release);
     }
 
     /// The peer said on this session that it takes it along when a cable goes in or out

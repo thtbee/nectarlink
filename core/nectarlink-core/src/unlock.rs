@@ -535,6 +535,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::UNLOCK_ENROLL => match env.body::<UnlockEnroll>() {
             Ok(enroll) if enroll.is_valid() => {
                 session.wait_for_selected_path(PATH_SETTLE).await;
+                shared.prefer_hotspot(session).await;
                 // Unsupported, not Denied: the PC then says to turn it on here,
                 // rather than that the phone's owner said no (#579).
                 if !shared.toggle_on(&session.peer, TOGGLE) {
@@ -588,6 +589,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::UNLOCK_REQUEST => match env.body::<UnlockRequest>() {
             Ok(request) if request.is_valid() => {
                 session.wait_for_selected_path(PATH_SETTLE).await;
+                shared.prefer_hotspot(session).await;
                 if !allowed(shared, session) {
                     not_allowed(shared, session)
                 } else {
@@ -654,6 +656,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // Still DENIED, so phones before 0.1.7 show what they always did;
                 // the message says which check failed.
                 session.wait_for_selected_path(PATH_SETTLE).await;
+                shared.prefer_hotspot(session).await;
                 let started = match not_allowed_because(shared, session) {
                     Some(refusal) => Err(refusal),
                     None => shared.platform.unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
@@ -700,6 +703,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// refusal is [`Error::Denied`].
 pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
     session.wait_for_selected_path(PATH_SETTLE).await;
+    shared.prefer_hotspot(session).await;
     if let Some(refusal) = not_allowed_because(shared, session) {
         return Err(Error::PcUnlockRefused(refusal));
     }
@@ -728,6 +732,7 @@ pub(crate) async fn enroll(
         return Err(Error::Denied);
     }
     session.wait_for_selected_path(PATH_SETTLE).await;
+    shared.prefer_hotspot(session).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -777,6 +782,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         return Err(Error::Unsupported);
     }
     session.wait_for_selected_path(PATH_SETTLE).await;
+    shared.prefer_hotspot(session).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }

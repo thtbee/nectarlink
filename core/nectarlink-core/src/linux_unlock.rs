@@ -157,6 +157,7 @@ async fn ended_within(session: &Session, max: Duration) -> bool {
 async fn wait_for_local_path(shared: &Shared, session: &Session, max: Duration) {
     let mut paths = session.path_events();
     let settled = async {
+        shared.prefer_hotspot(session).await;
         loop {
             // A reading from before a network change counts for nothing here.
             shared.local_nets.settled_for_unlock().await;
@@ -608,6 +609,7 @@ async fn request(
     env: Envelope,
     timeout: Duration,
 ) -> Result<Envelope, Unsigned> {
+    shared.prefer_hotspot(session).await;
     let current =
         shared.linux_unlock_activity.try_begin(session.peer, None).ok_or(Unsigned::Final(Error::Denied))?;
     let paths = session.path_events();

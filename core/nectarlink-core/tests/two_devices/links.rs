@@ -2033,3 +2033,65 @@ async fn a_phone_the_pc_keeps_quiet_doesnt_rest_its_side() {
     set(false).await;
     eventually("the phone's end rests again", || phone.node.link_rests(&pc_id)).await;
 }
+
+/// Another address of the device at `target`, 40 ms slower there and back than its own.
+async fn slower_address(target: SocketAddr) -> SocketAddr {
+    use tokio::net::UdpSocket;
+    let front = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
+    let back = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
+    let addr = front.local_addr().unwrap();
+    let asker: Arc<Mutex<Option<SocketAddr>>> = Arc::default();
+    for inwards in [true, false] {
+        let (from, to) = if inwards { (front.clone(), back.clone()) } else { (back.clone(), front.clone()) };
+        let asker = asker.clone();
+        tokio::spawn(async move {
+            let mut buf = vec![0u8; 64 * 1024];
+            loop {
+                // Windows reports here that an earlier packet wasn't taken.
+                let Ok((n, sender)) = from.recv_from(&mut buf).await else { continue };
+                if inwards {
+                    *asker.lock().unwrap() = Some(sender);
+                }
+                let there = if inwards { Some(target) } else { *asker.lock().unwrap() };
+                let Some(there) = there else { continue };
+                let (to, packet) = (to.clone(), buf[..n].to_vec());
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    let _ = to.send_to(&packet, there).await;
+                });
+            }
+        });
+    }
+    addr
+}
+
+/// A session with a device that's over a hotspot goes to the hotspot's own address, whichever
+/// of the two dialed it, and stays there though another one is faster (#1919). It's the same
+/// session, and without a hotspot it stays where it was.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn on_a_hotspot_the_session_runs_over_the_hotspots_own_address() {
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        let (dialer, other) = if pc_dials { (&pc, &phone) } else { (&phone, &pc) };
+        let at = || dialer.node.link_addr(&other.node.device_id());
+        let hotspot = slower_address(other.node.direct_addrs().await[0]).await;
+        other.node.name_addr(hotspot).await;
+        for _ in 0..30 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_ne!(at(), Some(hotspot), "the faster one (the PC dials: {pc_dials})");
+        }
+
+        dialer.node.take_for_hotspot(hotspot.port());
+        dialer.node.network_changed().await;
+        until("the hotspot's own address", || at() == Some(hotspot)).await;
+        for _ in 0..60 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_eq!(at(), Some(hotspot), "it stays (the PC dials: {pc_dials})");
+        }
+        assert_eq!(sessions(&pc, &phone), before, "the PC dials: {pc_dials}");
+        with_timeout("a ring", pc.node.ring(phone.node.device_id(), true)).await.expect("it answers");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
