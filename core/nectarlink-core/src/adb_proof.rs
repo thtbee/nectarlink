@@ -9,6 +9,8 @@
 //! shell or root, by the caller's UID. A code that comes back that way, made out to that
 //! PC's own ID, is the proof; what the PC says about itself isn't.
 
+#[cfg(feature = "adb")]
+use std::collections::HashSet;
 use std::{
     net::{IpAddr, SocketAddr},
     sync::Arc,
@@ -22,15 +24,21 @@ use nectarlink_protocol::{
 
 use crate::{error::Result, node::Shared, session::Session};
 
-/// How long a PC looks through the phones its adb lists.
-const LOOK_LIMIT: Duration = Duration::from_secs(20);
+/// How long a PC looks through the phones its adb lists, and for one it lost.
+#[cfg(feature = "adb")]
+const LOOK_LIMIT: Duration = Duration::from_secs(30);
+/// How long it waits for an adb server that's starting, or a phone that's offline in it only
+/// for a moment: adb was just started, or the phone changed networks.
+#[cfg(feature = "adb")]
+const SETTLE_LIMIT: Duration = Duration::from_secs(3);
 /// How long the phone waits for that PC's answer.
-const ANSWER_LIMIT: Duration = Duration::from_secs(25);
+const ANSWER_LIMIT: Duration = Duration::from_secs(35);
 
 /// The phone's side: whether `session`'s PC has debugging access to this phone right now.
 /// `false` when it doesn't, when it can't show it (an older PC), and while no computer
-/// could be reaching this phone through adb at all.
-pub(crate) async fn ask(shared: &Shared, session: &Session) -> Result<bool> {
+/// could be reaching this phone through adb at all. `port`: where this phone's Wireless
+/// debugging listens, for a PC whose adb lost it.
+pub(crate) async fn ask(shared: &Shared, session: &Session, port: Option<u16>) -> Result<bool> {
     let pc = session.peer;
     if !shared.offers(&pc, capabilities::ADB_PROOF).unwrap_or(false)
         || !shared.platform.adb_may_be_connected()
@@ -38,7 +46,7 @@ pub(crate) async fn ask(shared: &Shared, session: &Session) -> Result<bool> {
         return Ok(false);
     }
     let nonce = crate::usb::new_nonce();
-    let env = Envelope::new(types::ADB_PROVE, &AdbProve { nonce: nonce.clone() })?;
+    let env = Envelope::new(types::ADB_PROVE, &AdbProve { nonce: nonce.clone(), port })?;
     let answer = session.request(env, ANSWER_LIMIT).await?;
     // Only the code that came through the shell counts, whatever the PC answered.
     let proved = shared.usb_nonces.take(&pc, &nonce, Instant::now());
@@ -70,7 +78,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let reply = match shared.adb_server {
         _ if !request.is_valid() => Envelope::error(ErrorCode::BadMessage, "invalid adb code"),
         Some(adb_addr) if shared.we_offer(capabilities::ADB_PROOF) => {
-            if hand_back(shared, session, adb_addr, &request.nonce).await {
+            if hand_back(shared, session, adb_addr, &request).await {
                 Envelope::empty(types::OK)
             } else {
                 Envelope::error(ErrorCode::Unsupported, "this PC's adb doesn't reach this phone")
@@ -82,10 +90,62 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     Ok(true)
 }
 
+/// Hands the phone's nonce back through its shell: over adb's connection to it, or over a new
+/// one when adb has none ([`crate::usb::connect_again`]).
+#[cfg(feature = "adb")]
+async fn hand_back(shared: &Shared, session: &Session, server: SocketAddr, request: &AdbProve) -> bool {
+    let phone = session.peer;
+    let look = async {
+        let began = Instant::now();
+        let mut asked = HashSet::new();
+        loop {
+            let devices = nectarlink_adb::list_devices(server).await;
+            let on_its_way = match &devices {
+                Ok(devices) => devices.iter().any(|d| is_settling(&d.state)),
+                Err(_) => true,
+            };
+            let devices = devices.unwrap_or_default();
+            if hand_to_listed(shared, session, server, &request.nonce, devices, &mut asked).await {
+                return true;
+            }
+            if !on_its_way || began.elapsed() >= SETTLE_LIMIT {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        match crate::usb::connect_again(shared, server, phone, request.port).await {
+            Some(found) => {
+                let over = Some(found.transport);
+                crate::usb::hand_nonce(server, &found.serial, over, &shared.id, &request.nonce, phone).await
+            }
+            None => false,
+        }
+    };
+    let reached = tokio::time::timeout(LOOK_LIMIT, look).await.unwrap_or(false);
+    if reached {
+        let _ = shared.store.note_adb_reached(&phone);
+    }
+    reached
+}
+
+/// Whether a device in this state can be online in a moment.
+#[cfg(feature = "adb")]
+fn is_settling(state: &str) -> bool {
+    matches!(state, "offline" | "connecting" | "authorizing")
+}
+
 /// Hands `nonce` back through the shell of whichever phone in adb is `session`'s. The one
 /// known to be it goes first; another phone's app answers with another ID, and is passed by.
+/// `asked`: the connections that had their turn.
 #[cfg(feature = "adb")]
-async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, nonce: &str) -> bool {
+async fn hand_to_listed(
+    shared: &Shared,
+    session: &Session,
+    server: SocketAddr,
+    nonce: &str,
+    mut devices: Vec<nectarlink_adb::AdbDevice>,
+    asked: &mut HashSet<(String, Option<u64>)>,
+) -> bool {
     let phone = session.peer;
     let known = shared
         .usb_serials
@@ -94,31 +154,21 @@ async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, non
         .get(&phone)
         .map(|(serial, _, _)| serial.clone());
     let ips: Vec<IpAddr> = session.remote_ip_addrs().into_iter().map(|a| a.ip()).collect();
-    let look = async {
-        let Ok(devices) = nectarlink_adb::list_devices(adb_addr).await else { return false };
-        let serials = devices
-            .into_iter()
-            .filter(|d| d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial))
-            .map(|d| d.serial)
-            .collect();
-        for serial in likely_first(serials, known.as_deref(), &ips) {
-            if crate::usb::hand_nonce(adb_addr, &serial, &shared.id, nonce, phone).await {
-                return true;
-            }
+    devices.retain(|d| d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial));
+    devices.sort_by_key(|d| place(&d.serial, known.as_deref(), &ips));
+    for device in devices {
+        let transport = device.transport();
+        if asked.insert((device.serial.clone(), transport))
+            && crate::usb::hand_nonce(server, &device.serial, transport, &shared.id, nonce, phone).await
+        {
+            return true;
         }
-        false
-    };
-    tokio::time::timeout(LOOK_LIMIT, look).await.unwrap_or(false)
+    }
+    false
 }
 
-/// `serials` with the one `known` to be the phone first, then those at one of its addresses.
-#[cfg(feature = "adb")]
-pub(crate) fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &[IpAddr]) -> Vec<String> {
-    serials.sort_by_key(|serial| place(serial, known, ips));
-    serials
-}
-
-/// Where `serial` comes in that order; the lowest is asked first.
+/// Where `serial` comes among adb's devices: the one `known` to be the phone first, then those
+/// at one of its addresses. The lowest is asked first.
 pub(crate) fn place(serial: &str, known: Option<&str>, ips: &[IpAddr]) -> u8 {
     if known == Some(serial) {
         0
@@ -135,12 +185,12 @@ mod tests {
 
     #[test]
     fn the_phone_on_the_cable_is_asked_first_then_the_one_at_its_address() {
-        let serials = ["other", "192.168.1.99:5555", "192.168.1.40:5555", "PIXEL9"].map(str::to_owned);
+        let mut serials = ["other", "192.168.1.99:5555", "192.168.1.40:5555", "PIXEL9"];
         let ip: IpAddr = "192.168.1.40".parse().unwrap();
-        assert_eq!(
-            likely_first(serials.to_vec(), Some("PIXEL9"), &[ip]),
-            ["PIXEL9", "192.168.1.40:5555", "other", "192.168.1.99:5555"]
-        );
-        assert_eq!(likely_first(serials.to_vec(), None, &[]), serials);
+        serials.sort_by_key(|serial| place(serial, Some("PIXEL9"), &[ip]));
+        assert_eq!(serials, ["PIXEL9", "192.168.1.40:5555", "other", "192.168.1.99:5555"]);
+        let before = serials;
+        serials.sort_by_key(|serial| place(serial, None, &[]));
+        assert_eq!(serials, before);
     }
 }

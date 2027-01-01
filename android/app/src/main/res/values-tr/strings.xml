@@ -274,6 +274,10 @@
     <string name="app_window_cant_ask">Telefon soramadı. Telefonda NectarLink bildirimlerini açın veya NectarLink\'i açın, ardından uygulamayı yeniden açın.</string>
     <string name="app_window_allowed_late">İzin verildi. Uygulamayı %1$s cihazında yeniden açın.</string>
     <string name="pc_input_own_screen">Yalnızca telefondan ya da USB hata ayıklamalı bilgisayardan dokunulur.</string>
+    <string name="pc_input_debugging_off">Buraya bilgisayardan dokunmak için telefonda USB veya kablosuz hata ayıklamayı açın.</string>
+    <string name="pc_input_checking">Bu bilgisayarın buraya dokunup dokunamayacağı denetleniyor. Birazdan yeniden deneyin.</string>
+    <string name="pc_input_pc_setting">Buraya dokunmak için bilgisayardaki NectarLink\'te “USB hata ayıklamayı kullan” seçeneğini açın.</string>
+    <string name="pc_input_not_reached">Bilgisayardaki adb bu telefona ulaşamıyor. Kablo veya kablosuz hata ayıklama kullanın.</string>
     <string name="pc_input_answer_here">Buna telefondan veya USB hata ayıklama erişimi olan bir bilgisayardan dokunun.</string>
     <string name="pc_own_screens_note">NectarLink\'in buradaki kendi ekranları, bu bilgisayardan gelen dokunuşları yalnızca bilgisayarın bu telefona USB hata ayıklama erişimi varken kabul eder.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>

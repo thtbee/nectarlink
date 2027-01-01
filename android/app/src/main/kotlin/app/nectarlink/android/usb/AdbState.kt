@@ -95,6 +95,11 @@ internal object AdbState {
         awaitClose { runCatching { resolver.unregisterContentObserver(observer) } }
     }.distinctUntilChanged()
 
+    /** Whether Wireless debugging is on; false when it can't be read. */
+    fun wirelessDebugging(context: Context): Boolean = runCatching {
+        Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) == 1
+    }.getOrDefault(false)
+
     /** Whether USB or wireless debugging is on, with or without a computer there; true when it can't be read. */
     fun debugging(context: Context): Boolean = listOf(Settings.Global.ADB_ENABLED, ADB_WIFI).any { name ->
         runCatching { Settings.Global.getInt(context.contentResolver, name, 0) == 1 }.getOrDefault(true)

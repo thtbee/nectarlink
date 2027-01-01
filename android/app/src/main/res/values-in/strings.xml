@@ -1649,6 +1649,10 @@
     <string name="app_window_cant_ask">Ponsel tidak bisa bertanya. Aktifkan notifikasi NectarLink di sana, atau buka NectarLink di ponsel, lalu buka aplikasinya lagi.</string>
     <string name="app_window_allowed_late">Diizinkan. Buka lagi aplikasinya di %1$s.</string>
     <string name="pc_input_own_screen">Hanya ponsel, atau PC dengan akses debug USB, yang bisa mengetuk di sini.</string>
+    <string name="pc_input_debugging_off">Untuk mengetuk di sini dari PC, aktifkan USB atau Wireless debugging di ponsel.</string>
+    <string name="pc_input_checking">Memeriksa apakah PC ini boleh mengetuk di sini. Coba lagi sebentar lagi.</string>
+    <string name="pc_input_pc_setting">Untuk mengetuk di sini, aktifkan “Gunakan USB debugging” di NectarLink di PC.</string>
+    <string name="pc_input_not_reached">adb di PC tidak menjangkau ponsel ini. Gunakan kabel atau Wireless debugging.</string>
     <string name="pc_input_answer_here">Ketuk ini di ponsel, atau dari PC dengan akses debug USB.</string>
     <string name="pc_own_screens_note">Layar NectarLink sendiri di sini hanya menerima ketukan dari PC ini selama PC punya akses debug USB ke ponsel ini.</string>
     <string name="app_window_locked">Ponsel terkunci. Buka kuncinya, lalu buka aplikasinya lagi.</string>

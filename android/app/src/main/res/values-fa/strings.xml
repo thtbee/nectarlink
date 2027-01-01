@@ -274,6 +274,10 @@
     <string name="app_window_cant_ask">گوشی نتوانست بپرسد. اعلان‌های NectarLink را روی گوشی روشن کنید یا NectarLink را روی آن باز کنید، بعد دوباره برنامه را باز کنید.</string>
     <string name="app_window_allowed_late">اجازه داده شد. برنامه را دوباره روی %1$s باز کنید.</string>
     <string name="pc_input_own_screen">فقط از خود گوشی یا کامپیوتر دارای اشکال‌زدایی USB می‌شود لمس کرد.</string>
+    <string name="pc_input_debugging_off">برای لمس اینجا از کامپیوتر، اشکال‌زدایی USB یا بی‌سیم را در گوشی روشن کنید.</string>
+    <string name="pc_input_checking">در حال بررسی اینکه این کامپیوتر اجازهٔ لمس اینجا را دارد. کمی بعد دوباره امتحان کنید.</string>
+    <string name="pc_input_pc_setting">برای لمس اینجا، «استفاده از اشکال‌زدایی USB» را در NectarLink روی کامپیوتر روشن کنید.</string>
+    <string name="pc_input_not_reached">adb کامپیوتر به این گوشی دسترسی ندارد. از کابل یا اشکال‌زدایی بی‌سیم استفاده کنید.</string>
     <string name="pc_input_answer_here">این را روی گوشی بزنید، یا از کامپیوتری که به آن دسترسی اشکال‌زدایی USB دارد.</string>
     <string name="pc_own_screens_note">صفحه‌های خود NectarLink در اینجا، لمس از این کامپیوتر را فقط وقتی قبول می‌کنند که به این گوشی دسترسی اشکال‌زدایی USB داشته باشد.</string>
     <string name="app_window_locked">گوشی قفل است. قفلش را باز کنید و دوباره برنامه را باز کنید.</string>

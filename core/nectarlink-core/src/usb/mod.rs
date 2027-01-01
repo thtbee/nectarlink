@@ -243,7 +243,7 @@ pub(crate) use adb::*;
 #[cfg(feature = "adb")]
 pub use phone::{AdbLook, AdbPairing, AdbPhone, ForwardOwner, ProvedAdb};
 #[cfg(feature = "adb")]
-pub(crate) use phone::{find_phone, forward_owner, other_way, pair_phone};
+pub(crate) use phone::{connect_again, find_phone, forward_owner, other_way, pair_phone};
 pub(crate) use signature::sign_probe;
 pub(crate) use tunnel::*;
 #[cfg(feature = "adb")]

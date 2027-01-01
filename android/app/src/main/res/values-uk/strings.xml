@@ -276,6 +276,10 @@
     <string name="app_window_cant_ask">Телефон не зміг запитати. Увімкніть на ньому сповіщення NectarLink або відкрийте на ньому NectarLink, а потім знову відкрийте застосунок.</string>
     <string name="app_window_allowed_late">Дозволено. Знову відкрийте застосунок на %1$s.</string>
     <string name="pc_input_own_screen">Натискати можна лише на телефоні або з ПК з USB-налагодженням.</string>
+    <string name="pc_input_debugging_off">Щоб натискати тут з ПК, увімкніть на телефоні USB-налагодження або бездротове налагодження.</string>
+    <string name="pc_input_checking">Перевіряємо, чи може цей ПК натискати тут. Спробуйте ще раз за мить.</string>
+    <string name="pc_input_pc_setting">Щоб натискати тут, увімкніть «Використовувати налагодження через USB» у NectarLink на ПК.</string>
+    <string name="pc_input_not_reached">adb на ПК не бачить цей телефон. Під’єднайте кабель або бездротове налагодження.</string>
     <string name="pc_input_answer_here">Натисніть це на телефоні або з ПК з доступом через USB-налагодження.</string>
     <string name="pc_own_screens_note">Екрани самого NectarLink тут приймають натискання з цього ПК, лише поки він має доступ до телефона через USB-налагодження.</string>
     <string name="app_window_locked">Телефон заблоковано. Розблокуйте його й знову відкрийте застосунок.</string>

@@ -273,6 +273,10 @@
     <string name="app_window_cant_ask">スマートフォンで確認できませんでした。スマートフォンで NectarLink の通知をオンにするか、NectarLink を開いてから、もう一度アプリを開いてください。</string>
     <string name="app_window_allowed_late">許可しました。%1$s でもう一度アプリを開いてください。</string>
     <string name="pc_input_own_screen">スマートフォンか USB デバッグ許可済みの PC でのみ操作できます。</string>
+    <string name="pc_input_debugging_off">PC からここをタップするには、スマートフォンで USB デバッグかワイヤレス デバッグをオンにしてください。</string>
+    <string name="pc_input_checking">この PC がここを操作できるか確認しています。少し待ってからもう一度お試しください。</string>
+    <string name="pc_input_pc_setting">ここをタップするには、PC の NectarLink で「USB デバッグを使用」をオンにしてください。</string>
+    <string name="pc_input_not_reached">PC の adb がこのスマートフォンに接続できません。ケーブルかワイヤレス デバッグを使ってください。</string>
     <string name="pc_input_answer_here">これはスマートフォン本体か、USB デバッグを許可した PC からタップしてください。</string>
     <string name="pc_own_screens_note">ここでのNectarLink自体の画面は、このPCがこのスマートフォンにUSBデバッグでアクセスできる間だけ、PCからのタップを受け付けます。</string>
     <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>

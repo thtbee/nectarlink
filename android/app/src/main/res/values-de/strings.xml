@@ -274,6 +274,10 @@
     <string name="app_window_cant_ask">Das Telefon konnte nicht fragen. Schalte dort die Benachrichtigungen von NectarLink ein oder öffne dort NectarLink, und öffne die App dann noch einmal.</string>
     <string name="app_window_allowed_late">Erlaubt. Öffne die App noch einmal auf %1$s.</string>
     <string name="pc_input_own_screen">Hier tippen kann nur das Telefon oder ein PC mit Zugriff per USB-Debugging.</string>
+    <string name="pc_input_debugging_off">Um hier vom PC aus zu tippen, schalte am Telefon USB- oder Kabelloses Debugging ein.</string>
+    <string name="pc_input_checking">Es wird geprüft, ob dieser PC hier tippen darf. Versuche es gleich noch einmal.</string>
+    <string name="pc_input_pc_setting">Um hier zu tippen, schalte am PC in NectarLink „USB-Debugging verwenden“ ein.</string>
+    <string name="pc_input_not_reached">adb auf dem PC erreicht dieses Telefon nicht. Nutze ein Kabel oder Kabelloses Debugging.</string>
     <string name="pc_input_answer_here">Tippe hier auf dem Telefon oder an einem PC mit Zugriff per USB-Debugging.</string>
     <string name="pc_own_screens_note">Auf den eigenen Bildschirmen von NectarLink kann dieser PC hier nur tippen, solange er per USB-Debugging Zugriff auf dieses Telefon hat.</string>
     <string name="app_window_locked">Das Telefon ist gesperrt. Entsperre es und öffne die App dann noch einmal.</string>
