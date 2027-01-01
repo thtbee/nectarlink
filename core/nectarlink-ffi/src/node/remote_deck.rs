@@ -376,6 +376,23 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.set_pc_output(id, output, volume, muted).await?) }).await
     }
 
+    /// Asks a paired PC for its screens, each with its brightness, now and after
+    /// every change (`on`), or to stop. They come as `PcBacklights` events until
+    /// then, or until the connection ends. `Unsupported` from a PC that can't.
+    pub async fn watch_pc_backlights(&self, id: String, on: bool) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.watch_pc_backlights(id, on).await?) }).await
+    }
+
+    /// Asks a paired PC to set the brightness (`0..=100`) of one of its screens,
+    /// and of no other one (`pc.backlight.set`).
+    pub async fn set_pc_backlight(&self, id: String, display: String, brightness: u8) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.set_pc_backlight(id, display, brightness).await?) }).await
+    }
+
     /// Asks a connected paired peer on the target LAN to broadcast a Wake-on-LAN
     /// magic packet for `mac` (`wake.relay`).
     pub fn wake_via_relay(&self, relay_peer: String, mac: String, broadcast: Option<String>) -> Result<()> {

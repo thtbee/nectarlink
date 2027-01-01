@@ -175,7 +175,7 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card: Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
+ * System & power card: Wi-Fi/Bluetooth radios, brightness, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
  * Shutdown, Restart, Screen off. Supports S (icon row), M (full layout), and Choose item
  * filtering/order: it shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
@@ -187,29 +187,35 @@ internal fun SystemPowerCardBody(
     ringing: Boolean,
     actions: PcActions,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
+    onSetPcBrightness: (String, String, Int) -> Unit,
 ) {
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
-    val shown = systemPowerShown(device, active)
-    // The radios are switches rather than tiles: they sit where they are in the order, with
-    // the tiles before and after them.
-    val radiosAt = shown.indexOf(HomeCardItemIds.RADIOS)
+    // At Small only when there's nothing else: a row of icons has no place for switches and sliders.
+    val controls = size == CardSize.M || systemPowerShown(device, active - SYSTEM_POWER_CONTROLS).isEmpty()
+    val displays = if (controls && HomeCardItemIds.BRIGHTNESS in active && brightnessOffered(device)) {
+        rememberPcBacklights(device.id)
+    } else {
+        null
+    }
+    val shown = systemPowerShown(device, active, displays)
     PcTiles(device = device, ringing = ringing, actions = actions) { tile ->
-        val before = (if (radiosAt < 0) shown else shown.take(radiosAt)).mapNotNull { tile(it) }
-        val after = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull { tile(it) }
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTiles(tiles = before, size = size)
-            // At Small only when there's nothing else: a row of icons has no place for named switches.
-            val noTiles = before.isEmpty() && after.isEmpty()
-            if (radiosAt >= 0 && (size == CardSize.M || noTiles)) {
-                PcRadioSwitches(
-                    pcName = device.name,
-                    state = device.deckState,
-                    onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-                )
+            for (row in systemPowerRows(if (controls) shown else shown - SYSTEM_POWER_CONTROLS)) {
+                when (row.first()) {
+                    HomeCardItemIds.RADIOS -> PcRadioSwitches(
+                        pcName = device.name,
+                        state = device.deckState,
+                        onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
+                    )
+                    HomeCardItemIds.BRIGHTNESS -> PcBrightnessSliders(
+                        displays = displays.orEmpty(),
+                        onSet = { display, brightness -> onSetPcBrightness(device.id, display, brightness) },
+                    )
+                    else -> ActionTiles(tiles = row.mapNotNull { tile(it) }, size = size)
+                }
             }
-            ActionTiles(tiles = after, size = size)
             if (shown.isEmpty()) {
                 Text(
                     text = stringResource(nothingToShow(device, offered = false)),

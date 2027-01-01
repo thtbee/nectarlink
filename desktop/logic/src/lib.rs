@@ -5,6 +5,7 @@
 
 pub mod adb_command;
 pub mod app_icons;
+pub mod brightness;
 pub mod camera_demand;
 pub mod decode_place;
 pub mod decoder_watch;

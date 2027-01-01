@@ -1072,6 +1072,29 @@ pub trait Platform: Send + Sync + 'static {
     /// more: follow the volume of every output only meanwhile.
     fn watch_pc_outputs(&self, _on: bool) {}
 
+    /// This PC's screens whose brightness it can set now, each with its level
+    /// (`pc.backlights`, `docs/protocol/deck.md` §2.9). Read only while a phone
+    /// looks at them. Call [`crate::Node::pc_backlights_changed`] after a change.
+    fn pc_backlights(&self) -> Vec<crate::PcBacklight> {
+        Vec::new()
+    }
+
+    /// Set the brightness (`0..=100`) of `id`, one of [`Self::pc_backlights`],
+    /// and of no other screen (`pc.backlight.set`). The per-device permission has
+    /// been checked. `Err` holds a reason for logs.
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_protocol::DeviceId,
+        _id: &str,
+        _brightness: u8,
+    ) -> Result<(), String> {
+        Err("this device can't set its screens' brightness".into())
+    }
+
+    /// A phone looks at [`Self::pc_backlights`] now (`on`), or none does any
+    /// more: look for changes made on the PC only meanwhile.
+    fn watch_pc_backlights(&self, _on: bool) {}
+
     /// List immediate children of `path` (`""` for the shared storage root) on
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {

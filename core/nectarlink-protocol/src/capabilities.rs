@@ -458,6 +458,10 @@ pub const PC_AUDIO: &str = "pc.audio";
 /// changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
 pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
 
+/// Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and changes
+/// it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by device.pc_brightness: desktop.
+pub const PC_BRIGHTNESS: &str = "pc.brightness";
+
 /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by device.pc_actions:
 /// desktop.
 pub const PC_POWER: &str = "pc.power";
@@ -773,6 +777,7 @@ pub const ALL: &[&str] = &[
     OS_HARMONY,
     PC_AUDIO,
     PC_AUDIO_OUTPUTS,
+    PC_BRIGHTNESS,
     PC_POWER,
     PC_POWER_HIBERNATE,
     PC_POWER_RESTART,

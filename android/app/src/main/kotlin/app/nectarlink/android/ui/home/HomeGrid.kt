@@ -73,6 +73,7 @@ internal fun LazyListScope.homeCardsList(
     onStopSound: () -> Unit,
     onToggleMic: (Boolean) -> Unit,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
+    onSetPcBrightness: (String, String, Int) -> Unit,
     onRefreshLocalSend: () -> Unit,
     onAllowUnencryptedLocalSend: (String) -> Unit,
     onOpenClipboardHistory: () -> Unit,
@@ -263,6 +264,7 @@ internal fun LazyListScope.homeCardsList(
                     ringing = device.id in ui.devices.ringingDevices,
                     actions = pcActions,
                     onSetPcRadio = onSetPcRadio,
+                    onSetPcBrightness = onSetPcBrightness,
                 )
                 HomeCardIds.LOCAL_SEND -> LocalSendCardBody(
                     peers = ui.localSend.peers,
