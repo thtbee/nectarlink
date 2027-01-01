@@ -429,6 +429,8 @@ fn round_trips_and_defaults() {
         ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
         clear_photo_thumbnails_on_disconnect: true,
         iphone_photos_as_jpeg: true,
+        import_later: Unknown::new(),
+        newer: Unknown::new(),
         settings_layout: SETTINGS_LAYOUT_ONE_PAGE.into(),
         settings_layout_offer: false,
         settings_layout_offer_done: true,
