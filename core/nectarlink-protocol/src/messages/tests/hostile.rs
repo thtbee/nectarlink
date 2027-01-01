@@ -218,6 +218,8 @@ mod tests {
                     MirrorAudioConfig,
                     WebcamStart,
                     WebcamConfig,
+                    WebcamControl,
+                    WebcamControls,
                     CallState,
                     CallAction,
                     CallLog,

@@ -347,6 +347,8 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::WEBCAM_STOP => rules(InOrder, Heavy, PhoneFromPc),
         types::WEBCAM_KEYFRAME => rules(InOrder, Heavy, PhoneFromPc),
         types::WEBCAM_OK => rules(InOrder, Heavy, PhoneFromPc),
+        types::WEBCAM_CONTROL => rules(InOrder, Heavy, PhoneFromPc),
+        types::WEBCAM_CONTROLS => rules(InOrder, Heavy, PcFromPhone),
         types::CAMERA_CAPTURE_REQUEST => rules(Beside, Heavy, PhoneFromPc),
         types::CAMERA_CAPTURE_OK => rules(InOrder, Heavy, PhoneFromPc),
         types::CAMERA_CAPTURE_CANCEL => rules(InOrder, Heavy, PhoneFromPc),
