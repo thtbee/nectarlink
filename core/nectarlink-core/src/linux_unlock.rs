@@ -349,6 +349,13 @@ fn gate_reply(error: Error) -> Envelope {
     }
 }
 
+/// Whether a request's path may only be a moment away: this app was opened just now for this
+/// very request, or the two are on a hotspot and the PC, which dialed, is further with moving the
+/// session there.
+fn waits_for_path(shared: &Shared, session: &Session) -> bool {
+    shared.sleeps_here() || shared.seems_on_hotspot(&session.peer)
+}
+
 pub(crate) fn prepare_background(
     shared: &Shared,
     session: &Session,
@@ -370,10 +377,8 @@ pub(crate) fn prepare_background(
     }
     if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
         let paths = session.path_events();
-        if shared.sleeps_here() && refusal(shared, session) == Some(Refusal::NotDirect) {
-            // This app was opened a moment ago for this very request, and the
-            // connection may not have found its direct path yet: `respond` waits
-            // for it and checks everything then.
+        if waits_for_path(shared, session) && refusal(shared, session) == Some(Refusal::NotDirect) {
+            // `respond` waits for the path and checks everything then.
             check_offers(shared, session, KEY, PC).map_err(gate_reply)?;
         } else {
             check_asked(shared, session)?;
@@ -408,7 +413,7 @@ async fn respond(
         }
     };
 
-    if shared.sleeps_here() {
+    if waits_for_path(shared, session) {
         wait_for_local_path(shared, session, PATH_SETTLE).await;
         // From here on: what the path was on the way there isn't a path that was lost.
         paths = session.path_events();

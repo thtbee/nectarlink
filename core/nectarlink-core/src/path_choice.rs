@@ -8,10 +8,11 @@
 //! said that it takes a session along when the cable goes ([`crate::node::Shared::leave_tunnel`]),
 //! or when one of the two wants only the cable. A tunnel that ended comes last. In every other
 //! case this chooses exactly as iroh does, but for Bluetooth: it carries only light messages, so
-//! any other direct path is better, however slow it starts, and for a hotspot, whose own address
-//! comes before any other direct one ([`crate::hotspot`]). A path that isn't chosen is closed,
-//! and iroh tries again only a minute later. A device that's only reached over Bluetooth
-//! ([`OverBluetooth`]) has no other path: none is looked for, and none is used.
+//! any other direct path is better, however slow it starts, and for a device over a hotspot,
+//! whose addresses on this place's networks come before its public ones ([`crate::hotspot`]).
+//! A path that isn't chosen is closed, and iroh tries again only a minute later. A device
+//! that's only reached over Bluetooth ([`OverBluetooth`]) has no other path: none is looked
+//! for, and none is used.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -46,8 +47,9 @@ enum Kind {
     Only,
     /// Through a USB cable: its tunnel, or the phone's USB tethering.
     Cable,
-    /// The hotspot's own address of a device that shares one with this one.
-    Hotspot,
+    /// For a device over a hotspot: the hotspot's own address, and any other on a network the
+    /// two share. One in use isn't left for another.
+    Near,
     Direct,
     /// The tunnel over Bluetooth.
     Bluetooth,
@@ -211,7 +213,7 @@ impl PathChoice {
                 return kind(port, peer);
             }
             drop(tunnels);
-            return self.is_hotspots(*remote).then_some(Kind::Hotspot);
+            return self.hotspot_peer(path).map(|_| Kind::Near);
         }
         // USB tethering beside a tunnel is the same cable: the shorter round trip decides.
         // Without one it's a network like any other, as it can go while Wi-Fi stays.
@@ -220,23 +222,49 @@ impl PathChoice {
         if cable_in && self.local_nets.on_usb_network(*remote) {
             return Some(Kind::Cable);
         }
-        self.is_hotspots(*remote).then_some(Kind::Hotspot)
+        self.hotspot_peer(path).map(|_| Kind::Near)
     }
 
-    /// Whether `remote` is the address over a hotspot of a device that has no cable in: with
+    /// The device whose address over a hotspot `path` goes to, unless it has a cable in: with
     /// one, the cable comes first or iroh chooses, as it does without a hotspot.
-    fn is_hotspots(&self, remote: std::net::SocketAddr) -> bool {
-        if !self.hotspots.knows(remote) {
-            return false;
+    fn hotspot_peer(&self, path: &FourTuple) -> Option<DeviceId> {
+        let FourTuple::Ip { remote, .. } = path else { return None };
+        if !self.hotspots.knows(*remote) {
+            return None;
         }
         // Right after a network change nothing is known to be.
-        let Some(peer) = self.local_nets.unchanged().and_then(|now| self.hotspots.at(remote, &now)) else {
-            return false;
-        };
+        let peer = self.local_nets.unchanged().and_then(|now| self.hotspots.at(*remote, &now))?;
         let tunnels = lock(&self.tunnels);
-        !tunnels.iter().any(|(port, id)| {
+        let cable = tunnels.iter().any(|(port, id)| {
             *id == peer && !lock(&self.ended).contains(port) && !lock(&self.bluetooth).contains(port)
-        })
+        });
+        (!cable).then_some(peer)
+    }
+
+    /// Which of a device's open `paths`, each with its round trip, to move to from the one in
+    /// use; `None` to stay.
+    fn choose(&self, paths: &[(&FourTuple, Duration)], in_use: Option<&FourTuple>) -> Option<usize> {
+        // With a path over a hotspot, the others on this place's networks are as good.
+        let hotspot = paths.iter().find_map(|(path, _)| self.hotspot_peer(path));
+        let shared = hotspot.and_then(|peer| Some((peer, self.local_nets.unchanged()?)));
+        let near = |path: &FourTuple| match (path, &shared) {
+            (FourTuple::Ip { remote, .. }, Some((peer, now))) => {
+                self.hotspots.is_local(peer, *remote, now).then_some(Kind::Near)
+            }
+            _ => None,
+        };
+        let mut best: Option<(usize, Rank)> = None;
+        let mut current: Option<Rank> = None;
+        for (i, &(path, rtt)) in paths.iter().enumerate() {
+            let rank = rank(path, rtt, self.special(path).or_else(|| near(path)));
+            if Some(path) == in_use && current.is_none_or(|c| rank < c) {
+                current = Some(rank);
+            }
+            if best.is_none_or(|(_, b)| rank < b) {
+                best = Some((i, rank));
+            }
+        }
+        best.filter(|(_, rank)| moves(current, *rank)).map(|(i, _)| i)
     }
 }
 
@@ -258,30 +286,20 @@ fn rank(path: &FourTuple, rtt: Duration, special: Option<Kind>) -> Rank {
 /// Whether to move from the path in use (`current`; `None` when there's none, or
 /// nothing is known of it) to the `best` one.
 fn moves(current: Option<Rank>, best: Rank) -> bool {
-    current.is_none_or(|current| current.0 != best.0 || best.1 + WORTH_MOVING.as_nanos() as i128 <= current.1)
+    current.is_none_or(|current| {
+        current.0 != best.0 || (best.0 != Kind::Near && best.1 + WORTH_MOVING.as_nanos() as i128 <= current.1)
+    })
 }
 
 impl PathSelector for PathChoice {
     fn select(&self, ctx: &PathSelectionContext<'_>) -> PathSelection {
-        let mut best = None;
-        let mut current: Option<Rank> = None;
-        for path in ctx.paths() {
-            // Closed just now.
-            let Some(stats) = path.stats() else { continue };
-            let rank = rank(path.network_path(), stats.rtt, self.special(path.network_path()));
-            if Some(path.network_path()) == ctx.current() && current.is_none_or(|c| rank < c) {
-                current = Some(rank);
-            }
-            if best.as_ref().is_none_or(|(_, b)| rank < *b) {
-                best = Some((path, rank));
-            }
-        }
+        // One without stats closed just now.
+        let open: Vec<_> = ctx.paths().filter_map(|path| path.stats().map(|s| (path, s.rtt))).collect();
+        let paths: Vec<_> = open.iter().map(|(path, rtt)| (path.network_path(), *rtt)).collect();
         // An empty selection keeps the path in use.
         let mut selection = PathSelection::none();
-        if let Some((path, rank)) = best
-            && moves(current, rank)
-        {
-            selection.set(&path);
+        if let Some(i) = self.choose(&paths, ctx.current()) {
+            selection.set(&open[i].0);
         }
         selection
     }
@@ -393,25 +411,68 @@ mod tests {
         assert_eq!(choice.special(&hotspot), None, "nobody said it's there");
         let said: [std::net::SocketAddr; 1] = ["10.243.5.214:46510".parse().unwrap()];
         choice.hotspots.note(phone, choice.hotspots.find(&said, &reading()));
-        assert_eq!((choice.special(&hotspot), choice.special(&public)), (Some(Kind::Hotspot), None));
+        assert_eq!((choice.special(&hotspot), choice.special(&public)), (Some(Kind::Near), None));
         let slow = rank(&hotspot, ms(300), choice.special(&hotspot));
         let fast = rank(&public, ms(1), None);
         assert!(slow < fast && moves(Some(fast), slow));
-        assert!(Kind::Cable < Kind::Hotspot && Kind::Hotspot < Kind::Direct);
+        assert!(Kind::Cable < Kind::Near && Kind::Near < Kind::Direct);
 
         // With the phone's cable in as well, all is as without a hotspot; not over Bluetooth
         // or once the cable's tunnel ended.
         lock(&choice.tunnels).insert(4000, phone);
         assert_eq!(choice.special(&hotspot), None);
         lock(&choice.bluetooth).insert(4000);
-        assert_eq!(choice.special(&hotspot), Some(Kind::Hotspot));
+        assert_eq!(choice.special(&hotspot), Some(Kind::Near));
         lock(&choice.bluetooth).clear();
         lock(&choice.ended).insert(4000);
-        assert_eq!(choice.special(&hotspot), Some(Kind::Hotspot));
+        assert_eq!(choice.special(&hotspot), Some(Kind::Near));
 
         // The network changed: nothing counts until it's been read again.
         nets.forget();
         assert_eq!(choice.special(&hotspot), None);
+    }
+
+    /// A phone with the PC on its Wi-Fi and on its USB tethering: whichever of the two is in use
+    /// stays, as Wi-Fi stays when the cable is pulled. From a public address it goes to either.
+    #[test]
+    fn a_path_over_wifi_is_not_left_for_tethering() {
+        fn reading() -> Reading {
+            let net = |net: &str, index| LocalNet {
+                net: net.parse().unwrap(),
+                index,
+                usb: false,
+                tunnel: false,
+                routed: false,
+            };
+            let nets =
+                vec![net("192.168.1.31/24", 1), net("2001:db8:1::31/64", 1), net("192.168.42.129/24", 2)];
+            Reading { nets, ips: Arc::new([]), gateways: Vec::new() }
+        }
+        let choice = PathChoice::new(false, LocalNetworks::reading_from(reading, reading()));
+        let pc = DeviceId([7; 32]);
+        let (wifi, tethering) = (ip("192.168.1.20:4000"), ip("192.168.42.17:4000"));
+        let (wifi_v6, public) = (ip("[2001:db8:1::20]:4000"), ip("203.0.113.9:4000"));
+        choice.hotspots.set_own([std::net::Ipv4Addr::new(192, 168, 42, 129)].into());
+        let said: [std::net::SocketAddr; 1] = ["192.168.42.17:4000".parse().unwrap()];
+        choice.hotspots.note(pc, choice.hotspots.find(&said, &reading()));
+        let v6 = vec!["[2001:db8:1::20]:4000".parse().unwrap()];
+        lock(&choice.hotspots.lan_seen).insert(pc, (std::time::Instant::now(), v6));
+
+        let ms = Duration::from_millis;
+        for local in [&wifi, &wifi_v6] {
+            let open = [(local, ms(40)), (&tethering, ms(1))];
+            assert_eq!(choice.choose(&open, Some(local)), None, "{local:?} stays");
+            let open = [(local, ms(1)), (&tethering, ms(40))];
+            assert_eq!(choice.choose(&open, Some(&tethering)), None, "and so does the tethering");
+            // The cable was pulled, and its path closed.
+            assert_eq!(choice.choose(&open[..1], Some(&tethering)), Some(0));
+        }
+        for open in [[(&public, ms(1)), (&tethering, ms(40))], [(&public, ms(1)), (&wifi, ms(40))]] {
+            let to = (open[1].0 == &tethering).then_some(1);
+            assert_eq!(choice.choose(&open, Some(&public)), to, "as iroh chooses without a hotspot");
+        }
+        let all = [(&public, ms(1)), (&tethering, ms(40)), (&wifi, ms(20))];
+        assert_eq!(choice.choose(&all, Some(&public)), Some(2));
     }
 
     #[test]

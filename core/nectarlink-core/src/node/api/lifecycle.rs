@@ -226,7 +226,7 @@ impl Node {
             links: Mutex::new(HashMap::new()),
             supervisors: Mutex::new(HashMap::new()),
             discovered: Mutex::new(HashMap::new()),
-            lan_seen: Mutex::new(HashMap::new()),
+            lan_seen: path_choice.hotspots.lan_seen.clone(),
             lan_heard: Mutex::new(HashMap::new()),
             mdns_retried: Mutex::new(std::collections::HashSet::new()),
             networks_seen: Mutex::new(Some(networks)),
