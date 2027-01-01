@@ -32,6 +32,7 @@ use crate::{
     events::EventLog,
     folders::{self, Sending},
     host::{ActionHost, ConfirmRequest, Decision},
+    island::{self, ISLAND_STATUS},
     ratelimit::{RateLimiter, Refusal, Refusals},
     registry,
     store::{API_CLIENT, Activity, Client, Store, now},
@@ -294,6 +295,8 @@ struct Answering {
     offer: Option<PathBuf>,
     /// What "Always allow" is kept as, if it may be given.
     remember: Option<String>,
+    /// The program a question about Nectar Island is about: either answer is kept for it.
+    program: Option<String>,
     pending: Waitlist,
     wait: Arc<Mutex<Wait>>,
     /// Its row in the activity log, for an answer no call waits for.
@@ -308,6 +311,11 @@ impl Answering {
         let mut paused = false;
         let late = {
             let mut wait = lock(&self.wait);
+            if let Some(program) = self.program.as_ref().filter(|_| answer != Decision::Expired)
+                && let Err(e) = self.store.set_island_program(program, answer != Decision::Deny)
+            {
+                tracing::warn!(error = %e, "can't keep the answer about a program in Nectar Island");
+            }
             match answer {
                 Decision::AllowAlways => self.always(),
                 Decision::Deny => paused = denied(&self.store, &self.denials, &self.client),
@@ -367,7 +375,8 @@ impl Answering {
             tracing::warn!(error = %e, "agent activity not saved");
         }
         self.host.agent_called();
-        if answer != Decision::Deny {
+        // A program of the Island needs no second yes: its next status shows.
+        if answer != Decision::Deny && self.program.is_none() {
             self.host.allowed_late(&self.client.display_name);
         }
     }
@@ -599,6 +608,30 @@ impl Gateway {
                 record.close(&Err(e.clone()));
                 Err(e)
             }
+        }
+    }
+
+    /// Whether `program` ([`island::name`]) may show a status in Nectar Island: the name it's kept
+    /// by. The user is asked once for each program, and may turn it on or off later. What it then
+    /// shows isn't logged: a status can change every second.
+    pub async fn island(&self, program: &str) -> Result<String, ActionError> {
+        self.who(Who::Api)?;
+        let kept = || self.store.island_program(program).map_err(|e| ActionError::internal(e.to_string()));
+        if kept()?.is_none() {
+            let known = self.store.island_programs().map_err(|e| ActionError::internal(e.to_string()))?;
+            if known.len() >= island::MAX_PROGRAMS {
+                return Err(ActionError::new(
+                    Code::RateLimited,
+                    "Too many programs have asked already. The user can remove some in NectarLink.",
+                )
+                .user_action(island::SETTINGS));
+            }
+            self.api(ISLAND_STATUS, json!({ "program": program })).await?.done(true);
+        }
+        match kept()? {
+            Some(kept) if kept.allowed => Ok(kept.name),
+            _ => Err(ActionError::new(Code::Denied, "The user turned this program off for Nectar Island.")
+                .user_action(island::SETTINGS)),
         }
     }
 
@@ -1046,6 +1079,9 @@ impl Gateway {
                         action: def.id,
                         offer,
                         remember: (rule == ConfirmRule::FirstUse).then_some(remember),
+                        program: (def.id == ISLAND_STATUS)
+                            .then(|| call.args.get("program").and_then(Value::as_str).map(str::to_owned))
+                            .flatten(),
                         pending: self.pending.clone(),
                         wait: wait.clone(),
                         late: call.row,
@@ -1465,9 +1501,9 @@ fn canonical(v: &Value) -> String {
 
 /// Who and what for the activity log, never message content.
 fn summarize(args: &Value) -> String {
-    const KEEP: [&str; 13] = [
+    const KEEP: [&str; 14] = [
         "to", "number", "paths", "path", "source", "from", "url", "action", "app", "command", "kind",
-        "setting", "tile",
+        "setting", "tile", "program",
     ];
     let Value::Object(m) = args else { return String::new() };
     m.iter()

@@ -70,7 +70,18 @@ static API_ONLY: &[ActionDef] = &[
     action!("notification.dismiss_one", "Dismiss a notification", "Dismisses one of a phone's notifications.",
         TS::Notifications, S::Notifications, Write, Risk::Low, C::Never, R::Write, T::Device,
         tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
+    // Asked once for each program: the answer is kept with its name ([`crate::island`]).
+    action!("island.status", "Show a status in Nectar Island", "Shows a program's status in Nectar Island.",
+        TS::Core, S::Devices, Write, Risk::Low, C::Always, R::Write, T::None,
+        tainted: false, idem: true, open: false, IslandArgs, by_the_app),
 ];
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[expect(dead_code, reason = "the app reads them from the JSON")]
+struct IslandArgs {
+    program: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

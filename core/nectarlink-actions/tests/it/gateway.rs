@@ -1028,6 +1028,67 @@ async fn only_questions_count_towards_the_local_apis_limit() {
     assert!((1..5).contains(&asked), "{asked} questions for eight tries");
 }
 
+/// A program is asked about once, whatever the answer, and the user's later word counts.
+#[tokio::test(start_paused = true)]
+async fn a_program_is_asked_about_once_for_the_island() {
+    // The last one is the first answer.
+    let answers = Mutex::new(vec![Decision::Deny, Decision::Allow]);
+    let s = deck_setup(FakeHost { answers, ..Default::default() }, &[]);
+    let asked = || s.host.asked.lock().unwrap().len();
+    for _ in 0..3 {
+        assert_eq!(s.gw.island("CC Switch").await.unwrap(), "CC Switch");
+    }
+    assert_eq!(asked(), 1);
+    {
+        let asked = s.host.asked.lock().unwrap();
+        assert!(asked[0].api && !asked[0].can_remember);
+        assert_eq!(asked[0].target, [("app".to_owned(), "CC Switch".to_owned())]);
+    }
+    assert_eq!(s.gw.island("Build").await.unwrap_err().code, Code::ConfirmDenied);
+    for _ in 0..3 {
+        assert_eq!(s.gw.island("Build").await.unwrap_err().code, Code::Denied);
+    }
+    assert_eq!(asked(), 2, "a no is kept too");
+    assert_eq!(s.gw.store().activity(None, 10).unwrap().len(), 2, "only the questions are in the log");
+
+    s.gw.store().set_island_program("Build", true).unwrap();
+    s.gw.store().set_island_program("CC Switch", false).unwrap();
+    assert_eq!(s.gw.island("build").await.unwrap(), "Build");
+    assert_eq!(s.gw.island("CC Switch").await.unwrap_err().code, Code::Denied);
+    assert_eq!(asked(), 2);
+
+    s.gw.store().change_client(nectarlink_actions::store::API_CLIENT, |c| c.paused = true).unwrap();
+    assert_eq!(s.gw.island("Build").await.unwrap_err().code, Code::ClientPaused);
+}
+
+/// The answer comes after the program stopped waiting: its next status shows, without a word.
+#[tokio::test(start_paused = true)]
+async fn a_late_answer_about_a_program_is_kept() {
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow]),
+        delay: Duration::from_secs(60),
+        ..Default::default()
+    };
+    let s = deck_setup(host, &[]);
+    assert_eq!(s.gw.island("CC Switch").await.unwrap_err().code, Code::ConfirmationPending);
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    assert_eq!(s.gw.island("CC Switch").await.unwrap(), "CC Switch");
+    assert_eq!(s.host.asked.lock().unwrap().len(), 1);
+    assert!(s.host.late.lock().unwrap().is_empty());
+}
+
+/// However many names a program gives itself, the list ends somewhere.
+#[tokio::test(start_paused = true)]
+async fn only_so_many_programs_are_kept_for_the_island() {
+    let s = deck_setup(FakeHost::default(), &[]);
+    for n in 0..nectarlink_actions::island::MAX_PROGRAMS {
+        s.gw.store().set_island_program(&format!("Program {n}"), true).unwrap();
+    }
+    assert_eq!(s.gw.island("One more").await.unwrap_err().code, Code::RateLimited);
+    assert!(s.host.asked.lock().unwrap().is_empty());
+    assert!(s.gw.island("Program 3").await.is_ok());
+}
+
 /// Three no's to one tool stop what asks, and nothing else: a widget's buttons go on, and so
 /// does what the user allowed for good. The user's own pause stops all of it.
 #[tokio::test(start_paused = true)]

@@ -23,6 +23,7 @@ pub mod handlers;
 pub mod hello;
 pub mod host;
 mod ids;
+pub mod island;
 pub mod more;
 pub mod paths;
 pub mod ratelimit;

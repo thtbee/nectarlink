@@ -183,6 +183,7 @@ pub(crate) fn lines(
             shown.target.push(line("to", spelled_out(text(args, "to"))));
         }
         "pc.power" => shown.target.push(line("does", text(args, "action"))),
+        "island.status" => shown.target.push(line("app", spelled_out(text(args, "program")))),
         "phone.settings_set" => {
             shown.target.push(line("setting", text(args, "setting")));
             let value = match (args.get("on"), args.get("level"), args.get("mode")) {

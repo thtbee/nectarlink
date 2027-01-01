@@ -36,6 +36,14 @@ pub const API_CLIENT: &str = "local_api";
 /// What it's called; the app shows it translated.
 pub const API_NAME: &str = "Local automation API";
 
+/// A program the user was asked about showing its status in Nectar Island ([`crate::island`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IslandProgram {
+    /// As it was when the user was asked.
+    pub name: String,
+    pub allowed: bool,
+}
+
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Client {
@@ -193,6 +201,11 @@ impl Store {
              );
              CREATE TABLE IF NOT EXISTS agent_send_folders (
                path TEXT PRIMARY KEY,
+               added INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS island_programs (
+               name TEXT PRIMARY KEY COLLATE NOCASE,
+               allowed INTEGER NOT NULL,
                added INTEGER NOT NULL
              );
              CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);
@@ -416,6 +429,41 @@ impl Store {
     pub fn remove_send_folder(&self, folder: &Path) -> Result<bool, StoreError> {
         let Some(path) = folder.to_str() else { return Ok(false) };
         Ok(self.lock().execute("DELETE FROM agent_send_folders WHERE path = ?1", [path])? > 0)
+    }
+
+    /// The programs the user was asked about for Nectar Island, oldest first.
+    pub fn island_programs(&self) -> Result<Vec<IslandProgram>, StoreError> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare("SELECT name, allowed FROM island_programs ORDER BY added, name")?;
+        let programs = stmt
+            .query_map([], |r| Ok(IslandProgram { name: r.get(0)?, allowed: r.get(1)? }))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(programs)
+    }
+
+    /// What the user said about `name`, in whatever case it's written.
+    pub fn island_program(&self, name: &str) -> Result<Option<IslandProgram>, StoreError> {
+        Ok(self
+            .lock()
+            .query_row("SELECT name, allowed FROM island_programs WHERE name = ?1", [name], |r| {
+                Ok(IslandProgram { name: r.get(0)?, allowed: r.get(1)? })
+            })
+            .optional()?)
+    }
+
+    /// Keeps what the user says about `name`.
+    pub fn set_island_program(&self, name: &str, allowed: bool) -> Result<(), StoreError> {
+        self.lock().execute(
+            "INSERT INTO island_programs (name, allowed, added) VALUES (?1, ?2, ?3)
+             ON CONFLICT(name) DO UPDATE SET allowed = excluded.allowed",
+            params![name, allowed, now()],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets `name`: it's asked about again.
+    pub fn remove_island_program(&self, name: &str) -> Result<bool, StoreError> {
+        Ok(self.lock().execute("DELETE FROM island_programs WHERE name = ?1", [name])? > 0)
     }
 
     /// Seals the arguments an earlier version kept in plain text, and has the file hold no
@@ -652,6 +700,19 @@ mod tests {
         let new = store.rotate_token(&client.id).unwrap();
         assert!(store.client_by_token(&token).unwrap().is_none(), "the old token stops working");
         assert!(store.client_by_token(&new).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_program_of_the_island_is_kept_by_its_name_in_any_case() {
+        let store = Store::in_memory().unwrap();
+        assert_eq!(store.island_program("CC Switch").unwrap(), None);
+        store.set_island_program("CC Switch", true).unwrap();
+        store.set_island_program("cc switch", false).unwrap();
+        let kept = IslandProgram { name: "CC Switch".into(), allowed: false };
+        assert_eq!(store.island_programs().unwrap(), [kept.clone()], "one program, as first written");
+        assert_eq!(store.island_program("CC SWITCH").unwrap(), Some(kept));
+        assert!(store.remove_island_program("cc switch").unwrap());
+        assert!(store.island_programs().unwrap().is_empty());
     }
 
     #[test]
