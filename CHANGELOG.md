@@ -178,6 +178,11 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   [@Im-Haim](https://github.com/Im-Haim) for the idea ([#1847](https://github.com/thtbee/nectarlink/issues/1847)).
 - **Connection Doctor says when macOS doesn't let NectarLink find devices on your network,** with a button to the
   setting.
+- **Connect a phone and PC over Bluetooth only.** Where the two may not use Wi-Fi together, **Bluetooth only** keeps
+  them on Bluetooth, and off Wi-Fi, mobile data, relays and cables. Notifications, texts, calls without their sound,
+  clipboard text and quick settings work; files wait. Turn it on for the phone in **Settings › Devices** on the PC, or
+  on the PC's page on the phone. It needs this version on both, and Windows or Linux on the PC
+  ([#1905](https://github.com/thtbee/nectarlink/issues/1905)).
 - **Other programs can show a status in Nectar Island.** A script or program on your PC can put its name, an icon, a
   short text and a percentage there, such as a quota or a build, through the local automation API. NectarLink asks you
   once for each program, and **Settings › AI agents** has a switch for each. Calls, transfers, media and notifications

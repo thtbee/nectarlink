@@ -91,6 +91,8 @@ missing.
   在 Linux 上可使用桌面自带的标题栏
 - Connection Doctor says when macOS doesn't let NectarLink find devices on your network
   macOS 不允许 NectarLink 查找网络设备时，连接诊断会指出
+- Connect a phone and PC over Bluetooth only
+  可让手机和电脑仅通过蓝牙连接
 - Other programs can show a status in Nectar Island
   其他程序可以在 Nectar Island 中显示状态
 - Choose the shared screens again on Linux

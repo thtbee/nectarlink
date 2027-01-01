@@ -510,6 +510,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "%1 Mbit/s up, %2 Mbit/s down"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 Open NectarLink on it and keep both on the same network."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 Open NectarLink on the phone, with both on the same network."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 connects only over Bluetooth"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 days ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 hours ago"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 is asleep, which is normal"), // desktop/app/src/doctor.rs
@@ -549,6 +550,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "It's only connected while NectarLink is open on it. What you send waits until then."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Its driver didn't work, so everything draws slower. Restart your PC to try again."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Keep %1 reachable in the background (%2)"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Keep it near, with Bluetooth on. Or turn off Bluetooth only for this PC on the phone."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Keep it near, with Bluetooth on. Or turn off Bluetooth only under Settings › Devices."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Last seen %1."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Leave the guest Wi-Fi if you're on one, turn off AP isolation in the router, or use a USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink can't show its icon in the top bar"), // desktop/app/src/linux/doctor.rs

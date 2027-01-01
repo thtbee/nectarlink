@@ -22,17 +22,14 @@ impl Shared {
     }
 
     /// Reads which devices it's on for, as the node starts. One whose setting can't be read
-    /// counts as on: the user may have turned it on.
+    /// counts as off: on, it would lose its connection without anybody having asked for that.
     pub(in crate::node) fn load_bluetooth_only(&self) {
         for peer in self.store.list_peers().unwrap_or_default() {
-            let on = self.store.toggle(&peer.id, BLUETOOTH_ONLY_TOGGLE).map_or_else(
-                |e| {
-                    tracing::warn!(peer = %peer.id.short(), error = %e, "can't read whether it's Bluetooth only");
-                    true
-                },
-                |set| set.unwrap_or(false),
-            );
-            self.bluetooth_only.set_here(peer.id, on);
+            let on = self.store.toggle(&peer.id, BLUETOOTH_ONLY_TOGGLE).unwrap_or_else(|e| {
+                tracing::warn!(peer = %peer.id.short(), error = %e, "can't read whether it's Bluetooth only");
+                None
+            });
+            self.bluetooth_only.set_here(peer.id, on.unwrap_or(false));
         }
     }
 
