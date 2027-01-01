@@ -579,6 +579,11 @@ pub fn handle_set_audio_by_keys(
     volume: Option<u8>,
     muted: Option<bool>,
 ) -> Result<(), String> {
+    // Turning it up would unmute the PC too, and it's muted because the phone
+    // plays its sound: only the level changes. Mute by itself still does.
+    if volume.is_some() && crate::speakers::muted_for_phone() {
+        return handle_set_audio(peer, volume, None);
+    }
     #[cfg(windows)]
     if crate::volume_keys::press(volume, muted) {
         // Windows' own volume watch tells the phone where it ends up.
@@ -766,6 +771,11 @@ fn execute_action(action: &DeckAction, peer: Option<DeviceId>) -> Result<(), Str
         DeckAction::MediaPrevious => {
             platform::input::press_key("prev_track", &[]);
             Ok(())
+        }
+        // As with the phone's volume buttons ([`handle_set_audio_by_keys`]).
+        DeckAction::VolumeUp if crate::speakers::muted_for_phone() => {
+            let (level, _) = platform::audio::speaker_state().ok_or("no speaker device")?;
+            platform::audio::set_speaker_volume(level.saturating_add(2).min(100))
         }
         DeckAction::VolumeUp => platform::audio::speaker_volume_up().map(|_| ()),
         DeckAction::VolumeDown => platform::audio::speaker_volume_down().map(|_| ()),
