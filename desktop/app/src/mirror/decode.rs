@@ -412,6 +412,7 @@ impl MirrorSink for Sink {
             crate::phone_sound::apply_volume(&mut data);
         }
         if let Some(player) = self.sound.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            crate::pc_mute::playing_here(&data);
             player.push(data);
         }
     }

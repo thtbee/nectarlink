@@ -13,8 +13,9 @@ pub(super) fn run_loopback_worker() {
     // However the sound stops going to a phone, a panic included, this
     // PC's speakers come back (#1082).
     let _unmute = Unmute;
+    let mut tries = 0;
     while is_enabled() {
-        if let Err(e) = capture_and_stream_once() {
+        if let Err(e) = capture_and_stream_once(&mut tries) {
             tracing::debug!(error = %e, "PC audio loopback stream cycle ended");
             crate::pc_mute::release();
             std::thread::sleep(Duration::from_millis(500));
@@ -325,17 +326,6 @@ fn loopback_48k_float(
     }
 }
 
-/// Whether `peer` is still online, as far as the app knows; one it doesn't
-/// know (yet) counts as online.
-#[cfg(windows)]
-pub(super) fn online(peer: &nectarlink_core::DeviceId) -> bool {
-    core_host::host().hub.read(|s| {
-        !s.devices
-            .iter()
-            .any(|d| d.id == *peer && !matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-    })
-}
-
 #[cfg(windows)]
 fn device_id_string(device: &windows::Win32::Media::Audio::IMMDevice) -> Option<String> {
     // SAFETY: `GetId` allocates a CoTaskMem string freed immediately below.
@@ -638,8 +628,17 @@ fn encode_f32_gated(
     }
 }
 
+/// How often in a row, and how long after the last time, the capture that lets
+/// this PC go quiet is tried again when Windows didn't give it: right after the
+/// PC wakes it may not be ready, and an old Windows never has it.
 #[cfg(windows)]
-fn capture_and_stream_once() -> Result<(), String> {
+const QUIET_TRIES: u32 = 3;
+#[cfg(windows)]
+const QUIET_AGAIN: Duration = Duration::from_secs(10);
+
+/// `tries` counts the tries so far for a capture that lets this PC go quiet.
+#[cfg(windows)]
+fn capture_and_stream_once(tries: &mut u32) -> Result<(), String> {
     let node = core_host::node().ok_or_else(|| "core node not running".to_owned())?;
     let peers = online_peers(&node);
     let wanted = target();
@@ -654,21 +653,25 @@ fn capture_and_stream_once() -> Result<(), String> {
     // Read first: a change while the capture opens is seen below.
     let mut changes = crate::platform::audio::device_changes();
     let without_own = crate::platform::audio_out::playing();
-    // This PC goes quiet while the phone plays its sound (#1082), unless
-    // NectarLink plays a phone's sound or a call here just then. Muting the
+    // This PC goes quiet while the phone plays its sound (#1082), except
+    // while a phone's sound or a call is heard here. Muting the
     // speakers can silence a capture of what they play: Windows taps it
     // before their volume and mute by default, but some drivers only after.
     // So it captures every program's sound instead (Windows 10 version 2004
     // and later), which never passes through the speakers' mute. Without
     // that capture, the speakers stay as they are.
     let mute_wanted = crate::pc_mute::wanted();
-    let mute = mute_wanted && !without_own;
-    let stream = open_capture(without_own || mute)?;
-    if mute && stream.is_process_loopback {
+    let stream = open_capture(without_own || mute_wanted)?;
+    let mute = mute_wanted && stream.is_process_loopback;
+    let mut heard = crate::pc_mute::heard_here();
+    if mute {
+        *tries = 0;
+        crate::speakers::set_audible(heard);
         crate::pc_mute::hold();
     } else {
         crate::pc_mute::release();
     }
+    let opened = std::time::Instant::now();
     let rate = stream.rate;
     let channels = stream.channels;
     let bits_per_sample = stream.bits_per_sample;
@@ -695,12 +698,21 @@ fn capture_and_stream_once() -> Result<(), String> {
             break 'capture Ok(());
         }
         // NectarLink started or stopped playing a phone's sound here: capture
-        // the other way from now on.
-        if crate::platform::audio_out::playing() != without_own {
+        // the other way from now on, unless its own sound is left out anyway.
+        if !stream.is_process_loopback && crate::platform::audio_out::playing() != without_own {
             break 'capture Ok(());
         }
         // Mute this PC changed: capture for that from now on.
         if crate::pc_mute::wanted() != mute_wanted {
+            break 'capture Ok(());
+        }
+        // A phone's sound is heard here now, or isn't any more.
+        if mute && crate::pc_mute::heard_here() != heard {
+            heard = !heard;
+            crate::speakers::set_audible(heard);
+        }
+        if mute_wanted && !mute && *tries < QUIET_TRIES && opened.elapsed() >= QUIET_AGAIN {
+            *tries += 1;
             break 'capture Ok(());
         }
         // The PC plays on another output now (headphones plugged in): capture
@@ -718,6 +730,10 @@ fn capture_and_stream_once() -> Result<(), String> {
             link_checked = std::time::Instant::now();
             if !online(&peer) {
                 break 'capture Ok(());
+            }
+            if mute {
+                // Tries again what failed, with an output that wasn't ready.
+                crate::pc_mute::hold();
             }
         }
 

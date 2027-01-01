@@ -36,6 +36,24 @@ pub(crate) fn quiet() {
     keeper().quiet(&Live, &NoteFile);
 }
 
+/// While `audible`, NectarLink plays a phone's sound here: [`quiet`] lets the
+/// speakers be heard, and mutes them again afterwards.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) fn set_audible(audible: bool) {
+    keeper().set_audible(audible, &Live, &NoteFile);
+}
+
+/// Whether the speakers are muted now because a phone plays their sound.
+pub(crate) fn muted_for_phone() -> bool {
+    keeper().muted_for_phone()
+}
+
+/// Whether this PC rings for a phone that looks for it.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn ringing() -> bool {
+    keeper().loud != Hold::Off
+}
+
 /// The sound isn't on a phone any more: undoes [`quiet`].
 pub(crate) fn give_back() {
     keeper().give_back(&Live, &NoteFile);
@@ -190,6 +208,10 @@ fn still_at(level: u8, set: u8) -> bool {
 struct Keeper {
     /// A phone plays this PC's sound.
     quiet: Hold,
+    /// NectarLink plays a phone's sound here meanwhile, which has to be heard.
+    audible: bool,
+    /// What `quiet` wants couldn't be done: worth another try.
+    missed: bool,
     /// A call rings or goes on.
     call: Hold,
     /// A phone looks for this PC.
@@ -206,6 +228,8 @@ impl Keeper {
     const fn new() -> Keeper {
         Keeper {
             quiet: Hold::Off,
+            audible: false,
+            missed: false,
             call: Hold::Off,
             loud: Hold::Off,
             on: None,
@@ -216,16 +240,42 @@ impl Keeper {
     }
 
     fn quiet(&mut self, speakers: &impl Speakers, note: &impl Note) {
-        if self.quiet != Hold::Off || self.closed {
+        // Asked for again: only a mute that failed is tried once more.
+        let again = self.quiet == Hold::On && self.missed;
+        if (self.quiet != Hold::Off && !again) || self.closed {
             return;
         }
         self.notice(speakers);
         self.quiet = Hold::On;
         if self.settle(speakers, note) {
-            tracing::info!("this PC's speakers muted while a phone plays its sound");
-        } else {
+            if !self.audible {
+                tracing::info!("this PC's speakers muted while a phone plays its sound");
+            }
+        } else if !again {
             tracing::info!("can't mute this PC's speakers while a phone plays its sound");
         }
+    }
+
+    fn set_audible(&mut self, audible: bool, speakers: &impl Speakers, note: &impl Note) {
+        if self.audible == audible || self.closed {
+            return;
+        }
+        if self.quiet != Hold::Off {
+            self.notice(speakers);
+        }
+        self.audible = audible;
+        if self.quiet == Hold::On {
+            tracing::info!(audible, "a phone's sound on this PC changes whether its speakers are heard");
+            self.settle(speakers, note);
+        }
+    }
+
+    fn muted_for_phone(&self) -> bool {
+        self.quiet == Hold::On
+            && self
+                .changed
+                .iter()
+                .any(|c| Some(&c.device) == self.on.as_ref() && c.muted.is_some_and(|m| m.set && m.differs()))
     }
 
     fn give_back(&mut self, speakers: &impl Speakers, note: &impl Note) {
@@ -339,6 +389,12 @@ impl Keeper {
         }
         if c.muted.is_some_and(|m| m.set != muted) {
             c.muted = None;
+            if self.quiet == Hold::On {
+                tracing::info!(
+                    muted,
+                    "someone else changed the speakers' mute while a phone plays their sound; it stays"
+                );
+            }
             self.quiet.spend();
             self.loud.spend();
         }
@@ -351,6 +407,7 @@ impl Keeper {
         self.changed.retain_mut(|c| Some(&c.device) == default.as_ref() || !put_back(speakers, c));
         self.on.clone_from(&default);
         let done = default.is_some_and(|id| self.settle_default(&id, speakers, note));
+        self.missed = !done;
         self.write(note);
         done
     }
@@ -366,7 +423,7 @@ impl Keeper {
         let was_muted = old.muted.filter(|m| m.set == muted).map_or(muted, |m| m.was);
         let want_muted = match (self.loud, self.quiet) {
             (Hold::On, _) => false,
-            (_, Hold::On) => true,
+            (_, Hold::On) if !self.audible => true,
             _ => was_muted,
         };
         let want_volume = if self.loud == Hold::On {
@@ -386,7 +443,7 @@ impl Keeper {
         // Without the note a crash would leave the speakers changed: better
         // left as they are.
         if beyond && !self.write(note) {
-            tracing::info!("can't note what changes, so this PC's speakers stay as they are");
+            tracing::debug!("can't note what changes, so this PC's speakers stay as they are");
             self.changed[at] = old;
             return false;
         }
