@@ -423,6 +423,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   when it opens slowly. The window also waits less for other programs when it opens or comes to the front, and the start
   no longer waits for Windows' camera service. Thanks to [@VictorBashayi](https://github.com/VictorBashayi) for the report
   and the numbers ([#1923](https://github.com/thtbee/nectarlink/issues/1923)).
+- **The New label stands out in every theme.** In dark Graphite it was grey on grey. Thanks to
+  [@jed84](https://github.com/jed84) for pointing it out ([#1928](https://github.com/offhive/nectarlink/issues/1928)).
 - **A song your PC plays is listed once** when a music app on the phone shows it too. Play and pause also go only once
   to a player that plays on another device, as some took the second one as a pause
   ([#1909](https://github.com/thtbee/nectarlink/issues/1909)).
