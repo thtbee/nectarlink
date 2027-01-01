@@ -659,9 +659,9 @@ internal fun PcMirrorView(
     val currentIsFullScreen by rememberUpdatedState(isFullScreen)
     val currentOnFullScreenChange by rememberUpdatedState(onFullScreenChange)
 
-    val initialRequestedOrientation = remember {
-        (context as? Activity)?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
+    // Not what the activity has now: coming back from the Gamepad that's still its landscape,
+    // which would stay on every page after this one.
+    val restOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
     fun bumpOverlay() {
         overlayVisible = true
@@ -795,7 +795,7 @@ internal fun PcMirrorView(
                         suppressAutoEnterInLandscape = false
                         val activity = context as? Activity
                         if (!currentIsFullScreen && sysAuto) {
-                            activity?.requestedOrientation = initialRequestedOrientation
+                            activity?.requestedOrientation = restOrientation
                         }
                     }
                     if (
@@ -858,7 +858,7 @@ internal fun PcMirrorView(
             activity.requestedOrientation = if (viewOnly == null && (!autoRotateEnabled || suppressAutoEnterInLandscape)) {
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             } else {
-                initialRequestedOrientation
+                restOrientation
             }
         }
     }
@@ -878,7 +878,7 @@ internal fun PcMirrorView(
                 WindowCompat.getInsetsController(window, view)
                     .show(WindowInsetsCompat.Type.systemBars())
             }
-            activity?.requestedOrientation = initialRequestedOrientation
+            activity?.requestedOrientation = restOrientation
         }
     }
 

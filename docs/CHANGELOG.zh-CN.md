@@ -139,6 +139,8 @@ missing.
   电脑仍在询问时，“控制电脑”不再提示共享失败
 - Messages at the bottom of Control PC and Webcam
   “控制电脑”和摄像头页面底部的消息不再被导航按钮挡住
+- The app no longer stays sideways after the Gamepad
+  使用手柄后，应用不再一直停留在横屏
 - The Gamepad's A button looks like the others
   手柄的 A 键与其他按键外观一致
 - Opening an app on the phone while its window is open on the PC

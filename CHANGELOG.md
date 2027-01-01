@@ -245,6 +245,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Control PC no longer says that sharing failed while the PC still asks.** It says to tap **Allow** there, and
   after a no that you have to wait before you ask again.
 - **Messages at the bottom of Control PC and Webcam** are no longer behind the phone's navigation buttons.
+- **The app no longer stays sideways after the Gamepad.** When you opened it from **Screen** and went back, every page
+  was in landscape until you closed the app, also with auto-rotate off. Thanks to Salme Bale.
 - **The Gamepad's A button looks like the others.** It was filled in Graphite while **B**, **X** and **Y** were
   see-through. Thanks to Salme Bale.
 - **Opening an app on the phone while its window is open on the PC** goes on where you were, instead of starting at
