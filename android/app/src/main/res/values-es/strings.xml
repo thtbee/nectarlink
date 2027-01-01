@@ -706,10 +706,10 @@
     <string name="pc_monitor_title">Monitor nuevo</string>
     <string name="pc_monitor_use">Usar como monitor nuevo</string>
     <string name="pc_monitor_use_text">%1$s tendrá un monitor más, con la forma de esta pantalla.</string>
-    <string name="pc_monitor_wait">Si %1$s pregunta qué compartir, elige la pantalla virtual nueva.</string>
+    <string name="pc_monitor_wait">Si %1$s pregunta qué compartir, elige la pantalla virtual nueva. En Hyprland se llama NectarLink.</string>
     <string name="pc_monitor_driver">%1$s necesita un controlador de pantalla virtual para esto. Si ya lo tiene, elige Extender estas pantallas en su configuración de pantalla.</string>
     <string name="pc_monitor_driver_open">Abrir la página del controlador en el PC</string>
-    <string name="pc_monitor_none">%1$s no pudo crear un monitor nuevo.</string>
+    <string name="pc_monitor_none">%1$s no mostró ningún monitor nuevo. Inténtalo de nuevo y elige el nuevo si pregunta.</string>
     <string name="pc_mirror_secure_screen">Windows está pidiendo permiso en el PC. Respóndelo allí y el control volverá.</string>
     <string name="pc_mirror_secure_screen_turn_on">Para responder aquí, activa «Responder a las solicitudes de administrador desde el teléfono» en NectarLink en el PC, en Ajustes › Control.</string>
     <string name="pc_mirror_pc_locked">El PC está bloqueado. Desbloquéalo allí y el control volverá.</string>

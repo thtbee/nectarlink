@@ -699,10 +699,10 @@
     <string name="pc_monitor_title">Yeni monitör</string>
     <string name="pc_monitor_use">Yeni monitör olarak kullan</string>
     <string name="pc_monitor_use_text">%1$s bu ekranın biçiminde bir monitör daha kazanır.</string>
-    <string name="pc_monitor_wait">%1$s ne paylaşılacağını sorarsa yeni sanal ekranı seçin.</string>
+    <string name="pc_monitor_wait">%1$s ne paylaşılacağını sorarsa yeni sanal ekranı seçin. Hyprland\'da adı NectarLink.</string>
     <string name="pc_monitor_driver">Bunun için %1$s cihazına sanal ekran sürücüsü gerekiyor. Zaten varsa ekran ayarlarında Bu görüntüleri genişlet seçeneğini seçin.</string>
     <string name="pc_monitor_driver_open">Sürücünün sayfasını PC\'de aç</string>
-    <string name="pc_monitor_none">%1$s yeni bir monitör oluşturamadı.</string>
+    <string name="pc_monitor_none">%1$s yeni bir monitör göstermedi. Tekrar deneyin ve sorarsa yenisini seçin.</string>
     <string name="pc_mirror_secure_screen">Windows bilgisayarda izin istiyor. Oradan yanıtlayın, ardından kontrol geri gelir.</string>
     <string name="pc_mirror_secure_screen_turn_on">Buradan yanıtlamak için bilgisayardaki NectarLink\'te Ayarlar › Kontrol altında \"Yönetici isteklerini telefondan yanıtla\" seçeneğini açın.</string>
     <string name="pc_mirror_pc_locked">Bilgisayar kilitli. Kilidi oradan açın, ardından kontrol geri gelir.</string>

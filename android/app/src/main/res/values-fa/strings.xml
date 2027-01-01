@@ -696,10 +696,10 @@
     <string name="pc_monitor_title">مانیتور جدید</string>
     <string name="pc_monitor_use">استفاده به‌عنوان مانیتور جدید</string>
     <string name="pc_monitor_use_text">‏%1$s یک مانیتور دیگر به شکل این صفحه می‌گیرد.</string>
-    <string name="pc_monitor_wait">اگر %1$s پرسید چه چیزی به اشتراک گذاشته شود، صفحه مجازی جدید را انتخاب کنید.</string>
+    <string name="pc_monitor_wait">اگر %1$s پرسید چه چیزی به اشتراک گذاشته شود، صفحه مجازی جدید را انتخاب کنید. در Hyprland نام آن NectarLink است.</string>
     <string name="pc_monitor_driver">‏%1$s برای این کار به درایور نمایشگر مجازی نیاز دارد. اگر آن را دارد، در تنظیمات نمایشگرش «Extend these displays» را انتخاب کنید.</string>
     <string name="pc_monitor_driver_open">باز کردن صفحه درایور در رایانه</string>
-    <string name="pc_monitor_none">‏%1$s نتوانست مانیتور جدیدی بسازد.</string>
+    <string name="pc_monitor_none">‏%1$s مانیتور جدیدی نشان نداد. دوباره امتحان کنید و اگر پرسید، مانیتور جدید را انتخاب کنید.</string>
     <string name="pc_mirror_secure_screen">ویندوز روی کامپیوتر اجازه می‌خواهد. آنجا جواب بدهید تا کنترل برگردد.</string>
     <string name="pc_mirror_secure_screen_turn_on">برای پاسخ دادن از اینجا، «پاسخ به درخواست‌های مدیر از گوشی» را در NectarLink روی کامپیوتر در تنظیمات › کنترل روشن کنید.</string>
     <string name="pc_mirror_pc_locked">کامپیوتر قفل است. قفلش را آنجا باز کنید تا کنترل برگردد.</string>

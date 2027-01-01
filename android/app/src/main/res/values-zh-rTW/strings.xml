@@ -685,10 +685,10 @@
     <string name="pc_monitor_title">新顯示器</string>
     <string name="pc_monitor_use">當作新顯示器使用</string>
     <string name="pc_monitor_use_text">%1$s 會多出一台與此螢幕形狀相同的顯示器。</string>
-    <string name="pc_monitor_wait">如果 %1$s 詢問要分享什麼，請選擇新的虛擬螢幕。</string>
+    <string name="pc_monitor_wait">如果 %1$s 詢問要分享什麼，請選擇新的虛擬螢幕。在 Hyprland 上，它的名稱是 NectarLink。</string>
     <string name="pc_monitor_driver">此功能需要在 %1$s 上安裝虛擬顯示器驅動程式。如果已安裝，請在顯示設定中選擇「延伸這些顯示器」。</string>
     <string name="pc_monitor_driver_open">在電腦上開啟驅動程式頁面</string>
-    <string name="pc_monitor_none">%1$s 無法建立新顯示器。</string>
+    <string name="pc_monitor_none">%1$s 沒有顯示新顯示器。請再試一次，如果詢問，請選擇新的顯示器。</string>
     <string name="pc_mirror_secure_screen">Windows 正在電腦上要求權限。在電腦上回應後即可恢復控制。</string>
     <string name="pc_mirror_secure_screen_turn_on">要在這裡回應，請在電腦上 NectarLink 的「設定 › 控制」中開啟「用手機回應系統管理員提示」。</string>
     <string name="pc_mirror_pc_locked">電腦已鎖定。在電腦上解鎖後即可恢復控制。</string>
