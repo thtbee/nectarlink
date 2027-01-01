@@ -90,6 +90,21 @@ impl Node {
         self.shared.hotspots.ports.lock().unwrap_or_else(|e| e.into_inner()).insert(port);
     }
 
+    /// Takes a device at `port` of this computer for one at its public address, where this is
+    /// about choosing a path. Unlocking goes on taking it for local.
+    #[cfg(feature = "test-support")]
+    pub fn take_for_public(&self, port: u16) {
+        self.shared.hotspots.public_ports.lock().unwrap_or_else(|e| e.into_inner()).insert(port);
+    }
+
+    /// Waits for the session with `peer` to be over a hotspot, as before an unlock.
+    #[cfg(feature = "test-support")]
+    pub async fn wait_for_hotspot(&self, peer: &DeviceId) {
+        if let Some(session) = self.shared.session(peer) {
+            self.shared.prefer_hotspot(&session).await;
+        }
+    }
+
     /// Names `addr` as another address of this device to those it's connected to.
     #[cfg(feature = "test-support")]
     pub async fn name_addr(&self, addr: std::net::SocketAddr) {
