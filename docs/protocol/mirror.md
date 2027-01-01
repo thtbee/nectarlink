@@ -1081,8 +1081,8 @@ unless it's repeated.
 - **Sent only to a PC that offers `mirror.monitor.phone`.** One that doesn't, such
   as every PC before this, would show a screen it has: the phone never asks it, and a
   PC that no longer offers it answers `UNSUPPORTED`, without a question to its user.
-  Windows always offers it. Linux does with Wayland on GNOME and KDE Plasma. A Mac
-  never does.
+  Windows always offers it. Linux does with Wayland on GNOME, KDE Plasma and Hyprland.
+  A Mac never does.
 - **The same permission** as viewing the PC's screen: `pc_mirror`, or "Allow once".
   Touch, keys and the pen need `remote_input`, and land on that monitor.
 - **A new screen or none.** The PC never shows one that its user has before them. With
@@ -1099,6 +1099,10 @@ unless it's repeated.
   session. An older one would share the PC's real screens instead, so it's asked for the
   screen alone: its dialog sets the size, and touch does nothing there. A source that
   isn't virtual is turned down with `pc_no_monitor`.
+- **On Hyprland** the PC has Hyprland itself make the monitor, in the size asked for, and
+  asks the portal for a monitor. The one chosen has to be that one: by the name the
+  portal says (`mapping_id`, from xdg-desktop-portal-hyprland 1.4.0 on), or by its size,
+  which no other monitor there has. Any other is turned down the same way.
 - **The stylus** goes as touches (`mirror.input`) to a PC on Linux, where the desktop
   chooses the screen of a pen tablet. That PC drops `mirror.pen` for such a view.
 - **Turned, or another size:** `mirror.start` again with another `monitor`. On Wayland the

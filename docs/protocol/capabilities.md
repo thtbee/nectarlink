@@ -189,7 +189,7 @@ rest on a server.
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
 | `mirror.capture.pc` | Shows its screen, with its sound, to another PC that asks, once its user agrees ([mirroring](mirror.md) §9) | app update; Windows, Linux |
 | `mirror.monitor` | Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up to 3840, on Wayland also one made for it ([mirroring](mirror.md) §9.2) | app update; Windows, Linux; offered with `mirror.capture.pc` |
-| `mirror.monitor.phone` | Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks for where the system lets it ([mirroring](mirror.md) §9.3) | app update; Windows, Linux with Wayland on GNOME and KDE Plasma |
+| `mirror.monitor.phone` | Serves a phone or tablet as a monitor of its own (`MirrorStart.monitor`), in the size it asks for where the system lets it ([mirroring](mirror.md) §9.3) | app update; Windows, Linux with Wayland on GNOME, KDE Plasma and Hyprland |
 | `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
 | `mirror.camera` | Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`, [mirroring](mirror.md)) | Linux |
 | `adb.proof` | Shows a phone that this PC has debugging access to it, when the phone asks ([Elevated over USB](elevated-usb.md) §4) | adb on the PC |

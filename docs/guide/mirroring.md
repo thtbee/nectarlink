@@ -337,7 +337,7 @@ You can also view (and optionally control) your PC's desktop from your phone:
 Your phone or tablet can be one more monitor for the PC, in its own shape, for a chat or a document beside your work.
 
 1. On the phone, open **Control PC › Screen** and tap **Choose what to share**, then **Use as a new monitor**.
-2. The PC asks the same as for viewing its screen, if you haven't allowed that yet. On Linux the system asks too: choose the new virtual screen there.
+2. The PC asks the same as for viewing its screen, if you haven't allowed that yet. On Linux the system asks too: choose the new virtual screen there. On Hyprland it's called **NectarLink**.
 3. The monitor fills the phone's screen. Drag windows onto it with the PC's mouse. In the PC's display settings you choose which side of your other monitors it's on.
 
 Turn the phone, and the monitor turns with it. Tap the faint handle at the top edge for the controls, or go back to leave full screen. To see one of the PC's own screens again, pick it under **Choose what to share**.
@@ -356,11 +356,13 @@ What each PC does:
 | **Linux, GNOME** (Wayland) | Yes | The phone's | Yes, the pen as a finger |
 | **Linux, KDE Plasma 6.5 or later** (Wayland) | Yes | 1920 × 1080 | Yes, the pen as a finger |
 | **Linux, older KDE Plasma** (Wayland) | Yes | You set it in the system's dialog | No |
-| **Hyprland, Sway, X11, macOS** | No | | |
+| **Linux, Hyprland 0.45 or later** | Yes, called NectarLink | The phone's | Yes, the pen as a finger |
+| **Sway, niri, X11, macOS** | No | | |
 
 - **On Windows** the driver isn't part of NectarLink. Install it on the PC and choose **Extend these displays** in Windows' display settings. Without it the phone says so, and can open the driver's page on the PC. For a monitor of exactly the phone's size, add that size to the driver's list of resolutions, for example 1600 × 720. The resolution you had comes back when the phone stops.
 - **On GNOME**, leave the new monitor's scale at 100%: with another one, touches land beside your finger.
-- **On Hyprland** the phone can show a monitor that you make yourself: `hyprctl output create headless`. Then open **Screen** on the phone and pick that monitor in the system's dialog. Touch doesn't work there, as Hyprland's portal lets no other device control the mouse. `hyprctl output remove` with its name takes it away.
+- **On Hyprland** NectarLink has Hyprland make the monitor and take it away again. Hyprland's sharing dialog lists it as **NectarLink** under the screens: choose that one. Tick **Remember this choice for future requests** in the dialog (**Allow a restore token** in older versions), and it doesn't ask the next time. If you choose another screen, the phone shows nothing and lets you try again. If NectarLink is ended by force meanwhile, the monitor goes the next time NectarLink starts; `hyprctl output remove NectarLink` takes it away at once.
+- **On Sway** the phone can show a monitor that you make yourself with `swaymsg create_output`. Then open **Screen** on the phone and pick it in the sharing dialog. That takes a dialog with a list, such as `wofi` or `fuzzel`: with `slurp`, where you click on a screen, there's nothing to click on. `swaymsg output HEADLESS-1 unplug`, with its own name, takes it away.
 
 On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.
 
