@@ -116,13 +116,17 @@ class StoreBuild(unittest.TestCase):
         self.assertProblem("stringsdict", "APK")
 
     def test_addresses_test_hooks_and_private_calls_in_the_program(self):
-        for text in (b"https://github.com/thtbee/nectarlink/releases/latest", b"-nl-ui-test", b"sendmsg_x"):
+        for text in (
+            b"https://github.com/thtbee/nectarlink/releases/latest", b"https://github.com/offhive/nectarlink/releases/latest",
+            b"https://raw.githubusercontent.com/offhive/nectarlink/channels/stable.sig.json", b"-nl-ui-test", b"sendmsg_x",
+        ):
             write(self.app / "NectarLink", b"code " + text + b" code")
             self.assertProblem("NectarLink.app", "the program has")
 
     def test_the_address_of_the_source_is_fine(self):
-        write(self.app / "NectarLink", b"https://github.com/thtbee/nectarlink\0")
-        self.assertEqual(self.problems(), [])
+        for project in (b"thtbee/nectarlink", b"offhive/nectarlink"):
+            write(self.app / "NectarLink", b"https://github.com/" + project + b"\0")
+            self.assertEqual(self.problems(), [], project)
 
     def test_a_private_framework(self):
         self.libraries = ["/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices"]

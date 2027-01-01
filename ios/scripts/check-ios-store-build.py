@@ -56,10 +56,12 @@ BACKGROUND_MODES = {
 OTHER_SYSTEMS = re.compile(r"\b(Android|Google Play|F-Droid|HarmonyOS|APK)\b", re.I)
 
 # Guidelines 2.5.2 (the app never updates itself) and 3.1.1 (no way to pay outside).
+# The repository moved from the first to the second, and GitHub answers for both.
+PROJECTS = [b"thtbee/nectarlink", b"offhive/nectarlink"]
 ADDRESSES = [
-    b"github.com/thtbee/nectarlink/releases",
-    b"api.github.com/repos/thtbee/nectarlink/releases",
-    b"raw.githubusercontent.com/thtbee/nectarlink/channels",
+    *(b"github.com/" + project + b"/releases" for project in PROJECTS),
+    *(b"api.github.com/repos/" + project + b"/releases" for project in PROJECTS),
+    *(b"raw.githubusercontent.com/" + project + b"/channels" for project in PROJECTS),
     b"buymeacoffee.com",
     b"ko-fi.com",
     b"github.com/sponsors",
