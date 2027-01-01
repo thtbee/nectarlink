@@ -1256,9 +1256,13 @@ mod tests {
         assert_eq!(keys(&build_rows(&s, "chat", None, usize::MAX)), ["c3", "c2", "c1"]);
         assert!(build_rows(&s, "no such thing", None, usize::MAX).is_empty());
 
-        // Counts and the Island's latest don't follow the search; hidden apps never count.
+        // Counts and the Island's latest don't follow the search; hidden apps never count. The
+        // hidden one was the last to alert, and no older one takes its place (#1917).
         assert_eq!(device_counts(&s).get(&phone.to_string()), Some(&4));
-        assert_eq!(latest(&s).1, "Sam");
+        assert_eq!(latest(&s).1, "");
+        s.set_app_rule("com.hidden", AppRule::Show);
+        assert_eq!(latest(&s).1, "Dinner plans");
+        s.set_app_rule("com.hidden", AppRule::Hidden);
 
         // Clearing the search restores the collapsed group, then the user's expanded one.
         assert_eq!(keys(&build_rows(&s, "", None, usize::MAX)), ["c3", "m1"]);
