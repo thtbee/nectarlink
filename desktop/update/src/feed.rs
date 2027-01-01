@@ -64,11 +64,13 @@ use crate::{
 };
 
 /// Where the feeds are: `<FEEDS><channel>.sig.json`.
-const FEEDS: &str = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/";
-/// The project on GitHub: the only place a feed's notes and files may be. When the repository moves,
-/// GitHub sends this address on.
-const NOTES: &str = "https://github.com/thtbee/nectarlink/";
-/// Where the feeds say their files are, whatever the repository is called by now (`write-feed.py`).
+const FEEDS: &str = "https://raw.githubusercontent.com/offhive/nectarlink/channels/";
+/// The project on GitHub, as it's called now and as it was before it moved: the only places a feed's
+/// notes and files may be. GitHub sends the old address on.
+const PROJECTS: [&str; 2] =
+    ["https://github.com/offhive/nectarlink/", "https://github.com/thtbee/nectarlink/"];
+/// Where the feeds say their files are (`write-feed.py`): under the old name, as versions up to
+/// 0.1.9-nightly.1 take nothing else.
 pub const RELEASE_DOWNLOADS: &str = "https://github.com/thtbee/nectarlink/releases/download/";
 const SCHEMA: u32 = 1;
 
@@ -155,12 +157,15 @@ pub fn is_plain_name(name: &str) -> bool {
 
 /// Whether `url` is one of the project's pages or files on GitHub.
 pub fn on_github(url: &str) -> bool {
-    url.starts_with(NOTES)
+    PROJECTS.iter().any(|project| url.starts_with(project))
 }
 
 /// Whether `url` is a file of one of the project's releases: the only ones a feed may name.
 pub fn is_release_download(url: &str) -> bool {
-    url.strip_prefix(RELEASE_DOWNLOADS).is_some_and(|file| !file.contains(".."))
+    PROJECTS
+        .iter()
+        .filter_map(|project| url.strip_prefix(project)?.strip_prefix("releases/download/"))
+        .any(|file| !file.contains(".."))
 }
 
 /// Checks a feed's content; files that don't pass are dropped.
@@ -179,7 +184,7 @@ fn validated(mut feed: Feed, channel: Channel) -> Result<Feed, String> {
         return Err(format!("{} isn't a {} build", feed.version, channel.as_str()));
     }
     if !on_github(&feed.notes) {
-        feed.notes = format!("{NOTES}releases");
+        feed.notes = format!("{}releases", PROJECTS[0]);
     }
     feed.oldest_ok = crate::previous::believable(feed.oldest_ok.filter(|v| v.len() <= 64), &feed.version);
     feed.name = feed.name.filter(|n| n.len() <= 64 && !n.chars().any(char::is_control));
@@ -604,25 +609,48 @@ mod tests {
         f.notes = "https://evil.example/notes".into();
         let checked = validated(f, Channel::Nightly).unwrap();
         assert_eq!(checked.files.len(), 1);
-        assert!(checked.notes.starts_with(NOTES));
+        assert_eq!(checked.notes, "https://github.com/offhive/nectarlink/releases");
     }
 
     #[test]
     fn a_feed_names_only_this_projects_releases() {
         assert!(is_release_download(&format!("{RELEASE_DOWNLOADS}v0.1.9/x-x64-setup.exe")));
-        for url in [
-            "http://github.com/thtbee/nectarlink/releases/download/v1/x",
-            "https://github.com.evil.example/thtbee/nectarlink/releases/download/v1/x",
-            "https://github.com/an-owner/nectarlink/releases/download/v1/x",
-            "https://github.com/thtbee/nectarlink.evil/releases/download/v1/x",
-            "https://github.com/thtbee/nectarlink/raw/main/x",
-            "https://github.com/thtbee/nectarlink/releases/download/../x",
-        ] {
-            assert!(!is_release_download(url), "{url}");
+        for owner in ["thtbee", "offhive"] {
+            let project = format!("https://github.com/{owner}/nectarlink");
+            assert!(is_release_download(&format!("{project}/releases/download/v1/x")), "{owner}");
+            for url in [
+                format!("http://github.com/{owner}/nectarlink/releases/download/v1/x"),
+                format!("https://github.com.evil.example/{owner}/nectarlink/releases/download/v1/x"),
+                format!("https://github.com/an-owner/{owner}/nectarlink/releases/download/v1/x"),
+                format!("https://github.com/{owner}-x/nectarlink/releases/download/v1/x"),
+                format!("https://github.com/x{owner}/nectarlink/releases/download/v1/x"),
+                format!("https://github.com/{owner}/other/releases/download/v1/x"),
+                format!("{project}.evil/releases/download/v1/x"),
+                format!("{project}/raw/main/x"),
+                format!("{project}/releases/download/../x"),
+            ] {
+                assert!(!is_release_download(&url), "{url}");
+            }
         }
+        assert!(!is_release_download("https://github.com/an-owner/nectarlink/releases/download/v1/x"));
         let mut other = feed("stable", "0.1.5");
         other.notes = "https://github.com/an-owner/nectarlink/releases/tag/v0.1.5".into();
-        assert_eq!(validated(other, Channel::Stable).unwrap().notes, format!("{NOTES}releases"));
+        let notes = validated(other, Channel::Stable).unwrap().notes;
+        assert_eq!(notes, "https://github.com/offhive/nectarlink/releases");
+    }
+
+    #[test]
+    fn a_feed_may_name_either_address_of_the_project() {
+        for owner in ["thtbee", "offhive"] {
+            let mut named = feed("stable", "0.1.9");
+            named.notes = format!("https://github.com/{owner}/nectarlink/releases/tag/v0.1.9");
+            named.files[0].url =
+                format!("https://github.com/{owner}/nectarlink/releases/download/v0.1.9/x.exe");
+            let checked = validated(named.clone(), Channel::Stable).unwrap();
+            assert_eq!(checked.notes, named.notes);
+            assert_eq!(checked.files.len(), 1, "{owner}");
+            assert_eq!(checked.files[0].url, named.files[0].url);
+        }
     }
 
     #[test]
@@ -650,7 +678,8 @@ mod tests {
 
     fn feed_text(version: &str, seq: u64) -> String {
         format!(
-            r#"{{"schema":1,"channel":"stable","version":"{version}","notes":"{NOTES}releases","files":[],"seq":{seq},"signed_at":{seq}}}"#
+            r#"{{"schema":1,"channel":"stable","version":"{version}","notes":"{}releases","files":[],"seq":{seq},"signed_at":{seq}}}"#,
+            PROJECTS[1]
         )
     }
 

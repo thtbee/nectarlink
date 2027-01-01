@@ -76,16 +76,22 @@ const HELLO_SHA256: &str = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e7304
 
 #[test]
 fn notes_only_open_on_the_projects_page() {
-    let ok = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6";
-    assert_eq!(notes_url(ok), ok);
+    for ok in [
+        "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6",
+        "https://github.com/offhive/nectarlink/releases/tag/v0.1.9",
+    ] {
+        assert_eq!(notes_url(ok), ok);
+    }
     for bad in [
         "https://evil.example/thtbee/nectarlink",
         "https://github.com/thtbee/nectarlink.evil.example/x",
+        "https://github.com/offhive/nectarlink.evil.example/x",
+        "https://github.com/an-owner/nectarlink/releases",
         "http://github.com/thtbee/nectarlink/releases",
         "https://github.com/thtbee/nectarlink/releases\" onclick",
         "file:///C:/Windows/System32/calc.exe",
     ] {
-        assert_eq!(notes_url(bad), "https://github.com/thtbee/nectarlink/releases", "{bad}");
+        assert_eq!(notes_url(bad), "https://github.com/offhive/nectarlink/releases", "{bad}");
     }
 }
 

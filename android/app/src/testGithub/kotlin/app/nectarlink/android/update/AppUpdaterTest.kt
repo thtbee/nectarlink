@@ -96,15 +96,36 @@ class AppUpdaterTest {
     @Test
     fun aFeedNamesOnlyThisProjectsReleases() {
         fun checked(url: String) = AppUpdater.checkedFeed(feed("stable", "0.1.5", apk("0.1.5", url)), AppUpdater.Channel.Stable)
-        val ours = "https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk"
-        assertEquals(ours, AppUpdater.feedUpdate(checked(ours), "0.1.4")?.apkUrl)
-        for (bad in listOf(
-            "http://github.com/thtbee/nectarlink/releases/download/v0.1.5/x.apk",
-            "https://github.com.evil.example/thtbee/nectarlink/releases/download/v0.1.5/x.apk",
-            "https://github.com/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
-            "https://github.com/thtbee/nectarlink/raw/main/x.apk",
-        )) {
-            assertEquals(bad, 0, checked(bad).getJSONArray("files").length())
+        for (owner in listOf("thtbee", "offhive")) {
+            val ours = "https://github.com/$owner/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk"
+            assertEquals(ours, AppUpdater.feedUpdate(checked(ours), "0.1.4")?.apkUrl)
+            for (bad in listOf(
+                "http://github.com/$owner/nectarlink/releases/download/v0.1.5/x.apk",
+                "https://github.com.evil.example/$owner/nectarlink/releases/download/v0.1.5/x.apk",
+                "https://github.com/an-owner/$owner/nectarlink/releases/download/v0.1.5/x.apk",
+                "https://github.com/$owner-x/nectarlink/releases/download/v0.1.5/x.apk",
+                "https://github.com/x$owner/nectarlink/releases/download/v0.1.5/x.apk",
+                "https://github.com/$owner/nectarlink.evil/releases/download/v0.1.5/x.apk",
+                "https://github.com/$owner/nectarlink/releases/download/../x.apk",
+                "https://github.com/$owner/nectarlink/raw/main/x.apk",
+            )) {
+                assertEquals(bad, 0, checked(bad).getJSONArray("files").length())
+            }
+        }
+        val other = "https://github.com/an-owner/nectarlink/releases/download/v0.1.5/x.apk"
+        assertEquals(0, checked(other).getJSONArray("files").length())
+    }
+
+    @Test
+    fun theNotesOpenAtEitherAddressOfTheProjectAndNowhereElse() {
+        fun notes(given: String) =
+            AppUpdater.checkedFeed(feed("stable", "0.1.5", "").put("notes", given), AppUpdater.Channel.Stable).getString("notes")
+        for (owner in listOf("thtbee", "offhive")) {
+            val ours = "https://github.com/$owner/nectarlink/releases/tag/v0.1.5"
+            assertEquals(ours, notes(ours))
+        }
+        for (bad in listOf("", "https://github.com/an-owner/nectarlink/releases", "https://github.com/offhive/nectarlink.evil/x")) {
+            assertEquals("https://github.com/offhive/nectarlink/releases", notes(bad))
         }
     }
 

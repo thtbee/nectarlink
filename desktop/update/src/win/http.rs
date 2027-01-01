@@ -561,7 +561,8 @@ mod tests {
         assert_eq!(get("http://example.com", 1024).unwrap_err(), "only https");
     }
 
-    /// Needs the internet: resumes a download from the middle.
+    /// Needs the internet: resumes a download from the middle, at the address from before the
+    /// project moved, as the feeds give it.
     #[test]
     #[ignore = "needs the internet"]
     fn resumes_a_download() {

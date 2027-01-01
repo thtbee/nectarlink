@@ -751,6 +751,6 @@ class AppUpdaterFlowTest {
 
     private companion object {
         const val OWN = "https://downloads.nectarlink.org/"
-        const val GITHUB_FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels"
+        const val GITHUB_FEEDS = "https://raw.githubusercontent.com/offhive/nectarlink/channels"
     }
 }

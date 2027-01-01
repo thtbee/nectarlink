@@ -47,7 +47,7 @@ class StoreBuilds(unittest.TestCase):
 
     def test_these_are_the_addresses_the_updater_has(self):
         source = UPDATER.read_bytes()
-        for address in (GITHUB, SECOND):
+        for address in (MOVED, SECOND):
             self.assertIn(address, source)
 
 

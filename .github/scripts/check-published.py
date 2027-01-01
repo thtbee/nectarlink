@@ -20,7 +20,11 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/"
+# Where the apps read them, and where those up to 0.1.9-nightly.1 do: the repository has moved.
+FEEDS = (
+    "https://raw.githubusercontent.com/offhive/nectarlink/channels/",
+    "https://raw.githubusercontent.com/thtbee/nectarlink/channels/",
+)
 SECOND = "https://downloads.nectarlink.org/"
 FEED_WITHIN = 10 * 60
 LOOK_EVERY = 20
@@ -77,7 +81,7 @@ def file_is_there(url: str, size: int, direct: bool) -> str | None:
 def problems(signed: bytes, second: bool) -> list[str]:
     feed = json.loads(json.loads(signed)["feed"])
     name = f"{feed['channel']}.sig.json"
-    looks = [(feed_arrives, FEEDS + name, signed, False)]
+    looks = [(feed_arrives, feeds + name, signed, False) for feeds in FEEDS]
     looks += [(file_is_there, f["url"], f["size"], False) for f in feed["files"]]
     if second:
         looks.append((feed_arrives, f"{SECOND}channels/{name}", signed, True))

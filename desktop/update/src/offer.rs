@@ -134,7 +134,7 @@ pub fn notes_url(given: &str) -> String {
     let safe = feed::on_github(given)
         && given.len() <= 512
         && given.chars().all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '<' | '>' | '\\'));
-    if safe { given.to_owned() } else { "https://github.com/thtbee/nectarlink/releases".to_owned() }
+    if safe { given.to_owned() } else { "https://github.com/offhive/nectarlink/releases".to_owned() }
 }
 
 /// The feed's build as an update for an install that takes `suffixes`, best first, if it's newer

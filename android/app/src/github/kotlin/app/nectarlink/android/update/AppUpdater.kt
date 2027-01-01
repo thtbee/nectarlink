@@ -1080,7 +1080,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     companion object {
         private const val TAG = "AppUpdater"
         /** The channels' signed feeds: `<FEEDS><channel>.sig.json`. */
-        private const val FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/"
+        private const val FEEDS = "https://raw.githubusercontent.com/offhive/nectarlink/channels/"
 
         /**
          * Asked first for a feed or an APK: `channels/<channel>.sig.json` and
@@ -1089,11 +1089,11 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         private const val OWN_PLACE = "https://downloads.nectarlink.org/"
 
         /**
-         * The project's files and pages on GitHub: a feed may name nothing else. When the
-         * repository moves, GitHub sends this address on.
+         * The project on GitHub, as it's called now and as it was before it moved: a feed may
+         * name files and pages of nothing else. GitHub sends the old address on, which is the one
+         * the feeds name, as versions up to 0.1.9-nightly.1 take no other.
          */
-        private const val NOTES = "https://github.com/thtbee/nectarlink/"
-        private const val RELEASE_DOWNLOADS = "${NOTES}releases/download/"
+        private val PROJECTS = listOf("https://github.com/offhive/nectarlink/", "https://github.com/thtbee/nectarlink/")
         private const val FEED_SCHEMA = 1
         /** The highest `seq` taken per channel: `feedSeq.<channel>`. */
         private const val FEED_SEQ = "feedSeq."
@@ -1247,7 +1247,8 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             if (version.length > 64 || compareVersions(version, "0.0.0") == null || channelOf(version) != channel) {
                 throw IOException("not a ${channel.key} build: $version")
             }
-            if (!feed.optString("notes").startsWith(NOTES)) feed.put("notes", "${NOTES}releases")
+            val notes = feed.optString("notes")
+            if (PROJECTS.none { notes.startsWith(it) }) feed.put("notes", "${PROJECTS[0]}releases")
             val files = feed.getJSONArray("files")
             val kept = org.json.JSONArray()
             for (i in 0 until files.length()) {
@@ -1263,7 +1264,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         }
 
         private fun isReleaseDownload(url: String): Boolean =
-            url.startsWith(RELEASE_DOWNLOADS) && ".." !in url.removePrefix(RELEASE_DOWNLOADS)
+            PROJECTS.any { url.startsWith("${it}releases/download/") } && ".." !in url
 
         /** The stamp in a feed: whole, non-negative seconds only, anything else counts as missing. */
         internal fun stampOf(feed: JSONObject): Stamp {

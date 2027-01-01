@@ -33,9 +33,9 @@ import time
 from pathlib import Path
 
 SCHEMA = 1
-# The only addresses the apps take a file from, and the only ones they open for the notes
-# (desktop/update/src/feed.rs, AppUpdater.kt). A feed names them also when the repository has moved:
-# the apps drop every other file, and GitHub sends the old address on.
+# Where the repository was before it moved. Apps up to 0.1.9-nightly.1 take a file from nowhere else, and
+# open the notes nowhere else, so a feed goes on naming it: GitHub sends the old address on. Later ones
+# take the new one too (desktop/update/src/feed.rs, AppUpdater.kt).
 APPS_PROJECT = "https://github.com/thtbee/nectarlink/"
 APPS_DOWNLOADS = APPS_PROJECT + "releases/download/"
 OLDEST_OK = Path(__file__).with_name("oldest-ok.txt")

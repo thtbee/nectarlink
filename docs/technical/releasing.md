@@ -203,13 +203,15 @@ curl -sI https://downloads.nectarlink.org/channels/nightly.sig.json
 
 which has to answer 200 without a redirect or a challenge page: the apps take neither.
 
-**When the repository moves** (to an organisation, say), the feeds go on naming files under
-`github.com/thtbee/nectarlink`: the apps drop any other address. `write-feed.py` writes them that way, and
-the address of the notes, whatever the repository is called. GitHub answers for the old address:
+**The repository has moved** from `thtbee/nectarlink` to `offhive/nectarlink`, in January 2027. The feeds go on
+naming files and notes under `github.com/thtbee/nectarlink`, as `write-feed.py` writes them: apps up to
+0.1.9-nightly.1 drop any other address. Later ones read their feeds from the new address and take files and notes under
+either of the two, and no other. GitHub answers for the old address:
 `raw.githubusercontent.com` directly, a release's file with a redirect on HTTPS, which every version
 follows. That ends when somebody takes the old name. After that the apps take the files, and the feeds, from
-the second place. Those from before nightly.11 can't, and need the old address, so leave `thtbee/nectarlink`
-free.
+the second place. Those from before 0.1.8-nightly.11 can't, and need the old address, so never make or fork a
+repository called `nectarlink` under `thtbee`. Everything else links to the new one:
+`.github/scripts/check_addresses.py` lists what may still name the old one, and CI fails for the rest.
 
 The proof that a release's sums came from the release workflow doesn't move along: GitHub finds it only under
 the repository's name at the time. `channels.yml` asks under the name of now, and for 0.1.7 and 0.1.8 it then

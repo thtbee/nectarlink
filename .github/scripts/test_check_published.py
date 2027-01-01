@@ -57,7 +57,8 @@ class CheckPublished(unittest.TestCase):
         self.signed = json.dumps({"v": 1, "feed": json.dumps(feed)}).encode()
         # As GitHub does, its file is a redirect away.
         pages |= {
-            "/feeds/stable.sig.json": self.signed,
+            "/new/stable.sig.json": self.signed,
+            "/old/stable.sig.json": self.signed,
             "/github/app.apk": "/objects/1",
             "/objects/1": b"abc",
             "/second/channels/stable.sig.json": self.signed,
@@ -67,7 +68,8 @@ class CheckPublished(unittest.TestCase):
     def problems(self) -> list[str]:
         with (
             mock.patch.multiple(
-                check_published, FEEDS=f"{self.base}/feeds/", SECOND=f"{self.base}/second/", FEED_WITHIN=0.2, LOOK_EVERY=0.05, TRIES=1
+                check_published, FEEDS=(f"{self.base}/new/", f"{self.base}/old/"), SECOND=f"{self.base}/second/",
+                FEED_WITHIN=0.2, LOOK_EVERY=0.05, TRIES=1,
             ),
             contextlib.redirect_stdout(io.StringIO()),
         ):
@@ -78,8 +80,10 @@ class CheckPublished(unittest.TestCase):
 
     def test_what_is_missing_or_wrong_is_named(self):
         for page, wrong in (
-            ("/feeds/stable.sig.json", b"the one before"),
-            ("/feeds/stable.sig.json", None),
+            ("/new/stable.sig.json", b"the one before"),
+            ("/new/stable.sig.json", None),
+            ("/old/stable.sig.json", b"the one before"),
+            ("/old/stable.sig.json", None),
             ("/objects/1", None),
             ("/objects/1", b"ab"),
             ("/second/channels/stable.sig.json", b"the one before"),
