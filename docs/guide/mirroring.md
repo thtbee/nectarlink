@@ -332,6 +332,36 @@ You can also view (and optionally control) your PC's desktop from your phone:
    - On a phone with Samsung's **Air command**, pressing the side button over the screen opens Air command. To use the button in drawing apps, turn off **Open Air command with Pen button** in the phone's S Pen settings (on some models, turn off Air command).
    - On Linux with more than one monitor, the PC spreads the pen over all of them. To keep it to the one you view, map it to that output: on niri, `input { tablet { map-to-output "eDP-1"; } }`; on KDE Plasma, **System Settings › Drawing Tablet**; elsewhere, your desktop's tablet settings. The tablet is called **NectarLink Pen**.
 
+#### <a id="phone-as-a-monitor"></a>A phone or tablet as a second monitor
+
+Your phone or tablet can be one more monitor for the PC, in its own shape, for a chat or a document beside your work.
+
+1. On the phone, open **Control PC › Screen** and tap **Choose what to share**, then **Use as a new monitor**.
+2. The PC asks the same as for viewing its screen, if you haven't allowed that yet. On Linux the system asks too: choose the new virtual screen there.
+3. The monitor fills the phone's screen. Drag windows onto it with the PC's mouse. In the PC's display settings you choose which side of your other monitors it's on.
+
+Turn the phone, and the monitor turns with it. Tap the faint handle at the top edge for the controls, or go back to leave full screen. To see one of the PC's own screens again, pick it under **Choose what to share**.
+
+- **Touch, keys and the pen** work on that monitor, with **Remote mouse, keyboard and Deck** on for the phone. Turn that on before you start: on Linux the system asks for it together with the screen. To type with a keyboard that's attached to a tablet, tap **Keyboard** first.
+- **The size of things** goes by the quality button: 720p makes everything larger, 1080p or 1440p fits more and is sharper.
+- **When you leave** the page, lock the phone or open another app, the monitor goes. On Linux that's at once, on Windows after 30 seconds, and its windows move to your other monitors. To keep it on Windows, turn off **Turn off the extra monitor when it isn't used** in the PC's **Settings › Screen**.
+- **When the connection drops**, the phone asks for its monitor again by itself once the PC is back. On Linux your windows are on the other monitors by then. After **Allow once** the PC asks you again.
+- **Battery and heat**: the phone's screen stays on, and the PC sends a video all the time something moves. 30 fps is enough for chats and documents. Use USB or good Wi-Fi, and plug the phone in if it stays for long.
+
+What each PC does:
+
+| PC | New monitor | Its size | Touch on it |
+| :--- | :--- | :--- | :--- |
+| **Windows** | With a virtual display driver, such as [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) | The closest one the driver has, turned for upright | Yes, and the pen with pressure |
+| **Linux, GNOME** (Wayland) | Yes | The phone's | Yes, the pen as a finger |
+| **Linux, KDE Plasma 6.5 or later** (Wayland) | Yes | 1920 × 1080 | Yes, the pen as a finger |
+| **Linux, older KDE Plasma** (Wayland) | Yes | You set it in the system's dialog | No |
+| **Hyprland, Sway, X11, macOS** | No | | |
+
+- **On Windows** the driver isn't part of NectarLink. Install it on the PC and choose **Extend these displays** in Windows' display settings. Without it the phone says so, and can open the driver's page on the PC. For a monitor of exactly the phone's size, add that size to the driver's list of resolutions, for example 1600 × 720. The resolution you had comes back when the phone stops.
+- **On GNOME**, leave the new monitor's scale at 100%: with another one, touches land beside your finger.
+- **On Hyprland** the phone can show a monitor that you make yourself: `hyprctl output create headless`. Then open **Screen** on the phone and pick that monitor in the system's dialog. Touch doesn't work there, as Hyprland's portal lets no other device control the mouse. `hyprctl output remove` with its name takes it away.
+
 On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.
 
 Game Mode on Bazzite, SteamOS and other Gamescope sessions works too. There's no screen sharing dialog there: the PC shares the picture Gamescope shows, read straight from PipeWire, so it needs the same GStreamer PipeWire plugin (`gst-launch-1.0` and `pipewiresrc`) as Wayland.

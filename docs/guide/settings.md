@@ -236,7 +236,7 @@ Per paired device:
 | **Phone's desktop in a window** | **Off** | A trial, shown only with a connected phone that says it has a desktop. Adds a button to **Apps** that opens it. See [The Phone's Desktop in a Window](mirroring.md#the-phones-desktop-in-a-window-trial). |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | Choose 480p, 720p, 1080p or 1440p and 15, 30, 60 or 90 frames a second for the next stream. **Follow phone** uses the phone's choice for that setting. A fixed value overrides it. |
-| **Turn off the extra monitor when it isn't used** *(Windows)* | **On** | For a virtual monitor that [another PC shows](pc-to-pc.md#as-a-monitor): Windows turns it off 30 seconds after that PC stops, and it's back in its place when that PC shows it again. |
+| **Turn off the extra monitor when it isn't used** *(Windows)* | **On** | For a virtual monitor that [another PC](pc-to-pc.md#as-a-monitor) or [a phone or tablet](mirroring.md#phone-as-a-monitor) shows: Windows turns it off 30 seconds after that device stops, and it's back in its place when that device shows it again. |
 
 ---
 

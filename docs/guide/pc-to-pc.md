@@ -46,7 +46,7 @@ While you look, the other PC shows it: a notification with **Stop sharing**, a m
 
 ### As a monitor
 
-A spare laptop can be one more monitor for your PC. On the laptop, open **See its screen** for that PC and pick **Use as a monitor** under **More**. The picture fills the laptop's screen, and every pixel is sent as it is. You use that PC's own mouse and keyboard: move the mouse onto the new monitor as onto any other.
+A spare laptop can be one more monitor for your PC. A phone or tablet can too: see [A phone or tablet as a second monitor](mirroring.md#phone-as-a-monitor). On the laptop, open **See its screen** for that PC and pick **Use as a monitor** under **More**. The picture fills the laptop's screen, and every pixel is sent as it is. You use that PC's own mouse and keyboard: move the mouse onto the new monitor as onto any other.
 
 - **On Linux** with GNOME or KDE Plasma (Wayland), the system's sharing dialog opens on that PC. Choose the new virtual screen there. GNOME makes it as large as the laptop's screen. In KDE Plasma you set the size yourself, where your version lets you. The screen goes when you stop.
 - **On Windows** it shows one of the monitors Windows has. Pick the one you want by its number in the bar, before or after. For a monitor of its own you need a virtual display driver, such as [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), which isn't part of NectarLink. In Windows' display settings, choose **Extend these displays**.

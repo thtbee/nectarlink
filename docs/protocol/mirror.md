@@ -45,6 +45,7 @@ windows of their own (§6).
 | `mirror.camera` | PC | Streams its webcam to a phone that asks (`camera`; Linux), offered while it has a webcam, before any phone may view it |
 | `mirror.capture.pc` | PC | Shows its screen to another PC that asks (§9): Windows and Linux, whether or not one may yet |
 | `mirror.monitor` | PC | Serves another PC as one more monitor (`monitor`, §9.2): Windows and Linux |
+| `mirror.monitor.phone` | PC | Serves a phone or tablet as a monitor of its own (`monitor`, §9.3): Windows, and Linux where the desktop makes new screens |
 | `mirror.capture.phone` | phone | Another phone or tablet can ask for its screen (§10); its user answers each time |
 | `mirror.view.phone` | phone | Shows another phone's or tablet's screen (§10) |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
@@ -1069,6 +1070,47 @@ t = "mirror.notice"         b = { code: "pc_in_use" }
 - `mirror.start` again with another `monitor`, or without one, changes it, as
   for `display`. On Wayland, going from one to the other opens the sharing
   dialog again.
+
+### 9.3 A phone or tablet as a monitor
+
+A phone asks a PC to make it a monitor of its own with the same `monitor` in
+`mirror.start`, for `session` 0: the size it wants, in its own shape, upright or
+sideways. `display` stays out. What §9.2 says of two PCs doesn't count here
+unless it's repeated.
+
+- **Sent only to a PC that offers `mirror.monitor.phone`.** One that doesn't, such
+  as every PC before this, would show a screen it has: the phone never asks it, and a
+  PC that no longer offers it answers `UNSUPPORTED`, without a question to its user.
+  Windows always offers it. Linux does with Wayland on GNOME and KDE Plasma. A Mac
+  never does.
+- **The same permission** as viewing the PC's screen: `pc_mirror`, or "Allow once".
+  Touch, keys and the pen need `remote_input`, and land on that monitor.
+- **A new screen or none.** The PC never shows one that its user has before them. With
+  none to show it sends `mirror.notice` with code `pc_no_monitor` for session 0, which
+  ends the view as `pc_capture_failed` does. The phone doesn't ask again by itself
+  after that.
+- **Windows** takes the first virtual monitor on the desktop that isn't the main one, or
+  brings back one that it took off (§9.2, "A monitor nobody looks at"). It gets the
+  driver's resolution nearest to the size asked for, its shape before its size, turned a
+  quarter where that's nearer. Its own comes back when the view ends.
+- **On Wayland** the PC asks the portal for a virtual source only (type 4), in one
+  session with the remote control of its mouse and keyboard where that's allowed. GNOME
+  gives it the size asked for. KDE Plasma, from 6.5 on, gives it 1920 × 1080 in such a
+  session. An older one would share the PC's real screens instead, so it's asked for the
+  screen alone: its dialog sets the size, and touch does nothing there. A source that
+  isn't virtual is turned down with `pc_no_monitor`.
+- **The stylus** goes as touches (`mirror.input`) to a PC on Linux, where the desktop
+  chooses the screen of a pen tablet. That PC drops `mirror.pen` for such a view.
+- **Turned, or another size:** `mirror.start` again with another `monitor`. On Wayland the
+  screen stays and changes its size where the desktop lets it.
+- **Lost connection:** as for any view of a phone. It asks again by itself once the PC is
+  back, and the PC asks its user if only "Allow once" was given.
+- **Another device** that looks at the PC takes it over, as with any view of a phone. The
+  phone gets no `pc_in_use`, and doesn't come back by itself.
+
+```
+t = "mirror.notice"         b = { code: "pc_no_monitor" }
+```
 
 ## 10. One phone's screen on another phone or tablet
 
