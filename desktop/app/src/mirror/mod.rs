@@ -9,20 +9,20 @@
 
 use crate::i18n::tr;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::Entry},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
         mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel},
     },
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use cxx_qt_lib::{QList, QString, QStringList, QUrl};
 use nectarlink_core::{
-    DeviceId, Error, LinkState, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink, MirrorStart,
-    NodeEvent,
+    AppIconKey, DeviceId, Error, LinkState, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink,
+    MirrorStart, NodeEvent, PhoneAppIcon,
 };
 
 use crate::{
@@ -82,14 +82,15 @@ impl Quality {
 }
 
 /// The whole screen's size and bitrate. The frame rate stays, as recording relies
-/// on it. Over the relay it's always Balanced, which may be the phone's mobile data.
+/// on it. Over the relay it's never more than Balanced: that may be the phone's
+/// mobile data.
 fn screen_options(quality: Quality, on_relay: bool) -> MirrorStart {
-    match (quality, on_relay) {
-        (Quality::Sharper, false) => MirrorStart { max_size: 4096, bitrate: 20_000_000, ..OPTIONS },
-        (Quality::Smoother | Quality::Adaptive(1), false) => {
+    match quality {
+        Quality::Sharper if !on_relay => MirrorStart { max_size: 4096, bitrate: 20_000_000, ..OPTIONS },
+        Quality::Smoother | Quality::Adaptive(1) => {
             MirrorStart { max_size: 1280, bitrate: 4_000_000, ..OPTIONS }
         }
-        (Quality::Adaptive(2..), false) => MirrorStart { max_size: 960, bitrate: 2_000_000, ..OPTIONS },
+        Quality::Adaptive(2..) => MirrorStart { max_size: 960, bitrate: 2_000_000, ..OPTIONS },
         _ => OPTIONS,
     }
 }
@@ -125,6 +126,31 @@ fn on_relay(device: &DeviceId) -> bool {
                 )
         })
     })
+}
+
+/// Whether a screen that ends now was only asked for: its user said no, and the
+/// phone never stopped sharing anything.
+fn never_shared(window: &Window, phase: Option<&Phase>) -> bool {
+    window.session == MIRROR_SCREEN && matches!(phase, Some(Phase::Asking))
+}
+
+/// Whether a window that was `showing` an app ended because Elevated did on its
+/// phone, as it does with the cable a PC started it over: `app_windows` is what
+/// the phone offers for them now. An app closed on the phone leaves that as it is.
+fn ended_with_elevated(
+    session: u32,
+    showing: bool,
+    app_windows: Option<nectarlink_core::FeatureState>,
+) -> bool {
+    session != MIRROR_SCREEN
+        && showing
+        && matches!(
+            app_windows,
+            Some(
+                nectarlink_core::FeatureState::Locked { .. }
+                    | nectarlink_core::FeatureState::Unsupported { .. }
+            )
+        )
 }
 
 /// Whether a stream that ended should be asked for again at Balanced: Sharper or
@@ -167,6 +193,8 @@ const OPTIONS: MirrorStart = MirrorStart {
     no_prompt: false,
     notification_key: None,
     camera: false,
+    monitor: None,
+    continue_open: false,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -185,9 +213,14 @@ const _: () = assert!(CONTROL_NOTICE_DURATION.as_secs() > NOTICE_DURATION.as_sec
 /// get it back, stays up (#1424).
 const SCREEN_OFF_NOTICE_DURATION: Duration = Duration::from_secs(8);
 
+/// The same for what to do in the other PC's sharing dialog.
+const MONITOR_NOTICE_DURATION: Duration = Duration::from_secs(12);
+
 mod apps;
 mod audio;
+mod back;
 mod decode;
+mod groups;
 mod input;
 mod pc;
 mod record;
@@ -198,9 +231,13 @@ mod window;
 
 pub use apps::*;
 pub use audio::*;
+pub use back::is_returning;
 pub use decode::*;
+pub use groups::open_group;
 pub use input::*;
-pub use pc::{pc_json, pick_screen, toggle_pc_sound};
+#[cfg(all(test, windows))]
+pub(crate) use pc::first_choice_for_a_monitor;
+pub use pc::{close_copy_hint, monitor_screen, pc_json, pick_screen, set_monitor, toggle_pc_sound};
 pub use record::*;
 pub use state::*;
 pub use window::*;
@@ -264,10 +301,7 @@ pub fn set_screen_off(window: Window, on: bool) {
     if on && !kept {
         set_notice_for(
             window,
-            tr!(
-                "Mirror",
-                "Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone's settings."
-            ),
+            tr!("Mirror", "Phone screen off until you close the mirror."),
             SCREEN_OFF_NOTICE_DURATION,
         );
     } else {
@@ -417,11 +451,35 @@ pub fn start_from_phone(device: DeviceId) {
     core_host::host().hub.changed(Changes::MIRROR);
 }
 
-/// Asks the phone, or another PC, for its screen.
+/// Mirror was clicked for `device`: its window comes to the front when it shows
+/// already, as asking again would end that mirroring and its recording. While
+/// it only waits, the click does ask again: the phone may have let the request go.
+pub fn show(device: DeviceId) {
+    if state(|s| s.bring_to_front(Window::screen(device))) {
+        core_host::host().hub.changed(Changes::MIRROR);
+    } else {
+        start(device);
+    }
+}
+
+/// Asks the phone, or another PC, for its screen, also when it shows already: a
+/// click on Mirror goes through [`show`].
 pub fn start(device: DeviceId) {
     if crate::pc_viewers::is_pc(&device) {
         pc::start(device);
         return;
+    }
+    let another = state(|s| {
+        let id = Some(device.to_string());
+        let another = s.saved.last_screen != id;
+        if another {
+            s.saved.last_screen = id;
+            s.saved.save();
+        }
+        another
+    });
+    if another {
+        crate::app_shortcuts::sync_menu();
     }
     // The webcam was sharing this screen itself (#1351): that share ends
     // first and the window asks once it has, as a restart does, or the old
@@ -461,6 +519,8 @@ pub fn start(device: DeviceId) {
     let (stay_awake, screen_off) = state(|s| {
         // The phone's screen starts as it's set to, unless app windows already turned it off.
         s.reset_screen_off(&device);
+        // Clicked: no longer by itself.
+        s.returning.remove(&window);
         s.windows.insert(
             window,
             Shown {
@@ -484,6 +544,16 @@ pub fn start(device: DeviceId) {
 /// when it's already open; reuses an ended window for that app).
 pub fn start_app(device: DeviceId, app_key: String, label: String) {
     start_app_with_notification(device, app_key, label, None);
+}
+
+/// Whether `device` shows its desktop in a window now (`mirror.desktop`).
+pub fn offers_desktop(device: DeviceId) -> bool {
+    core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::MIRROR_DESKTOP))
+}
+
+/// Opens the phone's desktop (Samsung DeX, Android's desktop mode) in a window.
+pub fn start_desktop(device: DeviceId) {
+    start_app(device, nectarlink_core::MIRROR_DESKTOP_APP.to_owned(), tr!("Mirror", "Desktop"));
 }
 
 /// Opens one of the phone's apps in a window of its own from one of its
@@ -511,6 +581,7 @@ fn start_app_with_notification(
     let key = nectarlink_core::app_key(&pkg, app_user);
     let from_notification = notification_key.is_some();
     let opened = state(|s| {
+        s.asked_by_hand(&device, &key);
         if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
             // From a notification: the window comes to the front too.
             if from_notification {
@@ -527,6 +598,7 @@ fn start_app_with_notification(
         let window =
             ended.unwrap_or_else(|| Window { device, session: NEXT_SESSION.fetch_add(1, Ordering::Relaxed) });
         s.reset_screen_off(&device);
+        let goes_on = s.saved.continues.contains(&format!("{device}/{key}"));
         s.windows.insert(
             window,
             Shown {
@@ -537,10 +609,10 @@ fn start_app_with_notification(
                 pending_notification: None,
             },
         );
-        Ok(window)
+        Ok((window, goes_on))
     });
-    let window = match opened {
-        Ok(window) => window,
+    let (window, continue_open) = match opened {
+        Ok(started) => started,
         Err((window, now)) => {
             if let Some(notification) = now {
                 open_notification_in_window(window, notification);
@@ -563,6 +635,7 @@ fn start_app_with_notification(
             app: Some(pkg),
             app_user,
             notification_key,
+            continue_open,
             ..options
         },
     );
@@ -634,8 +707,13 @@ fn request(window: Window, mut options: MirrorStart) {
         None
     };
     core_host::host().hub.changed(Changes::MIRROR);
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else {
+        // Not started yet, or it couldn't: Try again instead of waiting for good.
+        set_phase(window, Phase::Ended(Some(tr!("Mirror", "The phone isn't connected."))));
+        return;
+    };
     let app = options.app.is_some();
+    let desktop = options.shows_desktop();
     core_host::spawn(async move {
         // The phone's sound session ends before its screen is asked for (#893).
         if let Some(stop) = sound_stop {
@@ -664,12 +742,12 @@ fn request(window: Window, mut options: MirrorStart) {
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."
                 ),
                 Error::Unsupported => {
-                    tr!(
-                        "Mirror",
-                        "This phone's app doesn't share its screen yet. Update NectarLink on the phone."
-                    )
+                    tr!("Mirror", "Update NectarLink on the phone to see its screen.")
                 }
                 Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
+                e if !app => screen_problem(&e, &phone_name(window.device)),
+                // It has as many app windows open as it can run, or its helper couldn't open the app.
+                e if crate::phone_sound::could_not_ask(&e) => didnt_open(desktop),
                 e => describe(&e),
             };
             set_phase(window, Phase::Ended(Some(reason)));
@@ -685,17 +763,87 @@ fn request(window: Window, mut options: MirrorStart) {
             if stuck {
                 tracing::warn!(session = window.session, "an app window never started on the phone");
                 node.mirror_stop(window.device, window.session).await;
-                set_phase(
-                    window,
-                    Phase::Ended(Some(tr!(
-                        "Mirror",
-                        "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."
-                    ))),
-                );
+                set_phase(window, Phase::Ended(Some(didnt_open(desktop))));
                 state(|s| s.window_ended(&window.device));
             }
+            return;
+        }
+        // Its user is asked, and the phone takes the request away after two
+        // minutes: nobody can say yes any more, so the window offers to try again.
+        tokio::time::sleep(ANSWER_TIMEOUT).await;
+        let unanswered = is_latest_attempt(window, attempt)
+            && state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes));
+        if unanswered {
+            let why = tr!(
+                "Mirror",
+                "No answer from %1. Click Try again, then tap Allow in the notification on the phone.",
+                phone_name(window.device)
+            );
+            set_phase(window, Phase::Ended(Some(why)));
+            state(|s| s.window_ended(&window.device));
+            crate::webcam::on_mirror_stream_ended(window.device);
         }
     });
+}
+
+/// Why the phone called `name` didn't start sharing its screen, in a window or as
+/// webcam. One whose notifications are off can't ask unless NectarLink is open there.
+pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
+    if !crate::phone_sound::could_not_ask(e) {
+        return describe(e);
+    }
+    tracing::warn!(error = %e, "the phone couldn't ask to share its screen");
+    couldnt_ask(name)
+}
+
+/// Why a phone ended its desktop's window, by the code it gave: which part
+/// didn't work, and that the phone is as it was.
+fn desktop_ended(code: &str) -> String {
+    match code {
+        nectarlink_core::MIRROR_DESKTOP_NO_WINDOWS => tr!(
+            "Mirror",
+            "This phone doesn't open apps as windows on a desktop here. Nothing on the phone was changed."
+        ),
+        nectarlink_core::MIRROR_DESKTOP_NO_HOME => {
+            tr!("Mirror", "The phone showed no desktop in this window. Nothing on the phone was changed.")
+        }
+        nectarlink_core::MIRROR_DESKTOP_NO_DISPLAY => {
+            tr!("Mirror", "The phone didn't allow a desktop in a window. Nothing on the phone was changed.")
+        }
+        nectarlink_core::MIRROR_DESKTOP_LOCKED => {
+            tr!("Mirror", "The phone is locked. Unlock it, then open its desktop again.")
+        }
+        _ => didnt_open(true),
+    }
+}
+
+/// The phone didn't open the app a window was for, or its `desktop`.
+fn didnt_open(desktop: bool) -> String {
+    if desktop {
+        return tr!(
+            "Mirror",
+            "The desktop didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
+        );
+    }
+    tr!(
+        "Mirror",
+        "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
+    )
+}
+
+/// The phone called `name` has no way to ask its user now.
+fn couldnt_ask(name: &str) -> String {
+    tr!(
+        "Mirror",
+        "%1 couldn't ask to share its screen. Allow NectarLink's notifications on the phone, or open NectarLink there, then try again.",
+        name
+    )
+}
+
+/// Whether a screen's window still waits for the phone's user: not one that only
+/// starts over, which asks anew.
+fn waits_for_a_yes(shown: &Shown) -> bool {
+    shown.phase == Phase::Asking && !shown.restarting
 }
 
 #[cfg(test)]
@@ -703,6 +851,10 @@ mod screen_off_tests;
 
 #[cfg(test)]
 mod quality_tests;
+
+/// How long the phone's user has to share the screen: a little longer than the
+/// phone shows the request.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(130);
 
 /// How long an app window may take to show its first frame.
 const APP_START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
@@ -718,6 +870,8 @@ pub fn stop(window: Window) {
     clear_window_buffers(&window);
     state(|s| {
         s.windows.remove(&window);
+        s.returning.remove(&window);
+        s.lost.remove(&window);
         s.notices.remove(&window);
         s.window_ended(&window.device);
     });
@@ -781,15 +935,9 @@ fn phone_lights_when_picked_up(device: &DeviceId) -> bool {
 /// phone that lights when it's `picked_up` makes easy.
 fn kept_off_notice(picked_up: bool) -> String {
     if picked_up {
-        tr!(
-            "Mirror",
-            "Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it."
-        )
+        tr!("Mirror", "Phone screen off. Touch the phone to light it.")
     } else {
-        tr!(
-            "Mirror",
-            "Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on."
-        )
+        tr!("Mirror", "Phone screen off. The toolbar turns it back on.")
     }
 }
 
@@ -817,9 +965,30 @@ fn lost_reason(code: &str, name: &str) -> Option<String> {
     }
 }
 
+/// Why an app window doesn't open when nobody on the phone said yes or no to
+/// it, by the notice's `code`; None for other notices.
+fn unasked_reason(code: &str, device: DeviceId) -> Option<String> {
+    Some(match code {
+        nectarlink_core::MIRROR_NOTICE_ASKS_FIRST => tr!(
+            "Mirror",
+            "The phone asks first. Tap Allow in its notification there, then open the app again."
+        ),
+        nectarlink_core::MIRROR_NOTICE_CANT_ASK => couldnt_ask(&phone_name(device)),
+        _ => return None,
+    })
+}
+
 pub fn on_event(event: &NodeEvent) {
     if pc::on_event(event) {
         return;
+    }
+    keyboard_again(event);
+    // What a phone takes can change with nothing else about it, such as this PC's
+    // mouse as a mouse (#1856): its windows go by it.
+    if let NodeEvent::Capabilities(matrix) = event
+        && state(|s| s.windows.keys().any(|w| w.device == matrix.device))
+    {
+        core_host::host().hub.changed(Changes::MIRROR);
     }
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
@@ -832,7 +1001,10 @@ pub fn on_event(event: &NodeEvent) {
                 let window = Window { device: *device, session: *session };
                 // What the phone said before that stands.
                 state(|s| {
-                    s.end_reasons.entry(window).or_insert(reason);
+                    if let Entry::Vacant(none) = s.end_reasons.entry(window) {
+                        none.insert(reason);
+                        s.lost.insert(window);
+                    }
                 });
             } else if code == nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED {
                 let window = Window { device: *device, session: *session };
@@ -844,6 +1016,40 @@ pub fn on_event(event: &NodeEvent) {
                     ),
                     Duration::from_secs(12),
                 );
+            } else if code == nectarlink_core::MIRROR_NOTICE_SEND_NEEDS_ASSIST {
+                // "Enter sends messages" is on here, and the phone can only press Enter.
+                set_notice_for(
+                    Window { device: *device, session: *session },
+                    tr!(
+                        "Mirror",
+                        "Enter can't press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist."
+                    ),
+                    Duration::from_secs(12),
+                );
+            } else if code == nectarlink_core::MIRROR_NOTICE_ENTER_BY_SEND {
+                state(|s| s.enter_by_send = Some(Window { device: *device, session: *session }));
+                core_host::host().hub.changed(Changes::MIRROR);
+            } else if code == nectarlink_core::MIRROR_NOTICE_ASKS_FIRST && *session == MIRROR_SCREEN {
+                // Typing without mirroring it: the phone doesn't take it from this PC yet.
+                let was_typing = state(|s| s.keyboard_device.take_if(|typing| *typing == *device).is_some());
+                if was_typing {
+                    core_host::host().hub.changed(Changes::MIRROR);
+                    crate::bridge::app::show_message(describe(&Error::AsksFirst));
+                }
+            } else if code == nectarlink_core::MIRROR_NOTICE_DECLINED {
+                let window = Window { device: *device, session: *session };
+                if is_returning(&window) {
+                    // Nobody was asked: the phone can't go on by itself.
+                    back::give_up(window);
+                } else if state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes)) {
+                    set_phase(window, Phase::Ended(Some(describe(&Error::Declined))));
+                    state(|s| s.window_ended(device));
+                    crate::webcam::on_mirror_stream_ended(*device);
+                }
+            } else if let Some(reason) = unasked_reason(code, *device) {
+                // Its stop, with the phone's own words, follows.
+                let window = Window { device: *device, session: *session };
+                state(|s| s.end_reasons.insert(window, reason));
             } else if let Some(text) = screen_lit_notice(code) {
                 // The phone lit its own screen (#1424): on for the rest of this
                 // mirroring, in every window of it. Keep phone screen off stays
@@ -882,12 +1088,23 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::MirrorEnded { device, session, reason } => {
             let window = Window { device: *device, session: *session };
-            let reason = tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason));
-            state(|s| s.end_reasons.insert(window, reason));
+            let reason = if is_desktop(&window) {
+                tracing::info!(reason = end_reason(reason), "the phone's desktop ended");
+                desktop_ended(reason)
+            } else {
+                tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason))
+            };
+            // What a notice said just before that stands.
+            state(|s| {
+                s.end_reasons.entry(window).or_insert(reason);
+            });
         }
         NodeEvent::Mirroring { device, session, on: true } => {
             let window = Window { device: *device, session: *session };
-            state(|s| s.end_reasons.remove(&window));
+            state(|s| {
+                s.end_reasons.remove(&window);
+                s.lost.remove(&window);
+            });
             set_phase(window, Phase::Showing);
             // Why the phone's screen is dark, and how to get it back: once a
             // mirroring, when it started off from Settings (#1424).
@@ -942,11 +1159,23 @@ pub fn on_event(event: &NodeEvent) {
                     core_host::host().hub.changed(Changes::MIRROR);
                 }
             }
+            let lost = state(|s| s.lost.remove(&window));
             if finish_restart(window) {
+                return;
+            }
+            // The phone's no to a window that came back by itself.
+            if is_returning(&window) {
+                state(|s| s.end_reasons.remove(&window));
+                back::give_up(window);
                 return;
             }
             let showing = matches!(phase(&window), Some(Phase::Showing));
             let unproven = *session == MIRROR_SCREEN && set_unproven(*device, false);
+            // Nobody stopped it: it goes on in this window once the phone is back (#1877).
+            if lost && showing && back::waits(window) {
+                state(|s| s.end_reasons.remove(&window));
+                return;
+            }
             if retry_at_balanced(unproven, showing) {
                 tracing::warn!("the phone couldn't mirror at this quality; asking for Balanced");
                 let (stay_awake, screen_off) = state(|s| power(s, device));
@@ -959,7 +1188,20 @@ pub fn on_event(event: &NodeEvent) {
                 request(window, MirrorStart { stay_awake, screen_off, ..with_frame_rate(OPTIONS, relayed) });
                 return;
             }
-            let reason = state(|s| s.end_reasons.remove(&window));
+            let refused = never_shared(&window, phase(&window).as_ref());
+            let reason = state(|s| s.end_reasons.remove(&window))
+                .or_else(|| refused.then(|| describe(&Error::Declined)))
+                .or_else(|| {
+                    let app_windows = core_host::host()
+                        .hub
+                        .read(|s| s.matrices.get(device).and_then(|m| m.state("mirroring.app_windows")));
+                    ended_with_elevated(*session, showing, app_windows).then(|| {
+                        tr!(
+                            "Mirror",
+                            "Set up Wireless debugging in NectarLink on the phone to open its apps here."
+                        )
+                    })
+                });
             if phase(&window).is_some() {
                 set_phase(window, Phase::Ended(reason));
             }
@@ -975,7 +1217,13 @@ pub fn on_event(event: &NodeEvent) {
             let cleared_kb = state(|s| {
                 s.apps.remove(device);
                 s.all_apps.remove(device);
-                s.end_screen_off(device);
+                // Kept icons still show; nothing is asked for until its next list.
+                if let Some(icons) = s.app_icons.get_mut(device) {
+                    icons.reset_offline();
+                }
+                // Its windows may come back by themselves, with the screen as it was. Those
+                // that don't take it with them as they end.
+                s.window_ended(device);
                 if s.keyboard_device == Some(*device) {
                     s.keyboard_device = None;
                     true
@@ -993,6 +1241,8 @@ pub fn on_event(event: &NodeEvent) {
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
                 s.all_apps.remove(id);
+                // Its files go with the rest (`device_gone`, `forget_apps`).
+                s.forget_hd_icons(id);
                 s.end_screen_off(id);
                 if s.keyboard_device == Some(*id) {
                     s.keyboard_device = None;

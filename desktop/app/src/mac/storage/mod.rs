@@ -30,7 +30,10 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 use crate::{
     core_host,
     state::{Changes, CoreStatus},
-    storage::{base_sync_dir, find_named, folder_names, sanitize_folder_name},
+    storage::{
+        PhoneVersion, Versions, base_sync_dir, find_named, folder_names, forget_versions, in_trash,
+        sanitize_folder_name, versions_of,
+    },
 };
 
 /// How long a listing is used again. The phone says when a folder it listed
@@ -54,6 +57,9 @@ const OPEN_WAIT: Duration = Duration::from_secs(10);
 
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 static MAC_RECONCILING: Mutex<()> = Mutex::new(());
+/// A sync waits for the one before it. It looks at the devices only once it starts, so it does
+/// for every change until then, and the last one always counts.
+static SYNC_WAITS: AtomicBool = AtomicBool::new(false);
 static MOUNTS: OnceLock<Mutex<HashMap<DeviceId, Arc<MountedDevice>>>> = OnceLock::new();
 static LINK_ONLINE: Mutex<Option<HashMap<DeviceId, bool>>> = Mutex::new(None);
 
@@ -99,6 +105,8 @@ fn online_changed(device: DeviceId, online: bool) -> bool {
 #[derive(Default)]
 struct DirCache {
     dirs: HashMap<String, (Instant, Arc<Vec<StorageEntry>>)>,
+    /// Which versions of the phone's files were read and saved here. Kept when listings go.
+    versions: Arc<Mutex<Versions>>,
 }
 
 impl DirCache {
@@ -230,9 +238,21 @@ pub fn start() {
 }
 
 pub fn sync() {
-    if SHUTTING_DOWN.load(Ordering::Acquire) {
+    if SHUTTING_DOWN.load(Ordering::Acquire) || SYNC_WAITS.swap(true, Ordering::AcqRel) {
         return;
     }
+    let spawned = std::thread::Builder::new().name("storage-mac-reconcile".into()).spawn(|| {
+        let _guard = lock(&MAC_RECONCILING);
+        SYNC_WAITS.store(false, Ordering::Release);
+        sync_now();
+    });
+    if spawned.is_err() {
+        SYNC_WAITS.store(false, Ordering::Release);
+    }
+}
+
+/// Mounts and unmounts what the devices and their switches say now. Under [`MAC_RECONCILING`].
+fn sync_now() {
     let host = core_host::host();
     let Some(node) = core_host::node() else { return };
     let ready = host.hub.read(|s| matches!(s.status, Some(CoreStatus::Ready { .. })));
@@ -264,10 +284,7 @@ pub fn sync() {
         }
     }
 
-    let _ = std::thread::Builder::new().name("storage-mac-reconcile".into()).spawn(move || {
-        let _guard = lock(&MAC_RECONCILING);
-        reconcile(&desired, &disabled);
-    });
+    reconcile(&desired, &disabled);
 }
 
 fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
@@ -325,7 +342,8 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let (auth_user, auth_pass) = generate_mount_credentials();
         let expected_auth = format_basic_auth(&auth_user, &auth_pass);
         let stop = Arc::new(AtomicBool::new(false));
-        let dir_cache = Arc::new(Mutex::new(DirCache::default()));
+        let versions = versions_of(*device);
+        let dir_cache = Arc::new(Mutex::new(DirCache { versions, ..DirCache::default() }));
         let mounted = Arc::new(MountedDevice {
             device: *device,
             device_name: name.clone(),
@@ -374,6 +392,7 @@ pub fn on_event(event: &NodeEvent) {
             let _ = std::thread::Builder::new().name("storage-mac-unpair".into()).spawn(move || {
                 let _guard = lock(&MAC_RECONCILING);
                 unmount_device(device, None);
+                forget_versions(device);
             });
         }
         NodeEvent::LinkChanged { device, link } => {

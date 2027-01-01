@@ -4,11 +4,24 @@
 use super::*;
 
 #[test]
-fn only_program_files_counts_as_protected() {
+fn a_file_the_user_can_change_isnt_protected() {
     let exe = std::env::current_exe().unwrap();
     // Tests run from the build folder, which any user can write.
     assert!(!protected(&exe));
     assert!(!protected(Path::new(r"C:\Users\Public\nectarlink_credprov.dll")));
+}
+
+#[test]
+fn a_folder_counts_as_setups_own_by_its_whole_path_and_others_when_theyre_safe() {
+    let base = Path::new(r"C:\Program Files");
+    assert!(is_default_dir(Path::new(r"c:\program files\nectarlink"), base));
+    for other in [r"C:\Program Files\Nectarlink2", r"C:\Program Files\Tools\Nectarlink", r"D:\Nectarlink"] {
+        assert!(!is_default_dir(Path::new(other), base), "{other}");
+    }
+    // Nobody but administrators can change what's in there, wherever that is.
+    let system = nectarlink_update::win::admin_folder::windows_dir().unwrap().join("System32");
+    assert!(protected(&system.join("kernel32.dll")));
+    assert!(!protected(&system.join("no-such.dll")));
 }
 
 #[test]
@@ -72,6 +85,13 @@ fn only_windows_saying_unlocked_is_noted() {
 }
 
 #[test]
+fn only_windows_saying_unlocked_is_a_look_that_counts() {
+    assert_eq!(unlocked_logon(SessionState::Unlocked, LOGON), Some(LOGON));
+    assert_eq!(unlocked_logon(SessionState::Locked, LOGON), None);
+    assert_eq!(unlocked_logon(SessionState::Unknown, LOGON), None);
+}
+
+#[test]
 fn a_phone_hears_which_unlock_check_failed() {
     use FromPhoneRefusal::*;
     use SessionState::{Locked, Unknown, Unlocked};
@@ -99,6 +119,20 @@ fn a_phone_hears_which_unlock_check_failed() {
             );
         }
     }
+}
+
+#[test]
+fn phones_start_only_so_many_unlocks_in_a_row() {
+    let start = Instant::now();
+    let at = |seconds| start + Duration::from_secs(seconds);
+    let mut starts = Vec::new();
+    for seconds in [0, 30, 60] {
+        assert!(may_start(&mut starts, at(seconds)), "{seconds}");
+    }
+    assert!(!may_start(&mut starts, at(90)));
+    assert!(!may_start(&mut starts, at(299)), "being refused doesn't count, nor does it help");
+    assert!(may_start(&mut starts, at(300)), "the first is long enough ago");
+    assert!(!may_start(&mut starts, at(301)));
 }
 
 #[test]

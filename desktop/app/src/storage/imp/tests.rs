@@ -15,6 +15,22 @@ fn names_windows_cant_store_are_left_out() {
 }
 
 #[test]
+fn whats_in_the_phones_trash_isnt_shown() {
+    let entry = |name: &str, is_dir: bool| nectarlink_core::StorageEntry {
+        name: name.into(),
+        size: 0,
+        modified: 0,
+        is_dir,
+    };
+    assert!(in_trash(&entry(".trashed-1769000000-a.jpg", false)));
+    assert!(in_trash(&entry(".trashed-1769000000-été-2.jpg", false)));
+    for name in [".trashed-a.jpg", ".trashed--a.jpg", ".trashed-17-", "trashed-17-a.jpg", ".trashé-17-a"] {
+        assert!(!in_trash(&entry(name, false)), "{name}");
+    }
+    assert!(!in_trash(&entry(".trashed-17-folder", true)), "Android has only files there");
+}
+
+#[test]
 fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
     let phone = DeviceId([1; 32]);
     let other = DeviceId([2; 32]);
@@ -32,6 +48,88 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
     assert!(!rereads.finish(phone, "Download"));
     assert!(!rereads.finish(other, "DCIM"));
     assert!(rereads.0.is_empty(), "nothing left behind");
+}
+
+/// #1850: FastStone asks for the phone's folders on its window's thread, one
+/// after the other, and each took the full wait.
+#[tokio::test(start_paused = true)]
+async fn a_phone_that_doesnt_answer_holds_a_program_up_once() {
+    use nectarlink_core::Error;
+    use std::{future::ready, sync::Arc, time::Duration};
+    let silent: Arc<std::sync::atomic::AtomicBool> = Arc::default();
+    let folder = |takes: u64| async move {
+        // As the core has it: no answer within ten seconds is a timeout.
+        tokio::time::sleep(Duration::from_secs(takes.min(10))).await;
+        if takes < 10 { Ok(takes) } else { Err(Error::Timeout) }
+    };
+    let start = tokio::time::Instant::now();
+    let waited = || start.elapsed().as_secs();
+    assert!(
+        matches!(list_for_program(Arc::clone(&silent), ready(()), folder(9)).await, Ok(9)),
+        "slow, but it answers"
+    );
+    assert_eq!(waited(), 9);
+    assert!(matches!(list_for_program(silent.clone(), ready(()), folder(60)).await, Err(Error::Timeout)));
+    assert_eq!(waited(), 19, "the first one gets the full wait");
+    for _ in 0..5 {
+        assert!(matches!(list_for_program(silent.clone(), ready(()), folder(60)).await, Err(Error::Timeout)));
+    }
+    assert_eq!(waited(), 24, "a second each for the rest");
+
+    // Those five end first, then one is answered, too late for who asked.
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    assert!(matches!(list_for_program(silent.clone(), ready(()), folder(5)).await, Err(Error::Timeout)));
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let before = waited();
+    assert!(
+        matches!(list_for_program(silent.clone(), ready(()), folder(5)).await, Ok(5)),
+        "it answers again"
+    );
+    assert_eq!(waited() - before, 5);
+}
+
+/// Only a few folders are read at once: those a program gave up on mustn't wait in
+/// line before the ones it asks for once the phone is back.
+#[tokio::test(start_paused = true)]
+async fn listings_given_up_on_dont_hold_up_the_next() {
+    use nectarlink_core::Error;
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicUsize, Ordering},
+        },
+        time::Duration,
+    };
+    let silent: Arc<AtomicBool> = Arc::default();
+    let limit = Arc::new(tokio::sync::Semaphore::new(4));
+    let read = Arc::new(AtomicUsize::new(0));
+    let start = tokio::time::Instant::now();
+    let ask = || {
+        let read = read.clone();
+        let folder = async move {
+            read.fetch_add(1, Ordering::Relaxed);
+            // The phone says nothing for a minute, and is slow after that.
+            if start.elapsed() < Duration::from_secs(60) {
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                return Err(Error::Timeout);
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            Ok(())
+        };
+        list_for_program(silent.clone(), limit.clone().acquire_owned(), folder)
+    };
+    while start.elapsed() < Duration::from_secs(60) {
+        assert!(matches!(ask().await, Err(Error::Timeout)));
+    }
+    let before = read.load(Ordering::Relaxed);
+    let mut asked = 1;
+    while ask().await.is_err() {
+        asked += 1;
+        assert!(asked < 20, "the phone has been back for long");
+    }
+    // One more: the turn of the last one before may have come just as it was given up.
+    assert!(read.load(Ordering::Relaxed) - before <= asked + 1, "nothing is read that nobody waits for");
+    assert!(start.elapsed() < Duration::from_secs(75));
 }
 
 #[test]
@@ -63,6 +161,41 @@ fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
 }
 
 #[test]
+fn only_a_file_that_got_longer_counts_as_appended_to() {
+    const HOUR: i64 = 3_600_000;
+    let date = 1_700_000_000_123;
+    let look = |size: u64, modified: i64| PhoneVersion { size, modified };
+    let appended = |identity: &[u8], here| was_appended_to(size_in(identity), version_in(identity), here);
+
+    // Fetched or sent by this version: whatever happens to its date.
+    for version in [Some(look(42, date)), None] {
+        let noted = identity_with_size(version, 42);
+        assert_eq!((size_in(&noted), version_in(&noted)), (Some(42), version));
+        for modified in [date, date - 123, date - 1_123, date + 877, date - 5 * HOUR, date + 5 * HOUR, 0] {
+            assert!(!appended(&noted, look(42, modified)), "{modified}");
+            assert!(appended(&noted, look(43, modified)), "{modified}");
+        }
+    }
+
+    // By a Nightly or 0.1.8, which noted the phone's version alone. The phone's date can be another
+    // than the file has here, and so can the size it gave.
+    let nightly = identity_of(Some(look(42, date)));
+    assert_eq!(size_in(&nightly), None);
+    for modified in [date, date - 1_123, date + 877, date - 5 * HOUR, date + 5 * HOUR] {
+        assert!(!appended(&nightly, look(42, modified)), "{modified}");
+    }
+    assert!(!appended(&nightly, look(43, date)) && !appended(&nightly, look(41, date + HOUR)));
+    assert!(appended(&nightly, look(43, date + HOUR)));
+
+    // By 0.1.7, which noted the path, also of a file whose name is a number.
+    for old in [&b"DCIM/a.jpg"[..], b"42", b"\0"] {
+        assert_eq!(size_in(old), None);
+        assert!(!appended(old, look(43, date + HOUR)));
+    }
+    assert_eq!(size_in(b"42\x0042:1700000000123"), None);
+}
+
+#[test]
 fn a_file_edited_on_the_phone_is_shown_anew() {
     let old = PhoneVersion { size: 10, modified: 1_700_000_000_000 };
     let new = PhoneVersion { size: 25, modified: 1_700_000_900_000 };
@@ -78,6 +211,61 @@ fn a_file_edited_on_the_phone_is_shown_anew() {
     assert_eq!(compare_shown(None, old, new, true), Shown::Outdated);
     assert_eq!(compare_shown(None, new, old, true), Shown::MaybeNewer);
     assert_eq!(compare_shown(None, new, old, false), Shown::Outdated, "nothing here to lose");
+}
+
+#[test]
+fn a_file_of_the_phones_nobody_saw_here_is_never_replaced() {
+    let version = |size, modified| PhoneVersion { size, modified };
+    let (seen, edited, ours) = (version(10, 1_000), version(25, 9_000), version(30, 5_000));
+    // Nothing there, whatever was: nothing to lose.
+    assert_eq!(sending(None, ours, None), Sending::Over(vec![]));
+    assert_eq!(sending(Some(seen), ours, None), Sending::Over(vec![]));
+    // Made from what's there, or sent before.
+    assert_eq!(sending(Some(seen), ours, Some(seen)), Sending::Over(vec![seen]));
+    assert_eq!(sending(Some(seen), ours, Some(ours)), Sending::Over(vec![ours]));
+    // Edited there since, or a file this PC never showed.
+    assert_eq!(sending(Some(seen), ours, Some(edited)), Sending::KeepBoth(edited));
+    assert_eq!(sending(None, ours, Some(edited)), Sending::KeepBoth(edited));
+    // As long as the one here: only what's in it can tell, not even the same date.
+    assert_eq!(sending(None, ours, Some(ours)), Sending::Compare(ours));
+    let as_long = version(30, 8_000);
+    assert_eq!(sending(None, ours, Some(as_long)), Sending::Compare(as_long));
+    assert_eq!(sending(Some(seen), ours, Some(as_long)), Sending::Compare(as_long));
+    // Too large to read back.
+    let huge = version(MOST_COMPARED + 1, 5_000);
+    assert_eq!(sending(None, huge, Some(huge)), Sending::KeepBoth(huge));
+}
+
+#[test]
+fn the_version_a_file_was_made_from_outlives_its_placeholder() {
+    let version = |modified| PhoneVersion { size: 10, modified };
+    let mut known = Known::default();
+    known.note("Docs/Notes.docx", version(1));
+    known.note("Docs/Sub/a.txt", version(2));
+    known.note("Docs 2/a.txt", version(3));
+    known.note("Docs", version(4));
+    assert_eq!(known.get("docs/notes.docx"), Some(version(1)), "letter case doesn't count here");
+    known.note("Docs/none.txt", version(-1));
+    assert_eq!(known.get("Docs/none.txt"), None, "not a version the phone has");
+    known.note("caf\u{e9}.txt", version(5));
+    assert_eq!(known.get("cafe\u{301}.txt"), None, "another file to Windows");
+
+    // Moved with its folder, whose neighbours stay.
+    known.moved("Docs", "Old/Docs");
+    assert_eq!(known.get("Docs/Notes.docx"), None);
+    assert_eq!(known.get("Old/Docs/Notes.docx"), Some(version(1)));
+    assert_eq!(known.get("Old/Docs/Sub/a.txt"), Some(version(2)));
+    assert_eq!(known.get("Docs 2/a.txt"), Some(version(3)));
+
+    // Deleted on the phone, but another one was sent there since.
+    known.note("Old/Docs/Notes.docx", version(9));
+    known.forget_version("Old/Docs/Notes.docx", version(1));
+    assert_eq!(known.get("Old/Docs/Notes.docx"), Some(version(9)));
+    known.forget_version("Old/Docs/Notes.docx", version(9));
+    assert_eq!(known.get("Old/Docs/Notes.docx"), None);
+    known.forget("old/docs");
+    assert_eq!(known.get("Old/Docs/Sub/a.txt"), None);
+    assert_eq!(known.0.len(), 2);
 }
 
 #[test]

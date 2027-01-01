@@ -27,6 +27,7 @@ fn a_chat_note_is_changed_and_deleted_only_in_its_own_chat() {
     assert!(!store.edit_chat_note(&b, "chat:x", false, "changed").unwrap(), "B wrote it, not this device");
     assert!(!store.delete_chat_note(&a, "chat:x").unwrap(), "the link stays");
     assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
+    assert!(!store.edit_chat_note(&b, "chat:x", true, "changed").unwrap(), "it says that already");
     assert!(store.delete_chat_note(&b, "chat:x").unwrap());
     assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries.len(), 1);
 }
@@ -380,6 +381,7 @@ fn data_retention_counts_and_clear_all_preserves_peers_and_meta() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -512,4 +514,105 @@ fn a_transfers_entry_is_changed_only_by_its_own_device() {
     assert!(!store.delete_transfer_entry(&other, id).unwrap());
     assert!(store.update_transfer_kind(&phone, id, TimelineKind::Photo).unwrap());
     assert!(store.delete_transfer_entry(&phone, id).unwrap());
+}
+
+/// What's left of [`Store::start_empty`]'s kinds: files, the rest of the Timeline, notes
+/// between devices and chats from apps.
+fn left(store: &Store) -> (u32, u32, u32, u32) {
+    let count = |kind| store.timeline_count_by_kind(kind).unwrap();
+    let rest = [TimelineKind::Clip, TimelineKind::Link, TimelineKind::Photo, TimelineKind::Recording];
+    let rest = rest.into_iter().chain([TimelineKind::Session]).map(count).sum();
+    (count(TimelineKind::File), rest, count(TimelineKind::Message), store.chat_cache_counts().unwrap().0)
+}
+
+#[test]
+fn starting_empty_takes_each_kind_by_itself() {
+    use nectarlink_protocol::messages::{Notification, NotificationChatMessage, NotificationConversation};
+    let peer = DeviceId([9; 32]);
+    let now = 1_700_000_000i64;
+    let filled = || {
+        let store = Store::in_memory().unwrap();
+        store.upsert_peer(&peer, &info("Pixel 9"), now).unwrap();
+        let add = |kind, ref_id: &str, target: &str| {
+            let entry = NewTimelineEntry {
+                kind,
+                device_id: peer,
+                device_name: "Pixel 9".into(),
+                incoming: false,
+                timestamp: now,
+                title: "title".into(),
+                detail: "detail".into(),
+                target: target.into(),
+                size_bytes: 0,
+                duration_secs: 0,
+                ref_id: Some(ref_id.into()),
+            };
+            store.insert_timeline(&entry, now).unwrap();
+        };
+        add(TimelineKind::File, "f", "/tmp/report.pdf");
+        add(TimelineKind::Clip, "clip_00000001", "");
+        add(TimelineKind::Link, "l", "https://example.com");
+        add(TimelineKind::Photo, "p", "/tmp/photo.jpg");
+        add(TimelineKind::Recording, "r", "/tmp/voice.m4a");
+        add(TimelineKind::Session, "s", "");
+        add(TimelineKind::Message, "chat:sent", "");
+        for state in ["waiting", "sending", "failed"] {
+            add(TimelineKind::Message, &format!("chat:{state}"), state);
+        }
+        let note = Notification {
+            key: "wa|alex".into(),
+            app: "com.whatsapp".into(),
+            app_name: "WhatsApp".into(),
+            title: Some("Alex".into()),
+            text: Some("Hello!".into()),
+            sub: None,
+            when: now * 1000,
+            actions: vec![],
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            lock_screen: Default::default(),
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(NotificationConversation {
+                v: 1,
+                id: None,
+                unnamed: false,
+                title: "Alex".into(),
+                group: false,
+                avatar: None,
+                messages: vec![NotificationChatMessage {
+                    sender: Some("Alex".into()),
+                    text: "Hello!".into(),
+                    time: now * 1000,
+                    self_sent: false,
+                    avatar: None,
+                }],
+            }),
+        };
+        store.upsert_chat_notification(&peer, &note, None, false).unwrap();
+        assert_eq!(left(&store), (1, 5, 4, 1));
+        store
+    };
+    let none = StartEmpty::default();
+    for (what, expected) in [
+        (none, (1, 5, 4, 1)),
+        // The clips themselves aren't in the database.
+        (StartEmpty { clipboard: true, ..none }, (1, 5, 4, 1)),
+        (StartEmpty { transfers: true, ..none }, (0, 5, 4, 1)),
+        (StartEmpty { timeline: true, ..none }, (1, 0, 4, 1)),
+        // The three notes that never went out stay.
+        (StartEmpty { chats: true, ..none }, (1, 5, 3, 0)),
+        (StartEmpty { clipboard: true, transfers: true, chats: true, timeline: true }, (0, 0, 3, 0)),
+    ] {
+        let store = filled();
+        store.start_empty(what).unwrap();
+        assert_eq!(left(&store), expected, "{what:?}");
+        assert_eq!(store.list_peers().unwrap().len(), 1);
+        // The device isn't told to delete anything: its copies are its own.
+        assert!(store.owed_note_deletes(&peer).unwrap().is_empty());
+        store.start_empty(what).unwrap();
+        assert_eq!(left(&store), expected, "again, as after a crash: {what:?}");
+    }
 }

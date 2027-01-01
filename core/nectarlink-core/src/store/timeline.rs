@@ -141,8 +141,9 @@ impl Store {
         })
     }
 
-    /// Changes the text of a chat note with `device`. Only a note in that
-    /// chat, written by `incoming` (true: the device; false: this one).
+    /// Changes the text of a chat note with `device`, and returns whether that
+    /// changed anything. Only a note in that chat, written by `incoming` (true:
+    /// the device; false: this one).
     pub fn edit_chat_note(
         &self,
         device: &DeviceId,
@@ -153,7 +154,8 @@ impl Store {
         self.with(|c| {
             c.execute(
                 "UPDATE timeline SET detail = ?4
-                 WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2 AND incoming = ?3",
+                 WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2 AND incoming = ?3
+                   AND detail != ?4",
                 params![device.as_bytes().as_slice(), ref_id, i64::from(incoming), text],
             )
             .map(|n| n > 0)
@@ -372,9 +374,33 @@ impl Store {
             let tx = c.unchecked_transaction()?;
             owe_deletes_of(&tx, "?1", true)?;
             tx.execute("DELETE FROM timeline", [])?;
-            tx.execute("DELETE FROM chat_messages", [])?;
-            tx.execute("DELETE FROM chat_threads", [])?;
-            tx.execute("DELETE FROM chat_pictures", [])?;
+            clear_chat_threads_conn(&tx)?;
+            tx.commit()?;
+            let _ = c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+            Ok(())
+        })
+    }
+
+    /// Deletes what `what` names, all of it or nothing, as the app starts. The clips
+    /// themselves aren't here (`ClipboardHistoryStore::start_empty`). A note that hasn't
+    /// gone out stays with its state, as with an age limit, and so does the send queue.
+    pub fn start_empty(&self, what: StartEmpty) -> Result<()> {
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            if what.transfers {
+                tx.execute("DELETE FROM timeline WHERE kind = 'file'", [])?;
+            }
+            if what.timeline {
+                tx.execute(&format!("DELETE FROM timeline WHERE kind != 'file' AND {NOT_A_CHAT_NOTE}"), [])?;
+            }
+            if what.chats {
+                tx.execute(
+                    "DELETE FROM timeline
+                     WHERE kind = 'message' AND ref_id GLOB 'chat:?*' AND target = ''",
+                    [],
+                )?;
+                clear_chat_threads_conn(&tx)?;
+            }
             tx.commit()?;
             let _ = c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
             Ok(())

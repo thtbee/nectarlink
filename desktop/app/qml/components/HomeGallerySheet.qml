@@ -26,12 +26,24 @@ Sheet {
     readonly property var cards: controller ? (controller.layout.cards || []).filter(c => !controller.folded(c.id)) : []
     readonly property var offHome: cards.filter(c => c.hidden === true)
     readonly property var onHome: cards.filter(c => c.hidden !== true)
+    // The rows, which stay while another comes or goes.
+    SyncModel { id: offRows }
+    SyncModel { id: onRows }
+    function syncRows() {
+        if (!opened)
+            return
+        offRows.sync(offHome)
+        onRows.sync(onHome)
+    }
+    onOffHomeChanged: syncRows()
+    onOnHomeChanged: syncRows()
+    onOpenedChanged: syncRows()
 
     function iconOf(id) {
         switch (id) {
         case "device": return Icons.phone
         case "nowPlaying": return Icons.music
-        case "quickActions": return Icons.apps
+        case "quickActions": return Icons.squares
         case "phoneControls": return Icons.moon
         case "typeOnPhone": return Icons.keyboard
         case "notifications": return Icons.bell
@@ -42,7 +54,7 @@ Sheet {
         case "webcam": return Icons.video
         case "transfers": return Icons.download
         }
-        return Icons.deck
+        return Icons.dashboard
     }
     function sizesText(id) {
         const sizes = controller ? controller.spec(id).sizes : []
@@ -60,18 +72,12 @@ Sheet {
     Column {
         width: parent.width
         spacing: 14
+        Glides {}
 
         Txt {
             width: parent.width
             role: "headline"
             text: qsTr("Add cards")
-        }
-        Txt {
-            width: parent.width
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTr("A card you hide keeps its size and settings for when you add it back.")
         }
 
         Txt {
@@ -90,10 +96,11 @@ Sheet {
             text: qsTr("Every card is on Home.")
         }
         Repeater {
-            model: gallery.opened ? gallery.offHome : []
+            model: offRows
             delegate: Rectangle {
                 id: offRow
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 height: offColumn.implicitHeight + 24
                 radius: Theme.radiusLg
@@ -194,10 +201,11 @@ Sheet {
             text: qsTr("On Home")
         }
         Repeater {
-            model: gallery.opened ? gallery.onHome : []
+            model: onRows
             delegate: Item {
                 id: onRow
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 required property int index
                 readonly property bool hideable: gallery.controller !== null && gallery.controller.spec(onRow.modelData.id).hideable === true
                 width: parent.width

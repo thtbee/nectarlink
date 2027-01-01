@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use nectarlink_protocol::messages::{NotificationConversation, NotifyActionChat};
+use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation, NotifyActionChat};
 
 use super::*;
 
@@ -234,6 +234,44 @@ impl Store {
         })
     }
 
+    /// The thread of the chat a notification showed: `conv`, from `app`, under `key`. Its name
+    /// alone doesn't say: a thread keeps its ID when the chat is renamed, a second chat of one
+    /// name gets another, and an unnamed group is called after several people. So by the
+    /// phone's ID for the chat, then by the notification, and by the name only when one chat
+    /// has it. `None` when it isn't sure: another person's chat is worse than none.
+    pub fn chat_thread_of(
+        &self,
+        peer: &DeviceId,
+        app: &str,
+        key: &str,
+        conv: &NotificationConversation,
+    ) -> Result<Option<String>> {
+        let peer_str = peer.to_string();
+        let seal = self.chat_seal();
+        let name = chat_title(conv).to_lowercase();
+        self.with(|c| {
+            let known = known_chats(c, &seal, &peer_str, app)?;
+            if let Some(id) = &conv.id
+                && let Some(chat) = known.iter().find(|k| k.conversation_id.as_ref() == Some(id))
+            {
+                return Ok(Some(chat.thread.id.clone()));
+            }
+            let could_be =
+                |k: &&KnownChat| k.group == conv.group && (conv.id.is_none() || k.conversation_id.is_none());
+            let same_name = |k: &&KnownChat| k.title.to_lowercase() == name;
+            let by_key = known.iter().filter(could_be).filter(|k| k.key == key);
+            let mut by_key = by_key.filter(|k| conv.unnamed || same_name(k));
+            if let Some(chat) = by_key.next() {
+                return Ok(Some(chat.thread.id.clone()));
+            }
+            let mut named = known.iter().filter(could_be).filter(same_name);
+            Ok(match (named.next(), named.next()) {
+                (Some(only), None) => Some(only.thread.id.clone()),
+                _ => None,
+            })
+        })
+    }
+
     /// Where a reply in a thread goes, or `None` when its notification is gone or
     /// takes no reply.
     pub(crate) fn chat_reply_target(
@@ -405,13 +443,19 @@ impl Store {
     pub fn clear_chat_threads(&self) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            tx.execute("DELETE FROM chat_messages", [])?;
-            let removed = tx.execute("DELETE FROM chat_threads", [])?;
-            tx.execute("DELETE FROM chat_pictures", [])?;
+            let removed = clear_chat_threads_conn(&tx)?;
             tx.commit()?;
             Ok(removed)
         })
     }
+}
+
+/// Deletes every conversation collected from other apps' notifications. Returns how many went.
+pub(super) fn clear_chat_threads_conn(c: &Connection) -> rusqlite::Result<usize> {
+    c.execute("DELETE FROM chat_messages", [])?;
+    let removed = c.execute("DELETE FROM chat_threads", [])?;
+    c.execute("DELETE FROM chat_pictures", [])?;
+    Ok(removed)
 }
 
 /// Whether `n` is a conversation that has a thread: a titled
@@ -443,12 +487,19 @@ fn upsert_chat_notification_tx(
     let Some(latest) = conv.messages.last() else {
         return Ok(None);
     };
-    let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+    // Nothing was written later than about now: a clock that ran ahead, or an app's wrong time,
+    // would keep the chat on top with its old text until that date came.
+    let now_ms = crate::now_unix().saturating_mul(1000);
+    let latest_ms = now_ms + CLOCKS_APART_MS;
+    pull_back_from_the_future(tx, peer_str, thread_id, now_ms, latest_ms)?;
+    let sensible = |time: i64| if time > latest_ms { corrected(now_ms) } else { time };
+    let updated_ms =
+        conv.messages.iter().map(|m| m.time).chain([n.when]).map(sensible).max().unwrap_or(now_ms);
     let icon_bytes = app_icon.or(n.icon.as_deref());
 
-    let existing: Vec<((String, String, bool), bool)> = {
+    let existing: Vec<((String, String, bool), bool, i64)> = {
         let mut stmt = tx.prepare_cached(
-            "SELECT IFNULL(sender, ''), text, self_sent, deleted
+            "SELECT IFNULL(sender, ''), text, self_sent, deleted, time_ms
              FROM (
                  SELECT id, sender, text, time_ms, self_sent, deleted
                  FROM chat_messages
@@ -460,7 +511,7 @@ fn upsert_chat_notification_tx(
         )?;
         stmt.query_map(params![peer_str, thread_id], |r| {
             let message = (seal.read_text(r, 0)?, seal.read_text(r, 1)?, r.get::<_, i64>(2)? != 0);
-            Ok((message, r.get::<_, i64>(3)? != 0))
+            Ok((message, r.get::<_, i64>(3)? != 0, r.get(4)?))
         })?
         .filter_map(readable)
         .collect::<rusqlite::Result<Vec<_>>>()?
@@ -472,24 +523,52 @@ fn upsert_chat_notification_tx(
         .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
         .collect();
 
-    let is_same = |(kept, deleted): &((String, String, bool), bool), new: &(String, String, bool)| {
+    let is_same = |(kept, deleted, _): &((String, String, bool), bool, i64), new: &(String, String, bool)| {
         if *deleted {
             kept.0 == new.0 && kept.2 == new.2 && kept.1 == seal.deleted(&new.1)
         } else {
             kept == new
         }
     };
+    // Someone can write the same again, so a message that's here already has about its time
+    // too. Not every app gives a time that says so.
+    let still_showing = tx
+        .prepare_cached("SELECT active FROM chat_threads WHERE peer = ?1 AND thread_id = ?2")?
+        .query_row(params![peer_str, thread_id], |r| r.get::<_, i64>(0))
+        .optional()?
+        .is_some_and(|active| active != 0);
+    let timed = match incoming_keys.as_slice() {
+        // The one message that's showing, put up again: a reminder, or an app that stamps it anew.
+        [only] => !(still_showing && existing.last().is_some_and(|kept| is_same(kept, only))),
+        // All stamped as the notification was made.
+        _ => {
+            let times = || conv.messages.iter().map(|m| m.time);
+            times().max().zip(times().min()).is_some_and(|(last, first)| last.saturating_sub(first) >= 1000)
+        }
+    };
+    let same_time = |kept: i64, new: &NotificationChatMessage| {
+        let apart = if new.self_sent { OWN_STAMPS_APART_MS } else { STAMPS_APART_MS };
+        !timed || new.time > latest_ms || is_corrected(kept) || kept.abs_diff(new.time) <= apart
+    };
     let mut matched_prefix = 0usize;
     for p in (1..=incoming_keys.len().min(existing.len())).rev() {
-        let prefix = &incoming_keys[..p];
-        if existing.windows(p).any(|w| w.iter().zip(prefix).all(|(kept, new)| is_same(kept, new))) {
+        let prefix = || incoming_keys[..p].iter().zip(&conv.messages);
+        let here = |w: &[((String, String, bool), bool, i64)]| {
+            w.iter().zip(prefix()).all(|(kept, (new, msg))| is_same(kept, new) && same_time(kept.2, msg))
+        };
+        if existing.windows(p).any(here) {
             matched_prefix = p;
             break;
         }
     }
 
     let mut new_incoming_count = 0i64;
-    for msg in conv.messages.iter().skip(matched_prefix) {
+    for (msg, incoming) in conv.messages.iter().zip(&incoming_keys).skip(matched_prefix) {
+        // Its time says nothing about whether it's here already.
+        if msg.time > latest_ms && existing.iter().any(|kept| is_same(kept, incoming)) {
+            continue;
+        }
+        let time = sensible(msg.time);
         // The same time, or for the user's own about the same.
         let about = if msg.self_sent { 5000 } else { 0 };
         let deleted = seal.deleted(&msg.text);
@@ -499,7 +578,7 @@ fn upsert_chat_notification_tx(
                  WHERE peer = ?1 AND thread_id = ?2 AND self_sent = ?3
                    AND time_ms BETWEEN ?4 - ?5 AND ?4 + ?5",
             )?
-            .query_map(params![peer_str, thread_id, i64::from(msg.self_sent), msg.time, about], |r| {
+            .query_map(params![peer_str, thread_id, i64::from(msg.self_sent), time, about], |r| {
                 Ok((seal.read_text(r, 0)?, seal.read_text(r, 1)?))
             })?
             .filter_map(readable)
@@ -522,7 +601,7 @@ fn upsert_chat_notification_tx(
                     thread_id,
                     seal.optional(msg.sender.as_deref())?,
                     seal.text(&msg.text)?,
-                    msg.time,
+                    time,
                     i64::from(msg.self_sent),
                     picture.as_ref().map(|id| id.as_slice()),
                 ],
@@ -635,6 +714,44 @@ fn upsert_chat_notification_tx(
     Ok(Some(thread))
 }
 
+/// How far a phone's clock may run ahead of this device's before a message's time is taken as wrong.
+const CLOCKS_APART_MS: i64 = 60_000;
+
+/// How far apart an app may stamp one message in two notifications.
+const STAMPS_APART_MS: u64 = 60_000;
+/// The same for the user's own: a reply from here has this device's time, and the phone's clock
+/// may be another one.
+const OWN_STAMPS_APART_MS: u64 = 600_000;
+
+/// A time given here for a wrong one. It ends in a millisecond that tells it from an app's own
+/// ([`is_corrected`]): the same message can come again with a time that's no longer ahead.
+fn corrected(about_ms: i64) -> i64 {
+    about_ms - about_ms.rem_euclid(1000) + 999
+}
+
+fn is_corrected(time_ms: i64) -> bool {
+    time_ms.rem_euclid(1000) == 999
+}
+
+/// Messages kept from before with a time still to come (later than `latest_ms`) are from about
+/// `now_ms`, and so is their thread, so that what comes now is the newest.
+fn pull_back_from_the_future(
+    tx: &Connection,
+    peer_str: &str,
+    thread_id: &str,
+    now_ms: i64,
+    latest_ms: i64,
+) -> rusqlite::Result<()> {
+    let about_now = corrected(now_ms - CLOCKS_APART_MS);
+    for sql in [
+        "UPDATE chat_messages SET time_ms = ?3 WHERE peer = ?1 AND thread_id = ?2 AND time_ms > ?4",
+        "UPDATE chat_threads SET updated_ms = ?3 WHERE peer = ?1 AND thread_id = ?2 AND updated_ms > ?4",
+    ] {
+        tx.prepare_cached(sql)?.execute(params![peer_str, thread_id, about_now, latest_ms])?;
+    }
+    Ok(())
+}
+
 /// The newest message of a thread that's shown, as the list of chats has it: its text,
 /// and its sender unless that's the user.
 fn newest_shown(
@@ -672,6 +789,33 @@ struct KnownChat {
     active: bool,
     conversation_id: Option<String>,
     ordinal: i64,
+}
+
+/// `app`'s chats on a phone, the newest first.
+fn known_chats(
+    c: &Connection,
+    seal: &ChatSeal<'_>,
+    peer_str: &str,
+    app: &str,
+) -> rusqlite::Result<Vec<KnownChat>> {
+    let mut stmt = c.prepare_cached(
+        "SELECT thread_id, title, is_group, notification_key, active, conversation_id, ordinal, sealed_id
+         FROM chat_threads WHERE peer = ?1 AND app = ?2
+         ORDER BY updated_ms DESC, thread_id ASC",
+    )?;
+    stmt.query_map(params![peer_str, app], |r| {
+        Ok(KnownChat {
+            thread: seal.read_row(r, 0, 7)?,
+            title: seal.read_text(r, 1)?,
+            group: r.get::<_, i64>(2)? != 0,
+            key: seal.read_text(r, 3)?,
+            active: r.get::<_, i64>(4)? != 0,
+            conversation_id: seal.read_optional(r, 5)?,
+            ordinal: r.get(6)?,
+        })
+    })?
+    .filter_map(readable)
+    .collect()
 }
 
 /// What stays the same in a notification's key while an app posts to one chat: the
@@ -715,26 +859,7 @@ fn place_chat(
     n: &Notification,
     conv: &NotificationConversation,
 ) -> rusqlite::Result<ChatPlace> {
-    let known: Vec<KnownChat> = {
-        let mut stmt = tx.prepare_cached(
-            "SELECT thread_id, title, is_group, notification_key, active, conversation_id, ordinal, sealed_id
-             FROM chat_threads WHERE peer = ?1 AND app = ?2
-             ORDER BY updated_ms DESC, thread_id ASC",
-        )?;
-        stmt.query_map(params![peer_str, n.app], |r| {
-            Ok(KnownChat {
-                thread: seal.read_row(r, 0, 7)?,
-                title: seal.read_text(r, 1)?,
-                group: r.get::<_, i64>(2)? != 0,
-                key: seal.read_text(r, 3)?,
-                active: r.get::<_, i64>(4)? != 0,
-                conversation_id: seal.read_optional(r, 5)?,
-                ordinal: r.get(6)?,
-            })
-        })?
-        .filter_map(readable)
-        .collect::<rusqlite::Result<_>>()?
-    };
+    let known = known_chats(tx, seal, peer_str, &n.app)?;
     let title = chat_title(conv);
     let name = title.to_lowercase();
     let same_name = |k: &KnownChat| k.title.to_lowercase() == name;

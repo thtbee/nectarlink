@@ -62,6 +62,10 @@ const SOUND_FIRST_US: i64 = 150_000;
 const DRY_US: i64 = 300_000;
 /// The longest it waits before it looks at the clock again.
 const TICK: Duration = Duration::from_millis(50);
+/// Not having looked for this long while it played means the PC slept, or
+/// everything stood still: none of that time counts. After a shorter stall it
+/// goes on where the clock is.
+const AWAY: Duration = Duration::from_secs(2);
 /// How often the position is told while it plays.
 const REPORT_EVERY: Duration = Duration::from_millis(100);
 
@@ -233,6 +237,13 @@ fn decode<S: Source>(shared: &Shared<S::Picture>, open: impl FnOnce() -> Result<
     {
         let mut state = shared.lock();
         state.facts = Some(facts);
+        // Tried again after it got shorter on the phone: a place it no longer has is its end,
+        // and like one that ended it starts over.
+        if facts.duration_us > 0 && state.seek.is_some_and(|to| to >= facts.duration_us) {
+            state.seek = None;
+            state.from = 0;
+            state.jumps += 1;
+        }
         state.pictures_end = facts.size.is_none();
         state.sound_end = facts.sound.is_none();
         state.news += 1;
@@ -360,6 +371,8 @@ struct Player<'a, W> {
     jumps: u64,
     /// Nothing was shown yet since it was opened or jumped.
     fresh: bool,
+    /// A picture was shown since it was opened.
+    any_shown: bool,
     /// Enough is waiting to play.
     ready: bool,
     /// It ran dry: more than the first bit is needed this time.
@@ -369,6 +382,8 @@ struct Player<'a, W> {
     shown: i64,
     played: i64,
     awake: bool,
+    /// The last turn.
+    looked: Option<Instant>,
     told: Option<(Instant, Report)>,
 }
 
@@ -391,12 +406,14 @@ impl<'a, W> Player<'a, W> {
             clock: Clock { at: 0, since: None },
             jumps: u64::MAX,
             fresh: true,
+            any_shown: false,
             ready: false,
             dry: false,
             slow: Slow::default(),
             shown: 0,
             played: 0,
             awake: false,
+            looked: None,
             told: None,
         }
     }
@@ -445,6 +462,15 @@ impl<'a, W> Player<'a, W> {
     /// Looks at what's waiting and at the clock.
     fn turn<P>(&mut self, state: &mut State<P>, now: Instant) -> Turn<P> {
         let mut turn = Turn { picture: None, sound: Vec::new(), phase: Phase::Opening, next: None };
+        let looked = self.looked.replace(now);
+        if self.clock.since.is_some()
+            && let Some(looked) = looked.filter(|looked| now.saturating_duration_since(*looked) > AWAY)
+        {
+            // Windows' clock goes on while the PC sleeps.
+            self.clock.stop(looked);
+            self.speaker = None;
+            self.no_speaker = false;
+        }
         if state.jumps != self.jumps {
             self.jumps = state.jumps;
             self.clock = Clock { at: state.from, since: None };
@@ -454,9 +480,11 @@ impl<'a, W> Player<'a, W> {
             self.speaker = None;
             self.no_speaker = false;
         }
+        // What came plays to its end first, but sound alone isn't the start of a video.
+        let never_shown = !self.any_shown && !state.pictures_end;
         if let Some(failure) = state.failure
             && state.pictures.is_empty()
-            && state.sound.is_empty()
+            && (state.sound.is_empty() || never_shown)
         {
             self.clock.stop(now);
             self.speaker = None;
@@ -469,7 +497,7 @@ impl<'a, W> Player<'a, W> {
         if self.fresh
             && let Some((at, picture)) = state.pictures.pop_front()
         {
-            self.fresh = false;
+            (self.fresh, self.any_shown) = (false, true);
             self.shown = at;
             turn.picture = Some(picture);
         }
@@ -859,6 +887,19 @@ mod tests {
     }
 
     #[test]
+    fn after_the_pc_slept_it_goes_on_where_it_was() {
+        const HOUR: u64 = 3_600_000;
+        let slept = HOUR / 10;
+        let Out { pictures, sound, ended } = at_moments((0..=20).chain(slept..slept + 200).map(|n| n * 10));
+        let numbers: Vec<_> = pictures.iter().map(|(_, n)| *n).collect();
+        assert_eq!(numbers, (0..25).collect::<Vec<_>>(), "none is skipped");
+        assert!(sound.windows(2).all(|two| two[0].1 + 1 == two[1].1), "nor any sound");
+        assert_eq!(pictures.iter().find(|(ms, _)| *ms >= HOUR).map(|(_, n)| *n), Some(4));
+        // 140 ms were over, and starting takes the sound's 60 ms again.
+        assert_eq!(ended, Some(HOUR + 920));
+    }
+
+    #[test]
     fn a_pause_holds_the_picture_and_the_place() {
         let mut test = play(250, None, 0);
         test.wait_for(Phase::Playing);
@@ -922,6 +963,42 @@ mod tests {
     }
 
     #[test]
+    fn a_video_whose_first_picture_fails_ends_at_once_without_its_sound() {
+        let mut test = play(250, Some(0), 0);
+        let failed = test.wait_for(Phase::Failed(Failure::Offline));
+        assert_eq!(failed.position_us, 0);
+        test.close();
+        assert_eq!(test.sound.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn sound_that_came_plays_out_in_an_audio_file_and_after_a_picture() {
+        let outside = Outside {
+            speaker: Box::new(|_, _| None),
+            sound_delay: Duration::from_millis(60),
+            has_enough: Box::new(|| true),
+            keep_awake: Box::new(|_| {}),
+            report: Box::new(|_| {}),
+        };
+        let now = Instant::now();
+        // Only sound: its end isn't heard before what came is.
+        let mut state = State { failure: Some(Failure::Offline), sound_end: false, ..decoded() };
+        state.facts = state.facts.map(|facts| Facts { size: None, ..facts });
+        state.pictures.clear();
+        let turn = Player::new(&outside, ()).turn(&mut state, now);
+        assert_eq!((turn.phase, turn.sound.is_empty()), (Phase::Playing, false));
+        // One picture came: it shows, and its sound plays.
+        let mut state =
+            State { failure: Some(Failure::Offline), pictures_end: false, sound_end: false, ..decoded() };
+        state.pictures.truncate(1);
+        let mut player = Player::new(&outside, ());
+        let turn = player.turn(&mut state, now);
+        assert_eq!((turn.phase, turn.picture), (Phase::Playing, Some(0)));
+        let turn = player.turn(&mut state, now + Duration::from_millis(100));
+        assert_eq!((turn.phase, turn.sound.is_empty()), (Phase::Playing, false));
+    }
+
+    #[test]
     fn it_opens_at_a_place_and_starts_over_after_the_end() {
         let mut test = play(50, None, 1_900_000);
         assert_eq!(test.pictures.recv_timeout(Duration::from_secs(20)).unwrap().1, 47);
@@ -930,6 +1007,16 @@ mod tests {
         test.engine().set_playing(true);
         assert!(test.wait_for(Phase::Playing).position_us < 500_000);
         test.close();
+    }
+
+    #[test]
+    fn a_video_thats_shorter_than_the_place_it_opens_at_starts_over() {
+        for from_us in [5_000_000, 2_000_000] {
+            let mut test = play(50, None, from_us);
+            assert_eq!(test.pictures.recv_timeout(Duration::from_secs(20)).unwrap().1, 0, "{from_us}");
+            assert!(test.wait_for(Phase::Playing).position_us < 1_900_000, "{from_us}");
+            test.close();
+        }
     }
 
     #[test]

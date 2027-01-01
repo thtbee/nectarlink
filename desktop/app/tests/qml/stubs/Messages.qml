@@ -13,9 +13,12 @@ QtObject {
     property string messages: "[]"
     property bool more: false
     property bool loadingOlder: false
+    property bool readFailed: false
     property bool sending: false
     property string composeTo: ""
     property string composeName: ""
+    property int arrived: 0
+    property string kept: "[]"
     property string composeBody: ""
     property string appFilter: ""
     property bool phoneCanDelete: false
@@ -46,13 +49,48 @@ QtObject {
         return undefined
     }
 
-    function open(device) {}
+    function open(device) { ask("open", device) }
     function openThread(id) { ask("openThread", id); thread = id }
     function closeThread() { ask("closeThread"); thread = "" }
     function setOnScreen(on) {}
     function loadOlder() { ask("loadOlder") }
-    function send(body) { ask("send", body) }
-    function sendTo(to, body) { ask("sendTo", to) }
+    // Whether a text is taken to be sent.
+    property bool sends: true
+    // Where the last text went: [phone, conversation or numbers, text].
+    property var sent: []
+    function send(device, thread, body) {
+        ask("send", body)
+        if (sends) sent = [device, thread, body]
+        return sends
+    }
+    function sendTo(device, to, name, body) {
+        ask("sendTo", to)
+        if (sends) sent = [device, to, body]
+        return sends
+    }
+    function takeCompose(device) {
+        if (composeTo.length === 0 || (Messages.device.length > 0 && Messages.device !== device))
+            return ""
+        const compose = JSON.stringify({ to: composeTo, name: composeName })
+        composeTo = ""
+        return compose
+    }
+    function openArrived(device, id) { ask("openArrived", id); arrived = 0 }
+    function dropArrived(id) { ask("dropArrived", id); arrived = 0 }
+    property int lastKept: 100
+    function keepDraft(device, to, name, body) {
+        ask("keepDraft", to + ": " + body)
+        kept = JSON.stringify([{ id: ++lastKept, to: to, name: name, body: body, attachment: false, state: "draft" }]
+            .concat(JSON.parse(kept)))
+    }
+    function takeKept(device, id) {
+        const all = JSON.parse(kept)
+        const text = all.find(k => k.id === id)
+        if (!text || thread.length > 0) return ""
+        kept = JSON.stringify(all.filter(k => k.id !== id))
+        return JSON.stringify({ to: text.to, name: text.name, body: text.body })
+    }
+    function dropKept(id) { ask("dropKept", id); kept = JSON.stringify(JSON.parse(kept).filter(k => k.id !== id)) }
     function refresh() { ask("refresh") }
     function copy(text) { ask("copy", text) }
     function filterByApp(app) { appFilter = app }

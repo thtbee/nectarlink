@@ -189,12 +189,40 @@ impl core::Platform for PlatformAdapter {
             app_user: options.app_user,
             no_prompt: options.no_prompt,
             notification_key: options.notification_key.clone(),
+            continue_open: options.continue_open,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
         } else {
             Err("the phone couldn't".into())
         }
+    }
+    fn phone_screen_look(&self) -> core::PhoneScreenLook {
+        match self.0.phone_screen_look() {
+            PhoneScreenLook::Ready => core::PhoneScreenLook::Ready,
+            PhoneScreenLook::Locked => core::PhoneScreenLook::Locked,
+            PhoneScreenLook::NoSign => core::PhoneScreenLook::NoSign,
+            PhoneScreenLook::Untouched => core::PhoneScreenLook::Untouched,
+        }
+    }
+    fn phone_screen_asked(
+        &self,
+        peer: &DeviceId,
+        question: core::PhoneScreenQuestion,
+    ) -> core::PhoneScreenAsk {
+        let core::PhoneScreenQuestion { ask, max_size, fps, bitrate } = question;
+        let question = PhoneScreenQuestion { ask, max_size, fps, bitrate };
+        match self.0.phone_screen_asked(peer.to_string(), question) {
+            PhoneScreenAsk::Asking => core::PhoneScreenAsk::Asking,
+            PhoneScreenAsk::Busy => core::PhoneScreenAsk::Busy,
+            PhoneScreenAsk::CantAsk => core::PhoneScreenAsk::CantAsk,
+        }
+    }
+    fn phone_screen_over(&self, peer: &DeviceId, ask: u64, why: core::PhoneScreenEnd) {
+        self.0.phone_screen_over(peer.to_string(), ask, why.into());
+    }
+    fn phone_screen_input(&self, peer: &DeviceId, input: core::MirrorInput) {
+        self.0.phone_screen_input(peer.to_string(), input.into());
     }
     fn mirror_stop_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_stop_requested(peer.to_string(), session);
@@ -345,6 +373,7 @@ impl core::Platform for PlatformAdapter {
                 pkg: a.pkg,
                 label: a.label,
                 icon: a.icon,
+                icon_rev: a.icon_rev,
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
                 off: with_off && a.off,
@@ -352,6 +381,15 @@ impl core::Platform for PlatformAdapter {
                 removed: false,
                 no_launcher: false,
             })
+            .collect())
+    }
+    fn phone_app_icons(&self, apps: &[core::AppIconKey]) -> Result<Vec<core::PhoneAppIcon>, String> {
+        let apps = apps.iter().map(|a| AppIconKey { pkg: a.pkg.clone(), user_id: a.user_id }).collect();
+        Ok(self
+            .0
+            .phone_app_icons(apps)
+            .into_iter()
+            .map(|a| core::PhoneAppIcon { pkg: a.pkg, user_id: a.user_id, rev: a.rev, png: a.png })
             .collect())
     }
     fn all_phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
@@ -364,6 +402,7 @@ impl core::Platform for PlatformAdapter {
                 pkg: a.pkg,
                 label: a.label,
                 icon: None,
+                icon_rev: None,
                 user_id: None,
                 profile_kind: None,
                 off: a.off,
@@ -563,6 +602,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .call_log(before, limit)
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|e| core::CallLogEntry {
                 id: e.id,
@@ -597,6 +637,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .contacts(query.map(str::to_owned), offset, limit)
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|c| core::Contact {
                 id: c.id,
@@ -790,6 +831,13 @@ impl core::Platform for PlatformAdapter {
                 is_dir: e.is_dir,
             })
             .collect())
+    }
+    fn storage_id(&self, path: &str) -> Option<String> {
+        self.0.storage_id(path.to_owned())
+    }
+    fn storage_space(&self, path: &str) -> Option<core::StorageSpace> {
+        let space = self.0.storage_space(path.to_owned())?;
+        Some(core::StorageSpace { free: space.free, total: space.total })
     }
     fn storage_open_read(&self, path: &str) -> Result<core::StorageReadFile, core::StorageError> {
         let file = self.0.storage_open_read(path.to_owned())?;

@@ -23,7 +23,7 @@ use std::{
 };
 
 use nectarlink_core::{
-    DataKey, KeyProtector,
+    DataKey, DeviceId, KeyProtector,
     state_file::{self, Kept, beside},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -59,6 +59,11 @@ static SEAL: OnceLock<DataKey> = OnceLock::new();
 /// The key store has opened this PC's own key in this run. What it still can't
 /// open then is another account's, another PC's or damaged, not just locked.
 static KEY_STORE_OPENS: AtomicBool = AtomicBool::new(false);
+/// The user starts without history (#1810), and the last run's couldn't be deleted yet: it
+/// isn't read either, and goes as soon as it can.
+static HISTORY_LEFT: AtomicBool = AtomicBool::new(false);
+/// This run started without the history of the last one, so what's missing in it says nothing.
+static STARTED_EMPTY: AtomicBool = AtomicBool::new(false);
 /// A save is waiting for its [`SAVE_DELAY`] to pass.
 static RULES_PENDING: AtomicBool = AtomicBool::new(false);
 static CLEARED_PENDING: AtomicBool = AtomicBool::new(false);
@@ -233,11 +238,23 @@ struct AppEntry {
     name: String,
     rule: serde_json::Value,
     expanded: bool,
+    /// Its notifications pop up as NectarLink's own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    own_popups: bool,
+    /// The devices that sent its notifications. Versions before 0.1.9 didn't keep them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phones: Option<Vec<String>>,
 }
 
 impl Default for AppEntry {
     fn default() -> Self {
-        AppEntry { name: String::new(), rule: serde_json::json!(AppRule::Show), expanded: false }
+        AppEntry {
+            name: String::new(),
+            rule: serde_json::json!(AppRule::Show),
+            expanded: false,
+            own_popups: false,
+            phones: None,
+        }
     }
 }
 
@@ -267,6 +284,38 @@ fn cleared_snapshot(state: &AppState) -> Vec<Cleared> {
     cleared
 }
 
+/// Deletes the last run's history, before anything here is read. That needs no key, so a key
+/// store that's still locked doesn't matter. Which notifications were cleared here stays:
+/// they'd come back otherwise. Their pictures go at every start.
+pub fn start_empty_at(dir: &Path) {
+    HISTORY_LEFT.store(true, Ordering::Release);
+    STARTED_EMPTY.store(true, Ordering::Release);
+    may_read_history(dir, &unread(), &HISTORY_LEFT);
+}
+
+/// Whether some of the history [`start_empty_at`] should have deleted is still there.
+pub fn history_left() -> bool {
+    HISTORY_LEFT.load(Ordering::Acquire)
+}
+
+/// Whether the history on the disk may be read. One that's `left` from before an empty start
+/// is deleted first, and never once this run has a history of its own.
+fn may_read_history(dir: &Path, unread: &Unread, left: &AtomicBool) -> bool {
+    if !unread.history || !left.load(Ordering::Acquire) {
+        return true;
+    }
+    match HISTORY.erase(dir) {
+        Ok(()) => {
+            left.store(false, Ordering::Release);
+            true
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "can't start without notification history yet");
+            false
+        }
+    }
+}
+
 /// Loads the rules, which the first window needs. The sealed lists come with
 /// [`open`], once the platform's key store is known.
 pub fn load(dir: &Path) {
@@ -286,6 +335,10 @@ pub fn open(dir: &Path, store: Arc<dyn KeyProtector>) {
 /// aside, so what comes from now on is kept.
 pub fn key_store_opens(dir: &Path) {
     KEY_STORE_OPENS.store(true, Ordering::Release);
+    // Also with no list left to read: with a key that doesn't open, nothing would be kept.
+    if let Some(Err(e)) = SEAL.get().map(DataKey::set_aside_unreadable) {
+        tracing::warn!(error = %e, "can't read the notifications' key yet");
+    }
     read_rest(dir, true);
 }
 
@@ -303,12 +356,17 @@ fn read_rest(dir: &Path, wait: bool) {
     }
     let Some(seal) = SEAL.get() else { return };
     // Whether history is kept at all is in the rules.
-    let keeps_history = (!unread.rules).then(|| hub.read(|s| s.history_enabled));
+    let may_read = may_read_history(dir, &unread, &HISTORY_LEFT);
+    let keeps_history = (!unread.rules && may_read).then(|| hub.read(|s| s.history_enabled));
     let give_up = KEY_STORE_OPENS.load(Ordering::Acquire);
     // Not while the state is locked: a key store can take its time.
     let found = Found::read(dir, seal, &mut unread, keeps_history, wait, give_up);
-    if !found.history.is_empty() || !found.cleared.is_empty() {
-        hub.update(|s| found.add_to(s));
+    let whole = keeps_history == Some(true) && !unread.history && !STARTED_EMPTY.load(Ordering::Acquire);
+    if whole || !found.history.is_empty() || !found.cleared.is_empty() {
+        hub.update(|s| {
+            s.history_whole |= whole;
+            found.add_to(s)
+        });
     }
 }
 
@@ -391,6 +449,7 @@ impl Found {
     fn add_to(self, state: &mut AppState) -> Changes {
         if !self.history.is_empty() && state.history_enabled {
             state.history = join_history(std::mem::take(&mut state.history), self.history);
+            state.note_senders_from_history();
             state.prune_history(unix_ms(SystemTime::now()));
         }
         for c in self.cleared {
@@ -427,11 +486,27 @@ fn join_history(newer: Vec<HistoryEntry>, older: Vec<HistoryEntry>) -> Vec<Histo
 fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
     state.history_enabled = rules.history;
     for (app, entry) in rules.apps {
+        match entry.phones {
+            // A bad ID is skipped.
+            Some(phones) => state
+                .app_senders
+                .entry(app.clone())
+                .or_default()
+                .extend(phones.iter().filter_map(|id| id.parse::<DeviceId>().ok())),
+            None => {
+                if let Some(at) = icon_saved(dir, &app) {
+                    state.old_app_icons.insert(app.clone(), at);
+                }
+            }
+        }
         if !entry.name.is_empty() {
             state.app_names.entry(app.clone()).or_insert(entry.name);
         }
         if entry.expanded {
             state.expanded_apps.insert(app.clone());
+        }
+        if entry.own_popups {
+            state.own_popup_apps.insert(app.clone());
         }
         if state.app_rules.contains_key(&app) {
             continue;
@@ -455,6 +530,13 @@ fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
             state.app_icons.insert(app.clone(), path);
         }
     }
+}
+
+/// When `app`'s icon was saved, in Unix seconds. The same icon sent again isn't written
+/// again, so that's when it first came, or last looked different.
+fn icon_saved(dir: &Path, app: &str) -> Option<i64> {
+    let saved = fs::metadata(crate::icons::existing(dir, app)?).ok()?.modified().ok()?;
+    Some(unix_ms(saved) / 1000)
 }
 
 /// Immediately removes the notification history and the list of cleared
@@ -550,6 +632,7 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
     let mut keys: std::collections::BTreeSet<&String> = state.app_names.keys().collect();
     keys.extend(state.app_rules.keys());
     keys.extend(state.expanded_apps.iter());
+    keys.extend(state.own_popup_apps.iter());
     let apps = keys
         .into_iter()
         .map(|app| {
@@ -563,6 +646,11 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
                         .cloned()
                         .unwrap_or_else(|| serde_json::json!(state.app_rule(app))),
                     expanded: state.is_app_expanded(app),
+                    own_popups: state.own_popup_apps.contains(app),
+                    phones: state
+                        .app_senders
+                        .get(app)
+                        .map(|senders| senders.iter().map(ToString::to_string).collect()),
                 },
             )
         })
@@ -597,6 +685,7 @@ fn save_cleared(dir: &Path) {
 pub fn start(dir: PathBuf) {
     save_cleared_on_change(dir.clone());
     let copies = dir.clone();
+    crate::messages::prune_files();
     let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(move || {
         loop {
             remove_old_copies(&copies);
@@ -656,7 +745,7 @@ fn remove(path: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_core::{DeviceId, Notification};
+    use nectarlink_core::Notification;
 
     use super::*;
 
@@ -871,6 +960,67 @@ mod tests {
         assert_eq!(keys(&state.history), ["meanwhile", "before"]);
     }
 
+    /// What was kept is gone from the disk without being opened, a key store that's locked
+    /// or not, and what was cleared here stays cleared.
+    #[test]
+    fn starting_empty_deletes_the_history_unread_and_only_once() {
+        for locked in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let before = seal(dir.path(), 0);
+            HISTORY.save(dir.path(), &before, &[gone("before", 100)]).unwrap();
+            let cleared =
+                Cleared { device: DeviceId([1; 32]).to_string(), key: "k".into(), when: 7, download: false };
+            CLEARED.save(dir.path(), &before, &[cleared]).unwrap();
+            // What 0.1.7 kept, and what was set aside.
+            state_file::write_json(&dir.path().join(HISTORY.plain), &[gone("older", 200)]).unwrap();
+            let aside = beside(&dir.path().join(HISTORY.sealed), ".bad");
+            fs::write(&aside, b"x").unwrap();
+
+            let left = AtomicBool::new(true);
+            assert!(may_read_history(dir.path(), &NOTHING_READ, &left));
+            assert!(!left.load(Ordering::SeqCst));
+            assert!(!dir.path().join(HISTORY.sealed).exists() && !aside.exists());
+            assert!(!dir.path().join(HISTORY.plain).exists());
+
+            let store = Arc::new(Store { locked: AtomicBool::new(locked), ..Store::default() });
+            let key = DataKey::new(dir.path(), KEY_FILE, store.clone());
+            let (mut state, mut unread) = started(dir.path(), &key, false);
+            assert!(state.history.is_empty());
+            state.history.push(gone("today", 10));
+            store.locked.store(false, Ordering::SeqCst);
+            read_into(dir.path(), &key, &mut unread, &mut state, false);
+            assert_eq!(unread, Unread::default());
+            assert_eq!(keys(&state.history), ["today"], "nothing comes once it opens");
+            assert_eq!(state.cleared.len(), 1);
+
+            // This run's history is kept: only a start takes it.
+            HISTORY.save(dir.path(), &key, &state.history).unwrap();
+            assert!(may_read_history(dir.path(), &NOTHING_READ, &left));
+            assert_eq!(keys(&started(dir.path(), &key, false).0.history), ["today"]);
+        }
+    }
+
+    #[test]
+    fn a_history_that_cant_be_deleted_isnt_read_and_goes_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let left = AtomicBool::new(true);
+        // Removing a folder as a file fails, as one that's held does.
+        let sealed = dir.path().join(HISTORY.sealed);
+        fs::create_dir(&sealed).unwrap();
+        assert!(!may_read_history(dir.path(), &NOTHING_READ, &left));
+        assert!(left.load(Ordering::SeqCst), "the app says so");
+
+        // Once this run's own history is what's on the disk, it's never touched.
+        let own = Unread { history: false, ..NOTHING_READ };
+        assert!(may_read_history(dir.path(), &own, &left));
+        assert!(sealed.exists());
+
+        fs::remove_dir(&sealed).unwrap();
+        fs::write(&sealed, b"the last run's").unwrap();
+        assert!(may_read_history(dir.path(), &NOTHING_READ, &left));
+        assert!(!sealed.exists() && !left.load(Ordering::SeqCst));
+    }
+
     fn note(key: &str, app: &str) -> Notification {
         Notification {
             key: key.into(),
@@ -884,6 +1034,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -900,6 +1051,7 @@ mod tests {
         state.set_app_rule("com.game", AppRule::Hidden);
         state.set_app_rule("com.both", AppRule::NotWhenOpen);
         state.set_app_expanded("com.chat", true);
+        state.set_own_popups("com.bank", true);
         let now = unix_ms(SystemTime::now());
         state.history.push(HistoryEntry {
             device: DeviceId([1; 32]),
@@ -924,6 +1076,7 @@ mod tests {
         assert_eq!(rules.apps["com.both"].rule, "notWhenOpen", "the name in the file");
         assert_eq!(loaded.app_rule("com.other"), AppRule::Show);
         assert!(loaded.is_app_expanded("com.chat"));
+        assert_eq!(loaded.own_popup_apps.iter().collect::<Vec<_>>(), ["com.bank"]);
         assert!(!loaded.is_app_expanded("com.other"));
         assert_eq!(loaded.app_names.get("com.chat").map(String::as_str), Some("Chat"));
         assert_eq!(loaded.history.len(), 1, "a day old is gone");
@@ -963,7 +1116,7 @@ mod tests {
     #[test]
     fn apps_get_the_icons_an_earlier_run_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let png = b"\x89PNG\r\n\x1a\nicon";
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08icon";
         let kept = crate::icons::save(dir.path(), "com.chat", png).unwrap();
         crate::icons::save(dir.path(), "com.removed", png).unwrap();
         let mut state = AppState::default();
@@ -976,6 +1129,45 @@ mod tests {
         assert_eq!(loaded.app_icons.get("com.chat"), Some(&kept));
         assert!(!loaded.app_icons.contains_key("com.new"), "no icon kept: the letter shows");
         assert!(!loaded.app_icons.contains_key("com.removed"), "only apps on the list");
+    }
+
+    #[test]
+    fn which_phones_sent_an_app_is_kept_and_an_older_file_still_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x08\0\0\0\x08icon";
+        crate::icons::save(dir.path(), "com.old", png).unwrap();
+        crate::icons::save(dir.path(), "com.chat", png).unwrap();
+        let phone = DeviceId([1; 32]);
+        let raw = serde_json::json!({ "history": true, "apps": {
+            "com.old": { "name": "Old", "rule": "show", "expanded": false },
+            "com.chat": { "name": "Chat", "rule": "quiet", "phones": [phone.to_string(), "nope"] },
+        }});
+        state_file::write_json(&dir.path().join(RULES_FILE), &raw).unwrap();
+        let key = seal(dir.path(), 1);
+        let (loaded, _) = started(dir.path(), &key, false);
+        assert_eq!(loaded.app_senders.keys().collect::<Vec<_>>(), ["com.chat"]);
+        assert!(loaded.app_senders["com.chat"].iter().eq([&phone]), "a bad ID is skipped");
+        assert_eq!(loaded.old_app_icons.keys().collect::<Vec<_>>(), ["com.old"]);
+
+        // Saved again, the old one still says that nobody knows.
+        let saved = serde_json::to_value(snapshot(&loaded).0).unwrap();
+        assert!(saved["apps"]["com.old"].get("phones").is_none());
+        assert_eq!(saved["apps"]["com.chat"]["phones"], serde_json::json!([phone.to_string()]));
+
+        // The history knows about it.
+        HISTORY
+            .save(
+                dir.path(),
+                &key,
+                &[HistoryEntry {
+                    device: phone,
+                    notification: note("a", "com.old"),
+                    removed_at: unix_ms(SystemTime::now()),
+                }],
+            )
+            .unwrap();
+        let (loaded, _) = started(dir.path(), &seal(dir.path(), 1), false);
+        assert!(loaded.app_senders["com.old"].contains(&phone));
     }
 
     #[test]

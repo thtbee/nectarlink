@@ -26,6 +26,24 @@ class HelperOffersTest {
         assertFalse(HelperOffers.appProfiles(gone))
     }
 
+    /** Going on with what an app has open needs the helper, and an Android that lets it move and read tasks. */
+    @Test
+    fun continuing_an_app_needs_the_helper_and_android_12() {
+        assertTrue(HelperOffers.appContinue(connected = true, sdk = 31))
+        assertFalse(HelperOffers.appContinue(connected = true, sdk = 30))
+        assertFalse(HelperOffers.appContinue(connected = false, sdk = 36))
+    }
+
+    /** An older helper only ever gets the line it knows, unless there's something new to say. */
+    @Test
+    fun an_app_windows_line_says_how_only_where_it_must() {
+        val line = "V 1080 1920 420 8000000 60 com.example h264"
+        assertEquals(line, HelperOffers.windowLine(line, 0, continues = false, unlessInFront = false))
+        assertEquals("$line 10", HelperOffers.windowLine(line, 10, continues = false, unlessInFront = false))
+        assertEquals("$line 0 continue", HelperOffers.windowLine(line, 0, continues = true, unlessInFront = false))
+        assertEquals("$line 10 continue unless-in-front", HelperOffers.windowLine(line, 10, continues = true, unlessInFront = true))
+    }
+
     /** #1424: touching the phone lights its screen, dark for a PC, where the helper can tell. */
     @Test
     fun screen_pickup_is_offered_by_a_connected_helper_that_reads_the_touchscreen_outside_the_play_build() {
@@ -68,17 +86,30 @@ class HelperOffersTest {
     private val source by lazy { File("src/main/kotlin/app/nectarlink/android/elevated/Elevated.kt").readText() }
 
     /**
-     * Each way the helper's connection ends (its root process, its Wireless
-     * debugging shell, or its socket) forgets where it listens along with its
-     * line, as stopping it does, so nothing goes on offering what it did.
+     * Each way the helper ends (its root process or its socket) forgets where it
+     * listens along with its line, as stopping it does, so nothing goes on
+     * offering what it did.
      */
     @Test
     fun every_end_of_the_helper_forgets_where_it_listens() {
-        for (guard in listOf("if (rootProcess === proc) {", "if (shell === stream) {", "if (socket === local) {")) {
+        for (guard in listOf("if (rootProcess === proc) {", "if (socket === local) {")) {
             assertTrue("$guard is still there", source.contains(guard))
             val body = source.substringAfter(guard).lineSequence().drop(1).take(3).map { it.trim() }.toList()
             assertEquals("$guard clears the line first", "input = null", body[0])
             assertEquals("$guard forgets the helper with it", "helper = null", body[1])
+        }
+    }
+
+    /**
+     * Wireless debugging going off ends the shell the helper was started from, not always the
+     * helper (#1791): its line stays, and it's asked whether it still answers.
+     */
+    @Test
+    fun the_shell_ending_leaves_the_helper_to_its_own_connection() {
+        val body = source.substringAfter("(shell === stream).also {").substringBefore("}.start()")
+        assertTrue("the helper is asked", body.contains("checkHelper()"))
+        for (end in listOf("input = null", "helper = null", "socket?.close()", "helperEnded()")) {
+            assertFalse("$end is for its own connection", body.contains(end))
         }
     }
 

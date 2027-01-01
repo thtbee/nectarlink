@@ -8,6 +8,7 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand callMicSheet
+    required property OnDemand callSpeakerSheet
     required property OnDemand callAudioTestSheet
 
     settingsSection: "calls"
@@ -58,7 +59,7 @@ SettingsSection {
                         const mic = mics.find(m => m.id === PhoneCall.callMic)
                         return mic ? mic.name : (Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Windows default") : qsTranslate("SettingsPage", "System default"))
                     }
-                    description: qsTranslate("SettingsPage", "Talking through this PC on a call records %1.").arg(micName)
+                    description: qsTranslate("SettingsPage", "Calls through this PC use %1.").arg(micName)
                     // Listed (on a worker) each time Calls shows, not
                     // whenever Settings is built.
                     readonly property bool listWanted: page.active && page.sectionShown("calls")
@@ -74,13 +75,43 @@ SettingsSection {
                         }
                     }
                 }
+                Divider { width: parent.width }
+                ListRow {
+                    id: callSpeakerRow
+                    objectName: "callSpeakerRow"
+                    width: parent.width
+                    iconPath: StrokeIcons.speaker
+                    title: qsTranslate("SettingsPage", "Speaker for calls")
+                    readonly property var speakers: { try { return JSON.parse(PhoneCall.callSpeakers) } catch (e) { return [] } }
+                    readonly property string speakerName: {
+                        if (PhoneCall.callSpeaker.length > 0 && PhoneCall.callSpeaker === PhoneCall.callsDevice)
+                            return qsTranslate("SettingsPage", "Windows' device for calls")
+                        const speaker = speakers.find(s => s.id === PhoneCall.callSpeaker)
+                        return speaker ? speaker.name : qsTranslate("SettingsPage", "System default")
+                    }
+                    description: PhoneCall.callSpeakerMissing
+                        ? qsTranslate("Calls", "Your headset isn't there. Plug it in, or choose another speaker for calls.")
+                        : qsTranslate("SettingsPage", "Calls through this PC play on %1.").arg(speakerName)
+                    readonly property bool listWanted: page.active && page.sectionShown("calls")
+                    onListWantedChanged: if (listWanted) PhoneCall.refreshCallSpeakers()
+                    Component.onCompleted: if (listWanted) PhoneCall.refreshCallSpeakers()
+                    Button {
+                        variant: "outline"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Speaker")
+                        onClicked: {
+                            PhoneCall.refreshCallSpeakers()
+                            callSpeakerSheet.open()
+                        }
+                    }
+                }
                 Divider { width: parent.width; visible: PhoneCall.callAudioTestAvailable }
                 ListRow {
                     visible: PhoneCall.callAudioTestAvailable
                     width: parent.width
                     iconPath: StrokeIcons.call
                     title: qsTranslate("SettingsPage", "Test call audio")
-                    description: qsTranslate("SettingsPage", "Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
+                    description: qsTranslate("SettingsPage", "Speak here and hear it come back through your phone.")
                     Button {
                         variant: "outline"
                         size: "sm"
@@ -103,7 +134,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.person
                     title: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
-                    description: qsTranslate("SettingsPage", "The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
+                    description: qsTranslate("SettingsPage", "Adds names and pictures that only this Mac has. macOS asks once.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
                         checked: Preferences.localContactsSystem

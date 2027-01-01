@@ -326,7 +326,7 @@ struct TransferCenterTests {
         let center = makeCenter()
         let job = center.send(files: [try file("a.txt")], to: PreviewModel.studio)
         try await until("handed over") { job.transfer == "t1" }
-        node.queue.withLock { $0 = [FileNode.item("t1", .failed(error: "x"))] }
+        node.queue.withLock { $0 = [FileNode.item("t1", .failed(why: .failed))] }
         let failed = transfer("t1", .failed(reason: "noSpace"))
         model.apply([.transfer(transfer: failed)])
         center.apply(failed)

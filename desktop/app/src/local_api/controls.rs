@@ -12,7 +12,7 @@ use nectarlink_core::{DeviceId, FeatureState, LinkState, PhoneToggleValue};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::{Reply, device_id, feature_access, try_node, with_state};
+use super::{Reply, device_id, feature_access, leave, try_node, with_state};
 
 /// The sessions, and the feature each needs on the phone.
 const SESSIONS: &[(&str, &str)] = &[
@@ -175,24 +175,48 @@ pub(super) async fn set_session(body: &[u8]) -> Reply {
     if feature_of(&request.kind).is_none() {
         return bad("invalid_session");
     }
-    let _changing = CHANGING.lock().await;
     let device = request.device;
-    let Some(allowed) =
-        with_state(|s| s.device(&device).map(|_| session_allowed(s, device, &request.kind))).flatten()
-    else {
-        return conflict("no_device");
+    if let Err(refused) = can_change(&request) {
+        return refused;
+    }
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(refused) => return refused,
     };
-    // Stopping doesn't need the phone online: a session can outlast it.
-    if request.on && !allowed {
-        return conflict("unavailable");
-    }
-    if try_node().is_none() {
-        return conflict("unavailable");
-    }
-    match change(device, &request.kind, request.on) {
+    let to = device.to_string();
+    // The phone's screen in a window is asked about as for an agent, unless it's there already.
+    let opens =
+        request.kind == "screen" && request.on && !matches!(screen_state(device), "asking" | "showing");
+    let granted = if opens {
+        gateway.api("mirror.open", json!({ "device": to })).await
+    } else {
+        gateway.api("phone.session", json!({ "device": to, "kind": request.kind, "on": request.on })).await
+    };
+    let permit = match granted {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "invalid_session"),
+    };
+    let _changing = CHANGING.lock().await;
+    // The user may have taken a while.
+    let changed = can_change(&request).and_then(|()| change(device, &request.kind, request.on));
+    permit.done(changed.is_ok());
+    match changed {
         Ok(()) => (200, "OK", json!({ "ok": true, "accepted": true })),
         Err(refused) => refused,
     }
+}
+
+/// Whether the phone is paired, and can start the session or has it to stop.
+fn can_change(request: &SessionRequest) -> Result<(), Reply> {
+    let device = request.device;
+    let allowed =
+        with_state(|s| s.device(&device).map(|_| session_allowed(s, device, &request.kind))).flatten();
+    let Some(allowed) = allowed else { return Err(conflict("no_device")) };
+    // Stopping doesn't need the phone online: a session can outlast it.
+    if (request.on && !allowed) || try_node().is_none() {
+        return Err(conflict("unavailable"));
+    }
+    Ok(())
 }
 
 fn change(device: DeviceId, kind: &str, on: bool) -> Result<(), Reply> {
@@ -304,21 +328,43 @@ struct TypeRequest {
 /// `POST /v1/type`: types text on a phone whose keyboard session is on. The
 /// text goes to the phone in order with everything else typed, in pieces the
 /// protocol allows; the phone doesn't confirm it, so `sent` means sent.
-pub(super) fn type_text(body: &[u8]) -> Reply {
+pub(super) async fn type_text(body: &[u8]) -> Reply {
     let Ok(request) = serde_json::from_slice::<TypeRequest>(body) else { return bad("invalid_json") };
     if request.text.is_empty() || request.text.len() > MAX_TYPED_BYTES {
         return bad("invalid_text");
     }
     let device = request.device;
-    let allowed = with_state(|s| session_allowed(s, device, "keyboard")).unwrap_or(false);
-    if !allowed || try_node().is_none() {
-        return conflict("unavailable");
+    if let Err(refused) = can_type(device) {
+        return refused;
     }
-    if crate::mirror::keyboard_device() != Some(device) {
-        return conflict("keyboard_off");
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(refused) => return refused,
+    };
+    let args = json!({ "device": device.to_string(), "text": request.text });
+    let permit = match gateway.api("phone.type", args).await {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "invalid_text"),
+    };
+    // The user may have taken a while.
+    if let Err(refused) = can_type(device) {
+        permit.done(false);
+        return refused;
     }
     crate::mirror::keyboard_text(device, request.text);
+    permit.done(true);
     (200, "OK", json!({ "ok": true, "sent": true, "confirmation": "transport_only" }))
+}
+
+fn can_type(device: DeviceId) -> Result<(), Reply> {
+    let allowed = with_state(|s| session_allowed(s, device, "keyboard")).unwrap_or(false);
+    if !allowed || try_node().is_none() {
+        return Err(conflict("unavailable"));
+    }
+    if crate::mirror::keyboard_device() != Some(device) {
+        return Err(conflict("keyboard_off"));
+    }
+    Ok(())
 }
 
 /// The phone feature behind each switch a tool may change.
@@ -405,7 +451,23 @@ pub(super) async fn set_toggle(body: &[u8]) -> Reply {
     }
     let Some(node) = try_node() else { return conflict("unavailable") };
     let hotspot_on = request.id == "hotspot" && request.on == Some(true);
-    match node.set_phone_toggle(device, request.id, value).await {
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(refused) => return refused,
+    };
+    let mut args = json!({ "device": device.to_string(), "setting": request.id });
+    match &value {
+        PhoneToggleValue::Bool(on) => args["on"] = json!(on),
+        PhoneToggleValue::Mode(mode) => args["mode"] = json!(mode),
+        PhoneToggleValue::Level(level) => args["level"] = json!(level),
+    }
+    let permit = match gateway.api("phone.settings_set", args).await {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "invalid_toggle_value"),
+    };
+    let set = node.set_phone_toggle(device, request.id, value).await;
+    permit.done(set.is_ok());
+    match set {
         Ok(()) => {
             // As from the app: join the phone's hotspot if a network is set for it.
             if hotspot_on {
@@ -467,11 +529,11 @@ mod tests {
             }
         }
         let typed = json!({ "device": id, "text": "test" }).to_string();
-        assert_eq!(type_text(typed.as_bytes()).2["error"], "unavailable");
+        assert_eq!(type_text(typed.as_bytes()).await.2["error"], "unavailable");
         let empty = json!({ "device": id, "text": "" }).to_string();
-        assert_eq!(type_text(empty.as_bytes()).2["error"], "invalid_text");
+        assert_eq!(type_text(empty.as_bytes()).await.2["error"], "invalid_text");
         let long = json!({ "device": id, "text": "x".repeat(MAX_TYPED_BYTES + 1) }).to_string();
-        assert_eq!(type_text(long.as_bytes()).2["error"], "invalid_text");
+        assert_eq!(type_text(long.as_bytes()).await.2["error"], "invalid_text");
     }
 
     fn toggle(fields: Value) -> ToggleRequest {

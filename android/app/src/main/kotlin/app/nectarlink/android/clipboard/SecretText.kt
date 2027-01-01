@@ -10,18 +10,20 @@ package app.nectarlink.android.clipboard
  */
 fun looksSecret(text: String): Boolean {
     val t = text.trim()
+    // First: a PGP key is often longer than anything else looked at here.
+    if (PRIVATE_KEY.containsMatchIn(t)) return true
     if (t.isEmpty() || t.length > MAX_LENGTH) return false
-    if (PRIVATE_KEY.containsMatchIn(t) || LABELLED.containsMatchIn(t)) return true
+    if (LABELLED.containsMatchIn(t)) return true
     if (CODE.matches(t) || isCardNumber(t)) return true
     if (t.any { it.isWhitespace() }) return false
     if (TOKEN.matches(t)) return true
     return looksLikePassword(t)
 }
 
-/** Longer than any key someone copies: a document, whatever is in it. */
+/** Longer than any password or token someone copies: a document, whatever is in it. */
 private const val MAX_LENGTH = 4_000
 
-private val PRIVATE_KEY = Regex("-----BEGIN [A-Z ]*PRIVATE KEY-----")
+private val PRIVATE_KEY = Regex("-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----")
 
 /** "Password: …" and the like, in the languages the app speaks, or a message with a code in it. */
 private val LABELLED = Regex(

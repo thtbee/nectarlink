@@ -94,6 +94,12 @@ Item {
     onHostingChanged: waitedLong = false
     readonly property string inTheWay: Pairing.blocker.length > 0 ? Pairing.blocker
         : waitedLong && Pairing.vpn.length > 0 ? "vpn" : ""
+    // Asks before Windows' setting for that network is changed.
+    property bool asksPrivate: false
+    readonly property bool canMakePrivate: inTheWay === "public" && Pairing.publicNetwork.length > 0
+    // About one network: another one is another question.
+    readonly property string privateOne: canMakePrivate ? Pairing.publicNetwork : ""
+    onPrivateOneChanged: asksPrivate = false
     Timer {
         interval: 20000
         repeat: true
@@ -115,7 +121,7 @@ Item {
         property int align: Text.AlignLeft
         spacing: 2
         Repeater {
-            model: [qsTr("Open NectarLink on your phone and tap “Pair a PC”."), qsTr("Keep both on the same network.")]
+            model: [qsTr("Open NectarLink on your phone and scan this code."), qsTr("Keep both on the same network.")]
             delegate: Txt {
                 required property string modelData
                 width: parent.width
@@ -155,6 +161,7 @@ Item {
         id: content
         width: parent.width
         spacing: panel.compact ? 12 : 16
+        Glides {}
 
         // ---- Header ----
         Item {
@@ -202,6 +209,8 @@ Item {
             width: parent.width
             spacing: 16
             visible: panel.scanning && !panel.compact
+            // For a phone aimed at it, there and still at once.
+            readonly property bool holdsStill: true
 
             HowTo { width: parent.width; align: Text.AlignHCenter }
             PairingCode { objectName: "pairingCode"; anchors.horizontalCenter: parent.horizontalCenter; room: 224 }
@@ -212,6 +221,7 @@ Item {
             width: parent.width
             spacing: 24
             visible: panel.scanning && panel.compact
+            readonly property bool holdsStill: true
 
             PairingCode { id: compactCode; anchors.verticalCenter: parent.verticalCenter; room: 172 }
 
@@ -261,8 +271,11 @@ Item {
             iconPath: panel.inTheWay === "network" ? Icons.wifi : Icons.warning
             text: {
                 switch (panel.inTheWay) {
-                case "firewall": return qsTr("This PC's firewall may block your phone.")
-                case "public": return qsTranslate("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private.")
+                case "firewall":
+                case "elsewhere": return qsTr("This PC's firewall may block your phone.")
+                case "public": return panel.asksPrivate
+                    ? qsTr("Set %1 to Private? That's for every app on this PC, and only right at home or at work. Windows asks for an administrator.").arg(Pairing.publicNetwork)
+                    : qsTranslate("Doctor", "On public networks, other devices can't find this PC. If it's your home or work network, set it to Private.")
                 case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
                 case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
                 default: return ""
@@ -278,12 +291,42 @@ Item {
                 onClicked: Pairing.allowInFirewall()
             }
             Button {
+                objectName: "pairingPrivateCancel"
+                visible: panel.asksPrivate
+                variant: "tonal"
+                size: "sm"
+                text: qsTr("Cancel")
+                onClicked: panel.asksPrivate = false
+            }
+            Button {
+                objectName: "pairingPrivate"
+                visible: panel.canMakePrivate
+                enabled: !Pairing.reachBusy
+                variant: "fill"
+                size: "sm"
+                text: qsTr("Set to Private")
+                onClicked: {
+                    if (panel.asksPrivate)
+                        Pairing.makePrivate()
+                    panel.asksPrivate = !panel.asksPrivate
+                }
+            }
+            Button {
                 objectName: "pairingNetworkSettings"
-                visible: panel.inTheWay === "public"
+                visible: panel.inTheWay === "public" && !panel.canMakePrivate
                 variant: "fill"
                 size: "sm"
                 text: qsTranslate("DoctorSheet", "Open settings")
                 onClicked: Diagnostics.doctorFix("network-settings")
+            }
+            // Linux, on a network NectarLink's own rules aren't for: allowing it again does nothing.
+            Button {
+                objectName: "pairingFirewallSettings"
+                visible: panel.inTheWay === "elsewhere"
+                variant: "fill"
+                size: "sm"
+                text: qsTranslate("DoctorSheet", "Open settings")
+                onClicked: Diagnostics.doctorFix("firewall-settings")
             }
         }
 
@@ -329,6 +372,7 @@ Item {
             width: parent.width
             spacing: 10
             visible: panel.showNearby && (panel.state_ === "hosting" || panel.state_ === "starting")
+            Glides {}
 
             Txt {
                 width: parent.width
@@ -336,12 +380,13 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: qsTr("On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.")
+                text: qsTr("During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.")
             }
             Repeater {
-                model: Pairing.nearby
+                model: SyncModel { rows: Pairing.nearby }
                 delegate: Rectangle {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: 56
                     radius: Theme.radiusMd
@@ -408,13 +453,15 @@ Item {
             width: parent.width
             spacing: 16
             visible: panel.state_ === "comparing" || panel.state_ === "confirmed"
+            // The code is there to be read, not to be waited for.
+            readonly property bool holdsStill: true
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.")
+                text: qsTr("Does %1 show the same code? If not, don't pair. Someone else may be trying to connect.")
                       .arg(Pairing.peerName.length > 0 ? Pairing.peerName : qsTr("your phone"))
             }
             CodeDigits { anchors.horizontalCenter: parent.horizontalCenter; code: Pairing.code }
@@ -475,9 +522,7 @@ Item {
                 muted: panel.state_ === "failed"
                 text: {
                     if (panel.state_ === "paired")
-                        return Pairing.peerKind === "pc" ? qsTr("%1 is paired with this PC, as a PC.").arg(Pairing.peerName)
-                            : Pairing.peerKind === "phone" ? qsTr("%1 is paired with this PC, as a phone or tablet.").arg(Pairing.peerName)
-                            : qsTr("%1 is paired with this PC.").arg(Pairing.peerName)
+                        return qsTr("%1 is paired.").arg(Pairing.peerName)
                     switch (Pairing.failure) {
                     // From a device before 0.1.8, "They don't match" and Cancel look the same.
                     case "rejected": return qsTr("Pairing was cancelled or the codes didn't match, so nothing was paired. Try again.")

@@ -253,6 +253,8 @@ pub struct Decoder {
     codec_name: &'static str,
     backend: Backend,
     stream_colors: Option<Colors>,
+    /// It failed often enough for another device or the processor.
+    switch_due: bool,
 }
 
 pub(crate) fn ensure_mf_started() -> Result<()> {
@@ -293,13 +295,13 @@ impl Decoder {
         let (codec_name, c_name) = codec_names(codec);
 
         if let Some(backend) = Self::try_new_avcodec(c_name) {
-            return Ok(Decoder { codec_name, backend, stream_colors: None });
+            return Ok(Decoder { codec_name, backend, stream_colors: None, switch_due: false });
         }
 
         if codec_name == "h264"
             && let Some(backend) = Self::try_new_openh264()
         {
-            return Ok(Decoder { codec_name, backend, stream_colors: None });
+            return Ok(Decoder { codec_name, backend, stream_colors: None, switch_due: false });
         }
 
         Err(Error::new(
@@ -371,6 +373,7 @@ impl Decoder {
                     codec_name: codec_names(codec).0,
                     backend: Backend::Native(decoder, 0),
                     stream_colors: None,
+                    switch_due: false,
                 });
             }
             Err(error) => tracing::debug!(%error, codec, "Linux hardware decoder unavailable"),
@@ -408,12 +411,8 @@ impl Decoder {
         #[cfg(linux_ffmpeg_video)]
         if let Backend::Native(decoder, failures) = &mut self.backend {
             let decoded = decoder.decode(data);
-            if should_switch_device(failures, &decoded)
-                && !(decoder.on_gpu() && decoder.next_device())
-                && let Ok(mut software) = Self::new_for_codec(self.codec_name)
-            {
-                software.stream_colors = stream_colors;
-                *self = software;
+            if should_switch_device(failures, &decoded) {
+                self.switch_due = true;
             }
             return decoded;
         }
@@ -425,6 +424,30 @@ impl Decoder {
                 Self::decode_avcodec(*ctx, *pkt, *frame, data, stream_colors)
             }
         }
+    }
+
+    /// After an error, goes on to the next device or the processor if it's time
+    /// for that; without `cards`, to the processor first. For the caller to do,
+    /// since opening a device can take longer than a packet. Whether it did.
+    pub fn recover(&mut self, cards: bool) -> bool {
+        if !std::mem::take(&mut self.switch_due) {
+            return false;
+        }
+        #[cfg(linux_ffmpeg_video)]
+        if let Backend::Native(decoder, _) = &mut self.backend {
+            if cards && decoder.on_gpu() && decoder.next_device() {
+                return true;
+            }
+            if let Ok(mut software) = Self::new_for_codec(self.codec_name) {
+                software.stream_colors = self.stream_colors;
+                *self = software;
+                return true;
+            }
+            // The processor has none here.
+            return !cards && decoder.on_gpu() && decoder.next_device();
+        }
+        let _ = cards;
+        false
     }
 
     fn decode_openh264(dec: *mut c_void, data: &[u8], stream_colors: Option<Colors>) -> Result<Vec<Picture>> {
@@ -960,6 +983,24 @@ mod tests {
         assert!(!should_switch_device(&mut failures, &error));
         assert!(should_switch_device(&mut failures, &error));
         assert!(!should_switch_device(&mut failures, &error));
+    }
+
+    #[cfg(linux_ffmpeg_video)]
+    #[test]
+    fn a_failing_decoder_changes_only_when_its_told_to() {
+        let (Ok(mut decoder), Ok(_)) = (Decoder::new_gpu("h264"), Decoder::new_for_codec("h264")) else {
+            return;
+        };
+        if !matches!(decoder.backend, Backend::Native(..)) {
+            return;
+        }
+        assert!(!decoder.recover(false), "nothing failed yet");
+        decoder.switch_due = true;
+        assert!(matches!(decoder.backend, Backend::Native(..)));
+        // The cards are off: not to the next card.
+        assert!(decoder.recover(false));
+        assert!(!decoder.on_gpu() && !matches!(decoder.backend, Backend::Native(..)));
+        assert!(!decoder.recover(false), "once");
     }
 
     #[test]

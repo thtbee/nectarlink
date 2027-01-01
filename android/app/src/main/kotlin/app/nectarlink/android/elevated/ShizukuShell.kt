@@ -7,14 +7,19 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Binder
+import android.os.Build
 import android.os.IBinder
 import android.os.Parcel
 import android.util.Log
+import androidx.annotation.StringRes
+import app.nectarlink.android.R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -35,8 +40,18 @@ import kotlin.system.exitProcess
  * process, see [ShizukuShell].
  */
 object ShizukuElevated {
-    /** Shizuku's own app. */
-    const val PACKAGE = "moe.shizuku.privileged.api"
+    /**
+     * An app whose service can start the helper: the one Settings names, and opens where the
+     * service isn't running. Shevery (#1865) is a Shizuku under a package name and a
+     * permission of its own, and answers the same calls.
+     */
+    enum class App(val packageName: String, @param:StringRes val label: Int) {
+        Shizuku("moe.shizuku.privileged.api", R.string.elevated_method_shizuku),
+        Shevery("com.hamondev.shevery", R.string.elevated_method_shevery),
+    }
+
+    /** SHA-256 of the certificate Shevery's releases are signed with, the same since 14.6.2. */
+    private const val SHEVERY_CERTIFICATE = "f1673c7e4ecdbaecc134dae9ffd7f8ce0815d58deb4d590d8770f7ed8cd61670"
 
     private const val TAG = "Elevated"
     /** Shizuku 13 passes the service a Context, which [ShizukuShell] needs to know who may call it. */
@@ -52,12 +67,46 @@ object ShizukuElevated {
     enum class Problem { NotRunning, Denied, Root }
 
     /**
-     * Whether Shizuku is on the phone (so Elevated may offer it): its own app, or a
-     * fork under another name whose service is already answering (#452).
+     * The app Elevated may offer, or null when there's none: Shizuku's own, Shevery, or a
+     * fork under another name whose service is already answering (#452), which goes by
+     * Shizuku's name.
+     *
+     * Another app could take Shevery's package name, so it counts only with Shevery's
+     * certificate. Its service needs no such check, whatever its name: only the shell and
+     * root can hand NectarLink one (the provider's permission in the manifest).
      */
-    fun installed(context: Context): Boolean = running() || runCatching {
-        context.packageManager.getPackageInfo(PACKAGE, 0)
-        true
+    fun app(context: Context): App? {
+        val pm = context.packageManager
+        return which(
+            shizukuOpens = pm.getLaunchIntentForPackage(App.Shizuku.packageName) != null,
+            shizukuInstalled = runCatching { pm.getPackageInfo(App.Shizuku.packageName, 0) }.isSuccess,
+            shevery = signedWith(pm, App.Shevery.packageName, SHEVERY_CERTIFICATE),
+            running = running(),
+        )
+    }
+
+    /**
+     * [app] by what's there. Shevery can install a stand-in under Shizuku's package name for
+     * apps that look for that; it can't be opened, so Shevery is the one to name then.
+     */
+    internal fun which(shizukuOpens: Boolean, shizukuInstalled: Boolean, shevery: Boolean, running: Boolean): App? = when {
+        shizukuOpens -> App.Shizuku
+        shevery -> App.Shevery
+        shizukuInstalled || running -> App.Shizuku
+        else -> null
+    }
+
+    /** Whether [packageName] is installed and signed with the one certificate whose SHA-256 is [sha256]. */
+    internal fun signedWith(pm: PackageManager, packageName: String, sha256: String): Boolean = runCatching {
+        val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        val signer = signers?.singleOrNull() ?: return@runCatching false
+        val digest = MessageDigest.getInstance("SHA-256").digest(signer.toByteArray())
+        digest.joinToString("") { "%02x".format(Locale.ROOT, it) } == sha256
     }.getOrDefault(false)
 
     /** Whether Shizuku's service is running and answering. */
@@ -407,6 +456,7 @@ object ShizukuShellRules {
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     private val OP = Regex("[A-Z][A-Z0-9_]*")
     private val PERMISSION = Regex("android\\.permission\\.[A-Z][A-Z0-9_]*")
+    private val USER = Regex("[0-9]{1,5}")
     private val COMPONENT = Regex("${PACKAGE.pattern}/${PACKAGE.pattern}")
 
     /** A token [Elevated] makes: 24 random bytes in hex. */
@@ -422,6 +472,8 @@ object ShizukuShellRules {
         val own = app.nectarlink.android.BuildConfig.APPLICATION_ID
         return when {
             w.size == 4 && w[0] == "pm" && w[1] == "grant" -> w[2] == own && PERMISSION.matches(w[3])
+            w.size == 6 && w[0] == "pm" && w[1] == "grant" && w[2] == "--user" ->
+                USER.matches(w[3]) && w[4] == own && PERMISSION.matches(w[5])
             w.size == 5 && w[0] == "appops" && w[1] == "set" && w[4] == "allow" -> w[2] == own && OP.matches(w[3])
             w.size == 4 && w[0] == "cmd" && w[1] == "notification" && w[2] == "allow_dnd" -> w[3] == own
             w.size == 4 && w[0] == "cmd" && w[1] == "notification" && w[2] == "allow_listener" ->

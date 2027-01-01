@@ -74,6 +74,46 @@ fn stopping_one_phone_leaves_the_other_ones_jobs() {
 }
 
 #[test]
+fn a_pressed_file_waits_for_a_phone_that_went_away() {
+    let mut s = State::default();
+    let d = device(1);
+    s.begin(d, &item("photo:1", 1), false, |_| true).unwrap();
+    s.begin(d, &item("file:Download/hovered.pdf", 1), true, |_| true).unwrap();
+    s.begin(device(2), &item("photo:1", 1), false, |_| true).unwrap();
+    let (_, cancel) = s.begin(d, &item("file:Download/a.pdf", 1), false, |_| true).unwrap();
+    let stopped = s.phone_left(d);
+    assert_eq!(stopped.len(), 2);
+    assert!(stopped.iter().all(|job| job.device == d));
+    assert!(s.job_of(d, "file:Download/a.pdf").is_some() && s.job_of(device(2), "photo:1").is_some());
+    assert!(!cancel.is_cancelled());
+    assert_eq!(s.stop(Some(d)).len(), 1, "closing the tray ends the wait");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_to_drag_comes_whole_or_not_at_all() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let data = vec![3u8; 700_000];
+    std::fs::write(two.phone_root.path().join("a.pdf"), &data).unwrap();
+    let here = tempfile::tempdir().unwrap();
+    let dir = here.path().join("1");
+    let dest = dir.join("a.pdf");
+    let cancel = CancellationToken::new();
+    let read = async |remote: &str| {
+        jobs::read_to_file(&two.pc, two.phone_id, remote.into(), &dir, &dest, 0, &cancel).await
+    };
+    assert!(matches!(read("gone.pdf").await, Err(Error::NotFound)));
+    assert!(!dest.exists());
+    read("a.pdf").await.unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), data);
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no part of it is left");
+    std::fs::remove_file(&dest).unwrap();
+    cancel.cancel();
+    assert!(matches!(read("a.pdf").await, Err(Error::Cancelled)));
+    assert!(!dest.exists());
+    two.stop().await;
+}
+
+#[test]
 fn only_a_pressed_item_says_why_it_failed() {
     let mut s = State::default();
     let d = device(1);

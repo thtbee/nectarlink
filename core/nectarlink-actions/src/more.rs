@@ -189,6 +189,8 @@ pub struct StorageUploadArgs {
     pub source: String,
     /// Where it goes on the phone, folder and name, like `Download/report.pdf`.
     pub path: String,
+    /// True to replace a file with that name, for good. The user approves that each time.
+    pub replace: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -518,11 +520,43 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     }))
 });
 
+/// Refuses `path` when the phone has something of that name.
+async fn name_is_free(ctx: &Ctx, path: &str) -> Result<(), ActionError> {
+    let (node, device) = (ctx.node()?, ctx.device()?);
+    // The phone says which names are the same to it: upper and lower case, or an accent
+    // written another way.
+    let taken = match node.storage_read_stream(device, path, 0, Some(0)).await {
+        Ok(_) => true,
+        // No file, but maybe a folder.
+        Err(nectarlink_core::Error::NotFound) => {
+            let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+            match node.storage_list_folder(device, folder).await {
+                Ok(there) => there.entries.iter().any(|e| e.name.to_lowercase() == name.to_lowercase()),
+                // A folder that isn't there yet is made for the file.
+                Err(nectarlink_core::Error::NotFound) => false,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Err(e) => return Err(e.into()),
+    };
+    if taken {
+        return Err(ActionError::invalid(
+            "The phone has a file or folder with that name. Use another name, or replace: true to replace it for \
+             good, which the user is asked about.",
+        ));
+    }
+    Ok(())
+}
+
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
     let source = upload_source(&a)?;
     ctx.check_sending(std::slice::from_ref(&source))?;
     let path = phone_path(&a.path, false)?;
-    let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
+    let replace = a.replace == Some(true);
+    if !replace {
+        name_is_free(&ctx, &path).await?;
+    }
+    let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source, replace).await?;
     Ok(json!({
         "transfer_id": started.transfer_id,
         "path": path,

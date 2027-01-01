@@ -517,7 +517,7 @@ handler!(notification_reply, NotificationReplyArgs, |ctx, a| {
     if ctx.host.is_notification_hidden(device, &a.key) {
         return Err(ActionError::new(Code::NotFound, "No notification with that key."));
     }
-    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await?;
+    ctx.node()?.run_notification_action(device, a.key, a.action, Some(a.text)).await.map_err(maybe_sent)?;
     Ok(ok())
 });
 
@@ -595,10 +595,25 @@ handler!(sms_messages, ThreadArgs, |ctx, a| {
     })).collect::<Vec<_>>(), "_untrusted": ["messages[].from", "messages[].body", "messages[].attachments[].mime"] }))
 });
 
+/// Why a text or a reply didn't go, or that it may have gone. Then it's not to be tried again
+/// by itself: whoever it's to could get it twice.
+fn maybe_sent(error: nectarlink_core::Error) -> ActionError {
+    match error {
+        nectarlink_core::Error::Timeout => ActionError {
+            retryable: false,
+            ..ActionError::new(
+                Code::Timeout,
+                "The phone didn't answer in time, and may have sent the text. Look in the conversation before sending it again.",
+            )
+        },
+        e => e.into(),
+    }
+}
+
 handler!(sms_send, SmsSendArgs, |ctx, a| {
     check_sms(&a)?;
     let count = a.to.len();
-    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await?;
+    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await.map_err(maybe_sent)?;
     Ok(json!({ "sent": true, "recipients": count }))
 });
 
@@ -664,7 +679,7 @@ handler!(chat_reply, ChatReplyArgs, |ctx, a| {
     if node.chat_thread(device, &a.thread).is_none_or(|t| ctx.host.is_app_hidden(&t.app)) {
         return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
     }
-    node.reply_chat_thread(device, &a.thread, a.text).await?;
+    node.reply_chat_thread(device, &a.thread, a.text).await.map_err(maybe_sent)?;
     Ok(ok())
 });
 
@@ -806,10 +821,13 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
     if !clip_visible_for_id(node, &a.id, |device| ctx.may_see(device, crate::def::Scope::Clipboard))? {
         return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
     }
-    if !node.delete_clipboard_history(&a.id) {
-        return Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."));
+    match node.delete_clipboard_history(&a.id) {
+        Ok(()) => Ok(ok()),
+        Err(nectarlink_core::Error::NotFound) => {
+            Err(ActionError::new(crate::error::Code::NotFound, "No clipboard entry with that id."))
+        }
+        Err(e) => Err(e.into()),
     }
-    Ok(ok())
 });
 
 // ---- Files ----
@@ -818,15 +836,9 @@ handler!(files_send, FilesSendArgs, |ctx, a| {
     let paths = a.paths.iter().map(|p| crate::paths::checked(p)).collect::<Result<Vec<PathBuf>, _>>()?;
     let paths = crate::folders::once(paths);
     ctx.check_sending(&paths)?;
-    // A folder is walked file by file: not on the runtime's own threads.
-    let files = tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths))
+    let files = tokio::task::spawn_blocking(move || crate::folders::outgoing(&paths))
         .await
-        .map_err(|e| ActionError::internal(e.to_string()))?
-        .map_err(ActionError::from)?;
-    crate::paths::check_contents(&files)?;
-    if files.is_empty() {
-        return Err(ActionError::invalid("Nothing to send there."));
-    }
+        .map_err(|e| ActionError::internal(e.to_string()))??;
     let count = files.len();
     let id = ctx.node()?.send_files(ctx.device()?, files).await?;
     Ok(json!({ "transfer_id": id, "files": count }))
@@ -1022,6 +1034,7 @@ mod notification_search_tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,

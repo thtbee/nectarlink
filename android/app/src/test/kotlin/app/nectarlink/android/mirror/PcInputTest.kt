@@ -54,9 +54,13 @@ class PcInputTest {
     @Test
     fun onlyThePcWhoseMouseIsHereTakesItAway() {
         PcInput.pointerEntered("a")
+        assertTrue(PcInput.pointerFromAnother("b"))
+        assertFalse(PcInput.pointerFromAnother("a"))
         assertFalse(PcInput.pointerLeft("b"))
         assertTrue(PcInput.pointerLeft("a"))
         assertFalse("once", PcInput.pointerLeft("a"))
+        // Nobody's: a PC lost before its mouse was noted still takes it away.
+        assertFalse(PcInput.pointerFromAnother("b"))
     }
 
     @Test
@@ -103,6 +107,23 @@ class PcInputTest {
         assertEquals(Verdict.TAKE, verdict(lift, shared = true, ownScreen = true, fingerDown = true))
         assertEquals(Verdict.TAKE, verdict(lift, fingerDown = true))
         assertEquals(Verdict.NOT_SHARED, verdict(lift))
+    }
+
+    @Test
+    fun aMouseMovesOnNectarlinksOwnScreensButPressesNothingThere() {
+        fun mouse(buttons: Int = 0, dy: Float = 0f) = MirrorInputEvent.Mouse(0.5f, 0.5f, buttons.toUByte(), 0f, dy, false)
+        assertEquals(Verdict.NOT_SHARED, verdict(mouse()))
+        assertEquals(Verdict.NOT_SHARED, verdict(mouse(), typing = true))
+        for (input in listOf(mouse(), mouse(1), mouse(2), mouse(dy = 1f))) assertEquals(Verdict.TAKE, verdict(input, shared = true))
+        assertEquals(Verdict.TAKE, verdict(mouse(), shared = true, ownScreen = true))
+        for (input in listOf(mouse(1), mouse(2), mouse(dy = 1f))) {
+            assertEquals("$input", Verdict.OWN_SCREEN, verdict(input, shared = true, ownScreen = true))
+            assertEquals("$input", Verdict.TAKE, verdict(input, shared = true, ownScreen = true, hasAdb = true))
+        }
+        // A button that went down comes up again, whatever changed.
+        assertEquals(Verdict.TAKE, verdict(mouse(), fingerDown = true))
+        assertTrue(PcInput.presses(mouse(4)))
+        assertFalse(PcInput.presses(mouse(dy = 1f)))
     }
 
     @Test

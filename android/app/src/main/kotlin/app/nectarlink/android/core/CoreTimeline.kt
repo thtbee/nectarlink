@@ -7,12 +7,15 @@ import android.util.Log
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.ClipboardNotifications
 import app.nectarlink.android.files.ReceivedFiles
+import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
 import app.nectarlink.core.TimelinePage
+import app.nectarlink.core.TransferDirection
+import app.nectarlink.core.TransferStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -104,24 +107,18 @@ internal class CoreTimeline(
             app.nectarlink.android.ui.chat.newestOf(reads, limit)
         }
 
-    /** The newest [limit] entries of one kind for [deviceId] (newest first), and whether there are more. */
+    /** The newest [limit] entries of one kind in the chat with [deviceId] (newest first), and whether there are more. */
     private fun newestEntries(
         node: NectarlinkNode,
         kind: TimelineKind,
         deviceId: String,
         limit: Int,
     ): Pair<List<TimelineEntry>, Boolean>? {
-        val items = ArrayList<TimelineEntry>()
-        var hasMore = true
-        while (hasMore && items.size < limit) {
-            val pageSize = minOf(CHAT_PAGE, limit - items.size).toUInt()
-            val page = runCatching {
-                node.timelinePage(kind, deviceId, null, items.size.toUInt(), pageSize)
-            }.getOrNull() ?: return null
-            items += page.items
-            hasMore = page.hasMore && page.items.isNotEmpty()
+        return app.nectarlink.android.ui.chat.newestInChat(limit) { offset ->
+            runCatching { node.timelinePage(kind, deviceId, null, offset.toUInt(), CHAT_PAGE.toUInt()) }
+                .getOrNull()
+                ?.let { it.items to it.hasMore }
         }
-        return items to hasMore
     }
 
     /**
@@ -294,12 +291,7 @@ internal class CoreTimeline(
     fun clearReceivedFileHistory() {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
-            listOf("received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
-                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
-                    runCatching { file.deleteRecursively() }
-                }
-            }
+            clearReceivedCache()
             host.updateState { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
             runCatching { node?.clearReceivedFileHistory() }.onFailure {
                 Log.w(TAG, "couldn't clear the received file history", it)
@@ -310,6 +302,34 @@ internal class CoreTimeline(
         }
     }
 
+    /**
+     * Empties the cache received files pass through, but for those that aren't in Downloads
+     * or the picked folder yet: the other device was told they arrived, and "Try again" on
+     * their notification still saves them. What a transfer brings in now stays as well.
+     */
+    private fun clearReceivedCache() {
+        java.io.File(context.cacheDir, ReceivedFiles.SHARE_CACHE).listFiles()?.forEach { file ->
+            runCatching { file.deleteRecursively() }
+        }
+        // Listed before the transfers are looked at: whatever one brings in after that isn't in it.
+        val found = ReceivedFiles.cached(context).listFiles().orEmpty()
+        val incoming = host.state.value.transfers.filter { it.direction == TransferDirection.INCOMING }
+        // It may have put a file here a moment ago, and not said so yet.
+        if (incoming.any { it.status is TransferStatus.Running }) return
+        // One that just ended is written down among the unsaved ones a moment later.
+        val unsaved = (incoming + UnsavedFiles.all(context).map { it.transfer })
+            .flatMap { (it.status as? TransferStatus.Done)?.saved.orEmpty() }
+            .map { java.io.File(it).canonical() }
+        for (file in found) {
+            if (file.name == ".nectarlink-incoming") continue
+            val here = file.canonical()
+            // The file itself, or one in this folder.
+            if (unsaved.none { it.startsWith(here) }) runCatching { file.deleteRecursively() }
+        }
+    }
+
+    private fun java.io.File.canonical(): java.io.File = runCatching { canonicalFile }.getOrDefault(absoluteFile)
+
     fun clearEverything() {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
@@ -318,12 +338,12 @@ internal class CoreTimeline(
                 .isFailure
             ClipboardNotifications.dismiss(context)
             DeskTaskStore.get(context).clear()
-            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE, PC_DOWNLOADS).forEach { dirName ->
+            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", PC_DOWNLOADS).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
                     runCatching { file.deleteRecursively() }
                 }
             }
+            clearReceivedCache()
             host.updateState { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
             refreshClipboardHistory()
             refresh()

@@ -9,7 +9,7 @@
 //! agent access on in Settings.
 
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
@@ -31,7 +31,9 @@ use tokio::{
 
 use crate::{
     core_host,
-    local_api::{HttpRequest, bearer_token, read_http_request, write_json_response},
+    local_api::{
+        HttpRequest, MAX_TURNED_AWAY, bearer_token, read_http_request, turn_away, write_json_response,
+    },
     settings::Settings,
     state::Changes,
 };
@@ -103,7 +105,12 @@ struct Server {
 struct Pending {
     request: ConfirmRequest,
     answer: oneshot::Sender<Decision>,
+    /// The pictures of the photos it's about, by ID, once they're here.
+    previews: Option<HashMap<String, PathBuf>>,
 }
+
+/// How long the phone gets for the pictures of an agent's request.
+const PREVIEWS_WAIT: Duration = Duration::from_secs(10);
 
 static AGENTS: OnceLock<Option<Agents>> = OnceLock::new();
 
@@ -137,6 +144,22 @@ fn agents() -> Option<&'static Agents> {
 /// when Settings shows them.
 fn running() -> Option<&'static Agents> {
     AGENTS.get().and_then(Option::as_ref)
+}
+
+/// The gateway, for what tools do over the local automation API (`local_api/leave.rs`).
+#[cfg(not(test))]
+pub fn gateway() -> Option<Arc<Gateway>> {
+    let gateway = &agents()?.gateway;
+    gateway.set_node(core_host::node().map(Arc::new));
+    Some(gateway.clone())
+}
+
+/// The local automation API was turned off.
+#[cfg(not(test))]
+pub fn api_off() {
+    if let Some(a) = running() {
+        a.gateway.api_off();
+    }
 }
 
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
@@ -234,8 +257,7 @@ fn apply(settings: &Settings) {
     if !settings.agent_access_enabled {
         *server = None;
         write_server_file(&dir, &Gate::Off);
-        drop(server);
-        close_all(a);
+        // Their questions went with the switch above.
         return;
     }
     if server.is_some() {
@@ -301,6 +323,7 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
     let port = listener.local_addr()?.port();
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
+    let spare = Arc::new(Semaphore::new(MAX_TURNED_AWAY));
     core_host::spawn(async move {
         let listener = match TcpListener::from_std(listener) {
             Ok(l) => l,
@@ -324,7 +347,8 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
                         }
                     };
                     let Ok(permit) = permits.clone().try_acquire_owned() else {
-                        drop(stream);
+                        let busy = ActionError::new(Code::RateLimited, "Too many requests at once. Try again soon.");
+                        turn_away(stream, &spare, busy.to_json());
                         continue;
                     };
                     let gateway = gateway.clone();
@@ -519,18 +543,40 @@ impl std::fmt::Debug for Pending {
 }
 
 impl ActionHost for DesktopHost {
+    fn api_on(&self) -> bool {
+        crate::local_api::is_on()
+    }
+
     fn agent_called(&self) {
         // Settings > AI agents shows "last used", "Connected" and Activity.
         core_host::host().hub.changed(Changes::AGENTS);
     }
 
-    fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
+    fn allowed_late(&self, client: &str) {
+        crate::bridge::app::show_message(crate::i18n::tr!(
+            "Agents",
+            "Allowed. It happens if %1 asks again soon.",
+            shown_name(client)
+        ));
+    }
+
+    fn withdraw(&self, ids: &[String]) {
+        end_unanswered(&self.pending, |p| ids.contains(&p.request.id));
+        core_host::host().hub.changed(Changes::AGENTS);
+    }
+
+    fn confirm(&self, mut request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
+        request.client = shown_name(&request.client);
         let (tx, rx) = oneshot::channel();
         let id = request.id.clone();
         let title = request.title.clone();
         let client = request.client.clone();
-        lock(&self.pending).push(Pending { request, answer: tx });
+        let photos = request.photos.clone();
+        lock(&self.pending).push(Pending { request, answer: tx, previews: None });
         core_host::host().hub.changed(Changes::AGENTS);
+        if let Some((device, ids)) = photos {
+            core_host::spawn(show_previews(self.pending.clone(), id.clone(), device, ids));
+        }
         crate::platform::toast::show(confirm_toast(&id, &client, &title));
         let pending = self.pending.clone();
         Box::pin(async move {
@@ -606,7 +652,7 @@ impl ActionHost for DesktopHost {
     fn mirror_open(&self, device: DeviceId, app: Option<(String, String)>) -> Result<(), String> {
         match app {
             Some((pkg, label)) => crate::mirror::start_app(device, pkg, label),
-            None => crate::mirror::start(device),
+            None => crate::mirror::show(device),
         }
         Ok(())
     }
@@ -704,6 +750,16 @@ impl ActionHost for DesktopHost {
     }
 }
 
+/// An agent's name as the user gave it; the local automation API goes by the name it has in
+/// Settings.
+pub fn shown_name(name: &str) -> String {
+    if name == nectarlink_actions::store::API_NAME {
+        crate::i18n::tr!("SettingsPage", "Local automation API")
+    } else {
+        name.to_owned()
+    }
+}
+
 /// The toast group of agent confirmations. A device ID is 52 characters, so
 /// it can't be one.
 pub const TOAST_GROUP: &str = "agents";
@@ -746,9 +802,43 @@ fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast:
 
 // ---- For Settings and the confirmation window ----
 
-/// The confirmation on screen, if any.
-pub fn current_confirmation() -> Option<ConfirmRequest> {
-    running().and_then(|a| lock(&a.pending).first().map(|p| p.request.clone()))
+/// Gives the request `id` the pictures of the photos it's about: those on this PC, and the
+/// others from the phone. One that doesn't come stays out, and the window says so.
+async fn show_previews(pending: Arc<Mutex<Vec<Pending>>>, id: String, device: DeviceId, ids: Vec<String>) {
+    let on_disk = |ids: &[String]| -> HashMap<String, PathBuf> {
+        let path = |id: &String| (id.clone(), crate::photos::thumb_path(device, id));
+        ids.iter().map(path).filter(|(_, path)| path.is_file()).collect()
+    };
+    let here = on_disk(&ids);
+    let missing: Vec<String> = ids.iter().filter(|id| !here.contains_key(*id)).cloned().collect();
+    if let Some(node) = core_host::node().filter(|_| !missing.is_empty()) {
+        let fetch = async {
+            for batch in missing.chunks(nectarlink_core::PHOTO_MAX_THUMB_BATCH) {
+                let thumbs = match node.photo_thumbs(device, batch.to_vec()).await {
+                    Ok(thumbs) => thumbs,
+                    Err(e) => {
+                        tracing::debug!(error = %e, "can't fetch the pictures for an agent's request");
+                        return;
+                    }
+                };
+                for thumb in thumbs.iter().filter(|t| batch.contains(&t.id)) {
+                    crate::photos::write_thumb(device, &thumb.id, &thumb.data);
+                }
+            }
+        };
+        let _ = tokio::time::timeout(PREVIEWS_WAIT, fetch).await;
+    }
+    let found = on_disk(&ids);
+    if let Some(p) = lock(&pending).iter_mut().find(|p| p.request.id == id) {
+        p.previews = Some(found);
+    }
+    core_host::host().hub.changed(Changes::AGENTS);
+}
+
+/// The confirmation on screen, if any, and the pictures of the photos it's about, by ID, once
+/// they're here.
+pub fn current_confirmation() -> Option<(ConfirmRequest, Option<HashMap<String, PathBuf>>)> {
+    running().and_then(|a| lock(&a.pending).first().map(|p| (p.request.clone(), p.previews.clone())))
 }
 
 /// The user's answer to confirmation `id`.
@@ -764,12 +854,22 @@ pub fn answer(id: &str, decision: Decision) {
     core_host::host().hub.changed(Changes::AGENTS);
 }
 
-/// Closes every waiting request when agent access goes off or the app quits.
-/// Nobody said no, so they end as unanswered: a denial would tell the agent
+/// Closes every waiting request when the app quits. Nobody said no, so they
+/// end as unanswered: a denial would tell the agent
 /// the user refused, and three of them pause it.
 fn close_all(a: &Agents) {
-    let all: Vec<Pending> = lock(&a.pending).drain(..).collect();
-    for p in all {
+    end_unanswered(&a.pending, |_| true);
+}
+
+/// Ends the requests `which` names, as unanswered.
+fn end_unanswered(pending: &Mutex<Vec<Pending>>, which: impl Fn(&Pending) -> bool) {
+    let ended: Vec<Pending> = {
+        let mut pending = lock(pending);
+        let (ended, kept) = pending.drain(..).partition(|p| which(p));
+        *pending = kept;
+        ended
+    };
+    for p in ended {
         let _ = p.answer.send(Decision::Expired);
     }
 }
@@ -830,6 +930,7 @@ pub fn remove_client(id: &str) {
         let _ = a.gateway.store().delete_client(id);
         let _ =
             std::fs::remove_file(agents_dir(&core_host::host().data_dir).join(format!("{}.token", c.label)));
+        a.gateway.client_changed(id);
     }
     core_host::host().hub.changed(Changes::AGENTS);
 }
@@ -840,6 +941,7 @@ pub fn update_client(id: &str, f: impl FnOnce(&mut Client)) {
     if let Err(e) = a.gateway.store().change_client(id, f) {
         tracing::warn!(error = %e, "can't save an agent's settings");
     }
+    a.gateway.client_changed(id);
     core_host::host().hub.changed(Changes::AGENTS);
 }
 
@@ -1001,19 +1103,20 @@ fn filter_event(state: &crate::state::AppState, hidden_keys: &mut HiddenKeys, ev
 /// The confirmation window's lines for an agent pressing `tile`, in the
 /// app's language: [`nectarlink_actions::deck::details`], translated.
 fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
-    let effects = TileEffects::of(&tile.action);
-    let does = if effects.shuts_down {
-        Some(crate::i18n::tr!("Agents", "Shuts down the PC"))
-    } else if effects.runs_command && matches!(tile.action, nectarlink_core::DeckAction::RunCommand { .. }) {
-        Some(crate::i18n::tr!("Agents", "Runs a command"))
-    } else if effects.runs_command {
-        Some(crate::i18n::tr!("Agents", "Runs steps that include a command"))
-    } else {
-        None
-    };
+    use nectarlink_actions::deck::Does;
+
     let mut lines =
         vec![(crate::i18n::tr!("Agents", "Tile"), nectarlink_actions::deck::shown_label(&tile.label))];
-    if let Some(does) = does {
+    for does in nectarlink_actions::deck::does(&tile.action) {
+        let does = match does {
+            Does::ShutsDown => crate::i18n::tr!("Agents", "Shuts down the PC"),
+            Does::RunsCommand => crate::i18n::tr!("Agents", "Runs a command"),
+            Does::RunsSteps => crate::i18n::tr!("Agents", "Runs steps that include a command"),
+            Does::TypesText => crate::i18n::tr!("Agents", "Types text"),
+            Does::OpensPhoneApps => crate::i18n::tr!("Agents", "Opens apps from the phone"),
+            Does::Opens(what) => crate::i18n::tr!("Agents", "Opens %1", what),
+            Does::Presses(keys) => crate::i18n::tr!("Agents", "Presses %1", keys),
+        };
         lines.push((crate::i18n::tr!("Agents", "Does"), does));
     }
     if let Some(commands) = nectarlink_actions::deck::shown_commands(&tile.action) {
@@ -1120,6 +1223,12 @@ mod tests {
                 },
             },
             DeckTile { label: "Play".into(), action: DeckAction::MediaPlayPause },
+            DeckTile { label: "Sign".into(), action: DeckAction::TypeText { text: "me".into() } },
+            DeckTile { label: "Site".into(), action: DeckAction::OpenUrl { url: "https://a.b/%1".into() } },
+            DeckTile {
+                label: "Copy".into(),
+                action: DeckAction::Shortcut { key: "c".into(), mods: vec![nectarlink_core::KeyMod::Ctrl] },
+            },
         ] {
             assert_eq!(tile_details(&tile), nectarlink_actions::deck::details(&tile), "{}", tile.label);
         }
@@ -1141,6 +1250,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1183,6 +1293,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,

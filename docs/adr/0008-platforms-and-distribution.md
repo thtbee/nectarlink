@@ -15,4 +15,4 @@ Windows 11 only (x64 + ARM64) and Android 8+. Distribute GitHub-first: GitHub Re
 
 - Free to use Win11 APIs (Mica, virtual camera, Win11 context menu).
 - No Play policy constraints in the `full` flavor; a `play` flavor seam is kept.
-- Android developer verification must be completed before global enforcement (2027).
+- Android developer verification had to be completed before global enforcement (2027). It was, on 18 November 2026: `app.nectarlink` is registered and the release key verified.

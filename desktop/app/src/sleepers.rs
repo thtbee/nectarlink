@@ -145,7 +145,7 @@ mod tests {
             peer: DeviceId([3; 32]),
             peer_name: "Anna's iPhone".into(),
             kind: QueueKind::Files,
-            status: QueueStatus::Expired { error: String::new() },
+            status: QueueStatus::Expired { why: String::new().into() },
             created_at: 100,
             expires_at: 200,
             attempts: 0,

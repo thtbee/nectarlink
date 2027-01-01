@@ -28,8 +28,9 @@ use crate::{
     state::{AppState, Changes},
 };
 
-/// Conversations listed, and messages read at a time.
-const THREADS: u32 = 60;
+/// Conversations listed, and messages read at a time. The badges read as many: chats are
+/// compared with either list.
+pub(crate) const THREADS: u32 = 60;
 /// Most texts of a conversation deleted here and back read to count its new ones.
 const UNREAD_LOOKBACK: u32 = 20;
 const PAGE: u32 = 100;
@@ -41,6 +42,7 @@ mod actions;
 mod attachments;
 mod events;
 mod json;
+mod same_texts;
 mod state;
 mod threads;
 mod view;
@@ -49,6 +51,8 @@ pub use actions::*;
 pub use attachments::*;
 pub use events::*;
 pub use json::*;
+pub(crate) use same_texts::compare_chats;
+use same_texts::{chats_of, forget_same_texts, left_chat, texts_of, without_texts};
 pub use state::*;
 pub use threads::*;
 pub use view::*;

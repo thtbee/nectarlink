@@ -78,12 +78,42 @@ pub fn request_activation() {
     }
 }
 
+/// Shows the main window, or closes it to the tray when it's showing (from any
+/// thread), as a tray click set to that does.
+pub(crate) fn toggle_main_window() {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(|object| object.toggle_main_requested());
+    }
+}
+
 /// Opens a page of the main window (from any thread), as the rail would.
 /// False while the main window isn't up yet.
 pub(crate) fn show_page(page: &str) -> bool {
     let Some(qt) = controller() else { return false };
     let page = QString::from(page);
     qt.queue(move |mut object| object.as_mut().set_current_page(page)).is_ok()
+}
+
+/// Brings up a notification with its reply field ready (from any thread), as a desktop
+/// widget's Reply does. Sending it is up to the user.
+pub(crate) fn ask_for_reply(device: DeviceId, key: String) {
+    // It can be inside its app's closed group.
+    core_host::host().hub.update(|s| {
+        let app = s
+            .notifications
+            .iter()
+            .find(|n| n.device == device && n.notification.key == key)
+            .map(|n| n.notification.app.clone());
+        app.map_or(crate::state::Changes::NONE, |app| s.set_app_expanded(&app, true))
+    });
+    if let Some(qt) = controller() {
+        let asked = QString::from(&format!("{device}|{key}"));
+        let _ = qt.queue(move |mut object| {
+            object.as_mut().set_reply_asked(asked);
+            object.as_mut().set_current_page(QString::from("notifications"));
+            object.activate_requested();
+        });
+    }
 }
 
 /// Brings up the Messages page for `device` (from any thread). The
@@ -121,6 +151,19 @@ pub(crate) fn show_chat(device: DeviceId) {
                 object.as_mut().set_current_device(idx as i32);
             }
             object.as_mut().set_current_page(QString::from("chat"));
+            object.activate_requested();
+        });
+    }
+}
+
+/// Brings up the adb page for `device` (from any thread).
+pub(crate) fn show_adb(device: DeviceId) {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(move |mut object| {
+            if let Some(idx) = core_host::host().hub.read(|s| s.devices.iter().position(|d| d.id == device)) {
+                object.as_mut().set_current_device(idx as i32);
+            }
+            object.as_mut().set_current_page(QString::from("adb"));
             object.activate_requested();
         });
     }

@@ -24,10 +24,12 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.ui.home.LocalOnOwnHotspot
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.remote.RemoteMode
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
 import app.nectarlink.android.ui.settings.CrashSend
 import app.nectarlink.android.ui.settings.awayLinkFor
 import app.nectarlink.android.ui.settings.importLink
 import app.nectarlink.android.ui.settings.updateLink
+import app.nectarlink.android.ui.settings.wifiLinkFor
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.walkthrough.resolveStartupWalkthrough
 import kotlinx.coroutines.CoroutineScope
@@ -61,8 +63,8 @@ internal fun App(
     requestedWebcamCamera: String?,
     onWebcamConsumed: () -> Unit,
     /** The PC the volume buttons turn slides on now, or null. */
-    onPresentingChanged: (String?) -> Unit,
-    slideKeyTick: Int,
+    onVolumeButtons: (VolumeButtons?) -> Unit,
+    volumeKeyTick: Int,
     requestedOpenUpdate: Boolean,
     onOpenUpdateConsumed: () -> Unit,
 ) = CompositionLocalProvider(
@@ -124,8 +126,8 @@ internal fun App(
     val deskSession = rememberSaveable(nav.deskPcId, saver = app.nectarlink.android.ui.desk.DeskSession.Saver) {
         app.nectarlink.android.ui.desk.DeskSession()
     }
-    val presentingPc = nav.presentingPcId ?: nav.deskPresentingPcId
-    LaunchedEffect(presentingPc) { onPresentingChanged(presentingPc) }
+    val volumeButtons = nav.volumeButtons ?: nav.deskVolumeButtons
+    LaunchedEffect(volumeButtons) { onVolumeButtons(volumeButtons) }
 
     val actions = remember(core) {
         object : PairingActions {
@@ -161,7 +163,7 @@ internal fun App(
         crash = crash,
         deskSession = deskSession,
         starAskedNow = starAskedNow,
-        slideKeyTick = slideKeyTick,
+        volumeKeyTick = volumeKeyTick,
         onQuitApp = onQuitApp,
     )
 
@@ -241,6 +243,15 @@ private fun AskedScreens(
             nav.settingsLink = awayLinkFor(it)
             app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
             app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
+        }
+    }
+    val wifiAsked by app.nectarlink.android.wifi.WifiSharing.open.collectAsStateWithLifecycle()
+    LaunchedEffect(wifiAsked) {
+        wifiAsked?.let {
+            nav.clearSubScreens(core)
+            nav.tab = Tab.Settings
+            nav.settingsLink = wifiLinkFor(it)
+            app.nectarlink.android.wifi.WifiSharing.opened()
         }
     }
     // A settings file opened with NectarLink: Settings reads it and asks (SettingsFileGroup).

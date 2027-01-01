@@ -80,6 +80,7 @@ Item {
                 menu.close()
             if (sheet.opened)
                 sheet.close()
+            pasteSheet().close()
             tryVerify(() => !sheet.visible && !menu.visible)
             // The list drops the last test's rows when it's next laid out: until then row 0 is
             // one of them, and a click lands on it.
@@ -95,6 +96,15 @@ Item {
         function bubbleAt(index) {
             const row = rowAt(index)
             return row ? findChild(row, "bubble") : null
+        }
+
+        function test_a_chat_isnt_called_empty_before_it_was_read() {
+            const empty = findChild(page, "chatEmpty")
+            verify(empty.visible)
+            ChatModel.loading = true
+            verify(!empty.visible)
+            ChatModel.loading = false
+            verify(empty.visible)
         }
 
         function test_right_click_menu_deletes_only_the_chosen_note() {
@@ -169,6 +179,21 @@ Item {
 
         function box() { return findChild(page, "chatInput") }
 
+        // Letters such as those of Arabic and Persian reach below their line.
+        function test_the_box_has_room_below_the_line_in_arabic_and_persian() {
+            const input = box()
+            const scroll = input.parent.parent
+            input.text = "x"
+            compare(scroll.height, input.contentHeight)
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                verify(scroll.height >= input.contentHeight + 0.21 * input.font.pixelSize, language)
+                compare(scroll.contentHeight, scroll.height, "nothing to scroll")
+            }
+            Preferences.uiLanguage = "en"
+            input.text = ""
+        }
+
         function test_each_device_keeps_its_own_draft() {
             box().text = "for the first"
             page.deviceId = "phone-2"
@@ -237,6 +262,53 @@ Item {
             page.stopEditing()
         }
 
+        function test_a_failed_note_can_still_be_saved_after_going_offline_or_reconnecting() {
+            root.addWaitingNote("1", "n1", "Failed note", "failed", 1700000000)
+            tryVerify(() => bubbleAt(0) !== null)
+
+            // Begun while connected, then the device drops offline: the note is still failed, so saving works.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"]])
+
+            // Begun while offline, then the device briefly reconnects and drops again: failed notes don't auto-send.
+            page.startEditing("n1", "Failed note, fixed", "failed")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed again"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"], ["edit", "n1", "Failed note, fixed again"]])
+
+            // By contrast, a waiting note goes out on reconnect, so after disconnecting again it cannot be saved offline.
+            page.startEditing("n2", "Waiting note", "waiting")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            // Retrying a failed note while editing moves it out of "failed": online it goes out at once,
+            // offline it waits and goes out on reconnect.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            verify(page.canSave)
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+        }
+
         function test_a_note_that_couldnt_be_sent_offers_to_try_again() {
             root.addWaitingNote("1", "n1", "Hello?", "failed", 1700000000)
             tryVerify(() => bubbleAt(0) !== null)
@@ -281,6 +353,142 @@ Item {
             compare(box().text, "Old text", "not into the note being changed")
             page.submit()
             compare(box().text, "lost\nhalf a note")
+        }
+
+        TextEdit { id: clipboard; visible: false }
+        function copyText(text) {
+            clipboard.text = text
+            clipboard.selectAll()
+            clipboard.copy()
+        }
+        function pasteSheet() { return findChild(page, "chatPasteSheet") }
+        function shownNow(name) {
+            const item = findChild(pasteSheet(), name)
+            return item && item.visible ? item.text : ""
+        }
+        // Pastes with what's copied, from the box, and gives the question.
+        function paste(copied) {
+            ChatModel.copied = copied
+            box().forceActiveFocus()
+            keySequence(StandardKey.Paste)
+        }
+        function answers() { return ChatModel.asked.map((a) => a[0]) }
+
+        function test_pasted_text_goes_into_the_box() {
+            copyText("hello there")
+            paste(null)
+            compare(box().text, "hello there")
+            verify(!pasteSheet().opened)
+            compare(ChatModel.asked, [])
+        }
+
+        function test_pasted_files_are_sent_only_after_enter() {
+            copyText("report.pdf")
+            box().text = "half a note"
+            paste({ names: ["report.pdf", "trip"], summary: "12 files · 4.2 MB" })
+            tryVerify(() => pasteSheet().opened)
+            verify(shownNow("pasteTitle").includes("Pixel 9"))
+            compare(shownNow("pasteName"), "report.pdf")
+            compare(shownNow("pasteSummary"), "12 files · 4.2 MB")
+            compare(shownNow("pasteMore"), "")
+            compare(shownNow("pasteWaits"), "")
+            compare(ChatModel.asked, [], "nothing goes before a yes")
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !pasteSheet().opened)
+            compare(ChatModel.asked[0], ["sendPasted", "phone-1", ""])
+            compare(answers().filter((a) => a === "sendPasted").length, 1)
+            compare(box().text, "half a note", "the note being written stays")
+            tryVerify(() => box().activeFocus)
+        }
+
+        function test_a_pasted_picture_is_sent_with_the_button() {
+            paste({ picture: true, summary: "340 KB",
+                    preview: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'/>" })
+            tryVerify(() => pasteSheet().opened)
+            compare(shownNow("pasteSummary"), "340 KB")
+            verify(findChild(pasteSheet(), "pastePreview").source.toString().length > 0)
+            findChild(pasteSheet(), "pasteSend").clicked()
+            tryVerify(() => !pasteSheet().opened)
+            compare(ChatModel.asked[0][0], "sendPasted")
+        }
+
+        function test_esc_and_cancel_send_nothing() {
+            for (const no of [() => keyClick(Qt.Key_Escape),
+                              () => findChild(pasteSheet(), "pasteCancel").clicked()]) {
+                paste({ names: ["a.pdf"], summary: "2 KB" })
+                tryVerify(() => pasteSheet().opened)
+                no()
+                tryVerify(() => !pasteSheet().visible)
+            }
+            verify(answers().every((a) => a === "dropPasted"))
+            compare(ChatModel.pasted, "")
+        }
+
+        function test_enter_waits_until_a_folder_is_counted() {
+            paste({ names: ["trip"], ready: false })
+            tryVerify(() => pasteSheet().opened)
+            keyClick(Qt.Key_Return)
+            verify(pasteSheet().opened)
+            compare(ChatModel.asked, [])
+            ChatModel.pasted = JSON.stringify({ names: ["trip"], summary: "3 files · 1 MB", ready: true })
+            keyClick(Qt.Key_Enter)
+            tryVerify(() => !pasteSheet().opened)
+            compare(ChatModel.asked[0][0], "sendPasted")
+        }
+
+        function test_too_many_files_say_so_and_cant_be_sent() {
+            paste({ names: ["a", "b", "c"], more: 5998, ready: false,
+                    problem: "That's too many files to send at once." })
+            tryVerify(() => pasteSheet().opened)
+            compare(shownNow("pasteProblem"), "That's too many files to send at once.")
+            verify(shownNow("pasteMore").includes("5998"))
+            verify(!findChild(pasteSheet(), "pasteSend").enabled)
+            keyClick(Qt.Key_Return)
+            verify(pasteSheet().opened)
+            compare(ChatModel.asked, [])
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !pasteSheet().visible)
+        }
+
+        function test_pasted_files_wait_for_a_device_thats_away() {
+            ChatModel.online = false
+            paste({ names: ["a.pdf"], summary: "2 KB" })
+            tryVerify(() => pasteSheet().opened)
+            verify(shownNow("pasteWaits").includes("Pixel 9"))
+            keyClick(Qt.Key_Return)
+            tryVerify(() => !pasteSheet().opened)
+            compare(ChatModel.asked[0][0], "sendPasted")
+        }
+
+        function test_nothing_is_asked_without_a_device() {
+            page.deviceId = ""
+            paste({ names: ["a.pdf"], summary: "2 KB" })
+            wait(50)
+            verify(!pasteSheet().opened)
+        }
+
+        function test_another_device_lets_go_of_the_paste() {
+            paste({ names: ["a.pdf"], summary: "2 KB" })
+            tryVerify(() => pasteSheet().opened)
+            page.deviceId = "phone-2"
+            tryVerify(() => !pasteSheet().visible)
+            verify(!answers().includes("sendPasted"))
+        }
+
+        function test_files_can_be_pasted_beside_the_box_and_to_an_old_app() {
+            findChild(page, "attachButton").forceActiveFocus()
+            verify(!box().activeFocus)
+            ChatModel.copied = { names: ["a.pdf"], summary: "2 KB" }
+            keySequence(StandardKey.Paste)
+            tryVerify(() => pasteSheet().opened)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !pasteSheet().visible)
+            // It takes no notes, but files as "+" sends them.
+            ChatModel.supported = false
+            paste({ names: ["a.pdf"], summary: "2 KB" })
+            tryVerify(() => pasteSheet().opened)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !pasteSheet().visible)
         }
 
         function test_switching_device_closes_delete_sheet_and_menu() {

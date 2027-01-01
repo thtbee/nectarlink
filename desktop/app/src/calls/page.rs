@@ -39,6 +39,24 @@ pub(super) fn page_changed() {
 /// which phone they came from, so all of them go and another open phone fetches
 /// its own again.
 pub(super) fn forget_page_data(device: DeviceId) {
+    remove_photos();
+    let open = page_state(|s| s.device);
+    if open == Some(device) {
+        page_state(|s| *s = PageState { generation: s.generation.wrapping_add(1), ..PageState::default() });
+        page_changed();
+    } else if open.is_some() {
+        reload();
+    }
+}
+
+/// Deletes the saved photos of callers and contacts, and what the Calls page shows with
+/// them: it asks the phone again when it's opened.
+pub fn clear_photos() {
+    remove_photos();
+    release_idle_resources();
+}
+
+fn remove_photos() {
     if let Ok(entries) = std::fs::read_dir(crate::notifications::images_dir()) {
         for entry in entries.flatten() {
             let name = entry.file_name();
@@ -47,13 +65,6 @@ pub(super) fn forget_page_data(device: DeviceId) {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
-    }
-    let open = page_state(|s| s.device);
-    if open == Some(device) {
-        page_state(|s| *s = PageState { generation: s.generation.wrapping_add(1), ..PageState::default() });
-        page_changed();
-    } else if open.is_some() {
-        reload();
     }
 }
 
@@ -346,7 +357,11 @@ pub(super) fn load_call_log(before: Option<i64>) {
     page_changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.call_log(device, before, LOG_PAGE).await;
+        let result = asked_twice(
+            || node.call_log(device, before, LOG_PAGE),
+            || before.is_none() && page_state(|s| shows_calls(s, generation)),
+        )
+        .await;
         let photos = match &result {
             Ok(entries) => save_log_photos(device, entries),
             Err(_) => HashMap::new(),
@@ -361,17 +376,20 @@ pub(super) fn load_call_log(before: Option<i64>) {
             }
             match result {
                 Ok(page) => {
-                    let full = page.len() as u32 >= LOG_PAGE;
                     if before.is_none() {
-                        let oldest = page.last().map(|e| e.date).unwrap_or(i64::MAX);
-                        let older: Vec<CallLogEntry> = s.log.drain(..).filter(|e| e.date < oldest).collect();
+                        let older = older_than_page(&mut s.log, &page);
                         let had_older = !older.is_empty();
                         s.log = page;
                         s.log.extend(older);
-                        s.more_log = full || (had_older && s.more_log);
+                        // A short page can be one the phone cut to send it: the last is the
+                        // one that brings nothing.
+                        s.more_log = if had_older { s.more_log } else { !s.log.is_empty() };
                     } else {
-                        s.log.extend(page);
-                        s.more_log = full;
+                        let known: std::collections::HashSet<String> =
+                            s.log.iter().map(|e| e.id.clone()).collect();
+                        let had = s.log.len();
+                        s.log.extend(page.into_iter().filter(|e| !known.contains(&e.id)));
+                        s.more_log = s.log.len() > had;
                     }
                     s.log_photos.extend(photos);
                     s.log_status = Status::Ready;
@@ -384,6 +402,42 @@ pub(super) fn load_call_log(before: Option<i64>) {
         });
         page_changed();
     });
+}
+
+/// How long after a phone says there's nothing, where there was something, it's asked once
+/// more before what's shown goes.
+const NONE_ASKED_AGAIN: std::time::Duration = std::time::Duration::from_millis(1_500);
+
+/// What `ask` gives, asked once more when that's nothing while something is `shown`: a phone on
+/// 0.1.7 also says "none" when it couldn't read them just then.
+pub(crate) async fn asked_twice<T, E, F: Future<Output = Result<Vec<T>, E>>>(
+    ask: impl Fn() -> F,
+    shown: impl Fn() -> bool,
+) -> Result<Vec<T>, E> {
+    let first = ask().await;
+    if !first.as_ref().is_ok_and(|page| page.is_empty()) || !shown() {
+        return first;
+    }
+    tokio::time::sleep(NONE_ASKED_AGAIN).await;
+    ask().await
+}
+
+/// Whether the page still shows calls of the phone it did at `generation`.
+pub(super) fn shows_calls(s: &PageState, generation: u64) -> bool {
+    s.generation == generation && !s.log.is_empty()
+}
+
+/// The calls of `log` from before the newest `page`, which it doesn't replace. None when that
+/// page is empty: the phone has no calls any more.
+pub(super) fn older_than_page(log: &mut Vec<CallLogEntry>, page: &[CallLogEntry]) -> Vec<CallLogEntry> {
+    let oldest = page.last().map(|e| e.date);
+    log.drain(..).filter(|e| oldest.is_some_and(|oldest| e.date < oldest)).collect()
+}
+
+/// Whether the `had` contacts shown stay, when only `read` came before reading `failed`: a list
+/// that couldn't be read whole isn't a shorter one.
+pub(super) fn keeps_contacts(had: usize, read: usize, failed: bool) -> bool {
+    failed && had > 0 && read <= had
 }
 
 pub(super) fn load_contacts() {
@@ -400,43 +454,36 @@ pub(super) fn load_contacts() {
     core_host::spawn(async move {
         let mut all = Vec::new();
         let mut err = None;
-        for page in 0..MAX_CONTACT_PAGES {
-            let offset = page * CONTACTS_PAGE;
+        // Until a page brings nothing: the phone cuts one that's too large to send, so a short
+        // one can be followed by more.
+        while all.len() < MAX_CONTACTS {
+            let offset = u32::try_from(all.len()).unwrap_or(u32::MAX);
             match node.contacts(device, None, offset, CONTACTS_PAGE).await {
-                Ok(items) => {
-                    let full = items.len() as u32 >= CONTACTS_PAGE;
-                    all.extend(items);
-                    if !full {
-                        break;
-                    }
-                }
+                Ok(items) if items.is_empty() => break,
+                Ok(items) => all.extend(items),
                 Err(e) => {
-                    // Past the first page, the ones that came are shown.
-                    if page == 0 {
-                        err = Some(e);
-                    } else {
-                        tracing::debug!(error = %e, page, "can't list the rest of the contacts");
-                    }
+                    err = Some(e);
                     break;
                 }
             }
         }
-        let photos = if err.is_none() { save_contact_photos(device, &all) } else { HashMap::new() };
+        let photos = save_contact_photos(device, &all);
         page_state(|s| {
             if s.generation != generation {
                 return;
             }
-            match err {
-                None => {
-                    s.contacts = all;
-                    s.contact_photos.extend(photos);
-                    s.contacts_status = Status::Ready;
-                }
-                Some(e) => {
-                    tracing::debug!(error = %e, "can't list contacts");
-                    s.contacts_status = if s.contacts.is_empty() { Status::of(&e) } else { Status::Ready };
-                }
+            if let Some(e) = &err {
+                tracing::info!(error = %e, read = all.len(), "can't list all the contacts");
             }
+            if keeps_contacts(s.contacts.len(), all.len(), err.is_some()) {
+                return;
+            }
+            s.contacts_status = match &err {
+                Some(e) if all.is_empty() => Status::of(e),
+                _ => Status::Ready,
+            };
+            s.contacts = all;
+            s.contact_photos.extend(photos);
         });
         page_changed();
     });
@@ -490,10 +537,7 @@ fn save_contact_photos(device: DeviceId, contacts: &[Contact]) -> HashMap<String
 pub fn dial_problem(error: &Error) -> String {
     match error {
         Error::Denied => tr!("Calls", "Calls are turned off for this phone."),
-        Error::Unsupported => tr!(
-            "Calls",
-            "The phone doesn't place calls for this PC. Allow it in the NectarLink app on the phone."
-        ),
+        Error::Unsupported => tr!("Calls", "Allow calls for this PC in NectarLink on the phone."),
         Error::Offline | Error::NotPaired | Error::Timeout => tr!("Calls", "The phone isn't connected."),
         _ => tr!("Calls", "The phone couldn't place that call."),
     }
@@ -514,6 +558,18 @@ impl DialStarts {
     }
 }
 
+/// The SIM a call on `device` goes out on, with `chosen` the one picked for it.
+pub(super) fn sim_to_dial(s: &PageState, device: DeviceId, chosen: Option<String>) -> Option<String> {
+    // Messages and the command palette read a phone's contacts without its SIMs.
+    if s.device == Some(device) && !s.sims.sims.is_empty() {
+        sim_from(&s.sims, chosen.as_deref())
+    } else {
+        // A calling app (`app:...`) only for calls from the Calls page,
+        // where it shows: a number from elsewhere may not be on it.
+        chosen.filter(|sim| !sim.starts_with("app:"))
+    }
+}
+
 /// Asks `device` to dial `number`.
 pub fn dial(device: DeviceId, number: String) {
     static STARTS: DialStarts = DialStarts(Mutex::new(Vec::new()));
@@ -526,13 +582,7 @@ pub fn dial(device: DeviceId, number: String) {
     // (Messages, the command palette).
     let sim = page_state(|s| {
         s.dialing = true;
-        if s.device == Some(device) {
-            sim_from(&s.sims, chosen_sim(device).as_deref())
-        } else {
-            // A calling app (`app:...`) only for calls from the Calls page,
-            // where it shows: a number from elsewhere may not be on it.
-            chosen_sim(device).filter(|sim| !sim.starts_with("app:"))
-        }
+        sim_to_dial(s, device, chosen_sim(device))
     });
     page_changed();
     core_host::spawn(async move {
@@ -550,36 +600,44 @@ pub fn dial(device: DeviceId, number: String) {
 
 /// Returns cached `(name, number)` pairs for `device` synchronously (0 ms) for
 /// the Command Palette, and kicks off background loading of contacts/call log
-/// if not yet cached.
+/// if not yet cached. Another device's stay as they are: the Calls page may
+/// be showing them.
 pub fn palette_contacts(device: DeviceId) -> Vec<(String, String)> {
-    let (out, need_contacts, need_log) = page_state(|s| {
-        if s.device != Some(device) {
-            *s = PageState { device: Some(device), generation: s.generation + 1, ..PageState::default() };
-            return (Vec::new(), true, true);
+    let offered = log_available(device) || contacts_available(device);
+    let (out, need_contacts, need_log) = page_state(|s| palette_page(s, device, offered));
+    if need_contacts {
+        load_contacts();
+    }
+    if need_log {
+        load_call_log(None);
+    }
+    out
+}
+
+/// What `s` has of `device` for the Command Palette, and whether its contacts
+/// and its call log have to be read. With no device in `s` it becomes `device`,
+/// if that one has calls or contacts to show (`offered`).
+pub(super) fn palette_page(
+    s: &mut PageState,
+    device: DeviceId,
+    offered: bool,
+) -> (Vec<(String, String)>, bool, bool) {
+    if s.device.is_none() && offered {
+        *s = PageState { device: Some(device), generation: s.generation + 1, ..PageState::default() };
+        return (Vec::new(), true, true);
+    }
+    if s.device != Some(device) {
+        return (Vec::new(), false, false);
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut list = Vec::new();
+    for c in &s.contacts {
+        let name = c.name.trim();
+        if name.is_empty() {
+            continue;
         }
-        let mut seen = std::collections::HashSet::new();
-        let mut list = Vec::new();
-        for c in &s.contacts {
-            let name = c.name.trim();
-            if name.is_empty() {
-                continue;
-            }
-            for num in &c.numbers {
-                let raw = num.number.trim();
-                if raw.is_empty() {
-                    continue;
-                }
-                let key = {
-                    let d = digits(raw);
-                    if d.is_empty() { raw.to_ascii_lowercase() } else { d }
-                };
-                if seen.insert(key) {
-                    list.push((name.to_owned(), raw.to_owned()));
-                }
-            }
-        }
-        for e in &s.log {
-            let raw = e.number.trim();
+        for num in &c.numbers {
+            let raw = num.number.trim();
             if raw.is_empty() {
                 continue;
             }
@@ -588,21 +646,27 @@ pub fn palette_contacts(device: DeviceId) -> Vec<(String, String)> {
                 if d.is_empty() { raw.to_ascii_lowercase() } else { d }
             };
             if seen.insert(key) {
-                let name = e.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(raw);
                 list.push((name.to_owned(), raw.to_owned()));
             }
         }
-        let need_contacts = s.contacts.is_empty() && s.contacts_status != Status::Loading;
-        let need_log = s.log.is_empty() && s.log_status != Status::Loading;
-        (list, need_contacts, need_log)
-    });
-    if need_contacts {
-        load_contacts();
     }
-    if need_log {
-        load_call_log(None);
+    for e in &s.log {
+        let raw = e.number.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let key = {
+            let d = digits(raw);
+            if d.is_empty() { raw.to_ascii_lowercase() } else { d }
+        };
+        if seen.insert(key) {
+            let name = e.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(raw);
+            list.push((name.to_owned(), raw.to_owned()));
+        }
     }
-    out
+    let need_contacts = s.contacts.is_empty() && s.contacts_status != Status::Loading;
+    let need_log = s.log.is_empty() && s.log_status != Status::Loading;
+    (list, need_contacts, need_log)
 }
 
 /// Places a call from the Command Palette on `device`.

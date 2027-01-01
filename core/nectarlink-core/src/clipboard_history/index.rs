@@ -92,6 +92,41 @@ impl Default for StoredState {
     }
 }
 
+/// What the user chose for the history. Also kept in a file of its own, unsealed: when the
+/// history can't be opened, these must not go back to their defaults with it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct Choices {
+    enabled: bool,
+    incognito: bool,
+    max_items: usize,
+    retention_secs: i64,
+    move_to_top: bool,
+}
+
+impl Choices {
+    pub(super) fn of(state: &StoredState) -> Self {
+        Self {
+            enabled: state.enabled,
+            incognito: state.incognito,
+            max_items: state.max_items,
+            retention_secs: state.retention_secs,
+            move_to_top: state.move_to_top,
+        }
+    }
+
+    /// An empty history with these choices.
+    pub(super) fn into_state(self) -> StoredState {
+        StoredState {
+            enabled: self.enabled,
+            incognito: self.incognito,
+            max_items: self.max_items.max(1),
+            retention_secs: self.retention_secs.max(0),
+            move_to_top: self.move_to_top,
+            ..StoredState::default()
+        }
+    }
+}
+
 /// Parses current `StoredState` JSON or migrates legacy v0.1 clipboard history JSON
 /// (entries missing `kind`/`html`/`rtf`/`pinned` fields or stored as a top-level array).
 pub(super) fn parse_stored_state(plain: &[u8]) -> Option<StoredState> {

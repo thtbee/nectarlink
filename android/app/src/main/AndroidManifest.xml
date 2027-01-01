@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Reconnecting after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Sharing the screen with a PC (each time, after Android's prompt). -->
+    <!-- Sharing the screen with a PC, or another phone or tablet (each time, after Android's prompt). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Keeping the phone awake while mirroring its screen to a PC. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -34,6 +34,9 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Elevated through Shevery (#1865), a Shizuku under names of its own: it answers the
+         apps that ask for this one. Shizuku's own comes with its library. -->
+    <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
     <!-- Pause for banking apps: which app is in front (usage access, granted
          by Elevated or in Settings › Usage access). -->
     <uses-permission
@@ -61,6 +64,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Unlock a PC with this phone: the fingerprint prompt (ADR 0009). Granted at install. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Answering a PC's administrator prompt with a finger and never a face (unlock/FingerCheck.kt).
+         Granted at install. -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <!-- Asking to run unrestricted in the background: phones such as Samsung's
          otherwise freeze the app, and PCs can't reach it. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -110,6 +116,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- The place a photo was taken: without it Android 10 and later blanks it in every
+         photo and video the app reads, and the PC's copy would lose it. Asked for
+         together with the photos, in one question. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -162,6 +172,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="inode/directory" />
+        </intent>
+        <!-- Android's own window that saves a Wi-Fi network (wifi/WifiSaving.kt). -->
+        <intent>
+            <action android:name="android.settings.WIFI_ADD_NETWORKS" />
         </intent>
         <!-- Samsung's Air command, which takes a stylus's side button: the
              first-use pen hint says how to free it, only when it's there
@@ -301,6 +315,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".wifi.WifiNoReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
             android:exported="false" />
 
@@ -332,6 +350,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Looks now and then whether the connection still runs. -->
+        <receiver
+            android:name=".service.ComeBackReceiver"
+            android:exported="false" />
+
         <!-- The PC media notification's buttons (Android 12 and earlier). -->
         <receiver
             android:name=".media.PcMedia$CommandReceiver"
@@ -339,7 +362,7 @@
 
         <!-- Shizuku hands NectarLink its Binder through this (Elevated through
              Shizuku, #110). Only callers that may act across users (Shizuku,
-             the system) can reach it. -->
+             the system) can reach it. Shevery (#1865) uses it too. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -408,9 +431,26 @@
             </intent-filter>
         </service>
 
+        <!-- The question for an app in a window on a PC. -->
+        <activity
+            android:name=".mirror.AppWindowRequests$AppWindowAskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
         <!-- Shows Android's screen capture prompt for a PC's request. -->
         <activity
             android:name=".mirror.MirrorConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
+        <!-- Another phone or tablet asks for this one's screen: Allow, then Android's prompt. -->
+        <activity
+            android:name=".mirror.PhoneScreenAskActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="false"
@@ -499,11 +539,23 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection|connectedDevice" />
 
+        <!-- This phone's screen on another phone or tablet, while its user allows it. -->
+        <service
+            android:name=".mirror.PhoneScreenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|connectedDevice" />
+        <receiver
+            android:name=".mirror.PhoneScreenShare$Receiver"
+            android:exported="false" />
+
         <receiver
             android:name=".mirror.AppWindows$CloseReceiver"
             android:exported="false" />
         <receiver
-            android:name=".mirror.AppWindowRequests$OpenReceiver"
+            android:name=".mirror.AppWindowRequests$NotNowReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".mirror.MirrorRequests$NotNowReceiver"
             android:exported="false" />
         <receiver
             android:name=".mirror.TypingNotice$StopReceiver"
@@ -525,6 +577,16 @@
             android:name=".unlock.UnlockPromptActivity"
             android:exported="false"
             android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
+        <!-- Saves a Wi-Fi network a PC shares, in Android's own window (#1781). Turning the
+             phone, dark mode or a controller mustn't start it again: the offer is good for one answer. -->
+        <activity
+            android:name=".wifi.WifiSaveActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Nectarlink.Overlay" />
 
@@ -588,6 +650,14 @@
         <!-- Play on phone: a PC player's picture and sound, full screen. -->
         <activity
             android:name=".ui.watch.WatchActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Nectarlink" />
+
+        <!-- See screen: another phone's or tablet's screen, once it's allowed there. -->
+        <activity
+            android:name=".ui.phonescreen.PhoneScreenActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false"
             android:launchMode="singleTop"
@@ -710,6 +780,17 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Nectarlink.Overlay" />
+        <!-- A widget's colors, actions and PC. Exported: some launchers open it themselves. It only
+             opens for one of NectarLink's own widgets, and only the user's taps change anything. -->
+        <activity
+            android:name=".widget.WidgetSetupActivity"
+            android:exported="true"
+            android:label="@string/widget_settings_title"
+            android:theme="@style/Theme.Nectarlink">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".widget.PcWidgetProvider$ActionReceiver"
             android:exported="false" />

@@ -15,12 +15,13 @@ use std::{
 };
 
 use nectarlink_iphone_texts::{ANSWER_WITHIN, Door, NEWS_UUID16, Reach, ReachError, Stream};
-use zbus::{
-    blocking::Connection,
-    zvariant::{ObjectPath, OwnedFd, OwnedObjectPath, OwnedValue, Value},
-};
+use zbus::{ObjectPath, OwnedFd, OwnedObjectPath, OwnedVariant, Variant};
 
-use super::{ANSWER_WITHIN as BLUEZ_WITHIN, BLUEZ, Bus, DEVICE, SystemRadio, flag, kind, objects, string};
+use super::{
+    ANSWER_WITHIN as BLUEZ_WITHIN, BLUEZ, Bus, DEVICE, SystemRadio,
+    bus::{Connection, answered},
+    flag, kind, objects, string,
+};
 use crate::texts::{News, listen_to, uuid};
 
 const PROFILES: &str = "org.bluez.ProfileManager1";
@@ -62,7 +63,12 @@ struct Outgoing(Waiting);
 impl Outgoing {
     fn release(&self) {}
 
-    fn new_connection(&self, device: OwnedObjectPath, fd: OwnedFd, _properties: HashMap<String, OwnedValue>) {
+    fn new_connection(
+        &self,
+        device: OwnedObjectPath,
+        fd: OwnedFd,
+        _properties: HashMap<String, OwnedVariant>,
+    ) {
         // One nobody waits for any more is closed.
         if let Some((_, to)) = lock(&self.0).take_if(|(wanted, _)| wanted == device.as_str())
             && let Ok(stream) = stream(fd, Some(ANSWER_WITHIN))
@@ -81,7 +87,12 @@ struct Incoming(News);
 impl Incoming {
     fn release(&self) {}
 
-    fn new_connection(&self, device: OwnedObjectPath, fd: OwnedFd, _properties: HashMap<String, OwnedValue>) {
+    fn new_connection(
+        &self,
+        device: OwnedObjectPath,
+        fd: OwnedFd,
+        _properties: HashMap<String, OwnedVariant>,
+    ) {
         // Between news it says nothing, for days.
         if let Ok(stream) = stream(fd, None) {
             listen_to(Box::new(stream), crate::doorbell::address(device.as_str()), self.0.clone());
@@ -117,13 +128,12 @@ impl Doors {
 
     pub(super) fn open_on(bus: &Bus, news: News) -> Result<Doors, String> {
         let waiting: [Waiting; 2] = Default::default();
-        let conn = bus()
-            .map(|b| b.method_timeout(BLUEZ_WITHIN))
-            .and_then(|b| b.serve_at(path_of(Door::Messages), Outgoing(waiting[0].clone())))
-            .and_then(|b| b.serve_at(path_of(Door::PhoneBook), Outgoing(waiting[1].clone())))
-            .and_then(|b| b.serve_at(NEWS_PATH, Incoming(news)))
-            .and_then(|b| b.build())
-            .map_err(|e| kind(&e))?;
+        let builder = bus()
+            .method_timeout(BLUEZ_WITHIN)
+            .serve_at(path_of(Door::Messages), Outgoing(waiting[0].clone()))
+            .serve_at(path_of(Door::PhoneBook), Outgoing(waiting[1].clone()))
+            .serve_at(NEWS_PATH, Incoming(news));
+        let conn = Connection::open(builder).map_err(|e| kind(&e))?;
         let shared =
             Arc::new(Shared { conn, waiting, registered: Mutex::default(), opening: Mutex::default() });
         // So an iPhone finds the service before this PC first calls it.
@@ -152,11 +162,11 @@ impl Shared {
             return true;
         }
         let give = |path: &'static str, short: u16, role: &str| {
-            let options: HashMap<&str, Value<'_>> = HashMap::from([
-                ("Name", Value::from("NectarLink")),
-                ("Role", Value::from(role)),
-                ("RequireAuthentication", Value::from(true)),
-                ("AutoConnect", Value::from(false)),
+            let options: HashMap<&str, Variant<'_>> = HashMap::from([
+                ("Name", Variant::from("NectarLink")),
+                ("Role", Variant::from(role)),
+                ("RequireAuthentication", Variant::from(true)),
+                ("AutoConnect", Variant::from(false)),
             ]);
             let path = ObjectPath::from_static_str_unchecked(path);
             let body = (path, uuid_of(short), options);
@@ -208,17 +218,17 @@ impl Reach for Profiles {
 }
 
 fn why(error: &zbus::Error) -> ReachError {
-    let zbus::Error::MethodError(name, words, _) = error else { return ReachError::Failed(kind(error)) };
-    let words = words.as_deref().unwrap_or_default();
-    match name.as_str().strip_prefix("org.bluez.Error.") {
+    let Some((name, words)) = answered(error) else { return ReachError::Failed(kind(error)) };
+    let words = words.unwrap_or_default();
+    match name.strip_prefix("org.bluez.Error.") {
         // The iPhone doesn't have it for this PC.
         Some("NotAvailable" | "NotSupported" | "DoesNotExist") => ReachError::NotAllowed,
         Some(_) if words.contains("profile-unavailable") || words.contains("refused") => {
             ReachError::NotAllowed
         }
         Some(_) => ReachError::Away,
-        None if name.as_str() == "org.freedesktop.DBus.Error.UnknownObject" => ReachError::NotPaired,
-        None => ReachError::Failed(name.to_string()),
+        None if name == "org.freedesktop.DBus.Error.UnknownObject" => ReachError::NotPaired,
+        None => ReachError::Failed(name),
     }
 }
 

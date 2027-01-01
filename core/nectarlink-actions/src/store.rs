@@ -24,7 +24,14 @@ pub const ACTIVITY_ROWS: i64 = 20_000;
 /// What has been done to the database once, in `PRAGMA user_version`.
 /// 1: agents from before new permission areas got today's presets.
 /// 2: agents always allowed to send files ask again (see [`Store::upgrade`]).
-const VERSION: i64 = 2;
+/// 3: agents always allowed to press Deck tiles ask again, for each tile.
+const VERSION: i64 = 3;
+
+/// The row of the tools that use the local automation API (docs/api.md). They share one token,
+/// which isn't in here, so to the gateway they're one client.
+pub const API_CLIENT: &str = "local_api";
+/// What it's called; the app shows it translated.
+pub const API_NAME: &str = "Local automation API";
 
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -33,14 +40,18 @@ pub struct Client {
     /// Unique and user-visible; what `--agent` names.
     pub label: String,
     pub display_name: String,
-    /// `mcp-stdio`, `cli` or `http`.
+    /// `mcp-stdio`, `cli` or `http`; `api` for [`API_CLIENT`].
     pub kind: String,
     pub grants: BTreeSet<Grant>,
     /// Paired devices it may use; `None` means all of them.
     pub devices: Option<BTreeSet<String>>,
     /// Actions with a first-use confirmation the user allowed for good.
     pub remembered: BTreeSet<String>,
+    /// Paused by the user: nothing it asks for is done. Also an agent after three no's.
     pub paused: bool,
+    /// [`API_CLIENT`] after three no's: only what would ask the user is refused. The API's tools
+    /// are many, and one that asks too much doesn't stop another's buttons.
+    pub asks_paused: bool,
     pub created: i64,
     pub last_used: Option<i64>,
 }
@@ -56,6 +67,11 @@ impl Client {
             g.scope == want.scope && (g.access == want.access || g.access == crate::def::Access::Write)
         })
     }
+
+    /// Whether this is the local automation API and not an agent.
+    pub fn is_api(&self) -> bool {
+        self.id == API_CLIENT
+    }
 }
 
 /// One row of the activity log. Who and what, never the content.
@@ -69,7 +85,8 @@ pub struct Activity {
     pub action: String,
     pub device: Option<String>,
     pub summary: String,
-    /// `ok`, `error`, or why it didn't run (`scope_denied`, `confirm_denied`…).
+    /// `ok`, `error`, or why it didn't run (`scope_denied`, `confirm_denied`…; `confirm_late`
+    /// when it was allowed after the agent had stopped waiting).
     pub decision: String,
     /// `none`, `pc` or `remembered`.
     pub confirm: String,
@@ -175,6 +192,7 @@ impl Store {
     ///
     /// "Always allow" for sending files used to mean any file on the PC. Now it's
     /// about folders, so those answers go, once: the user says which folders.
+    /// The same for pressing any tile of the Deck: that is allowed tile by tile.
     fn upgrade(&self) -> Result<(), StoreError> {
         let version: i64 = self.lock().query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version >= VERSION {
@@ -182,10 +200,12 @@ impl Store {
         }
         for client in self.clients()? {
             let grants = (version < 1).then(|| crate::upgrade_preset(&client.grants)).flatten();
-            let sends = |action: &String| crate::folders::SENDS.contains(&action.as_str());
-            if grants.is_some() || client.remembered.iter().any(sends) {
+            let ends = |action: &String| {
+                (version < 2 && crate::folders::SENDS.contains(&action.as_str())) || action == "deck.run"
+            };
+            if grants.is_some() || client.remembered.iter().any(ends) {
                 self.change_client(&client.id, |c| {
-                    c.remembered.retain(|action| !sends(action));
+                    c.remembered.retain(|action| !ends(action));
                     if let Some(grants) = grants {
                         c.grants = grants;
                     }
@@ -222,6 +242,32 @@ impl Store {
         )?;
         let client = self.client(&id)?.ok_or_else(|| StoreError("just made, now missing".into()))?;
         Ok((client, token))
+    }
+
+    /// The client the local automation API's tools are, made the first time it's needed. What
+    /// it may do is up to its own switches in the app, so it holds every permission here. It has
+    /// no token: only the app itself can call as this one.
+    pub fn api_client(&self) -> Result<Client, StoreError> {
+        let all: BTreeSet<Grant> = crate::def::Scope::ALL
+            .into_iter()
+            .map(|scope| Grant::new(scope, crate::def::Access::Write))
+            .collect();
+        if let Some(client) = self.client(API_CLIENT)? {
+            if client.grants == all {
+                return Ok(client);
+            }
+            // A permission area added since.
+            return self
+                .change_client(API_CLIENT, |c| c.grants = all)?
+                .ok_or_else(|| StoreError("the API's client is gone".into()));
+        }
+        // The label has a space, which no agent's can.
+        self.lock().execute(
+            "INSERT OR IGNORE INTO agent_clients (id, label, display_name, kind, token_sha256, grants, created)
+             VALUES (?1, 'local api', ?5, 'api', ?2, ?3, ?4)",
+            params![API_CLIENT, token_hash(&new_token()), join_grants(&all), now(), API_NAME],
+        )?;
+        self.client(API_CLIENT)?.ok_or_else(|| StoreError("just made, now missing".into()))
     }
 
     /// A new token for an existing client; the old one stops working.
@@ -423,13 +469,21 @@ const COLUMNS: &str =
 const PRUNE: &str = "DELETE FROM agent_activity WHERE client_id = ?1 AND id <= (
        SELECT id FROM agent_activity WHERE client_id = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)";
 
+/// The `paused` column when only what asks is paused. An older version takes it for a pause.
+const ASKS_PAUSED: i64 = 2;
+
 fn save_client(conn: &Connection, c: &Client) -> Result<(), StoreError> {
+    let paused = match (c.paused, c.asks_paused) {
+        (true, _) => 1,
+        (false, true) => ASKS_PAUSED,
+        (false, false) => 0,
+    };
     let devices = c.devices.as_ref().map(|d| d.iter().cloned().collect::<Vec<_>>().join(","));
     let remembered = c.remembered.iter().cloned().collect::<Vec<_>>().join(",");
     conn.execute(
         "UPDATE agent_clients SET display_name = ?2, grants = ?3, devices = ?4, remembered = ?5,
            paused = ?6 WHERE id = ?1",
-        params![c.id, c.display_name, join_grants(&c.grants), devices, remembered, c.paused],
+        params![c.id, c.display_name, join_grants(&c.grants), devices, remembered, paused],
     )?;
     Ok(())
 }
@@ -438,6 +492,7 @@ fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
     let grants: String = r.get(4)?;
     let devices: Option<String> = r.get(5)?;
     let remembered: String = r.get(6)?;
+    let paused: i64 = r.get(7)?;
     Ok(Client {
         id: r.get(0)?,
         label: r.get(1)?,
@@ -446,7 +501,8 @@ fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
         grants: grants.split(',').filter_map(Grant::parse).collect(),
         devices: devices.map(|d| d.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect()),
         remembered: remembered.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect(),
-        paused: r.get(7)?,
+        paused: paused != 0 && paused != ASKS_PAUSED,
+        asks_paused: paused == ASKS_PAUSED,
         created: r.get(8)?,
         last_used: r.get(9)?,
     })
@@ -460,6 +516,43 @@ fn join_grants(grants: &BTreeSet<Grant>) -> String {
 mod tests {
     use super::*;
     use crate::def::{Access, Scope};
+
+    #[test]
+    fn a_pause_of_what_asks_is_told_from_the_users_own() {
+        let store = Store::in_memory().unwrap();
+        store.api_client().unwrap();
+        let after = |paused, asks_paused| {
+            store
+                .change_client(API_CLIENT, |c| {
+                    c.paused = paused;
+                    c.asks_paused = asks_paused;
+                })
+                .unwrap();
+            let c = store.api_client().unwrap();
+            (c.paused, c.asks_paused)
+        };
+        assert_eq!(after(false, true), (false, true));
+        assert_eq!(after(true, true), (true, false), "the user's own is all there is to say");
+        assert_eq!(after(false, false), (false, false));
+    }
+
+    #[test]
+    fn the_api_has_one_row_with_every_permission_and_keeps_what_was_allowed() {
+        let store = Store::in_memory().unwrap();
+        let api = store.api_client().unwrap();
+        assert!(api.is_api() && !label_ok(&api.label), "no agent can have its name");
+        assert!(Scope::ALL.iter().all(|scope| api.holds(Grant::new(*scope, Access::Write))));
+        store
+            .change_client(API_CLIENT, |c| {
+                c.remembered.insert("link.open".into());
+                c.grants.clear();
+            })
+            .unwrap();
+        // A permission area from a newer version is added, and the rest stays.
+        let again = store.api_client().unwrap();
+        assert_eq!((again.grants, again.remembered), (api.grants, ["link.open".to_owned()].into()));
+        assert_eq!(store.clients().unwrap().len(), 1);
+    }
 
     fn grants(list: &[(Scope, Access)]) -> BTreeSet<Grant> {
         list.iter().map(|(s, a)| Grant::new(*s, *a)).collect()
@@ -603,6 +696,23 @@ mod tests {
         store.change_client(&id, |c| c.remembered.extend(["storage.upload".to_owned()])).unwrap();
         drop(store);
         assert!(client(&Store::open(&path).unwrap()).remembered.contains("storage.upload"));
+    }
+
+    #[test]
+    fn always_allow_for_the_whole_deck_ends_and_folders_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.db");
+        let id = {
+            let store = Store::open(&path).unwrap();
+            let (client, _) = store.create_client("old", "Old", "cli", &crate::preset_everyday()).unwrap();
+            let always = ["deck.run", "deck.run#ab.cd", "storage.upload"];
+            store.change_client(&client.id, |c| c.remembered = always.map(str::to_owned).into()).unwrap();
+            store.lock().pragma_update(None, "user_version", 2).unwrap();
+            client.id
+        };
+        let store = Store::open(&path).unwrap();
+        let kept = ["deck.run#ab.cd", "storage.upload"].map(str::to_owned);
+        assert_eq!(store.client(&id).unwrap().unwrap().remembered, kept.into());
     }
 
     #[test]

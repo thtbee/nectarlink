@@ -764,7 +764,10 @@ fn phone_data_and_files_from_a_pc() {
     let hello = pair.tmp.path().join("hello.txt");
     std::fs::write(&hello, "hello\n").expect("write hello.txt");
     let hello = hello.to_str().unwrap();
-    let got = pair.tmp.path().join("got.txt");
+    // One is there already, in a folder of its own.
+    let got = pair.tmp.path().join("got").join("got.txt");
+    std::fs::create_dir(got.parent().unwrap()).expect("make a folder for it");
+    std::fs::write(&got, "older and longer\n").expect("write got.txt");
     let got_arg = got.to_str().unwrap();
     let thumbs = pair.tmp.path().join("thumbs");
     let thumbs = thumbs.to_str().unwrap();
@@ -803,6 +806,8 @@ fn phone_data_and_files_from_a_pc() {
         t.run("pc", pc, args);
     }
     assert_eq!(std::fs::read_to_string(&got).expect("the file from the phone"), "hello\n");
+    let beside = std::fs::read_dir(got.parent().unwrap()).unwrap().count();
+    assert_eq!(beside, 1, "nothing is left beside it");
     let shown = phone.kill();
     t.note(&format!("==> what the phone printed <==\n{shown}\n"));
     assert_transcript("phone-data", PHONE_DATA, &t.out);
@@ -967,16 +972,19 @@ fn daemon_forwarding() {
     let daemon = Running::start(&dir, &["daemon", "--config", config.to_str().unwrap()]);
     // It says it's running on stderr; then it answers on its control channel.
     let deadline = Instant::now() + READY_LIMIT;
-    while !daemon.stderr().contains("NectarLink is running as") {
-        assert!(Instant::now() < deadline, "the daemon didn't start:\n{}", daemon.stderr());
+    let id = loop {
+        // The whole line, which can come in pieces.
+        let said = daemon.stderr();
+        let id = said.split_once("NectarLink is running as Test Server (").and_then(|(_, rest)| {
+            let (line, _) = rest.split_once('\n')?;
+            Some(line.split_once(')')?.0.to_owned())
+        });
+        if let Some(id) = id {
+            break id;
+        }
+        assert!(Instant::now() < deadline, "the daemon didn't start:\n{said}");
         thread::sleep(Duration::from_millis(20));
-    }
-    let id = daemon
-        .stderr()
-        .split_once("Test Server (")
-        .and_then(|(_, rest)| rest.split_once(')'))
-        .map(|(id, _)| id.to_owned())
-        .expect("the daemon's ID");
+    };
     t.name(&id, "<server-id>");
     t.name(env!("CARGO_PKG_VERSION"), "<version>");
 
@@ -1498,8 +1506,10 @@ Device
   device.pc_shutdown             🔒 update the app on the PC · ~2 min
   device.pc_restart              🔒 update the app on the PC · ~2 min
   device.pc_screen_off           🔒 update the app on the PC · ~2 min
+  device.pc_brightness           🔒 update the app on the PC · ~2 min
   device.links_to_pc             ✓ available
   device.links_to_phone          ✓ available
+  device.wifi_share              🔒 update the app on the phone · ~2 min
   toggles.dnd                    ✓ available
   toggles.ringer                 ✓ available
   toggles.flashlight             ✓ available
@@ -1577,6 +1587,7 @@ Input
   input.remote                   🔒 update the app on the PC · ~2 min
   input.gamepad                  🔒 update the app on the PC · ~2 min
   input.gestures                 🔒 update the app on the PC · ~2 min
+  input.hold                     🔒 update the app on the PC · ~2 min
   input.magnifier                🔒 update the app on the PC · ~2 min
   input.deck                     ✓ available
   input.pen                      🔒 update the app on the PC · ~2 min
@@ -1603,6 +1614,7 @@ recordings       on
 toggles          on
 pc_actions       on
 mirroring        on
+phone_screen     on
 webcam           on
 mic              on
 storage          off
@@ -1616,6 +1628,7 @@ pc_folders       off
 unlock           off
 backup           off
 contacts_backup  off
+wifi_share       on
 --- stderr
 
 ==> [pc] nectarlink toggle "Test Phone" storage on <==
@@ -1994,10 +2007,10 @@ Created Notes/
 Uploaded Notes/hello.txt (6 bytes).
 --- stderr
 
-==> [pc] nectarlink storage "Test Phone" get Notes/hello.txt <tmp>/got.txt <==
+==> [pc] nectarlink storage "Test Phone" get Notes/hello.txt <tmp>/got/got.txt <==
 [exit 0]
 --- stdout
-Saved <tmp>/got.txt (6 bytes).
+Saved <tmp>/got/got.txt (6 bytes).
 --- stderr
 
 ==> [pc] nectarlink storage "Test Phone" mv Notes/hello.txt Notes/hi.txt <==

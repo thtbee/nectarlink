@@ -197,13 +197,11 @@ class WalkthroughStateTest {
             assertNotEquals(0, entry.titleRes)
             assertNotEquals(0, entry.summaryRes)
             assertNotEquals(0, entry.whereTextRes)
-            assertNotEquals(0, entry.needsSummaryRes)
-            assertTrue(entry.whatYouNeedResIds.isNotEmpty())
             assertTrue(entry.stepByStepPhoneResIds.isNotEmpty())
-            assertTrue(entry.stepByStepPcResIds.isNotEmpty())
-            assertTrue(entry.optionsExplainedResIds.isNotEmpty())
-            assertNotEquals(0, entry.dataAndPrivacyRes)
-            assertNotEquals(0, entry.limitsRes)
+            // The rest only where there's something to say, and then a real text.
+            val sometimes = entry.accessNameResIds + entry.whatYouNeedResIds + entry.stepByStepPcResIds +
+                listOfNotNull(entry.dataAndPrivacyRes, entry.limitsRes)
+            assertFalse(entry.id, 0 in sometimes)
             assertTrue(entry.keywords.isNotEmpty())
 
             val badge = entry.evaluateBadge(emptyState)
@@ -232,12 +230,6 @@ class WalkthroughStateTest {
             if (name.startsWith("walkthrough_") || name.startsWith("guide_")) {
                 assertCleanCopy("strings.xml[$name]", value)
             }
-            if (name.endsWith("_needs") && name.startsWith("guide_")) {
-                assertFalse(
-                    "strings.xml[$name] should not list baseline Standard power level: $value",
-                    value.contains("Standard power level", ignoreCase = true),
-                )
-            }
         }
 
         val expectedTitles = listOf(
@@ -256,7 +248,7 @@ class WalkthroughStateTest {
             "Voice recorder",
             "Control PC",
             "Deck",
-            "Desk Mode",
+            "Desk clock",
             "Quick actions",
             "PC files",
             "Wake PC",
@@ -335,5 +327,13 @@ class WalkthroughStateTest {
 
         val withoutFullCaps = FeaturesGuideCatalog.offered(includeElevated = !missingVirtualDisplay.hideElevated)
         assertTrue(withoutFullCaps.any { it.id == "elevated_mode" })
+    }
+
+    @Test
+    fun setupsLastPageNamesHowElevatedWasStarted() {
+        assertEquals(ElevatedStart.WIRELESS, ElevatedStart.of(root = false, shizuku = false, cable = false))
+        assertEquals(ElevatedStart.USB, ElevatedStart.of(root = false, shizuku = false, cable = true))
+        assertEquals(ElevatedStart.ROOT, ElevatedStart.of(root = true, shizuku = false, cable = false))
+        assertEquals(ElevatedStart.SHIZUKU, ElevatedStart.of(root = false, shizuku = true, cable = false))
     }
 }

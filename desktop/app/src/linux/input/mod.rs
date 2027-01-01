@@ -7,8 +7,8 @@
 //! Input backends are tried in order of lowest overhead and broadest display-server
 //! support:
 //! 1. In-process `/dev/uinput` virtual input device (works on both X11 and Wayland).
-//!    In Gamescope's session (Steam's Game Mode) a second one, with absolute
-//!    axes, also takes moves and taps to a point on the screen.
+//!    In Gamescope's session (Steam's Game Mode) it also takes moves and taps to
+//!    a point on the screen.
 //! 2. On Wayland: in-process `org.freedesktop.portal.RemoteDesktop` D-Bus session.
 //! 3. On X11 / XWayland: in-process `libX11.so.6` + `libXtst.so.6` (`XTest`).
 //! 4. Subprocess fallbacks (`ydotool`, `wtype`, `xdotool`), piping text via stdin
@@ -59,7 +59,6 @@ pub(super) const UI_ABS_SETUP: c_ulong = 0x401c_5504;
 pub(super) const EV_ABS: u16 = 0x03;
 pub(super) const ABS_X: u16 = 0x00;
 pub(super) const ABS_Y: u16 = 0x01;
-const BUS_VIRTUAL: u16 = 0x06;
 
 #[repr(C)]
 pub(super) struct AbsInfo {
@@ -117,6 +116,7 @@ pub(super) fn open_uinput() -> Option<c_int> {
     None
 }
 
+mod held;
 mod idle;
 mod keys;
 mod pointer;
@@ -124,10 +124,13 @@ mod portal;
 mod positions;
 mod randr;
 mod uinput;
+mod xwayland;
 
 use super::{
-    dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses, screen_portal,
+    dbus_name_has_owner, gamescope, gamescope_pointer, keymap, non_tokio, portal_response, portal_responses,
+    screen_portal,
 };
+pub use held::*;
 pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
@@ -136,6 +139,7 @@ pub use positions::*;
 use randr::x11_screens;
 pub use uinput::prepare;
 pub(crate) use uinput::*;
+pub use xwayland::{pointer_refused, with_its_buttons};
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
 pub(crate) fn char_to_x11_keysym(ch: char) -> u32 {
@@ -302,6 +306,28 @@ pub fn is_available() -> bool {
         return true;
     }
     false
+}
+
+/// Whether the phone moves the pointer in every window here. [`is_available`]
+/// also counts what reaches a part of a Wayland session: X11 input stays in the
+/// windows of X11 programs, and `wtype` only types.
+pub(crate) fn controls_everything() -> bool {
+    if uinput_writable() {
+        return true;
+    }
+    if has_wayland_display() {
+        return has_remote_desktop_portal() || ydotool_runs();
+    }
+    has_x11_display() && (x11_test_api().is_some() || has_executable_in_path("xdotool"))
+}
+
+/// Whether `ydotool` is there with its daemon, without which it does nothing.
+fn ydotool_runs() -> bool {
+    let socket = std::env::var_os("YDOTOOL_SOCKET").map(std::path::PathBuf::from).or_else(|| {
+        let own = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join(".ydotool_socket");
+        own.exists().then_some(own)
+    });
+    has_executable_in_path("ydotool") && socket.unwrap_or_else(|| "/tmp/.ydotool_socket".into()).exists()
 }
 
 fn has_executable_in_path(binary: &str) -> bool {
@@ -478,6 +504,7 @@ const KEY_LEFTCTRL: u16 = 29;
 const KEY_D: u16 = 32;
 const KEY_LEFTSHIFT: u16 = 42;
 const KEY_V: u16 = 47;
+const KEY_N: u16 = 49;
 const KEY_LEFTALT: u16 = 56;
 const KEY_LEFT: u16 = 105;
 const KEY_RIGHT: u16 = 106;
@@ -485,17 +512,11 @@ const KEY_LEFTMETA: u16 = 125;
 
 /// Presses and releases keys in order (`true` down), through uinput, the
 /// Remote Desktop portal or, on X11, XTest.
+///
+/// Not those a phone has down: they stay as they are.
 fn keys(events: &[(u16, bool)]) -> bool {
-    if with_uinput(|u| {
-        let mut ok = true;
-        for &(code, down) in events {
-            ok &= u.emit(EV_KEY, code, i32::from(down)) && u.syn();
-        }
-        ok
-    }) {
-        return true;
-    }
-    if with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down))) {
+    let events = &without_held(events)[..];
+    if keys_everywhere(events) {
         return true;
     }
     let mut sent = false;
@@ -509,36 +530,113 @@ fn keys(events: &[(u16, bool)]) -> bool {
     sent
 }
 
-/// `key` with `mods` held.
-fn chord(mods: &[u16], key: u16) {
+/// Through uinput or the portal, which reach every window.
+fn keys_everywhere(events: &[(u16, bool)]) -> bool {
+    with_uinput(|u| {
+        let mut ok = true;
+        for &(code, down) in events {
+            ok &= u.emit(EV_KEY, code, i32::from(down)) && u.syn();
+        }
+        ok
+    }) || with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down)))
+}
+
+/// The desktop's own keys for something: `name` as [`press_key`] knows it, with `mods` held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Chord {
+    mods: &'static [KeyMod],
+    code: u16,
+    name: &'static str,
+}
+
+/// Presses `chord`. On Wayland without uinput and the portal, `wtype` does it: XTest
+/// would reach only the windows of X11 programs.
+fn chord(chord: Chord) {
+    let mods: Vec<u16> = chord.mods.iter().map(|&m| evdev_key_for_mod(m)).collect();
     let mut events: Vec<(u16, bool)> = mods.iter().map(|&m| (m, true)).collect();
-    events.push((key, true));
-    events.push((key, false));
+    events.push((chord.code, true));
+    events.push((chord.code, false));
     events.extend(mods.iter().rev().map(|&m| (m, false)));
-    if !keys(&events) {
-        tracing::debug!("couldn't press a gesture's keys");
+    let done = if has_wayland_display() { keys_everywhere(&without_held(&events)) } else { keys(&events) };
+    if !done {
+        press_key(chord.name, chord.mods);
     }
+}
+
+/// The desktops whose keys are known here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KeysOf {
+    Gnome,
+    Kde,
+    Other,
+}
+
+impl KeysOf {
+    /// From `XDG_CURRENT_DESKTOP`. Budgie names GNOME too and has its own.
+    fn of(desktop: &str) -> Self {
+        let desktop = desktop.to_ascii_lowercase();
+        let named = |name: &str| desktop.split(':').any(|part| part.trim() == name);
+        if desktop.contains("kde") {
+            KeysOf::Kde
+        } else if (named("gnome") || named("gnome-classic")) && !named("budgie") {
+            KeysOf::Gnome
+        } else {
+            KeysOf::Other
+        }
+    }
+
+    fn here() -> Self {
+        Self::of(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+    }
+
+    /// What `gesture` presses, for one that's a single chord.
+    fn gesture(self, gesture: nectarlink_core::TouchGesture) -> Option<Chord> {
+        use nectarlink_core::TouchGesture as G;
+        const META: &[KeyMod] = &[KeyMod::Win];
+        const CTRL_META: &[KeyMod] = &[KeyMod::Win, KeyMod::Ctrl];
+        const CTRL_ALT: &[KeyMod] = &[KeyMod::Ctrl, KeyMod::Alt];
+        let kde = self == KeysOf::Kde;
+        let (mods, code, name): (&'static [KeyMod], u16, &'static str) = match gesture {
+            // GNOME's overview searches as you type; KDE's Meta opens its launcher.
+            G::Search => (&[], KEY_LEFTMETA, "win"),
+            G::TaskView if kde => (META, KEY_W, "w"),
+            G::TaskView => (&[], KEY_LEFTMETA, "win"),
+            G::ShowDesktop => (META, KEY_D, "d"),
+            // KDE has no key for its notifications: the one Windows has, for who set it.
+            G::Notifications if kde => (META, KEY_N, "n"),
+            // GNOME's notification list.
+            G::Notifications => (META, KEY_V, "v"),
+            G::DesktopNext if kde => (CTRL_META, KEY_RIGHT, "right"),
+            G::DesktopPrevious if kde => (CTRL_META, KEY_LEFT, "left"),
+            G::DesktopNext => (CTRL_ALT, KEY_RIGHT, "right"),
+            G::DesktopPrevious => (CTRL_ALT, KEY_LEFT, "left"),
+            _ => return None,
+        };
+        Some(Chord { mods, code, name })
+    }
+
+    /// What Task View presses from a button. Where neither is known it's Super+Tab, as
+    /// before: a tiling desktop has nothing on Super alone, and the user may have this.
+    fn task_view(self) -> Option<Chord> {
+        (self != KeysOf::Other).then(|| self.gesture(nectarlink_core::TouchGesture::TaskView)).flatten()
+    }
+}
+
+/// Task View on a desktop that has its own keys for it.
+fn own_task_view() -> bool {
+    let Some(keys) = KeysOf::here().task_view() else { return false };
+    chord(keys);
+    true
 }
 
 /// A touchpad gesture from the phone, with the keys the desktop's own
 /// touchpad gestures use (GNOME, KDE, and Super-based defaults elsewhere).
 pub fn gesture(gesture: nectarlink_core::TouchGesture) {
     use nectarlink_core::TouchGesture as G;
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_ascii_lowercase();
-    let kde = desktop.contains("kde");
+    if let Some(keys) = KeysOf::here().gesture(gesture) {
+        return chord(keys);
+    }
     match gesture {
-        // GNOME's overview searches as you type; KDE's Meta opens its launcher.
-        G::Search => chord(&[], KEY_LEFTMETA),
-        G::TaskView if kde => chord(&[KEY_LEFTMETA], KEY_W),
-        G::TaskView => chord(&[], KEY_LEFTMETA),
-        G::ShowDesktop => chord(&[KEY_LEFTMETA], KEY_D),
-        // GNOME's notification list; KDE has no default key for it.
-        G::Notifications if !kde => chord(&[KEY_LEFTMETA], KEY_V),
-        G::Notifications => {}
-        G::DesktopNext if kde => chord(&[KEY_LEFTMETA, KEY_LEFTCTRL], KEY_RIGHT),
-        G::DesktopPrevious if kde => chord(&[KEY_LEFTMETA, KEY_LEFTCTRL], KEY_LEFT),
-        G::DesktopNext => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_RIGHT),
-        G::DesktopPrevious => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_LEFT),
         G::ZoomIn | G::ZoomOut => {
             // Without Ctrl it would only scroll.
             if !keys(&[(KEY_LEFTCTRL, true)]) {
@@ -595,6 +693,8 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
             }
         }
         G::SwitcherDone => close_switcher(),
+        // One chord, above.
+        _ => {}
     }
 }
 

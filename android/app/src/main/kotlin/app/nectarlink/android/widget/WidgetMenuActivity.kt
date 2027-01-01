@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -70,7 +71,9 @@ import app.nectarlink.android.ui.theme.NectarlinkTheme
 class WidgetMenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val core = (application as NectarlinkApplication).core
+        val app = application as NectarlinkApplication
+        app.resumeAfterAndroidStop()
+        val core = app.core
         core.start()
         val action = intent?.action
         val widgetId = intent?.getIntExtra(EXTRA_WIDGET_ID, -1) ?: -1
@@ -126,7 +129,8 @@ class WidgetMenuActivity : ComponentActivity() {
     private fun PowerMenu(core: Core, pcs: List<Device>, initialPc: String) {
         var pcId by rememberSaveable { mutableStateOf(initialPc) }
         var choosing by remember { mutableStateOf(false) }
-        var confirmOff by rememberSaveable { mutableStateOf(false) }
+        // What waits for a yes: shutting down or restarting.
+        var confirming by rememberSaveable { mutableStateOf<PowerChoice?>(null) }
         val pc = pcs.firstOrNull { it.id == pcId } ?: pcs.firstOrNull()
         if (pc == null) {
             LaunchedEffect(Unit) { finishOverlay() }
@@ -145,7 +149,7 @@ class WidgetMenuActivity : ComponentActivity() {
                     PcRow(other, onClick = {
                         pcId = other.id
                         choosing = false
-                        confirmOff = false
+                        confirming = null
                     })
                 }
             }
@@ -156,7 +160,7 @@ class WidgetMenuActivity : ComponentActivity() {
         // Unlocking from the phone (#565), from the home screen too (#746): the
         // PC asks for the fingerprint as when it's asked from Home. It needs no
         // power actions, so it comes before them.
-        if (!confirmOff && UnlockWidget.blocked(pc) == null) {
+        if (confirming == null && UnlockWidget.blocked(pc) == null) {
             PowerRow(stringResource(R.string.action_unlock_pc)) {
                 unlock(pc.id)
                 finishOverlay()
@@ -174,39 +178,37 @@ class WidgetMenuActivity : ComponentActivity() {
                 }
             }
             !pc.has("device.pc_actions") -> Hint(stringResource(R.string.pc_actions_off, name))
-            confirmOff -> {
+            confirming != null -> {
+                val restart = confirming == PowerChoice.RESTART
                 Text(
-                    stringResource(R.string.shutdown_pc_title, name),
+                    stringResource(if (restart) R.string.restart_pc_title else R.string.shutdown_pc_title, name),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(Modifier.height(6.dp))
-                Hint(stringResource(R.string.shutdown_pc_text))
+                Hint(stringResource(if (restart) R.string.restart_pc_text else R.string.shutdown_pc_text))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { confirmOff = false }) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { confirming = null }) { Text(stringResource(R.string.action_cancel)) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = { core.pcShutdown(pc.id) { say(it) }; finishOverlay() }) {
-                        Text(stringResource(R.string.action_shutdown_pc))
+                    Button(onClick = {
+                        if (restart) core.pcRestart(pc.id) { say(it) } else core.pcShutdown(pc.id) { say(it) }
+                        finishOverlay()
+                    }) {
+                        Text(stringResource(if (restart) R.string.action_restart_pc else R.string.action_shutdown_pc))
                     }
                 }
             }
             else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PowerRow(stringResource(R.string.widget_power_lock)) {
-                    core.pcPower(pc.id, sleep = false) { say(it) }
-                    finishOverlay()
-                }
-                PowerRow(stringResource(R.string.action_sleep_pc)) {
-                    core.pcPower(pc.id, sleep = true) { say(it) }
-                    finishOverlay()
-                }
-                if (pc.has("device.pc_hibernate")) {
-                    PowerRow(stringResource(R.string.action_hibernate_pc)) {
-                        core.pcHibernate(pc.id) { say(it) }
-                        finishOverlay()
-                    }
-                }
-                if (pc.has("device.pc_shutdown")) {
-                    PowerRow(stringResource(R.string.action_shutdown_pc)) {
-                        confirmOff = true
+                powerChoices(pc).forEach { choice ->
+                    PowerRow(stringResource(choice.label)) {
+                        if (choice.asks) {
+                            confirming = choice
+                        } else {
+                            when (choice) {
+                                PowerChoice.HIBERNATE -> core.pcHibernate(pc.id) { say(it) }
+                                else -> core.pcPower(pc.id, sleep = choice == PowerChoice.SLEEP) { say(it) }
+                            }
+                            finishOverlay()
+                        }
                     }
                 }
             }
@@ -324,5 +326,24 @@ class WidgetMenuActivity : ComponentActivity() {
                 .putExtra(EXTRA_WIDGET_ID, widgetId)
                 .putExtra(EXTRA_THEN_UNLOCK, thenUnlock)
                 .addFlags(LAUNCH_FLAGS)
+    }
+}
+
+/** What a widget's power menu offers, in its order. One that [asks] closes the PC's apps. */
+internal enum class PowerChoice(@StringRes val label: Int, val asks: Boolean = false) {
+    LOCK(R.string.widget_power_lock),
+    SLEEP(R.string.action_sleep_pc),
+    HIBERNATE(R.string.action_hibernate_pc),
+    RESTART(R.string.action_restart_pc, asks = true),
+    SHUTDOWN(R.string.action_shutdown_pc, asks = true),
+}
+
+/** The choices [pc] can do: a Mac and an older app don't say they restart. */
+internal fun powerChoices(pc: Device): List<PowerChoice> = PowerChoice.entries.filter { choice ->
+    when (choice) {
+        PowerChoice.LOCK, PowerChoice.SLEEP -> true
+        PowerChoice.HIBERNATE -> pc.has("device.pc_hibernate")
+        PowerChoice.RESTART -> pc.has("device.pc_restart")
+        PowerChoice.SHUTDOWN -> pc.has("device.pc_shutdown")
     }
 }

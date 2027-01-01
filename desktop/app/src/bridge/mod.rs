@@ -33,6 +33,7 @@ pub mod deck;
 pub mod devices;
 #[allow(unsafe_code)]
 pub mod diagnostics;
+mod entry_files;
 #[allow(unsafe_code)]
 pub mod folder_sync;
 #[allow(unsafe_code)]
@@ -55,6 +56,8 @@ pub mod mirror_drag;
 pub mod native;
 #[allow(unsafe_code)]
 pub mod notifications;
+#[allow(unsafe_code)]
+pub mod own_popups;
 #[allow(unsafe_code)]
 pub mod pairing;
 #[allow(unsafe_code)]
@@ -104,6 +107,8 @@ pub mod video_player;
 pub mod web_share;
 #[allow(unsafe_code)]
 pub mod webcam;
+#[allow(unsafe_code)]
+pub mod wifi_share;
 
 pub(crate) use rows::{Edit, diff};
 

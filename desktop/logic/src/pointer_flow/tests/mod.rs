@@ -5,11 +5,17 @@ use super::*;
 
 mod accents;
 mod keys;
+mod known;
 mod lag;
 mod mac_keys;
 mod motion;
+mod owner;
+mod pace;
 mod paging;
+mod pc_keys;
+mod places;
 mod positions;
+mod smooth;
 mod watch;
 mod zone;
 

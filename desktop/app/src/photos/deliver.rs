@@ -140,10 +140,7 @@ pub(super) fn open_photo_file(path: &Path) {
     if opens_as_photo(path) {
         crate::transfers::open(path);
     } else {
-        show_message(tr!(
-            "Photos",
-            "What came isn't a photo or video, so it didn't open. It's shown in its folder."
-        ));
+        show_message(tr!("Photos", "That isn't a photo or video, so it's shown in its folder."));
         crate::transfers::show_in_folder(path);
     }
 }

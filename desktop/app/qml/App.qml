@@ -64,6 +64,25 @@ QtObject {
         }
     }
 
+    // NectarLink's own pop-ups for phone notifications, while there are any.
+    property var ownPopupsWindow: null
+    readonly property Component ownPopupsWindowComponent: Component {
+        OwnPopupsWindow {}
+    }
+    function syncOwnPopups() {
+        const any = OwnPopups.items.length > 2
+        if (any && !app.ownPopupsWindow) {
+            app.ownPopupsWindow = ownPopupsWindowComponent.createObject(app)
+            if (!app.ownPopupsWindow)
+                console.warn("OwnPopupsWindow createObject failed:", ownPopupsWindowComponent.errorString())
+        } else if (!any && app.ownPopupsWindow) {
+            app.ownPopupsWindow.destroy()
+            app.ownPopupsWindow = null
+            if (!app.mainWindow)
+                trayTrimTimer.restart()
+        }
+    }
+
     readonly property ShelfHost shelfHost: ShelfHost {
         onReleased: app.trayTrimTimer.restart()
     }
@@ -129,19 +148,12 @@ QtObject {
 
     readonly property BesideZonePreview besideZonePreview: BesideZonePreview {}
 
-    function showBesideZonePreview() {
-        if (Qt.platform.os !== "windows")
-            return
-        const deviceId = Preferences.phoneBeside
-        const side = Preferences.phoneBesideSide
-        if (!deviceId || (side !== "left" && side !== "right" && side !== "top")) {
-            besideZonePreview.hide()
-            return
-        }
+    function showBesideZonePreview(deviceId) {
+        let layout = {}
         let all = {}
+        try { layout = JSON.parse(Preferences.besideLayout() || "{}") } catch (e) {}
         try { all = JSON.parse(Preferences.besideOptions || "{}") } catch (e) {}
-        const opts = all[deviceId] || {}
-        besideZonePreview.show(side, opts.zonePosition || "whole", opts.zoneHeight || 50)
+        besideZonePreview.show(deviceId, layout, all[deviceId] || {})
     }
 
     function syncShelfWindow() {
@@ -288,6 +300,8 @@ QtObject {
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
         || Qt.application.arguments.indexOf("--send-to") >= 0
+        // A pin or shortcut of a phone's app or screen opens only that window (#1829).
+        || /^open-(app|screen):/.test(Qt.application.arguments[Qt.application.arguments.indexOf("--task") + 1])
 
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
@@ -332,6 +346,8 @@ QtObject {
         AppController.setDockVisible(true)
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
+            AppController.noteMainAsked()
+            Theme.opening = true
             mainLoader.active = false
             mainLoader.active = true
         } else {
@@ -414,16 +430,15 @@ QtObject {
             app.syncIslandWindow()
         })
         Preferences.besideZonePreviewRequested.connect(app.showBesideZonePreview)
-        Preferences.phoneBesideChanged.connect(() => {
-            if (!Preferences.phoneBeside)
-                app.besideZonePreview.hide()
-        })
+        Preferences.besidePlacesChanged.connect(() => app.besideZonePreview.hide())
         app.syncMirrorWindows()
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
         app.syncCameraWindow()
         app.syncEdgeDropWindow()
         app.syncIslandWindow()
+        OwnPopups.itemsChanged.connect(app.syncOwnPopups)
+        app.syncOwnPopups()
         if (!startMinimized) {
             showMain()
         } else {

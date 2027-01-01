@@ -63,6 +63,7 @@ Copy-Item (Join-Path $qml 'pages\CallsPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\ChatPage.qml') $module
 Copy-Item (Join-Path $qml 'EdgeDropWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\WalkthroughPage.qml') $module
+Copy-Item (Join-Path $qml 'pages\WelcomePage.qml') $module
 # The walkthrough's Pair step shows it.
 Copy-Item (Join-Path $qml 'pages\PairingPanel.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
@@ -101,6 +102,7 @@ $lines += 'SettingsPage 1.0 SettingsPage.qml'
 $lines += 'DeckPage 1.0 DeckPage.qml'
 $lines += 'HomePage 1.0 HomePage.qml'
 $lines += 'CallsPage 1.0 CallsPage.qml'
+$lines += 'WelcomePage 1.0 WelcomePage.qml'
 $lines += 'ChatPage 1.0 ChatPage.qml'
 $lines += 'EdgeDropWindow 1.0 EdgeDropWindow.qml'
 $lines += 'WalkthroughPage 1.0 WalkthroughPage.qml'

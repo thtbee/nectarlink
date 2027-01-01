@@ -237,8 +237,8 @@ struct ChatTests {
         #expect(items.map { $0.queued?.state } == [nil, .paused, .sending, nil])
         // The same item on screen before and after it went.
         #expect(ChatItem.list([], queue: [item("q1", 3)], pc: PreviewModel.studio).map(\.id) == ["send-q1"])
-        let failed = try #require(ChatItem(item("f", 1, .files, .failed(error: "Device unreachable")), isPaused: false))
-        #expect(failed.queued?.state == .failed("Device unreachable"))
+        let failed = try #require(ChatItem(item("f", 1, .files, .failed(why: .unreachable)), isPaused: false))
+        #expect(failed.queued?.state == .failed(.unreachable))
     }
 
     @Test("files can be cancelled one by one only while there are several and none went")

@@ -1,6 +1,6 @@
 # NectarLink on a Server
 
-A computer without a screen, like a home server, a NAS or a Raspberry Pi, can join NectarLink with `nectarlink daemon`. It stays online, takes files your phone and PCs send it, can keep the text they send, and rings when you ring it. Your phone and PCs show it as a server and offer only what it does.
+A computer without a screen, like a home server, a NAS or a Raspberry Pi, can join NectarLink with `nectarlink daemon`. It stays online, takes files your phone and PCs send it, can keep the text they send, and says in its log when you ring it. Your phone and PCs show it as a server and offer only what it does.
 
 ## What you need
 
@@ -45,7 +45,7 @@ The daemon reads `~/.config/nectarlink/node.toml`, or the file named by `--confi
 ```toml
 name = "Attic NAS"        # the name other devices show (default: the computer's name)
 data_dir = "~/.local/share/Nectarlink/node"  # its identity and paired devices
-port = 41641              # a fixed UDP port for a firewall rule (default 0: any)
+port = 41641              # a fixed UDP port for a firewall rule (default 0: 7718, or any free one if it's taken)
 lan = true                # find devices on this network
 away = false              # reach devices away from home through relays
 

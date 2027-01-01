@@ -27,7 +27,7 @@ Sheet {
         Txt {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: qsTranslate("HomePage", "%1 doesn't encrypt what you send. Anyone on this network could read the files. In LocalSend on that device, turn on Encryption to avoid this.").arg(sheet.deviceName)
+            text: qsTranslate("HomePage", "%1 doesn't encrypt what you send. Anyone on this network could read the files. To avoid it, turn on Encryption in LocalSend there.").arg(sheet.deviceName)
         }
         Row {
             anchors.right: parent.right

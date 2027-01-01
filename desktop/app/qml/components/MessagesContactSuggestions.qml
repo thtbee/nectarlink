@@ -18,6 +18,7 @@ Rectangle {
     anchors.topMargin: 6
     visible: page.composing && page.recipientMatches.length > 0
     height: suggestionColumn.height + 12
+    Glide { comes: true }
     radius: Theme.radiusLg
     color: Theme.surfaceContainerHigh
     border.width: 1

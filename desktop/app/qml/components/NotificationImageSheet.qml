@@ -46,23 +46,19 @@ Sheet {
         Rectangle {
             width: parent.width
             height: Math.min(480, Math.max(200, previewImg.status === Image.Ready
-                ? width * previewImg.implicitHeight / Math.max(1, previewImg.implicitWidth)
+                ? width * previewImg.implicitImageHeight / Math.max(1, previewImg.implicitImageWidth)
                 : 320))
             radius: Theme.radiusMd
             color: Theme.surfaceContainerHighest
             clip: true
-            Image {
+            FittedImage {
                 id: previewImg
-                autoTransform: true
+                objectName: "previewPicture"
                 anchors.fill: parent
                 anchors.margins: 8
                 source: imagePreviewSheet.visible && imagePreviewSheet.imageId.length > 0
                     ? NotificationList.picture(imagePreviewSheet.imageId) : ""
-                sourceSize: Qt.size(1360, 960)
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
+                readSize: Qt.size(1360, 960)
             }
         }
         Row {

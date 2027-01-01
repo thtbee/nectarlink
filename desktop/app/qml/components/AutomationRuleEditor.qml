@@ -87,13 +87,13 @@ Column {
         open = false
     }
 
+    Glides {}
     Divider { width: parent.width }
 
     ListRow {
         width: parent.width
         iconPath: Icons.plus
         title: qsTr("Your own rule")
-        description: qsTr("Choose what happens on the phone, and what this PC does then.")
         Button {
             objectName: "automationRuleNew"
             variant: "tonal"

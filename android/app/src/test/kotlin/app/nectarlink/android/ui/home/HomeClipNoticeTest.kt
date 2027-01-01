@@ -23,7 +23,7 @@ class HomeClipNoticeTest {
         expiresAtMs = createdAtMs + 1_000L,
         attempts = 0,
         status = FfiQueueStatus.Waiting,
-        error = null,
+        why = null,
     )
 
     @Test

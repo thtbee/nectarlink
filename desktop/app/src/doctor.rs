@@ -11,7 +11,11 @@ use crate::i18n::tr;
 use nectarlink_core::{ConnectionPath, LinkState, LinkTest, ThroughputSkipped};
 use serde::Serialize;
 
-use crate::{core_host, platform::doctor as windows_checks};
+use crate::{
+    core_host,
+    phone_install::{self, Cable, PhoneState},
+    platform::doctor as windows_checks,
+};
 
 /// How a check came out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -40,6 +44,8 @@ pub struct Check {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceFact {
     pub name: String,
+    /// Another PC: what's said about the phone's app and battery settings isn't for it.
+    pub is_pc: bool,
     pub model: Option<String>,
     pub os: String,
     pub link: LinkState,
@@ -86,13 +92,22 @@ pub struct Facts {
     pub networks: Vec<(String, bool)>,
     /// See [`only_public_networks`].
     pub only_public: bool,
+    /// This PC's address on a network that NectarLink's own firewall rules aren't for, with
+    /// the port to open there. Only on Linux, whose rules go by address.
+    pub closed_elsewhere: Option<(String, u16)>,
     /// `None` when the firewall couldn't be read.
     pub firewall: Option<windows_checks::Firewall>,
     /// Paired devices: link and discovery diagnostics.
     pub devices: Vec<DeviceFact>,
     /// adb, which phones on a USB cable connect through; `None` when USB is off.
     pub adb: Option<AdbFact>,
+    /// What the running adb sees on the cable; `None` when it didn't say.
+    pub cable: Option<Cable>,
     pub usb_debugging_off: bool,
+    /// macOS doesn't let NectarLink reach the devices on its networks.
+    pub local_network_refused: bool,
+    /// The graphics driver didn't work, and the processor draws the windows.
+    pub graphics_failed: bool,
     /// Optional helper tools missing from `PATH` on Linux.
     #[cfg(target_os = "linux")]
     pub missing_tools: Vec<&'static str>,
@@ -109,13 +124,19 @@ pub fn gather() -> Facts {
         .unwrap_or_default();
     let firewall = std::env::current_exe().ok().and_then(|exe| windows_checks::firewall(&exe).ok());
     let node = core_host::node();
+    // Asked before the lock below: it can take seconds, and the core waits for that lock.
+    let ids: Vec<_> = core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id).collect());
+    let mut diagnostics: std::collections::HashMap<_, _> = node
+        .map(|node| ids.into_iter().map(|id| (id, node.peer_diagnostics(&id))).collect())
+        .unwrap_or_default();
     let devices = core_host::host().hub.read(|s| {
         s.devices
             .iter()
             .map(|d| {
-                let diag = node.as_ref().map(|n| n.peer_diagnostics(&d.id)).unwrap_or_default();
+                let diag = diagnostics.remove(&d.id).unwrap_or_default();
                 DeviceFact {
                     name: s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
+                    is_pc: d.is_pc(),
                     model: d.info.model.clone(),
                     os: d.info.os.clone(),
                     link: d.link.clone(),
@@ -137,15 +158,23 @@ pub fn gather() -> Facts {
         installed: nectarlink_core::locate_adb().is_some(),
         running: nectarlink_core::adb_server_answers(nectarlink_core::configured_adb_server()),
     });
+    let cable = adb.filter(|adb| adb.running).and_then(|_| phone_install::on_cable());
     Facts {
         local_address: adapters.local_address,
         vpn: adapters.vpn,
         networks,
         only_public: only_public_networks(),
+        closed_elsewhere: closed_elsewhere(),
         firewall,
         devices,
         adb,
+        cable,
         usb_debugging_off: !crate::settings::usb_debugging(),
+        #[cfg(target_os = "macos")]
+        local_network_refused: windows_checks::local_network_refused(),
+        #[cfg(not(target_os = "macos"))]
+        local_network_refused: false,
+        graphics_failed: crate::graphics::drawing() == crate::graphics::Drawing::DriverFailed,
         #[cfg(target_os = "linux")]
         missing_tools: windows_checks::missing_tools(),
         #[cfg(target_os = "linux")]
@@ -163,6 +192,8 @@ pub enum PairingBlocker {
     /// The same, because Windows has the network as a public one, where
     /// NectarLink's rule doesn't count.
     PublicNetwork,
+    /// The same on Linux, on a network NectarLink's rules aren't for.
+    OtherNetwork,
 }
 
 impl PairingBlocker {
@@ -171,16 +202,47 @@ impl PairingBlocker {
             PairingBlocker::NoNetwork => "network",
             PairingBlocker::Firewall => "firewall",
             PairingBlocker::PublicNetwork => "public",
+            PairingBlocker::OtherNetwork => "elsewhere",
         }
     }
 }
 
-/// The blocker, if there's one, and the name of a VPN that's up (blocking;
-/// call on a worker thread).
-pub fn pairing_reach() -> (Option<PairingBlocker>, Option<String>) {
+/// What the pairing screen says about getting in.
+#[derive(Debug, Clone, Default)]
+pub struct Reach {
+    pub blocker: Option<PairingBlocker>,
+    /// The name of a VPN that's up.
+    pub vpn: Option<String>,
+    /// The network to set to Private, by its name and its ID for [`set_private`].
+    pub public_network: Option<(String, String)>,
+}
+
+/// Sets the network `id` ([`Reach::public_network`]) to Private (blocking: it waits for the
+/// administrator's question). Where that didn't work, Windows' settings open instead.
+pub fn set_private(id: &str) {
+    #[cfg(windows)]
+    if windows_checks::set_private(id) == Some(false) {
+        fix("network-settings");
+    }
+    #[cfg(not(windows))]
+    let _ = id;
+}
+
+/// What keeps a phone out, if anything does (blocking; call on a worker thread).
+pub fn pairing_reach() -> Reach {
     let adapters = windows_checks::adapters();
     let firewall = std::env::current_exe().ok().and_then(|exe| windows_checks::firewall(&exe).ok());
-    (pairing_blocker(adapters.local_address, firewall, only_public_networks()), adapters.vpn)
+    let kept_out = pairing_blocker(adapters.local_address, firewall, only_public_networks(), || {
+        closed_elsewhere().is_some()
+    });
+    #[cfg(windows)]
+    let public_network = (kept_out == Some(PairingBlocker::PublicNetwork))
+        .then(windows_checks::public_network)
+        .flatten()
+        .map(|(name, id)| (network_name(&name), id));
+    #[cfg(not(windows))]
+    let public_network = None;
+    Reach { blocker: kept_out, vpn: adapters.vpn, public_network }
 }
 
 /// What can't be read blocks nothing, as in [`diagnose`].
@@ -188,6 +250,7 @@ fn pairing_blocker(
     local_address: bool,
     firewall: Option<windows_checks::Firewall>,
     only_public: bool,
+    closed_elsewhere: impl FnOnce() -> bool,
 ) -> Option<PairingBlocker> {
     if !local_address {
         return Some(PairingBlocker::NoNetwork);
@@ -196,9 +259,34 @@ fn pairing_blocker(
     // A rule that blocks NectarLink goes first: it would on a private network too.
     Some(if only_public && !firewall.blocked {
         PairingBlocker::PublicNetwork
+    } else if !firewall.blocked && closed_elsewhere() {
+        PairingBlocker::OtherNetwork
     } else {
         PairingBlocker::Firewall
     })
+}
+
+/// See [`Facts::closed_elsewhere`].
+fn closed_elsewhere() -> Option<(String, u16)> {
+    #[cfg(target_os = "linux")]
+    {
+        windows_checks::closed_elsewhere().map(|(address, port)| (address.to_string(), port))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
+/// What to do on a network that NectarLink's rules aren't for.
+pub(crate) fn closed_network(address: &str, protocol: &str, port: u16) -> String {
+    tr!(
+        "Doctor",
+        "NectarLink only opens the firewall to home networks, and this PC's address, %1, isn't on one. If you trust this network, open %2 port %3 for it in the firewall's settings.",
+        address,
+        protocol,
+        port
+    )
 }
 
 /// Whether Windows has every network this PC is on as a public one, where
@@ -247,8 +335,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Samsung",
             tr!(
                 "Doctor",
-                "On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in \
-             Device care → Battery → Background usage limits make sure NectarLink is never put to sleep."
+                "Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep."
             ),
         ))
     } else if lower.contains("xiaomi") || lower.contains("redmi") || lower.contains("poco") {
@@ -256,8 +343,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Xiaomi",
             tr!(
                 "Doctor",
-                "On Xiaomi / HyperOS / MIUI: open Settings → Apps → Manage apps → NectarLink, turn on \
-             Autostart, and set Battery saver to No restrictions."
+                "Open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions."
             ),
         ))
     } else if lower.contains("oneplus") {
@@ -265,8 +351,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "OnePlus",
             tr!(
                 "Doctor",
-                "On OnePlus / OxygenOS: open Settings → Apps → App management → NectarLink → Battery usage and \
-             turn on Allow background activity and Allow auto-launch."
+                "Open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch."
             ),
         ))
     } else if lower.contains("oppo") || lower.contains("realme") || lower.contains("rmx") {
@@ -274,8 +359,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Oppo / Realme",
             tr!(
                 "Doctor",
-                "On Oppo / Realme: open Settings → Apps → App management → NectarLink → Battery usage and turn \
-             on Allow background activity and Allow auto-launch."
+                "Open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch."
             ),
         ))
     } else if lower.contains("vivo") || lower.contains("iqoo") {
@@ -283,8 +367,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Vivo",
             tr!(
                 "Doctor",
-                "On Vivo / OriginOS / Funtouch: open Settings → Battery → Background power consumption \
-             management → NectarLink and choose Unrestricted, and allow Autostart."
+                "Open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart."
             ),
         ))
     } else if lower.contains("huawei") || lower.contains("honor") {
@@ -292,8 +375,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Huawei",
             tr!(
                 "Doctor",
-                "On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for \
-             NectarLink, and keep Auto-launch, Secondary launch, and Run in background on."
+                "Open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on."
             ),
         ))
     } else if lower.contains("transsion")
@@ -305,9 +387,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Infinix / Tecno / itel",
             tr!(
                 "Doctor",
-                "On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose \
-             Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose \
-             No Restrictions under Power Consumption Behavior Control."
+                "Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control."
             ),
         ))
     } else if lower.contains("pixel") || lower.contains("google") {
@@ -315,8 +395,7 @@ fn match_oem(raw: &str) -> Option<(&'static str, String)> {
             "Pixel",
             tr!(
                 "Doctor",
-                "On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow \
-             background usage, and choose Unrestricted."
+                "Open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted."
             ),
         ))
     } else {
@@ -351,18 +430,25 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         };
         checks.push(check("network", Outcome::Ok, title, "", None));
     }
+    if facts.local_network_refused {
+        checks.push(check(
+            "local-network",
+            Outcome::Fail,
+            tr!("Doctor", "macOS doesn't let NectarLink find devices on your network"),
+            tr!("Doctor", "Turn on System Settings › Privacy & Security › Local Network › NectarLink."),
+            Some("local-network-settings"),
+        ));
+    }
     if let Some((name, _)) = facts.networks.iter().find(|(_, trusted)| !trusted) {
         #[cfg(target_os = "linux")]
         let profile_detail = tr!(
             "Doctor",
-            "On public networks the firewall keeps other devices from finding this PC. If it's your home or work \
-             network, open network settings and set its firewall zone to Home or Trusted."
+            "On public networks, other devices can't find this PC. If it's your home or work network, set its firewall zone to Home or Trusted."
         );
         #[cfg(not(target_os = "linux"))]
         let profile_detail = tr!(
             "Doctor",
-            "On public networks Windows keeps other devices from finding this PC. If it's your home or work \
-             network, set it to Private."
+            "On public networks, other devices can't find this PC. If it's your home or work network, set it to Private."
         );
         checks.push(check(
             "profile",
@@ -387,24 +473,28 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             #[cfg(target_os = "linux")]
             let (title, detail) = (
                 tr!("Doctor", "The firewall blocks NectarLink"),
-                tr!(
-                    "Doctor",
-                    "A firewall rule blocks incoming NectarLink connections. Allow it, and your phone can connect."
-                ),
+                tr!("Doctor", "Allow it, and your phone can connect."),
             );
             #[cfg(not(target_os = "linux"))]
             let (title, detail) = (
                 tr!("Doctor", "Windows Firewall blocks NectarLink"),
-                tr!(
-                    "Doctor",
-                    "Someone chose not to allow it when Windows asked. Allow it, and your phone can connect."
-                ),
+                tr!("Doctor", "Allow it, and your phone can connect."),
             );
             checks.push(check("firewall", Outcome::Fail, title, detail, Some("firewall")));
         }
         // NectarLink's rule doesn't count on public networks, and the warning
         // about the network above says what to do.
         Some(f) if !f.allowed && facts.only_public => {}
+        Some(f) if !f.allowed && facts.closed_elsewhere.is_some() => {
+            let (address, port) = facts.closed_elsewhere.clone().unwrap_or_default();
+            checks.push(check(
+                "firewall",
+                Outcome::Warn,
+                tr!("Doctor", "NectarLink isn't allowed through the firewall"),
+                closed_network(&address, "UDP", port),
+                Some("firewall-settings"),
+            ));
+        }
         Some(f) if !f.allowed => {
             #[cfg(target_os = "linux")]
             let title = tr!("Doctor", "NectarLink isn't allowed through the firewall");
@@ -414,7 +504,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 "firewall",
                 Outcome::Warn,
                 title,
-                tr!("Doctor", "Your phone may not be able to connect. Allow it once here."),
+                tr!("Doctor", "Your phone may not connect until you allow it."),
                 Some("firewall"),
             ));
         }
@@ -432,40 +522,26 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             "vpn",
             Outcome::Warn,
             tr!("Doctor", "A VPN is on: %1", name),
-            tr!("Doctor", "VPNs often keep devices on your network from reaching this PC. If your phone can't connect, try \
-             turning it off."),
+            tr!("Doctor", "If your phone can't connect, try turning the VPN off."),
             None,
         ));
     }
 
     // A working Wi-Fi link doesn't tell us whether the cable will work (#1370).
     match facts.adb {
-        Some(AdbFact { running: true, .. }) => checks.push(check(
-            "adb",
-            Outcome::Ok,
-            tr!("Doctor", "Ready for a USB cable"),
-            tr!("Doctor", "adb is running, so a phone with USB debugging on connects over a cable."),
-            None,
-        )),
+        Some(AdbFact { running: true, .. }) => checks.push(cable_check(facts)),
         Some(AdbFact { installed: true, running: false }) => checks.push(check(
             "adb",
             Outcome::Info,
             tr!("Doctor", "adb isn't running"),
-            tr!(
-                "Doctor",
-                "Phones on a USB cable connect through adb. NectarLink starts it every minute or so; \
-                 start it now if a phone on a cable isn't showing up."
-            ),
+            tr!("Doctor", "Start it if a phone on a cable doesn't show up."),
             Some("start-adb"),
         )),
         Some(AdbFact { installed: false, .. }) => checks.push(check(
             "adb",
             Outcome::Info,
             tr!("Doctor", "Android's USB tools aren't installed"),
-            tr!(
-                "Doctor",
-                "Install them from Settings › Install on a phone. Turn on USB debugging on the phone."
-            ),
+            tr!("Doctor", "Needed to connect by USB cable."),
             Some("get-adb"),
         )),
         None if facts.usb_debugging_off => checks.push(check(
@@ -476,6 +552,19 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             None,
         )),
         None => {}
+    }
+
+    if facts.graphics_failed {
+        checks.push(check(
+            "graphics",
+            Outcome::Warn,
+            tr!("Doctor", "NectarLink runs without your graphics card"),
+            tr!(
+                "Doctor",
+                "Its driver didn't work, so everything draws slower. Restart your PC to try again."
+            ),
+            None,
+        ));
     }
 
     #[cfg(target_os = "linux")]
@@ -521,12 +610,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 &format!("reconnect-off{suffix}"),
                 Outcome::Warn,
                 tr!("Doctor", "Not reconnecting to %1", name),
-                tr!(
-                    "Doctor",
-                    "Disconnect or Stop reconnecting was used for %1, so this PC doesn't connect to it \
-                     and turns it away when it tries. Select Reconnect on Home to connect again.",
-                    name
-                ),
+                tr!("Doctor", "It was disconnected on this PC. Select Reconnect on Home."),
                 None,
             ));
             continue;
@@ -536,12 +620,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 &format!("removed-there{suffix}"),
                 Outcome::Fail,
                 tr!("Doctor", "This PC was removed on %1", name),
-                tr!(
-                    "Doctor",
-                    "%1 doesn't have this PC in its list of devices any more, so this PC stopped \
-                     connecting to it. Pair them again, or remove %1 on this PC too.",
-                    name
-                ),
+                tr!("Doctor", "Pair them again, or remove %1 here too.", name),
                 None,
             ));
             continue;
@@ -551,12 +630,11 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 &format!("phone-declined{suffix}"),
                 Outcome::Fail,
                 tr!("Doctor", "%1 is turning this PC away", name),
-                tr!(
-                    "Doctor",
-                    "This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open \
-                     NectarLink and tap Reconnect for this PC.",
-                    name
-                ),
+                if d.is_pc {
+                    String::new()
+                } else {
+                    tr!("Doctor", "On the phone, open NectarLink and tap Reconnect for this PC.")
+                },
                 None,
             ));
             continue;
@@ -610,14 +688,10 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             checks.push(check(
                 &id,
                 outcome,
-                tr!("Doctor", "%1 is on this Wi-Fi at an address outside the usual home ranges", name),
+                tr!("Doctor", "%1 is on this Wi-Fi, at an unusual address: %2", name, d.mdns_addrs[0].ip()),
                 tr!(
                     "Doctor",
-                    "%1 announces itself at %2, which isn't in a private range such as 192.168.x.x. \
-                     NectarLink connects on such a network once both apps are up to date. Until then, \
-                     turn on Connect over mobile data on both, or connect with a USB cable.",
-                    name,
-                    d.mdns_addrs[0].ip()
+                    "Update NectarLink on both. Until then, turn on Connect over mobile data on both, or use a USB cable."
                 ),
                 Some("reconnect"),
             ));
@@ -633,30 +707,25 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 tr!("Doctor", "This PC is on %1's hotspot but can't reach it", name),
                 tr!(
                     "Doctor",
-                    "%1 is this PC's router, so no router setting is keeping them apart. Another network \
-                     on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or \
-                     connect with a USB cable.",
-                    name
-                ),
+                    "Another network on this PC may be in the way, such as its own hotspot. Turn that off, or use a USB cable."),
                 Some("reconnect"),
             ));
         } else if ap_isolated && !online && d.reached_here_before {
             // The router let the two through at this very address, so it isn't what's
             // in the way: phones that freeze apps go quiet just like this, often as
-            // soon as the screen turns off (#1555, #1587).
-            checks.push(check(
-                &format!("not-answering{suffix}"),
-                Outcome::Fail,
-                tr!("Doctor", "%1 is on this network but stopped answering", name),
-                tr!(
-                    "Doctor",
-                    "This PC has connected to %1 on this network before, so the phone has most likely \
-                     put NectarLink to sleep. Open NectarLink on the phone. If that brings it back, allow \
-                     NectarLink to run in the background in the phone's battery settings.",
-                    name
-                ),
-                Some("reconnect"),
-            ));
+            // soon as the screen turns off (#1555, #1587). A PC was most likely turned
+            // off or went to sleep: that it isn't connected, below, says enough.
+            if !d.is_pc {
+                checks.push(check(
+                    &format!("not-answering{suffix}"),
+                    Outcome::Fail,
+                    tr!("Doctor", "%1 is on this network but stopped answering", name),
+                    tr!(
+                        "Doctor",
+                        "Open NectarLink on the phone. If that helps, allow it to run in the background in the phone's battery settings."),
+                    Some("reconnect"),
+                ));
+            }
         } else if ap_isolated {
             let ap_id = if i == 0 { "ap-isolation".to_owned() } else { format!("ap-isolation-{i}") };
             let outcome =
@@ -666,17 +735,12 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 outcome,
                 tr!(
                     "Doctor",
-                    "%1 is on this Wi-Fi, but the router blocks direct connections (AP isolation)",
+                    "The router keeps %1 and this PC apart",
                     name
                 ),
                 tr!(
                     "Doctor",
-                    "This PC can see %1 announce itself on the network, but the router is blocking \
-                     devices from talking directly to each other (often called AP Isolation, Client \
-                     Isolation, or Guest Wi-Fi). Move both devices off any Guest Wi-Fi network, turn off AP \
-                     / Client Isolation in your router's Wi-Fi settings, or connect with a USB cable.",
-                    name
-                ),
+                    "Leave the guest Wi-Fi if you're on one, turn off AP isolation in the router, or use a USB cable."),
                 Some("reconnect"),
             ));
         } else if relayed {
@@ -686,21 +750,14 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             let (outcome, detail) = if heard_here {
                 (
                     Outcome::Warn,
-                    tr!(
-                        "Doctor",
-                        "%1 is on this network, but the two only reach each other over the internet, which is \
-                         slower. A VPN on either one, or a router that keeps devices apart (such as a guest \
-                         Wi-Fi), causes this.",
-                        name
-                    ),
+                    tr!("Doctor", "It works, but slower. A VPN or a guest Wi-Fi often causes this."),
                 )
             } else {
                 (
                     Outcome::Info,
                     tr!(
                         "Doctor",
-                        "That's normal while it's away. If it's here with you, it's slower than it needs to be: \
-                         connect it to the same Wi-Fi as this PC, not a guest network, and turn off any VPN on both."
+                        "Normal while it's away. If it's here, this is slower than it needs to be: put both on the same Wi-Fi, not a guest network, and turn off any VPN."
                     ),
                 )
             };
@@ -722,13 +779,9 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 tr!("Doctor", "%1 · %2 ms", path_label(*path), rtt_ms),
                 None,
             ),
-            LinkState::Connecting => check(
-                &id,
-                Outcome::Warn,
-                tr!("Doctor", "Connecting to %1…", name),
-                tr!("Doctor", "This usually takes a few seconds."),
-                None,
-            ),
+            LinkState::Connecting => {
+                check(&id, Outcome::Warn, tr!("Doctor", "Connecting to %1…", name), String::new(), None)
+            }
             LinkState::Offline { last_seen } => {
                 let seen = last_seen.map_or_else(
                     || tr!("Doctor", "It hasn't connected yet."),
@@ -738,12 +791,11 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                     &id,
                     Outcome::Warn,
                     tr!("Doctor", "%1 isn't connected", name),
-                    tr!(
-                        "Doctor",
-                        "%1 Open NectarLink on the phone and keep both on the same network. If the phone \
-                         asks to run in the background, allow it.",
+                    if d.is_pc {
                         seen
-                    ),
+                    } else {
+                        tr!("Doctor", "%1 Open NectarLink on the phone, with both on the same network.", seen)
+                    },
                     Some("reconnect"),
                 )
             }
@@ -751,6 +803,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         checks.push(finding);
 
         if matches!(d.link, LinkState::Offline { .. })
+            && !d.is_pc
             && (d.os.eq_ignore_ascii_case("android") || d.os.is_empty())
             && let Some((oem, guide)) = oem_battery_guide(d.model.as_deref(), name)
         {
@@ -773,6 +826,52 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         Outcome::Info => 3,
     });
     checks
+}
+
+/// What's on the USB cable, once adb runs.
+fn cable_check(facts: &Facts) -> Check {
+    let ready = |detail| check("adb", Outcome::Ok, tr!("Doctor", "Ready for a USB cable"), detail, None);
+    let (detail, fix) = match &facts.cable {
+        None | Some(Cable::Ready | Cable::NotReady { state: PhoneState::Ready, .. }) => {
+            return ready(String::new());
+        }
+        // Nothing wrong: most phones connect over Wi-Fi.
+        Some(Cable::Empty) => {
+            return ready(tr!(
+                "Doctor",
+                "No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable."
+            ));
+        }
+        Some(Cable::NoDriver) => (
+            tr!(
+                "PhoneInstallPane",
+                "Windows sees the phone but has no driver for its USB debugging. Install your phone maker's USB driver, then plug the phone in again."
+            ),
+            Some("get-driver"),
+        ),
+        Some(Cable::NotReady { state: PhoneState::Unauthorized, .. }) => (
+            tr!(
+                "Doctor",
+                "Unlock it and tap Allow when it asks about USB debugging. If it doesn't ask, unplug it and plug it in again."
+            ),
+            None,
+        ),
+        Some(Cable::NotReady { name, state: PhoneState::NoPermissions }) => (
+            tr!(
+                "PhoneInstallPane",
+                "Linux needs Android's USB rules to reach %1. Install your distribution's android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.",
+                name
+            ),
+            None,
+        ),
+        Some(Cable::NotReady { name, state: PhoneState::Offline }) => {
+            (tr!("PhoneInstallPane", "%1 isn't answering. Unplug it and plug it back in.", name), None)
+        }
+    };
+    // With a phone connected already, the cable isn't what keeps one from connecting.
+    let connected = facts.devices.iter().any(|d| !d.is_pc && matches!(d.link, LinkState::Online { .. }));
+    let id = if connected { "adb-cable" } else { "adb" };
+    check(id, Outcome::Warn, tr!("Doctor", "The phone on the USB cable isn't ready yet"), detail, fix)
 }
 
 /// How a device is connected, as the Doctor says it.
@@ -816,14 +915,12 @@ pub fn link_test_row(name: &str, result: &nectarlink_core::Result<LinkTest>) -> 
         (Some(up), Some(down), None) => {
             parts.push(tr!("Doctor", "%1 Mbit/s up, %2 Mbit/s down", short_number(up), short_number(down)))
         }
-        (_, _, Some(ThroughputSkipped::Relay)) => parts.push(tr!(
-            "Doctor",
-            "Speed not tested: the connection goes through a relay, which can use mobile data"
-        )),
-        (_, _, Some(ThroughputSkipped::Internet)) => parts.push(tr!(
-            "Doctor",
-            "Speed not tested: the connection goes over the internet, which can use mobile data"
-        )),
+        (_, _, Some(ThroughputSkipped::Relay)) => {
+            parts.push(tr!("Doctor", "Speed not tested through a relay, to save mobile data"))
+        }
+        (_, _, Some(ThroughputSkipped::Internet)) => {
+            parts.push(tr!("Doctor", "Speed not tested over the internet, to save mobile data"))
+        }
         (_, _, Some(ThroughputSkipped::Bluetooth)) => {
             parts.push(tr!("Doctor", "Speed not tested over Bluetooth"))
         }
@@ -896,6 +993,8 @@ pub fn fix(id: &str) -> bool {
             true
         }
         "firewall-settings" => windows_checks::open_firewall_settings(),
+        #[cfg(target_os = "macos")]
+        "local-network-settings" => windows_checks::open_local_network_settings(),
         #[cfg(target_os = "linux")]
         "network-settings" => windows_checks::open_network_settings(),
         #[cfg(not(target_os = "linux"))]
@@ -927,6 +1026,7 @@ mod tests {
     fn device_fact(name: &str, link: LinkState) -> DeviceFact {
         DeviceFact {
             name: name.into(),
+            is_pc: false,
             model: None,
             os: "android".into(),
             link,
@@ -949,10 +1049,14 @@ mod tests {
             vpn: None,
             networks: vec![("Home".into(), true)],
             only_public: false,
+            closed_elsewhere: None,
             firewall: Some(windows_checks::Firewall { on: true, allowed: true, blocked: false }),
             devices: vec![device_fact("Pixel", LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 })],
             adb: None,
+            cable: None,
             usb_debugging_off: false,
+            local_network_refused: false,
+            graphics_failed: false,
             #[cfg(target_os = "linux")]
             missing_tools: Vec::new(),
             #[cfg(target_os = "linux")]
@@ -998,6 +1102,40 @@ mod tests {
         assert_eq!(disabled.outcome, Outcome::Info);
         assert_eq!(disabled.title, "Use USB debugging is off");
         assert_eq!(disabled.fix, None);
+    }
+
+    #[test]
+    fn a_phone_on_the_cable_that_cant_be_used_is_said() {
+        let with = |cable: Cable, online: bool| {
+            let mut f = facts();
+            f.adb = Some(AdbFact { installed: true, running: true });
+            f.cable = Some(cable);
+            if !online {
+                f.devices.clear();
+            }
+            diagnose(&f, 0).into_iter().find(|c| c.id.starts_with("adb")).unwrap()
+        };
+        let not_ready = |state| Cable::NotReady { name: "SERIAL1".into(), state };
+
+        let ready = with(Cable::Ready, false);
+        assert_eq!((ready.outcome, ready.detail.as_str()), (Outcome::Ok, ""));
+        let empty = with(Cable::Empty, false);
+        assert_eq!(empty.outcome, Outcome::Ok);
+        assert!(empty.detail.starts_with("No phone on a cable"), "{}", empty.detail);
+
+        let ask = with(not_ready(PhoneState::Unauthorized), false);
+        assert_eq!((ask.id.as_str(), ask.outcome), ("adb", Outcome::Warn));
+        assert!(ask.detail.contains("tap Allow"), "{}", ask.detail);
+        let silent = with(not_ready(PhoneState::Offline), false);
+        assert_eq!(silent.outcome, Outcome::Warn);
+        assert!(silent.detail.contains("SERIAL1"), "{}", silent.detail);
+        assert_eq!(with(not_ready(PhoneState::NoPermissions), false).outcome, Outcome::Warn);
+        let driver = with(Cable::NoDriver, false);
+        assert_eq!((driver.outcome, driver.fix), (Outcome::Warn, Some("get-driver")));
+
+        // The sheet doesn't blame the cable while a phone is connected.
+        let beside = with(not_ready(PhoneState::Unauthorized), true);
+        assert_eq!((beside.id.as_str(), beside.outcome), ("adb-cable", Outcome::Warn));
     }
 
     #[test]
@@ -1065,10 +1203,32 @@ mod tests {
     }
 
     #[test]
+    fn a_mac_that_keeps_nectarlink_from_the_network_says_so_first() {
+        let mut f = facts();
+        f.devices = vec![device_fact("Phone", LinkState::Offline { last_seen: None })];
+        assert!(diagnose(&f, 0).iter().all(|c| c.id != "local-network"));
+        f.local_network_refused = true;
+        let checks = diagnose(&f, 0);
+        assert_eq!((checks[0].id.as_str(), checks[0].outcome), ("local-network", Outcome::Fail));
+        assert_eq!(checks[0].fix, Some("local-network-settings"));
+        assert!(checks[0].detail.contains("Local Network"), "{}", checks[0].detail);
+    }
+
+    #[test]
+    fn a_graphics_driver_that_failed_has_a_row_and_a_working_one_none() {
+        let mut f = facts();
+        assert!(diagnose(&f, 0).iter().all(|c| c.id != "graphics"));
+        f.graphics_failed = true;
+        let checks = diagnose(&f, 0);
+        assert_eq!(checks.iter().find(|c| c.id == "graphics").map(|c| c.outcome), Some(Outcome::Warn));
+    }
+
+    #[test]
     fn ap_isolation_detected_when_mdns_seen_and_direct_dial_fails() {
         let mut f = facts();
         f.devices = vec![DeviceFact {
             name: "Galaxy S24".into(),
+            is_pc: false,
             model: Some("SM-S921B".into()),
             os: "android".into(),
             link: LinkState::Offline { last_seen: Some(900) },
@@ -1086,8 +1246,8 @@ mod tests {
         let checks = diagnose(&f, 1_000);
         let ap = checks.iter().find(|c| c.id == "ap-isolation").expect("ap-isolation check present");
         assert_eq!(ap.outcome, Outcome::Fail);
-        assert!(ap.title.contains("AP isolation"), "{}", ap.title);
-        assert!(ap.detail.contains("Guest Wi-Fi"), "{}", ap.detail);
+        assert!(ap.title.contains("keeps"), "{}", ap.title);
+        assert!(ap.detail.contains("AP isolation"), "{}", ap.detail);
         assert_eq!(ap.fix, Some("reconnect"));
 
         // Relay-connected with recent mDNS and failed direct dial warns about AP isolation.
@@ -1106,7 +1266,7 @@ mod tests {
         let outside =
             checks_public.iter().find(|c| c.id == "outside-private").expect("outside-private check present");
         assert_eq!(outside.outcome, Outcome::Fail);
-        assert!(outside.detail.contains("192.1.1.208"), "{}", outside.detail);
+        assert!(outside.title.contains("192.1.1.208"), "{}", outside.title);
         // Once it's connected on this network, there's nothing to report.
         f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
         assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "outside-private"));
@@ -1213,6 +1373,36 @@ mod tests {
         assert!(!diagnose(&f, 1_000).iter().any(|c| c.id == "not-answering"));
     }
 
+    /// A paired PC that's off or asleep isn't told about a phone's app and battery settings.
+    #[test]
+    fn another_pc_gets_no_advice_for_a_phone() {
+        let mut f = facts();
+        let mut pc = device_fact("DESKTOP-2", LinkState::Offline { last_seen: Some(940) });
+        pc.is_pc = true;
+        pc.os = "windows".into();
+        pc.mdns_seen_ago_secs = Some(40);
+        pc.mdns_addrs = vec!["192.168.1.55:4242".parse().unwrap()];
+        pc.dial_failures = 2;
+        pc.reached_here_before = true;
+        f.devices = vec![pc];
+        let said = |f: &Facts| -> Vec<(String, String)> {
+            let mut checks = diagnose(f, 1_000);
+            checks.retain(|c| c.title.contains("DESKTOP-2"));
+            checks.into_iter().map(|c| (c.title, c.detail)).collect()
+        };
+        assert_eq!(
+            said(&f),
+            [("DESKTOP-2 isn't connected".to_owned(), "Last seen a minute ago.".to_owned())]
+        );
+
+        // Never reached here, a router can be what keeps two PCs apart.
+        f.devices[0].reached_here_before = false;
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation"));
+
+        f.devices[0].declined_by_peer = true;
+        assert_eq!(said(&f), [("DESKTOP-2 is turning this PC away".to_owned(), String::new())]);
+    }
+
     /// At home and slow over a relay, with every check fine (#1592, #1662).
     #[test]
     fn a_relayed_phone_says_why_it_may_be_slow() {
@@ -1264,7 +1454,7 @@ mod tests {
             .expect("hotspot-unreachable check present");
         assert_eq!(hotspot.outcome, Outcome::Fail);
         assert_eq!(hotspot.title, "This PC is on V2437's hotspot but can't reach it");
-        assert!(hotspot.detail.contains("a hotspot this PC shares"), "{}", hotspot.detail);
+        assert!(hotspot.detail.contains("its own hotspot"), "{}", hotspot.detail);
         assert_eq!(hotspot.fix, Some("reconnect"));
 
         // Over a relay it's a warning, as AP isolation was.
@@ -1289,15 +1479,15 @@ mod tests {
     fn oem_battery_guides_match_all_seven_manufacturers_individually() {
         let cases = [
             (Some("SM-S928B"), "Phone", "Samsung", "Device care"),
-            (Some("23127PN0CC"), "Xiaomi 14", "Xiaomi", "HyperOS / MIUI"),
-            (Some("CPH2581"), "OnePlus 12", "OnePlus", "OxygenOS"),
-            (Some("RMX3888"), "My Phone", "Oppo / Realme", "On Oppo / Realme:"),
-            (Some("V2307A"), "vivo X100", "Vivo", "OriginOS / Funtouch"),
-            (Some("ALN-AL00"), "Huawei Mate 60", "Huawei", "On Huawei / Honor:"),
+            (Some("23127PN0CC"), "Xiaomi 14", "Xiaomi", "Battery saver"),
+            (Some("CPH2581"), "OnePlus 12", "OnePlus", "App management"),
+            (Some("RMX3888"), "My Phone", "Oppo / Realme", "App management"),
+            (Some("V2307A"), "vivo X100", "Vivo", "Background power consumption management"),
+            (Some("ALN-AL00"), "Huawei Mate 60", "Huawei", "App launch"),
             (Some("INFINIX X6833B"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
             (Some("TECNO KL5"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
             (Some("itel A70"), "Phone", "Infinix / Tecno / itel", "Power Consumption Behavior Control"),
-            (Some("Pixel 9 Pro"), "Phone", "Pixel", "On Pixel:"),
+            (Some("Pixel 9 Pro"), "Phone", "Pixel", "See all apps"),
         ];
         assert!(oem_battery_guide(Some("Vitelco X1"), "Vitelco").is_none());
         for (model, name, expected_oem, expected_snippet) in cases {
@@ -1309,6 +1499,7 @@ mod tests {
             let mut f = facts();
             f.devices = vec![DeviceFact {
                 name: name.into(),
+                is_pc: false,
                 model: model.map(str::to_owned),
                 os: "android".into(),
                 link: LinkState::Offline { last_seen: Some(500) },
@@ -1335,25 +1526,45 @@ mod tests {
     #[test]
     fn the_pairing_screen_says_what_keeps_phones_out() {
         let firewall = |on, allowed, blocked| Some(windows_checks::Firewall { on, allowed, blocked });
-        assert_eq!(pairing_blocker(true, firewall(true, true, false), false), None);
+        assert_eq!(pairing_blocker(true, firewall(true, true, false), false, || false), None);
         // No rule for this network's profile (setup's covers private ones), or
         // someone cancelled Windows' prompt, which wins over an allow rule.
         assert_eq!(
-            pairing_blocker(true, firewall(true, false, false), false),
+            pairing_blocker(true, firewall(true, false, false), false, || false),
             Some(PairingBlocker::Firewall)
         );
-        assert_eq!(pairing_blocker(true, firewall(true, true, true), false), Some(PairingBlocker::Firewall));
+        assert_eq!(
+            pairing_blocker(true, firewall(true, true, true), false, || false),
+            Some(PairingBlocker::Firewall)
+        );
         // Off, or unknown: nothing to blame.
-        assert_eq!(pairing_blocker(true, firewall(false, false, true), false), None);
-        assert_eq!(pairing_blocker(true, None, false), None);
-        assert_eq!(pairing_blocker(false, None, false), Some(PairingBlocker::NoNetwork));
+        assert_eq!(pairing_blocker(true, firewall(false, false, true), false, || false), None);
+        assert_eq!(pairing_blocker(true, None, false, || false), None);
+        assert_eq!(pairing_blocker(false, None, false, || false), Some(PairingBlocker::NoNetwork));
         // On a public network the rule never counts: allowing NectarLink again
         // wouldn't help, but taking away a rule that blocks it does.
-        let public = |firewall| pairing_blocker(true, firewall, true);
+        let public = |firewall| pairing_blocker(true, firewall, true, || false);
         assert_eq!(public(firewall(true, false, false)), Some(PairingBlocker::PublicNetwork));
         assert_eq!(public(firewall(true, false, true)), Some(PairingBlocker::Firewall));
         assert_eq!(public(firewall(false, false, false)), None);
         assert_eq!(public(firewall(true, true, false)), None, "a rule of the user's own");
+        // On Linux, a network its rules aren't for: allowing it again wouldn't help either.
+        let elsewhere = |firewall| pairing_blocker(true, firewall, false, || true);
+        assert_eq!(elsewhere(firewall(true, false, false)), Some(PairingBlocker::OtherNetwork));
+        assert_eq!(elsewhere(firewall(true, false, true)), Some(PairingBlocker::Firewall));
+        assert_eq!(elsewhere(firewall(true, true, false)), None);
+    }
+
+    #[test]
+    fn a_network_the_rules_arent_for_is_named_with_its_port() {
+        let mut f = facts();
+        f.closed_elsewhere = Some(("134.100.4.7".into(), 7718));
+        let find = |f: &Facts| diagnose(f, 0).into_iter().find(|c| c.id == "firewall").unwrap();
+        assert_eq!(find(&f).outcome, Outcome::Ok, "a rule of the user's own lets it in");
+        f.firewall = Some(windows_checks::Firewall { on: true, allowed: false, blocked: false });
+        let row = find(&f);
+        assert_eq!((row.outcome, row.fix), (Outcome::Warn, Some("firewall-settings")));
+        assert!(row.detail.contains("134.100.4.7") && row.detail.contains("UDP port 7718"), "{}", row.detail);
     }
 
     #[test]
@@ -1426,7 +1637,7 @@ mod tests {
         let mut direct = link_test(ConnectionPath::Lan);
         (direct.up_mbps, direct.down_mbps, direct.skipped) = (None, None, Some(ThroughputSkipped::Internet));
         let row = link_test_row("Pixel", &Ok(direct));
-        assert!(row.detail.contains("over the internet, which can use mobile data"), "{}", row.detail);
+        assert!(row.detail.contains("over the internet, to save mobile data"), "{}", row.detail);
         assert!(row.ok);
 
         let mut old = link_test(ConnectionPath::Lan);

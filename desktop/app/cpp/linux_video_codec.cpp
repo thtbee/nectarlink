@@ -541,8 +541,9 @@ struct Decoder
     {
         // Each thread keeps a picture of its own in memory.
         context->thread_count = playback && !device ? std::clamp(int(std::thread::hardware_concurrency()), 1, 8) : 1;
-        // A file may claim any size: no more than 8K, whichever way up.
-        if (playback) context->max_pixels = int64_t{8192} * 4320;
+        // A file or a stream may claim any size: no more than 8K, whichever way up.
+        // A phone's screen or camera is asked for at half that a side.
+        context->max_pixels = int64_t{8192} * 4320;
         if (!playback) context->flags |= AV_CODEC_FLAG_LOW_DELAY;
         functions.check(functions.open(context, codec, nullptr), "Open video decoder");
         software = functions.frame_alloc();
@@ -680,6 +681,9 @@ struct DecoderSelection
         return dav1d ? dav1d : functions.find_decoder(name);
     }
 
+    // It may open without a card all the same, and then fails at every picture.
+    static bool decodes_in_software(const AVCodec* codec) { return std::strcmp(codec->name, "av1") != 0; }
+
     explicit DecoderSelection(const char* name, bool plays_files = false)
         : codec(find(functions, name)), playback(plays_files)
     {
@@ -717,7 +721,7 @@ struct DecoderSelection
                 failures += candidate.device + ": " + failure.what() + "; ";
             }
         }
-        if (allow_software && !software_attempted) {
+        if (allow_software && !software_attempted && decodes_in_software(codec)) {
             software_attempted = true;
             auto decoder = std::make_unique<Decoder>();
             decoder->playback = playback;

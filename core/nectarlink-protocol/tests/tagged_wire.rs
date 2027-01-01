@@ -124,6 +124,7 @@ fn hello(tag: Tag) -> Hello {
         power: PowerLevel::Assist,
         localsend: tag.since_0_1_7().then(|| LOCALSEND.into()),
         account: None,
+        computer: None,
     }
 }
 
@@ -133,6 +134,7 @@ fn hello_update(tag: Tag) -> HelloUpdate {
         power: Some(PowerLevel::Elevated),
         device: None,
         allows: tag.since_0_1_7().then(|| vec!["clipboard".into(), "files".into()]),
+        usb_only: None,
     }
 }
 
@@ -156,6 +158,8 @@ fn mirror_start(tag: Tag) -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
+        continue_open: false,
     };
     match tag {
         Tag::V0_1_0 => base,

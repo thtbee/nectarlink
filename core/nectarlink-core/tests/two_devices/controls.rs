@@ -41,9 +41,14 @@ async fn capabilities_follow_power_and_toggles() {
         }
         other => other,
     };
-    let from_pc: std::collections::BTreeMap<_, _> =
+    let mut from_pc: std::collections::BTreeMap<_, _> =
         matrix.features.iter().map(|(feature, state)| (*feature, as_on_phone(*state))).collect();
-    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, from_pc);
+    let mut on_phone = phone.node.capabilities(pc_id).unwrap().features;
+    // This phone doesn't offer it, and the PC takes that for an app too old to have the switch.
+    for features in [&mut from_pc, &mut on_phone] {
+        assert!(features.remove("contacts.backup").is_some());
+    }
+    assert_eq!(on_phone, from_pc);
 
     // The phone is raised to Elevated and now offers automatic clipboard.
     phone.node.update_power(PowerLevel::Elevated, vec!["clip.read.auto".into(), "clip.write".into()]).await;
@@ -969,6 +974,19 @@ async fn a_phone_without_pc_actions_doesnt_get_the_pcs_outputs() {
     while let Ok(event) = events.try_recv() {
         assert!(!matches!(event, NodeEvent::PcOutputs { .. }), "sent with PC actions off");
     }
+    // Nor is anything read for it.
+    watched_becomes(&pc, &[true, false]).await;
+    let reads = pc.platform.pc_output_reads.load(std::sync::atomic::Ordering::SeqCst);
+    pc.node.pc_outputs_changed();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.platform.pc_output_reads.load(std::sync::atomic::Ordering::SeqCst), reads);
+
+    // Back on, from the app's own thread: the list that's still open goes on.
+    std::thread::scope(|s| {
+        s.spawn(|| pc.node.set_device_toggle(phone_id, "pc_actions", true)).join().unwrap().unwrap();
+    });
+    outputs_that(&mut phone, "the outputs as they are now", |o| o[0].volume == Some(5)).await;
+    watched_becomes(&pc, &[true, false, true]).await;
 }
 
 /// A PC from before `pc.audio.outputs` isn't asked, and keeps the volume it
@@ -1003,6 +1021,178 @@ async fn the_pc_stops_following_its_outputs_when_the_phone_goes() {
     watched_becomes(&pc, &[true]).await;
     phone.node.shutdown().await;
     watched_becomes(&pc, &[true, false]).await;
+}
+
+/// The phone's app restarts with the list open and connects before the PC missed the old
+/// one: the PC stops following its outputs, and the phone gets them by asking again.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_stops_following_its_outputs_when_a_new_session_replaces_the_phones() {
+    use nectarlink_core::PC_AUDIO_OUTPUTS;
+
+    // A dial replaces a session that's still up only from the lower ID.
+    let (mut pc, mut phone) = loop {
+        let pc = device_with("Desktop", DeviceKind::Desktop, &[PC_AUDIO_OUTPUTS]).await;
+        let phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+        if phone.node.device_id() < pc.node.device_id() {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
+    *pc.platform.pc_outputs.lock().unwrap() = vec![pc_output("{speakers}", "Speakers", 70, true)];
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("open the list", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs", |_| true).await;
+    watched_becomes(&pc, &[true]).await;
+    let first = pc.node.session_epoch(&phone_id).expect("connected");
+
+    // The old app is gone without a word, and never dials again.
+    let old_gone = phone.node.hold_at("supervisor.session_ended");
+    let TestDevice { node: old_phone, dir, .. } = phone;
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    eventually("the new session replaced the old one", || {
+        pc.node.session_epoch(&phone_id).is_some_and(|now| now != first)
+    })
+    .await;
+    watched_becomes(&pc, &[true, false]).await;
+
+    wait_online_after_start(&mut phone, pc_id).await;
+    with_timeout("open the list again", phone.node.watch_pc_outputs(pc_id, true)).await.unwrap();
+    outputs_that(&mut phone, "the PC's outputs again", |_| true).await;
+    watched_becomes(&pc, &[true, false, true]).await;
+
+    old_phone.shutdown().await;
+    old_gone.release();
+    phone.node.shutdown().await;
+    pc.node.shutdown().await;
+}
+
+fn pc_backlight(id: &str, name: &str, brightness: u8) -> nectarlink_core::PcBacklight {
+    nectarlink_core::PcBacklight { id: id.into(), name: name.into(), built_in: name.is_empty(), brightness }
+}
+
+async fn backlights_that(
+    phone: &mut TestDevice,
+    what: &str,
+    fits: impl Fn(&[nectarlink_core::PcBacklight]) -> bool,
+) -> Vec<nectarlink_core::PcBacklight> {
+    wait_for(phone, what, |e| match e {
+        NodeEvent::PcBacklights { backlights, .. } if fits(backlights) => Some(backlights.clone()),
+        _ => None,
+    })
+    .await
+}
+
+async fn screens_watched_becomes(pc: &TestDevice, told: &[bool]) {
+    with_timeout("the PC hears whether someone looks at its screens", async {
+        while *pc.platform.pc_backlights_watched.lock().unwrap() != told {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_sets_the_brightness_of_each_of_the_pcs_screens() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::PC_BRIGHTNESS;
+
+    let mut pc = device_with("Laptop", DeviceKind::Laptop, &[PC_BRIGHTNESS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    let (panel, monitor) = (pc_backlight("{panel}", "", 60), pc_backlight("{monitor}", "Dell U2720Q", 35));
+    *pc.platform.pc_backlights.lock().unwrap() = vec![panel.clone(), monitor.clone()];
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    pc.node.pc_backlights_changed();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(pc.platform.pc_backlight_reads.load(SeqCst), 0);
+
+    with_timeout("show the brightness", phone.node.watch_pc_backlights(pc_id, true)).await.unwrap();
+    let first = backlights_that(&mut phone, "the PC's screens", |_| true).await;
+    assert_eq!(first, vec![panel.clone(), monitor.clone()]);
+    screens_watched_becomes(&pc, &[true]).await;
+    assert!(pc.platform.pc_outputs_watched.lock().unwrap().is_empty(), "its outputs are another list");
+
+    with_timeout("monitor to 80", phone.node.set_pc_backlight(pc_id, "{monitor}".into(), 80)).await.unwrap();
+    let after = backlights_that(&mut phone, "the monitor at 80", |d| d[1].brightness == 80).await;
+    assert_eq!(after[0], panel);
+    assert_eq!(*pc.platform.pc_backlight_changes.lock().unwrap(), vec![("{monitor}".to_owned(), 80)]);
+
+    let gone = phone.node.set_pc_backlight(pc_id, "{gone}".into(), 10).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+    let bad = phone.node.set_pc_backlight(pc_id, "{panel}".into(), 101).await;
+    assert!(matches!(bad, Err(Error::Protocol(_))), "{bad:?}");
+    assert_eq!(pc.platform.pc_backlight_changes.lock().unwrap().len(), 1);
+
+    pc.platform.pc_backlights.lock().unwrap()[0].brightness = 5;
+    pc.node.pc_backlights_changed();
+    backlights_that(&mut phone, "the panel at 5", |d| d[0].brightness == 5).await;
+    pc.platform.pc_backlights.lock().unwrap().clear();
+    pc.node.pc_backlights_changed();
+    backlights_that(&mut phone, "no screens", |d| d.is_empty()).await;
+
+    with_timeout("hide the brightness", phone.node.watch_pc_backlights(pc_id, false)).await.unwrap();
+    screens_watched_becomes(&pc, &[true, false]).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let reads = pc.platform.pc_backlight_reads.load(SeqCst);
+    pc.node.pc_backlights_changed();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.platform.pc_backlight_reads.load(SeqCst), reads);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_without_pc_actions_doesnt_get_the_pcs_brightness() {
+    use nectarlink_core::{DECK_INPUT_TOGGLE, PC_BRIGHTNESS};
+
+    let mut pc = device_with("Laptop", DeviceKind::Laptop, &[PC_BRIGHTNESS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    *pc.platform.pc_backlights.lock().unwrap() = vec![pc_backlight("{panel}", "", 60)];
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
+    assert!(matches!(phone.node.watch_pc_backlights(pc_id, true).await, Err(Error::Denied)));
+    let set = phone.node.set_pc_backlight(pc_id, "{panel}".into(), 10).await;
+    assert!(matches!(set, Err(Error::Denied)), "{set:?}");
+    assert!(pc.platform.pc_backlight_changes.lock().unwrap().is_empty());
+    assert_eq!(pc.platform.pc_backlight_reads.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    pc.node.set_device_toggle(phone_id, DECK_INPUT_TOGGLE, true).unwrap();
+    with_timeout("show the brightness", phone.node.watch_pc_backlights(pc_id, true)).await.unwrap();
+    backlights_that(&mut phone, "the PC's screens", |_| true).await;
+    pc.node.set_device_toggle(phone_id, DECK_INPUT_TOGGLE, false).unwrap();
+    screens_watched_becomes(&pc, &[true, false]).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_without_a_brightness_to_set_is_not_asked() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PC_AUDIO]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    assert!(matches!(phone.node.watch_pc_backlights(pc_id, true).await, Err(Error::Unsupported)));
+    let set = phone.node.set_pc_backlight(pc_id, "{panel}".into(), 10).await;
+    assert!(matches!(set, Err(Error::Unsupported)), "{set:?}");
+    assert!(pc.platform.pc_backlight_changes.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_stops_following_its_brightness_when_the_phone_goes() {
+    use nectarlink_core::PC_BRIGHTNESS;
+
+    let mut pc = device_with("Laptop", DeviceKind::Laptop, &[PC_BRIGHTNESS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    *pc.platform.pc_backlights.lock().unwrap() = vec![pc_backlight("{panel}", "", 60)];
+    pair_qr(&mut pc, &mut phone).await;
+    with_timeout("show the brightness", phone.node.watch_pc_backlights(pc.node.device_id(), true))
+        .await
+        .unwrap();
+    screens_watched_becomes(&pc, &[true]).await;
+    phone.node.shutdown().await;
+    screens_watched_becomes(&pc, &[true, false]).await;
 }
 
 /// What the phone allows a PC reaches the PC (`hello.update.allows`), its

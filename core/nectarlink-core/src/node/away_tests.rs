@@ -308,6 +308,12 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
     }
     let peer = DeviceId([9; 32]);
     node.shared.store.upsert_peer(&peer, &DeviceInfo { name: "Phone".into(), ..info }, 1).unwrap();
+    let wake = supervise(&node, peer);
+    Some((node, peer, wake))
+}
+
+/// Gives `peer` a supervisor without its loop: only what wakes that.
+fn supervise(node: &Node, peer: DeviceId) -> Arc<Notify> {
     let wake = Arc::new(Notify::new());
     let cancel = node.shared.cancel.child_token();
     lock(&node.shared.supervisors).insert(
@@ -317,10 +323,11 @@ async fn node_with_offline_peer(dir: &tempfile::TempDir) -> Option<(Node, Device
             own_change: Default::default(),
             reconnect_on: Default::default(),
             give_up_dial: Default::default(),
+            by_pairing: Default::default(),
             cancel,
         },
     );
-    Some((node, peer, wake))
+    wake
 }
 
 /// What `maintain` does for a peer that is off: `dials` LAN dials in a row
@@ -400,6 +407,23 @@ async fn a_phone_with_its_screen_off_does_not_restart_mdns_for_an_offline_peer()
     let (backoff, restarts) = time_out_dials(&node, peer, &wake, start, &mut now, 12).await;
     assert!(restarts.is_empty(), "no mDNS restart with the screen off (#800): {restarts:?}");
     assert_eq!(backoff, BACKOFF_MAX);
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_screen_coming_on_wakes_the_reconnect_loops() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir, false).await;
+    let wake = supervise(&node, DeviceId([9; 32]));
+    let woken = async || tokio::time::timeout(Duration::from_millis(50), wake.notified()).await.is_ok();
+
+    node.set_screen_interactive(false);
+    assert!(!woken().await, "not when it goes off");
+    // Before anyone waits: the wake is kept for a loop that has only looked at the screen.
+    node.set_screen_interactive(true);
+    assert!(woken().await);
+    node.set_screen_interactive(true);
+    assert!(!woken().await, "it was on already");
     node.shutdown().await;
 }
 
@@ -725,4 +749,43 @@ async fn a_start_without_mobile_data_keeps_the_ipv6_port_and_none_saved_asks_for
     node(&dir, false).await.shutdown().await;
     let saved = Ports::load(dir.path()).unwrap();
     assert_eq!(saved.v6_socket(), ("[::]:4123".parse().unwrap(), true));
+}
+
+#[tokio::test]
+async fn the_first_start_takes_its_first_port_and_another_when_thats_taken() {
+    let start = |dir: &tempfile::TempDir, first_port| {
+        let info = DeviceInfo {
+            name: "Test".into(),
+            kind: DeviceKind::Desktop,
+            os: "linux".into(),
+            os_ver: String::new(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+            app: None,
+        };
+        let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+        config.lan_discovery = false;
+        config.localsend_port = 0;
+        config.first_port = Some(first_port);
+        Node::start(config, Arc::new(NoopPlatform))
+    };
+    let port = |node: &Node| Ports::of(&node.shared.endpoint.bound_sockets()).unwrap().v4;
+    let (a, b) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+    let free = std::net::UdpSocket::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+
+    let first = start(&a, free).await.unwrap();
+    assert_eq!(port(&first), free);
+    let second = start(&b, free).await.unwrap();
+    let others = port(&second);
+    assert_ne!(others, free, "taken");
+    first.shutdown().await;
+    second.shutdown().await;
+    // Their sockets go with them.
+    drop((first, second));
+    // It keeps the one it had, which the firewall may be open for.
+    let again = start(&b, free).await.unwrap();
+    assert_eq!(port(&again), others);
+    again.shutdown().await;
 }

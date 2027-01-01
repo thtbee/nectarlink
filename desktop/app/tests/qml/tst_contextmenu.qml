@@ -28,6 +28,13 @@ Item {
         height: 30
         activeFocusOnTab: true
     }
+    // Under the menu: what a click meant for it reaches once that's closing.
+    MouseArea {
+        id: beneath
+        property int clicks: 0
+        anchors.fill: parent
+        onClicked: clicks++
+    }
     ContextMenu { id: menu }
     SignalSpy { id: chosen; target: menu; signalName: "chosen" }
 
@@ -94,6 +101,24 @@ Item {
             verify(!menu.opened)
             compare(chosen.count, 1)
             compare(chosen.signalArguments[0][0], "remove")
+        }
+
+        // `opened` answers at once; the menu fades behind it, out of the way.
+        function test_it_goes_without_being_in_the_way_and_nothing_stays() {
+            Appearance.reduceMotion = false
+            menu.openAt(opener, 0, opener.height, root.actions, false)
+            tryVerify(() => !menu.cardItem.on, 2000, "no picture of it at rest")
+            compare(menu.cardItem.opacity, 1)
+            menu.close()
+            verify(!menu.opened && menu.shown && menu.visible, "still seen")
+            const before = beneath.clicks
+            mouseClick(root, menu.cardItem.x + 20, menu.cardItem.y + 20)
+            compare(beneath.clicks, before + 1)
+            menu.openAt(opener, 0, opener.height, root.actions, false)
+            verify(menu.opened, "and opens again in the middle of it")
+            menu.close()
+            tryVerify(() => !menu.shown && !menu.visible, 2000)
+            Appearance.reduceMotion = true
         }
 
         function test_it_opens_away_from_the_text_side() {

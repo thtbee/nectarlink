@@ -23,6 +23,26 @@ Item {
     property string selectedArea: "all"
     property string activeDocKey: "overview"
 
+    // Another area's features, and another chapter, come from the side theirs is on.
+    readonly property int areaPlace: areaChips.findIndex(a => a.id === selectedArea)
+    readonly property int docPlace: guideChapters.findIndex(c => c.key === activeDocKey)
+    property int _area: 0
+    property int _doc: 0
+    function _side(further) {
+        return (further === (Qt.application.layoutDirection !== Qt.RightToLeft) ? 1 : -1) * Theme.pageTravel
+    }
+    Glide { id: areaTurn; item: featureList }
+    Glide { id: docTurn; item: docBodyFlick }
+    onAreaPlaceChanged: {
+        areaTurn.come(_side(areaPlace > _area), 0)
+        _area = areaPlace
+    }
+    onDocPlaceChanged: {
+        if (readerSheet.opened && readerSheet.entrance === 1)
+            docTurn.come(_side(docPlace > _doc), 0)
+        _doc = docPlace
+    }
+
     // This PC's switches for that phone, by name.
     property var deviceTogglesMap: ({})
 
@@ -128,7 +148,7 @@ Item {
         { key: "permissions", label: qsTr("Permissions") },
         { key: "elevated", label: qsTr("Power levels") },
         { key: "troubleshooting", label: qsTr("Troubleshooting") },
-        { key: "faq", label: qsTr("FAQ") }
+        { key: "privacy", label: qsTr("Privacy") }
     ]
 
     // The device shown is an iPhone: what it needs differs, and so does what
@@ -168,7 +188,7 @@ Item {
             area: "notifications_calls",
             capKey: "notifications.mirror",
             toggleKey: "notifications",
-            summary: qsTr("Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync."),
+            summary: qsTr("See your phone's notifications here, reply to them and dismiss them."),
             whereLabel: qsTr("Left rail › Notifications"),
             needsLabel: qsTr("Notification access on the phone"),
             targetId: "notifications:main",
@@ -181,7 +201,7 @@ Item {
             area: "messages",
             capKey: "messages.sms",
             toggleKey: "messages",
-            summary: qsTr("Read and send SMS and MMS threads, or reply to chats from their notifications."),
+            summary: qsTr("Read and send SMS and MMS, and reply to chats from other apps."),
             whereLabel: qsTr("Left rail › Messages"),
             needsLabel: qsTr("SMS and Contacts permissions on phone"),
             targetId: "messages:main",
@@ -194,7 +214,7 @@ Item {
             area: "notifications_calls",
             capKey: "calls.alerts",
             toggleKey: "calls",
-            summary: qsTr("Answer or decline incoming calls, browse call history and contacts, and dial from your PC."),
+            summary: qsTr("Answer, decline and make calls here, with your call history and contacts."),
             whereLabel: qsTr("Left rail › Calls"),
             needsLabel: qsTr("Phone, Call Log, and Contacts permissions on phone"),
             targetId: "calls:main",
@@ -207,11 +227,11 @@ Item {
             area: "notifications_calls",
             capKey: "media.phone_control",
             toggleKey: "media",
-            summary: qsTr("See active track artwork and control playback between your phone and PC."),
+            summary: qsTr("See what's playing on your phone or PC, and control it."),
             whereLabel: qsTr("Home › Now playing"),
             needsLabel: qsTr("Notification access on the phone"),
             targetId: "home:media",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "clipboard",
@@ -220,7 +240,7 @@ Item {
             area: "clipboard_files",
             capKey: "clipboard.pc_to_phone",
             toggleKey: "clipboard",
-            summary: qsTr("Sync copied text, HTML, images, and files with a local clipboard history."),
+            summary: qsTr("Sync copied text, images and files, with a clipboard history."),
             whereLabel: qsTr("Home › Send clipboard"),
             needsLabel: qsTr("Clipboard on in Settings › Clipboard. Phone to PC by itself needs Elevated."),
             targetId: "home:clipboard",
@@ -233,7 +253,7 @@ Item {
             area: "clipboard_files",
             capKey: "files.send",
             toggleKey: "files",
-            summary: qsTr("Send files, folders, and links to your phone over your local Wi-Fi network."),
+            summary: qsTr("Send files, folders and links to your phone."),
             whereLabel: qsTr("Home › Send files"),
             needsLabel: qsTr("Files on in Settings › Files"),
             targetId: "home:transfers",
@@ -248,9 +268,9 @@ Item {
             toggleKey: "",
             pcLocal: true,
             localAlways: true,
-            summary: qsTr("Queue files and links while your phone is away so they send automatically on reconnect."),
+            summary: qsTr("What you send while your phone is away goes when it's back."),
             whereLabel: qsTr("Top bar › Waiting to send"),
-            needsLabel: qsTr("Always available on PC"),
+            needsLabel: qsTr("Nothing"),
             targetId: "home:transfers",
             docKey: "transfers"
         },
@@ -261,7 +281,7 @@ Item {
             area: "clipboard_files",
             capKey: "files.recent_photos",
             toggleKey: "photos",
-            summary: qsTr("Browse recent phone photos and screenshots on demand, copy to clipboard, or drag into apps."),
+            summary: qsTr("Browse your phone's photos and screenshots, copy them or drag them into apps."),
             whereLabel: qsTr("Left rail › Photos"),
             needsLabel: qsTr("Photos permission on the phone"),
             targetId: "photos:main",
@@ -289,7 +309,7 @@ Item {
             toggleKey: "mirroring",
             summary: qsTr("Open the phone's apps on this PC, each in a window of its own."),
             whereLabel: qsTr("Apps"),
-            needsLabel: qsTr("Elevated (Wireless debugging) enabled on phone"),
+            needsLabel: qsTr("Elevated on the phone"),
             targetId: "apps:",
             docKey: "mirroring"
         },
@@ -326,11 +346,11 @@ Item {
             area: "camera_audio",
             capKey: "camera.continuity",
             toggleKey: "photos",
-            summary: qsTr("Capture a photo or scan a document with your phone and paste it into the active PC window."),
+            summary: qsTr("Take a photo or scan with your phone, pasted into the window you're in."),
             whereLabel: qsTr("Home › Take photo"),
             needsLabel: qsTr("Camera permission on the phone"),
             targetId: "home:continuity",
-            docKey: "continuity-camera"
+            docKey: ""
         },
         {
             id: "speaker",
@@ -353,7 +373,7 @@ Item {
             area: "camera_audio",
             capKey: "files.recordings",
             toggleKey: "recordings",
-            summary: qsTr("Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC."),
+            summary: qsTr("Record voice notes on your phone, saved on this PC as M4A, MP3, WAV or FLAC."),
             whereLabel: qsTr("Settings › Files › Voice recordings"),
             needsLabel: qsTr("Microphone permission on the phone"),
             targetId: "settings:files:recordings",
@@ -366,11 +386,11 @@ Item {
             area: "camera_audio",
             capKey: "input.deck",
             toggleKey: "",
-            summary: qsTr("Control Now playing media, switch PC audio outputs, and customize shortcut tiles for your phone."),
+            summary: qsTr("Tiles on your phone for this PC's shortcuts, apps, media and macros, with its volume and sound output."),
             whereLabel: qsTr("Left rail › Deck"),
             needsLabel: qsTr("Paired phone"),
             targetId: "deck:main",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "desk_mode",
@@ -379,7 +399,7 @@ Item {
             area: "surfaces",
             capKey: "media.pc_control",
             toggleKey: "media",
-            summary: qsTr("On Home, tap Desk clock on your paired PC card and place your phone on a stand or charger."),
+            summary: qsTr("A clock on your phone while it stands on your desk."),
             whereLabel: qsTr("Home › Paired PC card › Desk clock"),
             needsLabel: qsTr("Paired PC"),
             targetId: "",
@@ -392,7 +412,7 @@ Item {
             area: "input_control",
             capKey: "input.remote",
             toggleKey: "remote_input",
-            summary: qsTr("Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer."),
+            summary: qsTr("Use your phone as a touchpad, keyboard, media remote and presentation pointer."),
             whereLabel: qsTr("Phone app › Home › Control PC"),
             needsLabel: qsTr("Settings › Control › Remote mouse, keyboard and Deck"),
             targetId: "settings:control",
@@ -405,11 +425,11 @@ Item {
             area: "input_control",
             capKey: "mirroring.control",
             toggleKey: "mirroring",
-            summary: qsTr("Send live keystrokes and pasted text from your PC keyboard to your phone without screen mirroring."),
+            summary: qsTr("Type on your phone with this keyboard, without mirroring its screen."),
             whereLabel: qsTr("Home › Type on phone"),
-            needsLabel: qsTr("Assist (Accessibility) or Elevated (Wireless debugging) on phone"),
+            needsLabel: qsTr("Assist or Elevated on the phone"),
             targetId: "home:type_on_phone",
-            docKey: "type-on-phone"
+            docKey: ""
         },
         {
             id: "quick_actions",
@@ -433,9 +453,9 @@ Item {
             toggleKey: "",
             pcLocal: true,
             localAlways: true,
-            summary: qsTr("Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge."),
+            summary: qsTr("Clipboard history, photos and files. On Windows, it opens from the left or right screen edge."),
             whereLabel: qsTr("Command palette › Open Shelf"),
-            needsLabel: qsTr("Always available on PC"),
+            needsLabel: qsTr("Nothing"),
             targetId: "settings:clipboard",
             docKey: "shelf"
         },
@@ -448,11 +468,11 @@ Item {
             toggleKey: "",
             pcLocal: true,
             prefKey: "nectarIsland",
-            summary: qsTr("A small pill at the edge of your screen, or in the menu bar on a Mac, for calls, transfers, media and alerts."),
+            summary: qsTr("A small pill on your screen, or in a Mac's menu bar, for calls, transfers, media and notifications."),
             whereLabel: qsTr("Settings › General › Nectar Island"),
             needsLabel: qsTr("Nectar Island enabled in Settings"),
             targetId: "settings:general:island",
-            docKey: "nectar-island"
+            docKey: ""
         },
         {
             id: "timeline",
@@ -463,9 +483,9 @@ Item {
             toggleKey: "",
             pcLocal: true,
             localAlways: true,
-            summary: qsTr("Everything that went between your devices, newest first: files, photos, clips, links and voice recordings."),
+            summary: qsTr("Everything that went between your devices: files, photos, clips, links and recordings."),
             whereLabel: qsTr("Top bar › Timeline"),
-            needsLabel: qsTr("Always available on PC"),
+            needsLabel: qsTr("Nothing"),
             targetId: "timeline:main",
             docKey: "timeline"
         },
@@ -480,9 +500,9 @@ Item {
             localAlways: true,
             summary: qsTr("Search actions, contacts, conversations, phone apps and settings from the keyboard."),
             whereLabel: qsTr("Commands (%1)").arg(Format.keys("Ctrl+K")),
-            needsLabel: qsTr("Always available on PC"),
+            needsLabel: qsTr("Nothing"),
             targetId: Qt.platform.os === "osx" ? "" : "settings:shortcuts:palette",
-            docKey: "command-palette"
+            docKey: ""
         },
         {
             id: "folder_sync",
@@ -507,7 +527,7 @@ Item {
             toggleKey: "",
             pcLocal: true,
             wolCheck: true,
-            summary: qsTr("Let your paired phone wake this PC from sleep over your local network using Wake-on-LAN."),
+            summary: qsTr("Wake this PC from your phone, with Wake-on-LAN."),
             whereLabel: qsTr("Settings › Lock, unlock and wake › Wake from your phone"),
             needsLabel: Qt.platform.os === "windows"
                 ? qsTr("Network adapter with Wake-on-LAN enabled in Windows")
@@ -525,14 +545,14 @@ Item {
             pcLocal: true,
             localAlways: true,
             summary: Qt.platform.os === "windows"
-                ? qsTr("Diagnose and fix Windows Firewall rules, network profile type, and local discovery issues.")
+                ? qsTr("Finds why your phone can't connect: firewall, network or router.")
                 : Qt.platform.os === "osx"
-                    ? qsTr("Diagnose network and local discovery issues.")
-                    : qsTr("Diagnose and fix firewall rules, network zones, and local discovery issues."),
+                    ? qsTr("Finds why your phone can't connect.")
+                    : qsTr("Finds why your phone can't connect: firewall, network or router."),
             whereLabel: qsTr("Settings › Connection › Connection Doctor"),
-            needsLabel: qsTr("Always available on PC"),
+            needsLabel: qsTr("Nothing"),
             targetId: "doctor:open",
-            docKey: "doctor"
+            docKey: ""
         }
     ]
 
@@ -554,7 +574,7 @@ Item {
         let out = []
         for (let i = 0; i < allFeatures.length; i++) {
             let item = allFeatures[i]
-            if (Qt.platform.os === "osx" && ["deck", "remote_input", "pc_mirror"].includes(item.id))
+            if (Qt.platform.os === "osx" && ["deck", "remote_input", "pc_mirror", "wol"].includes(item.id))
                 continue
             if (area !== "all" && item.area !== area)
                 continue
@@ -634,7 +654,7 @@ Item {
         // The same column as the other pages: 22 from the edge, 1040 at most.
         anchors.leftMargin: Theme.contentPadding
         anchors.rightMargin: Math.max(Theme.contentPadding, parent.width - Theme.contentPadding - 1040)
-        anchors.topMargin: 16
+        anchors.topMargin: Theme.pageTop
         anchors.bottomMargin: 20
         spacing: 14
 
@@ -646,7 +666,7 @@ Item {
 
             Txt {
                 Layout.fillWidth: true
-                text: qsTr("Every feature in NectarLink, what it needs, and where to find it.")
+                text: qsTr("What each feature needs, and where to find it.")
                 role: "body"
                 color: Theme.surfaceContentVariant
                 wrapMode: Text.WordWrap
@@ -777,38 +797,53 @@ Item {
                 }
             }
 
-            Flow {
+            Item {
                 Layout.fillWidth: true
-                spacing: 8
+                implicitHeight: areas.height
 
-                Repeater {
-                    model: guide.areaChips
-                    delegate: GuideAction {
-                        id: areaChip
-                        required property var modelData
-                        readonly property bool selected: guide.selectedArea === modelData.id
-                        objectName: "areaChip:" + modelData.id
-                        height: 30
-                        width: chipText.implicitWidth + 24
-                        implicitWidth: chipText.implicitWidth + 24
-                        implicitHeight: 30
-                        radius: 15
-                        color: selected ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerLow)
-                        border.width: 1
-                        border.color: selected ? Theme.primary : Theme.outlineVariant
+                Marker {
+                    readonly property Item chip: areaRows.count > guide.areaPlace ? areaRows.itemAt(guide.areaPlace) : null
+                    at: chip ? { key: guide.selectedArea, x: chip.x, y: chip.y, width: chip.width, height: chip.height } : null
+                    radius: 15
+                    color: Theme.secondaryContainer
+                    border.width: 1
+                    border.color: Theme.primary
+                }
+                Flow {
+                    id: areas
+                    width: parent.width
+                    spacing: 8
 
-                        Accessible.name: qsTr("Filter by %1").arg(modelData.label)
-                        Accessible.checkable: true
-                        Accessible.checked: selected
-                        onActivated: guide.selectedArea = areaChip.modelData.id
+                    Repeater {
+                        id: areaRows
+                        model: guide.areaChips
+                        delegate: GuideAction {
+                            id: areaChip
+                            required property var modelData
+                            readonly property bool selected: guide.selectedArea === modelData.id
+                            objectName: "areaChip:" + modelData.id
+                            height: 30
+                            width: chipText.implicitWidth + 24
+                            implicitWidth: chipText.implicitWidth + 24
+                            implicitHeight: 30
+                            radius: 15
+                            color: selected ? "transparent" : Theme.pageFill(Theme.surfaceContainerLow)
+                            border.width: selected ? 0 : 1
+                            border.color: Theme.outlineVariant
 
-                        Txt {
-                            id: chipText
-                            anchors.centerIn: parent
-                            text: areaChip.modelData.label
-                            role: "caption"
-                            weight: areaChip.selected ? 600 : 500
-                            color: areaChip.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+                            Accessible.name: qsTr("Filter by %1").arg(modelData.label)
+                            Accessible.checkable: true
+                            Accessible.checked: selected
+                            onActivated: guide.selectedArea = areaChip.modelData.id
+
+                            Txt {
+                                id: chipText
+                                anchors.centerIn: parent
+                                text: areaChip.modelData.label
+                                role: "caption"
+                                weight: areaChip.selected ? 600 : 500
+                                color: areaChip.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+                            }
                         }
                     }
                 }
@@ -972,9 +1007,11 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Where:")
                                 role: "caption"
                                 weight: 600
@@ -986,15 +1023,17 @@ Item {
                                 text: modelData.whereLabel
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Needs:")
                                 role: "caption"
                                 weight: 600
@@ -1006,7 +1045,7 @@ Item {
                                 text: guide.needsFor(modelData)
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }
@@ -1151,7 +1190,7 @@ Item {
                 Txt {
                     id: docBodyText
                     width: parent.width
-                    text: AppController.guideDocBody
+                    text: Format.withKeys(AppController.guideDocBody)
                     role: "body"
                     muted: true
                     wrapMode: Text.WordWrap

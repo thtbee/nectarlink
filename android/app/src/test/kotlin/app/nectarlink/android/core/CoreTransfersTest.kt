@@ -5,7 +5,9 @@ package app.nectarlink.android.core
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.net.Uri
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ReceiveDestination
 import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.recorder.RecordingsStore
 import app.nectarlink.core.Event
@@ -13,6 +15,7 @@ import app.nectarlink.core.FileToSend
 import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -83,6 +86,31 @@ class CoreTransfersTest {
         file.delete()
         assertNull(UnsavedFiles.get(context, "film"))
         assertTrue(UnsavedFiles.all(context).isEmpty())
+    }
+
+    @Test
+    fun aFileThatCouldntBeSavedKeepsTheFolderPickedWhenItsTransferBegan() {
+        fun pick(name: String): ReceiveDestination.Picked? {
+            ReceiveDestination.choose(context, Uri.parse("content://com.android.externalstorage.documents/tree/1A2B-3C4D%3A$name"))
+            return ReceiveDestination.current(context)
+        }
+        val file = context.cacheDir.resolve("received").apply { mkdirs() }.resolve("clip.mp4")
+        file.writeText("clip")
+        val films = pick("Films")
+        val coming = transfer("clip", TransferStatus.Waiting).copy(direction = TransferDirection.INCOMING)
+        transfers.onTransfer(coming)
+        val other = pick("Other")
+        transfers.onTransfer(coming.copy(done = 50uL))
+
+        // Neither the card nor Downloads is there, so it stays for "Try again".
+        transfers.onTransfer(coming.copy(done = 100uL, status = TransferStatus.Done(saved = listOf(file.absolutePath))))
+        host.settle()
+        assertEquals(films, UnsavedFiles.get(context, "clip")?.into)
+
+        // Written down by a version that didn't keep the folder: the one picked now.
+        val entry = context.noBackupFilesDir.resolve("unsaved").listFiles().orEmpty().single()
+        entry.writeText(JSONObject(entry.readText()).apply { remove("tree") }.toString())
+        assertEquals(other, UnsavedFiles.get(context, "clip")?.into)
     }
 
     @Test

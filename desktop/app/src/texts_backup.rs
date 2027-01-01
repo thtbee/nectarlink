@@ -145,7 +145,12 @@ fn now_ms() -> i64 {
 // ---- Where backups are ----
 
 fn dir() -> Option<PathBuf> {
-    core_host::try_data_dir().map(|d| d.join("texts-backup"))
+    core_host::try_data_dir().map(dir_in)
+}
+
+/// Where the backups are in the app's data folder `data_dir`.
+pub(crate) fn dir_in(data_dir: &Path) -> PathBuf {
+    data_dir.join("texts-backup")
 }
 
 /// Has every backup in `data_dir` keep its key sealed by `protector`, or as it is. One

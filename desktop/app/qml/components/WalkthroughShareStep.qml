@@ -22,7 +22,7 @@ GridLayout {
 
     // Without what an iPhone can't do, once one is paired.
     readonly property var needs: ({ notifications: "notifications.mirror", messages: "messages.sms", calls: "calls.alerts",
-                                    pc_mirror: "mirror.windows", storage: "files.storage" })
+                                    pc_mirror: "mirror.windows", pc_folders: "remote.pc_files" })
     function offered(rows) {
         const id = share.paired ? (walkthrough.activeDeviceId || "") : ""
         if (AppController.capsRevision < 0 || !Iphone.is(id))
@@ -120,14 +120,23 @@ GridLayout {
     Choices {
         title: qsTranslate("WalkthroughPage", "Off until you turn them on")
         rows: share.offered([
-            { key: "pc_mirror", label: qsTranslate("WalkthroughPage", "See this PC's screen") },
+            // A Mac can't share its screen, as in Settings.
+            { key: "pc_mirror", platforms: ["windows", "linux"], label: qsTranslate("WalkthroughPage", "See this PC's screen") },
             { key: "remote_input", label: qsTranslate("WalkthroughPage", "Control this PC") },
-            { key: "storage", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
-        ])
+            // Not `storage`: on a PC that one shows the phone's files here.
+            { key: "pc_folders", label: qsTranslate("WalkthroughPage", "Open this PC's folders") }
+        ].filter(row => row.platforms === undefined || row.platforms.includes(Qt.platform.os)))
         usable: share.paired
         note: share.paired ? qsTranslate("WalkthroughPage", "Your phone can ask for these later too.")
                            : qsTranslate("WalkthroughPage", "Pair a phone first. It can ask for these later too.")
+        // The PC's folders also need "Your PC in your pocket", for all devices at once: turned
+        // on along with this phone's switch, and left on, since other devices may use it.
         isOn: (key) => share.paired && share.walkthrough.isDeviceToggleOn(key)
-        onChanged: (key, on) => share.walkthrough.setDeviceToggleValue(key, on)
+            && (key !== "pc_folders" || Preferences.sharePcStorage)
+        onChanged: (key, on) => {
+            if (key === "pc_folders" && on)
+                Preferences.sharePcStorage = true
+            share.walkthrough.setDeviceToggleValue(key, on)
+        }
     }
 }

@@ -27,13 +27,12 @@ use nectarlink_iphone_bt::{
     session::{Fault, Op},
     uuid_text,
 };
-use zbus::{
-    blocking::{Connection, MessageIterator, connection::Builder},
-    zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value},
-};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant, connection::Builder};
 
+use self::bus::{Connection, answered};
 use crate::{PairError, Phone};
 
+mod bus;
 pub mod calls;
 pub mod doorbell;
 pub mod texts;
@@ -58,11 +57,11 @@ const PAIR_WITHIN: Duration = Duration::from_secs(90);
 /// How long BlueZ may take to list the services of a phone that just connected.
 const SERVICES_WITHIN: Duration = Duration::from_secs(5);
 
-type Properties = HashMap<String, OwnedValue>;
+type Properties = HashMap<String, OwnedVariant>;
 type Objects = HashMap<OwnedObjectPath, HashMap<String, Properties>>;
 
 /// How to get to the bus: the system's, or a test's own.
-type Bus = Arc<dyn Fn() -> zbus::Result<Builder<'static>> + Send + Sync>;
+type Bus = Arc<dyn Fn() -> Builder<'static> + Send + Sync>;
 
 /// This PC's Bluetooth.
 pub struct SystemRadio {
@@ -89,7 +88,7 @@ impl SystemRadio {
     }
 
     fn connect(&self) -> zbus::Result<Connection> {
-        (self.bus)()?.method_timeout(ANSWER_WITHIN).build()
+        Connection::open((self.bus)().method_timeout(ANSWER_WITHIN))
     }
 
     fn objects(&mut self) -> Option<Objects> {
@@ -173,11 +172,8 @@ impl Radio for SystemRadio {
             })
             .map(|(path, _)| path.clone())
             .ok_or(OpenError::NotPaired)?;
-        let conn = (self.bus)()
-            .map(|b| b.method_timeout(ANSWER_WITHIN))
-            .and_then(|b| b.serve_at(ADVERTISEMENT_PATH, Solicits))
-            .and_then(|b| b.build())
-            .map_err(failed)?;
+        let builder = (self.bus)().method_timeout(ANSWER_WITHIN).serve_at(ADVERTISEMENT_PATH, Solicits);
+        let conn = Connection::open(builder).map_err(failed)?;
         LinuxLink::new(conn, device, tell).map(|l| Box::new(l) as Box<dyn Link>).map_err(failed)
     }
 }
@@ -274,7 +270,7 @@ impl Shared {
             "InterfacesAdded" | "InterfacesRemoved" => {
                 // Both name the object first; what it had doesn't matter here.
                 let body = message.body();
-                let Ok(object) = body.deserialize_unchecked::<ObjectPath<'_>>() else { return };
+                let Ok(object) = body.deserialize_ignore_signature::<ObjectPath<'_>>() else { return };
                 if object.as_str() == self.device.as_str() {
                     self.check(conn);
                 } else if is_under(object.as_str(), self.device.as_str())
@@ -289,7 +285,7 @@ impl Shared {
     }
 }
 
-fn value_bytes(value: &OwnedValue) -> Option<Vec<u8>> {
+fn value_bytes(value: &OwnedVariant) -> Option<Vec<u8>> {
     Vec::<u8>::try_from(value.try_clone().ok()?).ok()
 }
 
@@ -306,8 +302,8 @@ impl LinuxLink {
     fn new(conn: Connection, device: OwnedObjectPath, tell: Tell) -> zbus::Result<LinuxLink> {
         let shared =
             Arc::new(Shared { device, tell, connected: AtomicBool::new(false), channels: Mutex::default() });
-        let rule = zbus::MatchRule::builder().msg_type(zbus::message::Type::Signal).sender(BLUEZ)?.build();
-        let signals = MessageIterator::for_match_rule(rule, &conn, Some(1024))?;
+        let rule = zbus::MatchRule::builder().msg_type(zbus::message::Type::Signal).sender(BLUEZ).build()?;
+        let signals = conn.matching(rule, 1024)?;
         let (listener, on) = (shared.clone(), conn.clone());
         // Ends with the connection, which the link closes.
         std::thread::Builder::new()
@@ -333,7 +329,7 @@ impl LinuxLink {
             &link.shared.device,
             Some(PROPERTIES),
             "Set",
-            &(DEVICE, "Trusted", Value::from(true)),
+            &(DEVICE, "Trusted", Variant::from(true)),
         );
         if let Err(e) = trusted {
             tracing::debug!(error = %kind(&e), "BlueZ didn't mark the iPhone as trusted");
@@ -359,7 +355,7 @@ impl LinuxLink {
         let Some(adapter) = self.shared.device.as_str().rsplit_once('/').map(|(a, _)| a.to_owned()) else {
             return;
         };
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         let result = self.conn.call_method(
             Some(BLUEZ),
             adapter.as_str(),
@@ -479,7 +475,7 @@ impl Link for LinuxLink {
                 self.notify(*channel, "StopNotify")
             }
             Op::Write(channel, value) => {
-                let options = HashMap::from([("type", Value::from("request"))]);
+                let options = HashMap::from([("type", Variant::from("request"))]);
                 self.conn
                     .call_method(
                         Some(BLUEZ),
@@ -492,7 +488,7 @@ impl Link for LinuxLink {
                     .map_err(fault)
             }
             Op::Read(channel) => {
-                let options: HashMap<&str, Value<'_>> = HashMap::new();
+                let options: HashMap<&str, Variant<'_>> = HashMap::new();
                 self.conn
                     .call_method(
                         Some(BLUEZ),
@@ -520,19 +516,16 @@ impl Drop for LinuxLink {
 
 /// An error by its name alone: its words can have a phone's address in them.
 fn kind(error: &zbus::Error) -> String {
-    match error {
-        zbus::Error::MethodError(name, ..) => name.to_string(),
-        other => other.to_string(),
-    }
+    answered(error).map_or_else(|| error.to_string(), |(name, _)| name)
 }
 
 /// BlueZ's error as what the iPhone said.
 fn fault(error: zbus::Error) -> Fault {
-    let zbus::Error::MethodError(name, words, _) = &error else {
+    let Some((name, words)) = answered(&error) else {
         tracing::debug!(error = %kind(&error), "a call to BlueZ failed");
         return Fault::Failed;
     };
-    match name.as_str().strip_prefix("org.bluez.Error.") {
+    match name.strip_prefix("org.bluez.Error.") {
         Some("NotPermitted" | "NotAuthorized" | "NotPaired") => Fault::NotAllowed,
         Some("NotConnected") => Fault::Gone,
         Some("Failed") => {
@@ -545,7 +538,7 @@ fn fault(error: zbus::Error) -> Fault {
             }
         }
         // The object went with the connection.
-        _ if name.as_str() == "org.freedesktop.DBus.Error.UnknownObject" => Fault::Gone,
+        _ if name == "org.freedesktop.DBus.Error.UnknownObject" => Fault::Gone,
         _ => Fault::Failed,
     }
 }
@@ -682,11 +675,8 @@ fn pair_on(
     same: impl Fn(&str) -> bool + Send + Sync + 'static,
 ) -> Result<(), PairError> {
     let failed = |e: zbus::Error| PairError::Failed(kind(&e));
-    let conn = (radio.bus)()
-        .map(|b| b.method_timeout(PAIR_WITHIN))
-        .and_then(|b| b.serve_at(AGENT_PATH, Agent(Arc::new(same))))
-        .and_then(|b| b.build())
-        .map_err(failed)?;
+    let builder = (radio.bus)().method_timeout(PAIR_WITHIN).serve_at(AGENT_PATH, Agent(Arc::new(same)));
+    let conn = Connection::open(builder).map_err(failed)?;
     let objects = objects(&conn).ok_or_else(|| PairError::Failed("BlueZ doesn't answer".into()))?;
     let (device, phone) =
         phones(&objects).find(|(_, p)| p.address.eq_ignore_ascii_case(address)).ok_or(PairError::NotFound)?;

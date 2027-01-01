@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.remote
 
 import android.app.Activity
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -33,12 +34,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,13 +44,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -74,24 +70,50 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.deck.accessAfter
+import app.nectarlink.android.ui.deck.isBlocked
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.rememberScreenFrameRates
+import app.nectarlink.android.ui.remote.pages.Board
+import app.nectarlink.android.ui.remote.pages.BoardEdits
+import app.nectarlink.android.ui.remote.pages.ControlPage
+import app.nectarlink.android.ui.remote.pages.ControlPages
+import app.nectarlink.android.ui.remote.pages.EditBar
+import app.nectarlink.android.ui.remote.pages.EditHeader
+import app.nectarlink.android.ui.remote.pages.EditNoticeBar
+import app.nectarlink.android.ui.remote.pages.EditPad
+import app.nectarlink.android.ui.remote.pages.EditSheets
+import app.nectarlink.android.ui.remote.pages.PadOnly
+import app.nectarlink.android.ui.remote.pages.PageButton
+import app.nectarlink.android.ui.remote.pages.PageEditView
+import app.nectarlink.android.ui.remote.pages.PageKind
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PageStage
+import app.nectarlink.android.ui.remote.pages.PageView
+import app.nectarlink.android.ui.remote.pages.PagesState
+import app.nectarlink.android.ui.remote.pages.PagesStore
+import app.nectarlink.android.ui.remote.pages.Runs
+import app.nectarlink.android.ui.remote.pages.Surface
+import app.nectarlink.android.ui.remote.pages.TurnOnQuestion
+import app.nectarlink.android.ui.remote.pages.VolumeButtons
+import app.nectarlink.android.ui.remote.pages.rememberActNames
+import app.nectarlink.android.ui.remote.pages.rememberScreenEditing
 import app.nectarlink.android.ui.theme.CoversBackdrop
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
-/** Whether the phone's volume buttons turn slides: only on the Presentation page, which says so. */
-internal fun volumeKeysTurnSlides(
-    mode: RemoteMode,
-    pageActive: Boolean,
-    online: Boolean,
-    access: Core.RemoteAccess,
-): Boolean = mode == RemoteMode.Presentation && pageActive && online && access == Core.RemoteAccess.Allowed
+/** The page a mode asked for from elsewhere opens; null for whichever Control PC opens with. */
+private fun pageFor(mode: RemoteMode): PageKind? = when (mode) {
+    RemoteMode.Touchpad -> null
+    RemoteMode.AirMouse -> PageKind.AIR_MOUSE
+    RemoteMode.Presentation -> PageKind.SLIDES
+    RemoteMode.Screen -> PageKind.SCREEN
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -111,8 +133,8 @@ fun RemoteScreen(
     onOpenGamepadOverlay: (() -> Unit)? = null,
     onBusyChange: (Boolean) -> Unit = {},
     onSwipeLockChange: (Boolean) -> Unit = {},
-    /** The slides' controls show: the volume buttons turn slides ([slideForKey]). */
-    onVolumeKeysChange: (turnSlides: Boolean) -> Unit = {},
+    /** What the volume buttons do while the page that shows takes them, or null. */
+    onVolumeButtons: (VolumeButtons?) -> Unit = {},
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -149,12 +171,42 @@ fun RemoteScreen(
         return
     }
 
-    var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     var screenFullScreen by rememberSaveable { mutableStateOf(false) }
-    var showScreenControls by rememberSaveable(device.id) { mutableStateOf(false) }
-    var screenControls by remember(device.id, context) {
-        mutableStateOf(ScreenControlsPrefs.get(context, device.id))
+    // Another phone or tablet (#651) has the touchpad and keyboard only, as they came.
+    val state = remember(context, device.id, device.isAndroid) {
+        if (device.isAndroid) null
+        else PagesState(PagesStore(context), device.id, core.state.value.devices.filter { !it.isAndroid }.map { it.id }.toSet())
     }
+    val pages = state?.pages ?: TOUCHPAD_ONLY
+    var pageId by rememberSaveable(device.id, initialMode) {
+        val opens = state?.opening(pageFor(initialMode)) ?: pages.pages.first().id
+        // In the Desk clock the PC's screen opens over it, never by itself.
+        val here = opens.takeIf { onOpenScreenOverlay == null || pages.page(it)?.surface != Surface.SCREEN }
+        mutableStateOf(here ?: (pages.shown.firstOrNull { it.surface != Surface.SCREEN } ?: pages.pages.first()).id)
+    }
+    val page = pages.page(pageId) ?: pages.shown.first()
+    val onScreenPage = page.surface == Surface.SCREEN
+    val editing = state?.editing == true
+    fun goTo(id: String) {
+        // As they are by now: it may be a page that was just added.
+        val next = (state?.pages ?: TOUCHPAD_ONLY).page(id) ?: return
+        if (next.surface == Surface.SCREEN && onOpenScreenOverlay != null) {
+            onOpenScreenOverlay()
+        } else {
+            pageId = next.id
+            state?.selected = null
+        }
+    }
+    LaunchedEffect(page.id, editing) { if (!editing) state?.showed(page.id) }
+    // A page that's hidden goes once it isn't edited any more. A button can still open it.
+    var wasEditing by remember { mutableStateOf(false) }
+    LaunchedEffect(editing) {
+        if (wasEditing && !editing && page.hidden) pageId = pages.shown.first().id
+        wasEditing = editing
+    }
+    // A button from a settings file that waits for a yes.
+    var turningOn by remember(device.id) { mutableStateOf<PageButton?>(null) }
+    BackHandler(enabled = editing && !screenFullScreen) { state?.back() }
     var sharedDisplay by rememberSaveable(device.id) { mutableStateOf<Int?>(null) }
     var sharedWindowId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
     var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
@@ -172,10 +224,10 @@ fun RemoteScreen(
     // In landscape the touchpad takes the screen, with its buttons under it.
     var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val touchpadOnly = landscape && touchpadOnlyChosen && mode == RemoteMode.Touchpad &&
+    val touchpadOnly = landscape && touchpadOnlyChosen && page.kind == PageKind.TOUCHPAD && !editing &&
         device.online && access == Core.RemoteAccess.Allowed
-    val isFullScreen = (mode == RemoteMode.Screen && screenFullScreen) || touchpadOnly
-    CoversBackdrop(mode == RemoteMode.Screen && screenFullScreen)
+    val isFullScreen = (onScreenPage && screenFullScreen) || touchpadOnly
+    CoversBackdrop(onScreenPage && screenFullScreen)
     if (!embeddedInDesk) {
         DisposableEffect(view, touchpadOnly) {
             val window = (context as? Activity)?.window
@@ -191,19 +243,19 @@ fun RemoteScreen(
     }
     var modeBusy by remember { mutableStateOf(false) }
     var modeSwipeLock by remember { mutableStateOf(false) }
-    val dialogBusy = showWindowPicker || showStreamQuality || showScreenControls || gamepadOpen
+    val dialogBusy = showWindowPicker || showStreamQuality || editing || gamepadOpen
     val remoteBusy = modeBusy || dialogBusy
     val remoteSwipeLock = modeSwipeLock || touchpadOnly || screenFullScreen || dialogBusy
     LaunchedEffect(remoteBusy) { onBusyChange(remoteBusy) }
     LaunchedEffect(remoteSwipeLock) { onSwipeLockChange(remoteSwipeLock) }
-    LaunchedEffect(mode) {
+    LaunchedEffect(page.id) {
         modeBusy = false
         modeSwipeLock = false
     }
     val utteranceJoiner = remember(device.id) { UtteranceJoiner() }
 
-    LaunchedEffect(mode) {
-        if (mode != RemoteMode.Screen && screenFullScreen) {
+    LaunchedEffect(page.id) {
+        if (!onScreenPage && screenFullScreen) {
             screenFullScreen = false
         }
     }
@@ -211,13 +263,19 @@ fun RemoteScreen(
     // Check access on entry and poll while denied (only while visible) so the
     // prompt banner clears as soon as the user clicks Allow on the PC.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(device.id, device.online, lifecycle) {
+    // Again once a press is refused, also as something the PC doesn't take: with control turned
+    // off for its last device a PC stops offering it, and the check says that it's only off.
+    LaunchedEffect(device.id, device.online, lifecycle, isBlocked(access)) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
+        // Back in the app, the PC's answer counts whatever the last press got.
+        var cameBack = false
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            access = core.remoteCheck(device.id)
+            val opened = cameBack
+            cameBack = true
+            access = accessAfter(access, core.remoteCheck(device.id), opened)
             while (access == Core.RemoteAccess.Denied && device.online) {
                 delay(1_500)
                 access = core.remoteCheck(device.id)
@@ -226,22 +284,32 @@ fun RemoteScreen(
     }
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
+    fun stage(of: ControlPage) = PageStage(
+        device = device,
+        core = core,
+        pages = pages,
+        sensitivity = sensitivity,
+        utteranceJoiner = utteranceJoiner,
+        // The page that's sliding away is let go of at once.
+        active = pageActive && of.id == page.id && !editing,
+        access = access,
+        onStatus = onStatus,
+        onGoTo = ::goTo,
+        onBusyChange = { modeBusy = it },
+        onSwipeLockChange = { modeSwipeLock = it },
+        onVolumeButtons = onVolumeButtons,
+        onTurnOn = { turningOn = it },
+    )
+    val names = rememberActNames(stage(page))
 
     val barsAndCutout = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val turnSlides = volumeKeysTurnSlides(mode, pageActive, device.online, access)
-    val controlBlocked = mode != RemoteMode.Screen && device.online &&
+    val controlBlocked = !onScreenPage && !editing && device.online &&
         (access == Core.RemoteAccess.Denied || access == Core.RemoteAccess.Unsupported)
-    val reportVolumeKeys by rememberUpdatedState(onVolumeKeysChange)
-    DisposableEffect(turnSlides) {
-        reportVolumeKeys(turnSlides)
-        onDispose { reportVolumeKeys(false) }
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (isFullScreen && (embeddedInDesk || mode == RemoteMode.Screen)) {
+                if (isFullScreen && (embeddedInDesk || onScreenPage)) {
                     Modifier
                 } else if (isFullScreen) {
                     // The touchpad alone: clear of the cutout, or Left can lie under it.
@@ -257,53 +325,19 @@ fun RemoteScreen(
         verticalArrangement = Arrangement.spacedBy(if (isFullScreen) 0.dp else 12.dp),
     ) {
         if (!isFullScreen) {
-            // Header: Back, what this is and which PC it's for
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(NectarIcons.Back),
-                        contentDescription = stringResource(R.string.action_back),
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                ToolTitle(
-                    tool = stringResource(if (device.isAndroid) R.string.peer_control else R.string.action_remote_pc),
-                    deviceName = device.name,
-                    online = device.online,
-                    modifier = Modifier.weight(1f),
+            if (editing) {
+                EditHeader(state)
+            } else {
+                RemoteHeader(
+                    device = device,
+                    onBack = onBack,
+                    onEdit = state?.let { it::edit },
+                    onGamepad = { if (onOpenGamepadOverlay != null) onOpenGamepadOverlay() else gamepadOpen = true },
                 )
-                if (mode == RemoteMode.Screen && !device.isAndroid) {
-                    IconButton(onClick = { showScreenControls = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            painter = painterResource(NectarIcons.Edit),
-                            contentDescription = stringResource(R.string.screen_controls_edit),
-                            modifier = Modifier.size(NectarIconSize.Md),
-                        )
-                    }
-                }
-                if (device.has("input.gamepad")) {
-                    IconButton(onClick = {
-                        if (onOpenGamepadOverlay != null) onOpenGamepadOverlay() else gamepadOpen = true
-                    }) {
-                        Icon(
-                            painter = painterResource(NectarIcons.Gamepad),
-                            contentDescription = stringResource(R.string.gamepad_open),
-                        )
-                    }
-                }
             }
 
-            // Another phone or tablet (#651) has the touchpad and keyboard only.
             if (!device.isAndroid) {
-                RemoteModeTabs(
-                    selected = mode,
-                    onSelect = { picked ->
-                        if (picked == RemoteMode.Screen && onOpenScreenOverlay != null) onOpenScreenOverlay() else mode = picked
-                    },
-                )
+                PageTabs(pages.pages.filter { !it.hidden || it.id == page.id }, selected = page.id, nameOf = names::page, onSelect = { goTo(it.id) })
             }
 
             // Status banner when offline; denied or unsupported, the controls themselves make
@@ -344,12 +378,13 @@ fun RemoteScreen(
                 modifier = Modifier.weight(1f),
             )
         } else AnimatedContent(
-            targetState = mode,
+            targetState = page.id,
             transitionSpec = {
                 if (reducedMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
-                    val forward = targetState.ordinal >= initialState.ordinal
+                    val order = pages.pages.map { it.id }
+                    val forward = order.indexOf(targetState) >= order.indexOf(initialState)
                     (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { if (forward) it / 8 else -it / 8 } +
                         fadeIn(tween(200))) togetherWith
                         (slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { if (forward) -it / 10 else it / 10 } +
@@ -358,52 +393,25 @@ fun RemoteScreen(
             },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "RemoteModeTransition",
-        ) { currentMode ->
-            when (currentMode) {
-                RemoteMode.Touchpad -> TouchpadView(
-                    pcId = device.id,
-                    pcName = device.name,
-                    core = core,
-                    sensitivity = sensitivity,
-                    utteranceJoiner = utteranceJoiner,
-                    onStatus = onStatus,
-                    canBeTouchpadOnly = landscape,
-                    touchpadOnly = touchpadOnly,
-                    onTouchpadOnly = { touchpadOnlyChosen = it },
-                    pageActive = pageActive,
-                    onBusyChange = { modeBusy = it },
-                    onSwipeLockChange = { modeSwipeLock = it },
+        ) { shownId ->
+            val shown = pages.page(shownId) ?: page
+            if (editing && shown.id == page.id && shown.surface != Surface.SCREEN) {
+                PageEditView(shown, stage(shown), state, Modifier.fillMaxSize())
+            } else if (shown.surface != Surface.SCREEN) {
+                PageView(
+                    page = shown,
+                    stage = stage(shown),
+                    padOnly = PadOnly(touchpadOnly.takeIf { landscape && shown.kind == PageKind.TOUCHPAD }) { touchpadOnlyChosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-                RemoteMode.AirMouse -> AirMouseView(
-                    pcId = device.id,
-                    pcName = device.name,
-                    core = core,
-                    sensitivity = sensitivity,
-                    utteranceJoiner = utteranceJoiner,
-                    onStatus = onStatus,
-                    pageActive = pageActive,
-                    onBusyChange = { modeBusy = it },
-                    onSwipeLockChange = { modeSwipeLock = it },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                RemoteMode.Presentation -> PresentationView(
-                    pcId = device.id,
-                    pcName = device.name,
-                    core = core,
-                    onStatus = onStatus,
-                    pageActive = pageActive,
-                    onBusyChange = { modeBusy = it },
-                    onSwipeLockChange = { modeSwipeLock = it },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                RemoteMode.Screen -> Column(
+            } else {
+                Column(
                     // Above the keyboard while it's open: apps are drawn edge to edge
                     // (Android 15 and later), so it would cover the typing field.
                     modifier = Modifier.fillMaxSize().imePadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (!screenFullScreen && canChooseSource) {
+                    if (!screenFullScreen && canChooseSource && !editing) {
                         OutlinedButton(onClick = { showWindowPicker = true }) {
                             Text(
                                 sharedWindowTitle.ifEmpty { stringResource(R.string.pc_mirror_choose_source) },
@@ -442,7 +450,7 @@ fun RemoteScreen(
                     // The touchpad under the screen: watch the PC and move its pointer together.
                     // While typing, the room goes to the screen and the field.
                     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
-                    val showTouchpad = screenControls.normal.touchpadVisible &&
+                    val showTouchpad = shown.screen?.touchpad == true &&
                         !screenFullScreen && sharedWindowId == null && failedPc != device.id &&
                         !WindowInsets.isImeVisible
                     PcMirrorView(
@@ -461,12 +469,17 @@ fun RemoteScreen(
                         resolution = streamResolution,
                         frameRate = streamFrameRate,
                         onStreamQuality = { showStreamQuality = true },
-                        screenControls = screenControls,
+                        page = shown,
+                        stage = stage(shown),
+                        editing = if (editing) rememberScreenEditing(state, shown, stage(shown), screenFullScreen) else null,
+                        onEdit = state?.let { it::edit },
                         // With the touchpad on, the screen keeps its minimum free below it and
                         // the touchpad then takes whatever the screen's picture didn't need.
                         modifier = Modifier
                             .then(
-                                if (showTouchpad) {
+                                if (editing && !screenFullScreen) {
+                                    Modifier.leaveRoomBelow(EDITING_ROOM)
+                                } else if (showTouchpad) {
                                     Modifier.leaveRoomBelow(TOUCHPAD_MIN_HEIGHT + 10.dp)
                                 } else {
                                     Modifier.weight(1f, fill = false)
@@ -474,7 +487,13 @@ fun RemoteScreen(
                             )
                             .align(Alignment.CenterHorizontally),
                     )
-                    if (showTouchpad) {
+                    if (editing) {
+                        if (!screenFullScreen) {
+                            EditPad(Surface.SCREEN, state, Modifier.fillMaxWidth().weight(1f).heightIn(min = 72.dp))
+                            if (state.sheet == null) EditNoticeBar(state)
+                            EditBar(state, shown, Board.BAR, names, Runs.RIGHT)
+                        }
+                    } else if (showTouchpad) {
                         TouchpadSurface(
                             pcId = device.id,
                             core = core,
@@ -487,20 +506,66 @@ fun RemoteScreen(
             }
         }
     }
-    if (mode == RemoteMode.Screen && showScreenControls) {
-        ScreenControlsSheet(
-            device = device,
-            controls = screenControls,
-            onChange = {
-                if (core.state.value.device(device.id) != null) {
-                    screenControls = it
-                    ScreenControlsPrefs.set(context, device.id, it)
-                }
+    turningOn?.let { button ->
+        TurnOnQuestion(
+            button,
+            names,
+            onTurnOn = {
+                turningOn = null
+                state?.changePage(page.id) { BoardEdits.turnOn(it, button) }
             },
-            onDismiss = { showScreenControls = false },
+            onDismiss = { turningOn = null },
         )
     }
+    if (editing) {
+        EditSheets(state, page, board = if (!onScreenPage) Board.ROWS else if (screenFullScreen) Board.SIDES else Board.BAR, stage(page), onPage = ::goTo)
+    }
 }
+
+/** Back, what this is and which PC it's for, the pencil and the Gamepad. */
+@Composable
+private fun RemoteHeader(device: Device, onBack: () -> Unit, onEdit: (() -> Unit)?, onGamepad: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                painter = painterResource(NectarIcons.Back),
+                contentDescription = stringResource(R.string.action_back),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        ToolTitle(
+            tool = stringResource(if (device.isAndroid) R.string.peer_control else R.string.action_remote_pc),
+            deviceName = device.name,
+            online = device.online,
+            modifier = Modifier.weight(1f),
+        )
+        if (onEdit != null) {
+            IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    painter = painterResource(NectarIcons.Edit),
+                    contentDescription = stringResource(R.string.pages_edit),
+                    modifier = Modifier.size(NectarIconSize.Md),
+                )
+            }
+        }
+        if (device.has("input.gamepad")) {
+            IconButton(onClick = onGamepad) {
+                Icon(
+                    painter = painterResource(NectarIcons.Gamepad),
+                    contentDescription = stringResource(R.string.gamepad_open),
+                )
+            }
+        }
+    }
+}
+
+private val TOUCHPAD_ONLY = ControlPages(listOf(PageKinds.fresh(PageKind.TOUCHPAD)))
+
+/** What's under the picture while its bar is edited: where the touchpad is, a word, and the bar under the thumb. */
+private val EDITING_ROOM = 150.dp
 
 /** The least height the touchpad under the PC's screen gets; it grows into any room left. */
 private val TOUCHPAD_MIN_HEIGHT = 180.dp

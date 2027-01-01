@@ -38,6 +38,37 @@ Item {
             newKey.clear()
             retry.clear()
             panel.os = "windows"
+            panel.detail = ""
+        }
+
+        function shownButtons() {
+            const shown = []
+            find(panel, item => {
+                if (item.visible && item.clicked !== undefined && item.variant !== undefined)
+                    shown.push(item)
+                return false
+            })
+            return shown
+        }
+
+        // The Keychain asks again after each update. Whoever says no there still has the key.
+        function test_a_refused_keychain_leads_to_try_again_first() {
+            panel.os = "osx"
+            panel.detail = "device key: macOS Keychain read failed (OSStatus -128)"
+            const refused = shownButtons()
+            compare(refused[0].text, "Try again")
+            compare(refused[0].variant, "fill")
+            compare(refused[1].text, "Start with a new key")
+            compare(refused[1].variant, "tonal")
+            refused[0].clicked()
+            compare(retry.count, 1)
+            compare(newKey.count, 0)
+
+            panel.detail = "device key: it can't be opened"
+            const lost = shownButtons()
+            compare(lost[0].text, "Start with a new key")
+            compare(lost[0].variant, "fill")
+            compare(lost.filter(b => b.text === "Try again").length, 1)
         }
 
         function test_each_button_does_its_own_thing() {

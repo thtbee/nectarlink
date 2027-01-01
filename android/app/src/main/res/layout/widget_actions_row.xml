@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
-<!-- Quick actions at 4x1: four tiles in a row. -->
+<!-- Quick actions as the widget picker shows it, and until it's first drawn (widget_actions). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/act_root"
     android:layout_width="match_parent"

@@ -9,7 +9,11 @@
 #![cfg_attr(target_os = "macos", allow(dead_code))]
 
 use std::{
-    sync::{Arc, Mutex, mpsc},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     time::{Duration, Instant},
 };
 
@@ -23,8 +27,17 @@ const SAVE_WITHIN: Duration = Duration::from_millis(2500);
 /// Of that, for the settings: the history is saved after them.
 const SETTINGS_WITHIN: Duration = Duration::from_millis(1500);
 
+/// Set while the system ends the session.
+static ENDING: AtomicBool = AtomicBool::new(false);
+
+/// Whether the system ends the session, rather than the user this app.
+pub fn is_ending() -> bool {
+    ENDING.load(Ordering::Acquire)
+}
+
 /// The system ends the session now: notes it, and saves.
 pub fn ending() {
+    ENDING.store(true, Ordering::Release);
     crash::note_ending(Some(Ending::Shutdown));
     save();
 }
@@ -32,6 +45,7 @@ pub fn ending() {
 /// It was called off: the run goes on.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn called_off() {
+    ENDING.store(false, Ordering::Release);
     crash::note_ending(None);
 }
 

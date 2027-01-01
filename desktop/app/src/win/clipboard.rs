@@ -62,6 +62,8 @@ use windows::{
     core::{BOOL, HSTRING, PWSTR, w},
 };
 
+use crate::same_copy::Reported;
+
 #[path = "photo_clipboard.rs"]
 pub(crate) mod photos;
 
@@ -82,10 +84,6 @@ const WATCH_MAX_BITMAP_BYTES: usize = 64 * 1024 * 1024;
 /// such as Snipping Tool write in steps (a bitmap, then a PNG a few hundred
 /// ms later), and reading in between would get in their way (#688).
 const SETTLE: Duration = Duration::from_millis(400);
-/// The same content again this soon is still the same copy: apps write one in
-/// steps, and clipboard tools write it again. Later it's a copy of its own,
-/// which the phone may have copied over meanwhile.
-const SAME_COPY: Duration = Duration::from_secs(2);
 /// How many times in a row the watcher finds the clipboard busy before it
 /// gives a copy up.
 const BUSY_TRIES: u32 = 5;
@@ -153,10 +151,9 @@ type WrittenRich = (Instant, String, Option<String>, Option<String>);
 /// The listener window, once started (as an isize: HWND isn't Send).
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
-/// A fingerprint of the last content reported or written here, and when, so
-/// one copy reported several times (apps often write the clipboard in steps)
-/// is sent once ([`SAME_COPY`]).
-static LAST_REPORTED: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
+/// The [`fingerprint`] of the last content reported or written here, so one copy
+/// reported several times (apps often write the clipboard in steps) is sent once.
+static LAST_REPORTED: Mutex<Option<Reported<u64>>> = Mutex::new(None);
 /// The last rich-text clip written by NectarLink, so if a host-clipboard bridge
 /// (such as the Android emulator's QEMU clipboard pipe) immediately echoes the
 /// same plain text without rich formats, we preserve the rich formats.
@@ -200,15 +197,10 @@ fn fingerprint(clip: &Clip) -> Option<u64> {
     Some(hasher.finish())
 }
 
-/// Notes `clip` as the last content reported or written here.
-fn note_reported(clip: &Clip) {
+/// Notes `clip`, a text, as the last content, written here by NectarLink.
+fn note_written(clip: &Clip) {
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        fingerprint(clip).map(|print| (print, Instant::now()));
-}
-
-/// Whether content with this fingerprint is still the copy in `last`, `now`.
-fn same_copy(print: u64, last: Option<(u64, Instant)>, now: Instant) -> bool {
-    last.is_some_and(|(seen, at)| seen == print && now.saturating_duration_since(at) < SAME_COPY)
+        fingerprint(clip).map(|print| Reported::written(print, Instant::now()));
 }
 
 /// Starts watching the clipboard; `on_copy` gets each newly copied text or
@@ -351,13 +343,15 @@ fn on_clipboard_changed(hwnd: HWND) -> bool {
         }
     }
     let Some(print) = fingerprint(&clip) else { return true };
+    // A password or a code NectarLink wrote, put there again by another app without its mark.
+    if matches!(&clip, Clip::Text { text, .. } if crate::last_private::is(text)) {
+        return true;
+    }
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
-        let now = Instant::now();
-        if same_copy(print, *last, now) {
-            return true;
-        }
-        *last = Some((print, now));
+        let text = matches!(clip, Clip::Text { .. });
+        let Some(copy) = Reported::copied(print, text, last.as_ref(), Instant::now()) else { return true };
+        *last = Some(copy);
     }
     if let Some(on_copy) = ON_COPY.get() {
         on_copy(clip, no_history);

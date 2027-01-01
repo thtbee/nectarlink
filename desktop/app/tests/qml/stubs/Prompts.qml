@@ -13,6 +13,7 @@ QtObject {
     property string pcMirrorPromptDeviceId: ""
     property string pcMirrorPromptDeviceName: ""
     property bool pcMirrorPromptCamera: false
+    property bool pcMirrorPromptMonitor: false
     property bool pcMirrorPromptPc: false
     property string pcMirrorPromptControl: ""
     property string pcAudioPromptDeviceId: ""

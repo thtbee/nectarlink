@@ -9,7 +9,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:send_clipboard:{dev}"),
             title: "Send clipboard".into(),
-            subtitle: "Send copied text or image to Pixel 9".into(),
+            subtitle: String::new(),
             category: "Actions".into(),
             icon: "clipboard".into(),
             badge: "Pixel 9".into(),
@@ -20,7 +20,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:ring:{dev}"),
             title: "Find phone".into(),
-            subtitle: "Make Pixel 9 ring at full volume".into(),
+            subtitle: "Rings at full volume".into(),
             category: "Actions".into(),
             icon: "ring".into(),
             badge: "Pixel 9".into(),
@@ -31,7 +31,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("action:open_last_photo:{dev}"),
             title: "Open last photo".into(),
-            subtitle: "Open the newest photo or screenshot from Pixel 9".into(),
+            subtitle: String::new(),
             category: "Actions".into(),
             icon: "photo".into(),
             badge: "Pixel 9".into(),
@@ -54,7 +54,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: "action:continuity_photo".into(),
             title: "Take photo with phone".into(),
-            subtitle: "Capture a photo on your phone and paste it".into(),
+            subtitle: "Pastes into the window you're in".into(),
             category: "Actions".into(),
             icon: "camera".into(),
             badge: "Camera".into(),
@@ -65,7 +65,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: "action:continuity_scan".into(),
             title: "Scan document with phone".into(),
-            subtitle: "Scan a document on your phone and paste it".into(),
+            subtitle: "Pastes into the window you're in".into(),
             category: "Actions".into(),
             icon: "scan".into(),
             badge: "Camera".into(),
@@ -75,8 +75,8 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         },
         PaletteCandidate {
             id: format!("action:record_voice:{dev}"),
-            title: "Record voice".into(),
-            subtitle: "Open voice recordings folder for Pixel 9".into(),
+            title: "Open voice recordings".into(),
+            subtitle: "Pixel 9".into(),
             category: "Actions".into(),
             icon: "mic".into(),
             badge: "Pixel 9".into(),
@@ -120,7 +120,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         PaletteCandidate {
             id: format!("mirror_app:{dev}:com.whatsapp\tWhatsApp"),
             title: "Mirror WhatsApp".into(),
-            subtitle: "Open WhatsApp in a window from Pixel 9".into(),
+            subtitle: String::new(),
             category: "Mirror Apps".into(),
             icon: "mirror".into(),
             badge: "Pixel 9".into(),
@@ -144,7 +144,7 @@ fn fuzzy_search_ranks_all_planned_palette_commands() {
     assert_eq!(top("last photo"), "Open last photo");
     assert_eq!(top("shelf"), "Open Shelf");
     assert_eq!(top("mirror whatsapp"), "Mirror WhatsApp");
-    assert_eq!(top("record voice"), "Record voice");
+    assert_eq!(top("record voice"), "Open voice recordings");
     assert_eq!(top("take photo"), "Take photo with phone");
     assert_eq!(top("scan doc"), "Scan document with phone");
     assert_eq!(top("wake pc"), "Wake PC");
@@ -285,6 +285,69 @@ fn search_across_500_candidates_stays_fast() {
         "expected < 1 s fuzzy search for 500+ candidates, took {} ms",
         fastest.as_millis()
     );
+}
+
+/// The sample commands, the pages the tests name, and Settings.
+fn with_settings() -> Vec<PaletteCandidate> {
+    let mut all = sample_candidates();
+    let send = all[0].clone();
+    for (page, title) in [("notifications", "Go to Notifications"), ("settings", "Go to Settings")] {
+        all.push(PaletteCandidate {
+            id: format!("nav:{page}"),
+            title: title.into(),
+            subtitle: String::new(),
+            category: "Navigation".into(),
+            badge: "Page".into(),
+            keywords: format!("navigate go to open page {page} {title}"),
+            base_boost: 50,
+            ..send.clone()
+        });
+    }
+    all.push(quit_candidate());
+    all.extend(setting_candidates(crate::settings_index::targets(true)));
+    all
+}
+
+#[test]
+fn settings_are_found_and_open_on_their_row() {
+    let all = with_settings();
+    let top = |q: &str| filter_and_rank(&all, q).first().map(|c| c.id.clone()).unwrap_or_default();
+    assert_eq!(top("dark mode"), "settings:appearance:Mode");
+    assert_eq!(top("download folder"), "settings:files:Save received files in");
+    assert_eq!(top("clipboard history"), "settings:storage:Clipboard history");
+    assert_eq!(top("appearance"), "settings:appearance");
+    assert_eq!(top("telemetry"), "settings:storage:Send a daily count");
+    let found = filter_and_rank(&all, "dark mode");
+    assert_eq!((found[0].subtitle.as_str(), found[0].category.as_str()), ("Appearance", "Settings"));
+    assert_eq!(
+        execute("settings:appearance:Mode"),
+        Some(PaletteUiAction::OpenSetting { link: "settings:appearance:Mode".into() })
+    );
+}
+
+#[test]
+fn what_the_palette_does_comes_before_a_setting_that_fits_as_well() {
+    let all = with_settings();
+    let top = |q: &str| filter_and_rank(&all, q).first().map(|c| c.title.clone()).unwrap_or_default();
+    for (query, title) in [
+        ("notifications", "Go to Notifications"),
+        ("settings", "Go to Settings"),
+        ("send clipboard", "Send clipboard"),
+        ("find phone", "Find phone"),
+        ("wake pc", "Wake PC"),
+        ("mirror whatsapp", "Mirror WhatsApp"),
+        ("quit", "Quit NectarLink"),
+    ] {
+        let expected = all.iter().any(|c| c.title == title);
+        assert!(expected, "{title} is there to be found");
+        assert_eq!(top(query), title, "{query}");
+    }
+}
+
+#[test]
+fn settings_stay_out_of_the_list_the_palette_opens_with() {
+    let shown = filter_and_rank(&with_settings(), "");
+    assert!(!shown.is_empty() && shown.iter().all(|c| !c.id.starts_with(SETTING_PREFIX)));
 }
 
 /// The candidates for a given state, built by the same providers the open
@@ -437,6 +500,7 @@ mod built {
             handoff: None,
             notifications_paused: false,
             island_hidden: false,
+            own_popups: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: vec![pixel, tab],
@@ -499,7 +563,8 @@ mod built {
             format!("action:send_clipboard:{a} | Send clipboard | Actions | Pixel 9 | 95"),
             format!("action:ring:{a} | Find phone | Actions | Pixel 9 | 92"),
             format!("action:open_last_photo:{a} | Open last photo | Actions | Pixel 9 | 90"),
-            format!("action:record_voice:{a} | Record voice | Actions | Pixel 9 | 84"),
+            format!("action:record_voice:{a} | Open voice recordings | Actions | Pixel 9 | 84"),
+            format!("action:wifi_share:{a} | Share a Wi-Fi network | Actions | Pixel 9 | 61"),
             "action:toggle_shelf | Open Shelf | Actions | Shelf | 91".to_owned(),
             "action:continuity_photo | Take photo with phone | Actions | Camera | 88".to_owned(),
             "action:continuity_scan | Scan document with phone | Actions | Camera | 86".to_owned(),
@@ -561,6 +626,7 @@ mod built {
         for (page, title) in [
             ("home", "Go to Home"),
             ("notifications", "Go to Notifications"),
+            ("chat", "Go to Chat"),
             ("messages", "Go to Messages"),
             ("calls", "Go to Calls"),
             ("photos", "Go to Photos"),
@@ -607,14 +673,14 @@ mod built {
         assert_eq!(find("action:continuity_scan").shortcut, "Ctrl+Alt+D");
         assert_eq!(find("action:wake_pc").subtitle, "Ready on Ethernet");
         let send = find(&format!("action:send_clipboard:{a}"));
-        assert_eq!(send.subtitle, "Send copied text or image to Pixel 9");
+        assert_eq!(send.subtitle, "", "its title says it");
         assert_eq!(send.keywords, "send clipboard copy paste share text image Pixel 9");
         assert_eq!(find(&format!("text_thread:{a}:t1")).subtitle, "+15550101 · Pixel 9");
-        assert_eq!(find(&format!("text_thread:{a}:t4")).subtitle, "Open conversation on Pixel 9");
-        assert_eq!(find(&format!("call_contact:{a}:+15550105")).subtitle, "Place call on Pixel 9");
+        assert_eq!(find(&format!("text_thread:{a}:t4")).subtitle, "");
+        assert_eq!(find(&format!("call_contact:{a}:+15550105")).subtitle, "");
         assert_eq!(find(&format!("call_contact:{a}:+15550102")).subtitle, "+15550102 · Pixel 9");
         let app = find(&format!("mirror_app:{a}:com.whatsapp\tWhatsApp"));
-        assert_eq!(app.subtitle, "Open WhatsApp in a window from Pixel 9");
+        assert_eq!(app.subtitle, "");
         assert_eq!(app.keywords, "mirror app open launch window WhatsApp com.whatsapp Pixel 9");
         let clip = find("clip_copy:c1");
         assert_eq!((clip.subtitle.as_str(), clip.icon.as_str()), ("From Pixel 9", "copy"));
@@ -673,6 +739,7 @@ mod built {
             handoff: None,
             notifications_paused: false,
             island_hidden: false,
+            own_popups: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: Vec::new(),
@@ -700,6 +767,7 @@ mod built {
         for page in [
             "home",
             "notifications",
+            "chat",
             "messages",
             "calls",
             "photos",
@@ -713,6 +781,24 @@ mod built {
         }
         // No phone to call the copied number from.
         assert_eq!(ids, expected);
+    }
+
+    /// The pages have no line under their names, but what's on them still finds them.
+    #[test]
+    fn a_page_is_found_by_whats_on_it() {
+        let files = Files::new("pages");
+        let built = candidates(representative(&files));
+        assert!(built.iter().filter(|c| c.id.starts_with("nav:")).all(|c| c.subtitle.is_empty()));
+        for (query, page) in [
+            ("dialpad", "Go to Calls"),
+            ("mms", "Go to Messages"),
+            ("inline replies", "Go to Notifications"),
+            ("hotkeys", "Go to Settings"),
+            ("tiles", "Go to Deck"),
+            ("recordings that went between", "Go to Timeline"),
+        ] {
+            assert_eq!(filter_and_rank(&built, query).first().unwrap().title, page, "{query}");
+        }
     }
 
     #[test]
@@ -737,6 +823,15 @@ mod built {
         let hidden_on = candidates(inputs);
         let item = hidden_on.iter().find(|c| c.id == "action:show_island").expect("show island action");
         assert_eq!(item.title, "Show Nectar Island");
+    }
+
+    #[test]
+    fn the_pop_ups_can_be_gone_to_while_there_are_any() {
+        let files = Files::new("own-popups");
+        assert!(candidates(representative(&files)).iter().all(|c| c.id != "action:own_popups"));
+        let mut inputs = representative(&files);
+        inputs.own_popups = true;
+        assert!(candidates(inputs).iter().any(|c| c.id == "action:own_popups"));
     }
 
     #[test]

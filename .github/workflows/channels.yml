@@ -3,7 +3,7 @@
 # A release published (by a maintainer, from the release workflow's draft):
 # the stable channel's feed points at it, where installs on Stable find it
 # (write-feed.py, publish-feed.sh). Run by hand to point it at a given
-# release again.
+# release again, also an older one: whoever hasn't updated yet then stays where they are.
 name: Channels
 
 on:
@@ -50,8 +50,8 @@ jobs:
     name: Point the stable feed at the release
     needs: signer
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    timeout-minutes: 40
+    # Holds FEED_SIGNING_KEY and the second place's keys, for main and release tags only.
     environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
@@ -95,6 +95,10 @@ jobs:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
       - name: Publish the stable feed
+        id: feed
+        env:
+          # By hand it may go back to an older release, which takes the newer one back.
+          TAKE_BACK: ${{ github.event_name == 'workflow_dispatch' }}
         run: bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord
         # Once, when it's published; pointing the feed again posts nothing.
@@ -107,3 +111,17 @@ jobs:
           NOTES: ${{ github.event.release.body }}
         run: |
           printf '%s\n' "$NOTES" | python3 .github/scripts/discord-post.py "${TITLE:-NectarLink $TAG}" "$LINK"
+      # Last, and also when a step after the feed failed: the feed on GitHub is out by now, and
+      # nothing here holds it up. It fails loudly; this workflow or second-place.yml does it again.
+      - name: Copy the release to the second place
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET }}
+        run: python3 .github/scripts/second-place.py stable.sig.json
+      - name: Check that the apps get it
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          SECOND: ${{ secrets.R2_ENDPOINT != '' && '--second' || '' }}
+        run: python3 .github/scripts/check-published.py stable.sig.json $SECOND

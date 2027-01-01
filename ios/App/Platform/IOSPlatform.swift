@@ -262,8 +262,9 @@ final class IOSPlatform: Platform {
 
     // MARK: Contacts
 
-    func contacts(query: String?, offset: UInt32, limit: UInt32) -> [Contact] {
-        isShared(.contacts) ? book.list(query: query, offset: Int(offset), limit: Int(limit)) : []
+    func contacts(query: String?, offset: UInt32, limit: UInt32) throws -> [Contact] {
+        guard isShared(.contacts) else { throw ReadFailure.Failed(reason: "contacts are off") }
+        return try book.list(query: query, offset: Int(offset), limit: Int(limit))
     }
 
     func backupContacts(after: Int64, limit: UInt32, seen: String?) -> BackupContactsPage? {
@@ -326,8 +327,14 @@ enum IOSCapabilities {
         // A PC then sends its screen in half the data.
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { ids.append(CapabilityID.mirrorDecodeHevc) }
         if canUnlock { ids += [CapabilityID.unlockKey, CapabilityID.unlockLinuxKey] }
-        // iOS asks on the iPhone before a photo is deleted.
-        if photos { ids += [CapabilityID.photosRead, CapabilityID.photosStream, CapabilityID.photosDeleteAsk] }
+        // iOS asks on the iPhone before a photo is deleted, and leaves the place in what it gives the app.
+        // A PC moves photos only from a phone that says both, and that it's one that would say so.
+        if photos {
+            ids += [
+                CapabilityID.photosRead, CapabilityID.photosStream, CapabilityID.photosPlace, CapabilityID.photosTrashCheck,
+                CapabilityID.photosDeleteAsk,
+            ]
+        }
         if screen { ids += [CapabilityID.mirrorCapture, CapabilityID.mirrorAudioPlayback] }
         if camera { ids.append(CapabilityID.cameraCapture) }
         if contacts { ids += [CapabilityID.contactsRead, CapabilityID.backupContacts] }

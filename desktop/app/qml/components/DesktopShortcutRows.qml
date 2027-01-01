@@ -69,8 +69,8 @@ Column {
         iconPath: StrokeIcons.keyboard
         title: qsTr("Your desktop environment manages these shortcuts")
         description: rows.desktop && rows.desktop.canChange
-            ? qsTr("On Wayland the keys are set in your desktop's settings, not here.")
-            : qsTr("On Wayland the keys are set in your desktop's settings or its config file, not here.")
+            ? ""
+            : qsTr("Set them in its settings or its config file.")
         Button {
             objectName: "changeDesktopShortcuts"
             visible: Boolean(rows.desktop && rows.desktop.canChange)

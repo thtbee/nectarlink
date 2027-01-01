@@ -344,21 +344,19 @@ Item {
     }
 
     // The files of a send that waits, each to cancel alone. It folds away once they go.
-    Item {
+    Grow {
         id: fileList
         objectName: "fileList"
         anchors.top: bubble.bottom
         anchors.right: attachment.mine ? bubble.right : undefined
         anchors.left: attachment.mine ? undefined : bubble.left
         width: Math.min(attachment.maxWidth, 300)
-        height: attachment.fileNames.length > 0 ? listColumn.height + 4 : 0
-        visible: height > 0
-        clip: true
-        Behavior on height { enabled: attachment.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        open: attachment.fileNames.length > 0
         Column {
             id: listColumn
-            width: parent.width
+            width: fileList.width
             topPadding: 4
+            bottomPadding: 4
             Repeater {
                 model: attachment.fileNames.slice(0, attachment.filesShown)
                 delegate: Item {
@@ -414,6 +412,7 @@ Item {
 
     Txt {
         id: meta
+        Glide { item: meta }
         anchors.top: fileList.bottom
         anchors.topMargin: 3
         anchors.right: attachment.mine ? bubble.right : undefined

@@ -192,7 +192,7 @@ fn join_unseen(
 fn say_not_allowed(name: &str, profile: &str) {
     let message = tr!(
         "Hotspot",
-        "Couldn't join %1's hotspot. Windows shows NectarLink the Wi-Fi networks around only while apps may use your location. Allow it, or pick %2 in Windows' Wi-Fi list.",
+        "Couldn't join %1's hotspot. To see Wi-Fi networks, NectarLink needs Windows' location permission. Allow it, or pick %2 in Windows' Wi-Fi list.",
         name,
         profile
     );

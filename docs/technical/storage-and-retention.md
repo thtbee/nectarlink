@@ -12,9 +12,17 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 
 ```text
 <data_dir>/
+├── ran-well                      The version whose window or tray icon was there, for the updater (Windows)
+├── update-watch.json             How often a new version failed to start, until it ran properly once (Windows)
+├── update-waiting.json           Since when an update has waited for a quiet moment (Windows)
+├── trial/                        A copy of the database and settings while a new version is tried, removed right after (Windows)
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
 ├── nectarlink.db                 SQLite database (WAL mode, schema v18)
+├── nectarlink.db.v<n>            The database before its last upgrade, from schema n, without chats from apps (30 days)
+├── nectarlink.db.damaged-<time>  A database that couldn't be read, set aside for a new one (30 days)
+├── nectarlink.db.newer-<time>    A newer version's database, set aside when an older version went back to its copy (30 days)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
+├── clipboard_history.choices.json What's chosen for the clipboard history (on or off, Incognito, limits), not sealed
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
 ├── incoming/
@@ -22,6 +30,8 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── queue_staging/
 │   └── <queue_id>/               Copies of shared Android files (open FDs) that have to wait
 ├── notification-rules.json       Per-app notification mute/banner rules (desktop)
+├── fuse-stage/                   Linux: files being written to a phone's folder; what a run leaves is saved at the next start (desktop)
+├── Unsaved files/                Linux: files that never reached a phone, when the folder for received files can't take them (desktop)
 ├── keyring.json                  Linux: moving the key into the keyring or out of it, until it's done (desktop)
 ├── notifications.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
 ├── notification-history.enc      Dismissed notifications, 1 to 30 days, sealed (desktop)
@@ -30,12 +40,14 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
 ├── desktop-settings.json         The app's settings (desktop)
+├── desktop-settings.last.json    The same as last saved, for when that file is damaged or gone (desktop)
+├── desktop-settings.old-<day>.json  A settings file with something in it that couldn't be read, 10 at most (desktop)
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 
-## SQLite Schema (v14)
+## SQLite Schema (v18)
 
-Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 17` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 12 application tables: 8 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`, `finished_transfers`, `chat_pictures`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
+Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 18` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 12 application tables: 8 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`, `finished_transfers`, `chat_pictures`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
 
 | Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
 |---|---|---|---|---|
@@ -54,7 +66,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v17`) inside its own transaction and bumps `PRAGMA user_version`:
+`Store::open` checks `PRAGMA user_version`. A database of a newer schema (`user_version > MIGRATIONS.len()`) is used as it is when its `readable_from` says so, and otherwise the copy is put back (see below). An older one gets every pending migration in `MIGRATIONS` (`v1` → `v18`) in one transaction, which also sets `PRAGMA user_version`, so an upgrade that's cut off leaves the database as it was:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -63,7 +75,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v5**: `timeline` (`STRICT`) and `meta` (`STRICT`).
 - **v6**: `chat_threads` and `chat_messages`.
 - **v7**: `send_queue`.
-- **v8**: `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name). Two accounts on one computer share its install ID, so from 0.1.8 `cleanup_peers` also compares the account ID each one told this device, kept in `meta` as `account:<peer>` until it's unpaired.
+- **v8**: `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name). Two accounts on one computer share its install ID, so from 0.1.8 `cleanup_peers` also compares the account ID each one told this device, kept in `meta` as `account:<peer>` until it's unpaired. Two computers with a copy of one Windows share both, so from 0.1.9 it compares the computer ID too (`computer:<peer>`).
 - **v9**: `unlock_vault` (`STRICT`, ADR 0009).
 - **v10**: `chat_messages.deleted` (keeps rows deleted on the PC hidden so repeated notifications do not bring them back).
 - **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
@@ -74,6 +86,24 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 - **v16**: `finished_transfers` (`STRICT`).
 - **v17**: `chat_pictures` (`STRICT`); `chat_messages.avatar` becomes the picture's ID.
 - **v18**: `chat_threads.sealed_id`; `thread_id` is a keyed hash in a chat that has one.
+
+### Copies and Damage (`store/copies.rs`)
+
+- **Before an upgrade** the database is copied to `nectarlink.db.v<n>` (`VACUUM INTO` another name, flushed, then renamed). Chats from other apps are left out, since they're sealed only from v18 on. One copy is kept, for 30 days, and it goes with **Clear everything** and when a device is unpaired. When there's no room for it, the upgrade goes on without.
+- **A damaged database** (`SQLITE_CORRUPT` or `SQLITE_NOTADB` while opening it; `peers`, `peer_toggles` and `meta` are read through then) is replaced by a new one, made from the first of these that works: those three tables of the damaged one, all or none, and its Timeline if it reads; the copy; nothing. Unlocking with a phone is never brought back. The new one is made whole as `nectarlink.db.restoring`, renamed to `nectarlink.db.restored`, the damaged one and its log are moved to `nectarlink.db.damaged-<time>`, and it takes its place. A start that finds `nectarlink.db.restored` goes on from there. `Node::take_restored_storage` tells the app once.
+- **Going back to an older version.** `meta` has `readable_from`: the oldest schema whose app can use the database (from 0.1.9). A migration that only adds tables, or columns with a default, is listed in `ONLY_ADDS` (`store/schema.rs`) and doesn't raise it, so the older app uses the database as it is and nothing is lost. After any other migration the older app makes a new database from `nectarlink.db.v<n>`, sets the newer one aside whole as `nectarlink.db.newer-<time>`, and tells the user once. It takes over from the newer one what must not be undone: devices unpaired since are removed, a switch that's off in either stays off, an unlock enrollment has to be the same in both, and `finished_transfers`, `cancelled_transfers` and the IDs of received notes come along. Sends and chat notes that waited are kept only if the newer one still has them, and come back as failed, for the user to send again. If the newer database can't be read, every device's permissions are off until the user turns them on again, and unlocking is set up again by hand. Without a copy it's refused, as before. `data_fit` tells an updater which of these it would be, changing nothing. AI agents' permissions aren't in the database, so they stay as they are.
+- **Other files:** one whose format changes so that the version before can't read it gets a new name. The old file stays for 30 days, for that version.
+- Any other error (locked, disk full) leaves the file alone and ends the start, as before.
+
+### Starting Empty (`NodeConfig::start_empty`)
+
+What the user wants gone at each start (`StartEmpty`: `clipboard`, `transfers`, `chats`, `timeline`) is deleted in `Node::start`, after the database and the clipboard history are open and before anything can read them, connect or raise an event. The deletes in the database are one transaction (`Store::start_empty`), so a crash leaves them for the next start.
+
+- **transfers**: `timeline` rows of kind `file`. **timeline**: every other row that isn't a chat's note. **chats**: notes with `target = ''` (sent or received) and all of `chat_threads`, `chat_messages` and `chat_pictures`. A note that waits, is on its way or failed stays, and nothing is owed to the other device.
+- **clipboard**: unpinned clips, with their `timeline` rows. When the key store is locked they go as soon as the index can be read (`ClipboardHistoryStore::start_empty`).
+- **notifications**, on the PC only and by the app itself: `notification_store::start_empty_at` removes `notification-history.enc`, a plain one from 0.1.7 and copies set aside, before the core starts. Nothing in it has to stay, so it isn't opened and a locked key store doesn't matter. A file that can't be removed isn't read, and is tried again before each save. `notification-cleared.enc` stays, or what was cleared here would come back.
+- `send_queue`, `cancelled_transfers`, `finished_transfers`, peers and `meta` aren't touched, nor is the copy from before an upgrade.
+- The PC passes it once per process. Android's core also stops in the background and starts again in the same process, so `EmptyStart` passes it only in the first start of a process and the first after **Quit**.
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 
@@ -170,6 +200,7 @@ Clipboard text and images, links and task alerts in `send_queue` are sealed with
 Recent clipboard items are persisted in `<data_dir>/clipboard_history.enc` and `<data_dir>/clipboard_images/<id>.enc`:
 
 - **At-Rest Protection (`KeyProtector`)**: Both the CBOR index (`clipboard_history.enc`, prefixed with 5-byte magic header `NLCB\x01`) and each image file (`clipboard_images/<id>.enc`, prefixed with 5-byte magic header `NLCI\x01`) are sealed directly via `KeyProtector::seal` and `KeyProtector::open` (`DpapiKeyProtector` using Windows DPAPI tied to the user logon credential on Windows, or `KeystoreKeyProtector` using AES-256-GCM inside Android Keystore on Android).
+- **Choices kept apart**: Whether the history is on, Incognito and its limits are also in `clipboard_history.choices.json`, with no clips in it. When the index can't be opened and is cleared, the new one takes them from there; if that file isn't there either, the history stays off until it's turned on. So does one that takes the place of an index set aside as `clipboard_history.enc.bad`.
 - **Atomic Writes**: Updates write to `.tmp` files (`clipboard_history.enc.tmp` and `<id>.enc.tmp`) and atomically rename them into place.
 - **Retention Limits**:
   - Up to `MAX_CLIPBOARD_HISTORY = 50` unpinned entries by default; the PC's settings can change it.

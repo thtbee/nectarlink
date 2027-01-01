@@ -9,10 +9,8 @@ use std::{collections::HashMap, future::poll_fn, pin::Pin, task::Poll};
 
 use tokio::sync::Notify;
 use zbus::{
-    Connection, MatchRule, Message, MessageStream,
-    export::futures_core::Stream,
-    message::Type,
-    zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Value},
+    Connection, DynamicType, MatchRule, Message, MessageStream, OwnedObjectPath, OwnedVariant, Variant,
+    export::futures_core::Stream, message::Type,
 };
 
 use super::{
@@ -33,10 +31,8 @@ const CONFIGURE_SINCE: u32 = 2;
 /// Before a session the portal closed is opened again.
 const REOPEN_AFTER: Duration = Duration::from_secs(5);
 
-const SHORTCUT_IDS: [&str; 5] = ["take-photo", "scan-document", "command-palette", "shelf", "lock-phone"];
-
-type Options<'a> = HashMap<&'static str, Value<'a>>;
-type Response = HashMap<String, OwnedValue>;
+type Options<'a> = HashMap<&'static str, Variant<'a>>;
+type Response = HashMap<String, OwnedVariant>;
 
 /// The shortcuts as the desktop has them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -122,7 +118,7 @@ pub(super) struct App<'a> {
 pub(super) fn run(stop: &AtomicBool, emit: &dyn Fn(TrayEvent)) -> bool {
     let app = App { stop, wake: &WAKE, configure: &CONFIGURE, specs: &hotkey_specs, emit, show: &show };
     zbus::block_on(async {
-        let connect = async { zbus::connection::Builder::session()?.method_timeout(ANSWER).build().await };
+        let connect = async { zbus::connection::Builder::session().method_timeout(ANSWER).build().await };
         match connect.await {
             Ok(conn) => serve(&conn, &app).await,
             Err(error) => {
@@ -191,18 +187,15 @@ struct Portal<'a> {
 impl<'a> Portal<'a> {
     async fn listen(conn: &'a Connection) -> Option<Self> {
         // Before any call, so no answer is missed.
-        let from_portal = MatchRule::builder().msg_type(Type::Signal).sender(PORTAL).ok()?.build();
+        let from_portal = MatchRule::builder().msg_type(Type::Signal).sender(PORTAL).build().ok()?;
         let owners = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(BUS)
-            .ok()?
             .interface(BUS)
-            .ok()?
             .member("NameOwnerChanged")
-            .ok()?
             .add_arg(PORTAL)
-            .ok()?
-            .build();
+            .build()
+            .ok()?;
         Some(Self {
             conn,
             signals: MessageStream::for_match_rule(from_portal, conn, None).await.ok()?,
@@ -281,7 +274,7 @@ impl<'a> Portal<'a> {
             }
         } else {
             bound.clear();
-            bound.extend(SHORTCUT_IDS.iter().filter(|id| keys.keys.iter().any(|(known, _)| known == *id)));
+            bound.extend(keys.keys.iter().map(|(known, _)| known.clone()));
         }
         (app.show)(Some(keys.clone()));
 
@@ -332,7 +325,7 @@ impl<'a> Portal<'a> {
                     // A shortcut removed in the app does nothing, whatever the desktop keeps.
                     if let Ok((_, id, _, _)) =
                         message.body().deserialize::<(OwnedObjectPath, String, u64, Response)>()
-                        && portal_shortcut_ids(&(app.specs)()).contains(&id.as_str())
+                        && portal_shortcut_ids(&(app.specs)()).contains(&id)
                         && let Some(event) = parse_portal_shortcut_id(&id)
                     {
                         (app.emit)(event);
@@ -358,24 +351,25 @@ impl<'a> Portal<'a> {
     async fn open(&mut self) -> Option<OwnedObjectPath> {
         let token = self.token();
         let options = Options::from([
-            ("handle_token", Value::from(token.as_str())),
-            ("session_handle_token", Value::from(token.as_str())),
+            ("handle_token", Variant::from(token.as_str())),
+            ("session_handle_token", Variant::from(token.as_str())),
         ]);
         let reply = self.call(SHORTCUTS, "CreateSession", &(options,)).await.ok()?;
         let request = reply.body().deserialize::<OwnedObjectPath>().ok()?;
         let answer = self.answer(&request).await?;
         // A string by the documentation; some portals send a path.
         let handle = answer.get("session_handle")?;
-        let handle = <&str>::try_from(handle).map(str::to_owned).ok().or_else(|| {
-            <zbus::zvariant::ObjectPath<'_>>::try_from(&**handle).ok().map(|p| p.as_str().to_owned())
-        })?;
+        let handle = <&str>::try_from(handle)
+            .map(str::to_owned)
+            .ok()
+            .or_else(|| <zbus::ObjectPath<'_>>::try_from(&**handle).ok().map(|p| p.as_str().to_owned()))?;
         OwnedObjectPath::try_from(handle).ok()
     }
 
     /// The shortcuts the desktop has kept from before.
     async fn list(&mut self, session: &OwnedObjectPath) -> Vec<(String, String)> {
         let token = self.token();
-        let options = Options::from([("handle_token", Value::from(token.as_str()))]);
+        let options = Options::from([("handle_token", Variant::from(token.as_str()))]);
         let Ok(reply) = self.call(SHORTCUTS, "ListShortcuts", &(session, options)).await else {
             return Vec::new();
         };
@@ -390,7 +384,7 @@ impl<'a> Portal<'a> {
         session: &OwnedObjectPath,
         specs: &HotkeySpecs,
     ) -> zbus::Result<OwnedObjectPath> {
-        let (photo, scan, palette, shelf, lock_phone) = specs;
+        let (photo, scan, palette, shelf, lock_phone, adb) = specs;
         // The desktop lists these in its shortcut settings, in the app's language.
         let shortcuts = [
             ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo),
@@ -399,17 +393,23 @@ impl<'a> Portal<'a> {
             ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf),
             ("lock-phone", crate::i18n::tr!("Shortcuts", "Lock phone"), lock_phone),
         ];
-        let shortcuts: Vec<(&str, Options<'_>)> = shortcuts
+        let of_adb =
+            adb.iter().map(|a| (crate::adb_commands::id_of(a.number), format!("adb: {}", a.name), &a.keys));
+        let shortcuts: Vec<(String, Options<'_>)> = shortcuts
             .into_iter()
+            .map(|(id, description, spec)| (id.to_owned(), description, spec))
+            .chain(of_adb)
             .filter_map(|(id, description, spec)| {
                 let trigger = hotkey_to_portal_trigger(spec)?;
-                let about =
-                    [("description", Value::from(description)), ("preferred_trigger", Value::from(trigger))];
+                let about = [
+                    ("description", Variant::from(description)),
+                    ("preferred_trigger", Variant::from(trigger)),
+                ];
                 Some((id, Options::from(about)))
             })
             .collect();
         let token = self.token();
-        let options = Options::from([("handle_token", Value::from(token.as_str()))]);
+        let options = Options::from([("handle_token", Variant::from(token.as_str()))]);
         let reply = self.call(SHORTCUTS, "BindShortcuts", &(session, shortcuts, "", options)).await?;
         reply.body().deserialize()
     }
@@ -418,7 +418,7 @@ impl<'a> Portal<'a> {
         let version = self.call("org.freedesktop.DBus.Properties", "Get", &(SHORTCUTS, "version")).await;
         version
             .ok()
-            .and_then(|reply| reply.body().deserialize::<OwnedValue>().ok())
+            .and_then(|reply| reply.body().deserialize::<OwnedVariant>().ok())
             .and_then(|version| u32::try_from(version).ok())
             .is_some_and(|version| version >= CONFIGURE_SINCE)
     }
@@ -474,12 +474,12 @@ mod tests {
             path
         }
 
-        fn list(&self) -> Value<'static> {
+        fn list(&self) -> Variant<'static> {
             let kept = self.kept.lock().unwrap().clone();
             let entry = |(id, key): (String, String)| {
-                (id, HashMap::from([("trigger_description".to_owned(), Value::from(key))]))
+                (id, HashMap::from([("trigger_description".to_owned(), Variant::from(key))]))
             };
-            Value::from(kept.into_iter().map(entry).collect::<Vec<_>>())
+            Variant::from(kept.into_iter().map(entry).collect::<Vec<_>>())
         }
 
         fn note(&self, call: impl Into<String>) {
@@ -506,7 +506,7 @@ mod tests {
             self.note("create");
             let session = format!("{DESKTOP}/session/{}", text(&options, "session_handle_token"));
             conn.object_server().at(session.as_str(), FakeSession(self.calls.clone())).await.unwrap();
-            let results = Options::from([("session_handle", Value::from(session))]);
+            let results = Options::from([("session_handle", Variant::from(session))]);
             self.respond(conn, &text(&options, "handle_token"), results).await
         }
 
@@ -556,7 +556,7 @@ mod tests {
                     *key = "Meta+S".into();
                 }
             }
-            let list = OwnedValue::try_from(self.list()).unwrap();
+            let list = OwnedVariant::try_from(self.list()).unwrap();
             let body = (session, Vec::<(String, Response)>::try_from(list).unwrap());
             conn.emit_signal(None::<&str>, DESKTOP, SHORTCUTS, "ShortcutsChanged", &body).await.unwrap();
         }
@@ -582,7 +582,7 @@ mod tests {
     }
 
     fn specs(palette: &str, shelf: &str) -> HotkeySpecs {
-        (String::new(), String::new(), palette.to_owned(), shelf.to_owned(), String::new())
+        (String::new(), String::new(), palette.to_owned(), shelf.to_owned(), String::new(), Vec::new())
     }
 
     /// Waits for `ready`, a few seconds at most.
@@ -598,8 +598,7 @@ mod tests {
     fn the_desktop_keeps_the_keys_and_new_shortcuts_are_bound_at_once() {
         let Some(bus) = TestBus::start() else { return };
         let portal = FakePortal::default();
-        let desktop =
-            bus.connect().name(PORTAL).unwrap().serve_at(DESKTOP, portal.clone()).unwrap().build().unwrap();
+        let desktop = bus.open(|b| b.name(PORTAL).serve_at(DESKTOP, portal.clone()));
         let calls = || portal.calls.lock().unwrap().clone();
 
         let (stop, wake, configure) = (AtomicBool::new(false), Notify::new(), AtomicBool::new(false));
@@ -623,7 +622,7 @@ mod tests {
                 };
                 zbus::block_on(async {
                     let address = bus.address.as_str();
-                    let conn = zbus::connection::Builder::address(address).unwrap().build().await.unwrap();
+                    let conn = zbus::connection::Builder::address(address).build().await.unwrap();
                     serve(&conn, &app).await
                 })
             });
@@ -675,7 +674,7 @@ mod tests {
         };
         let served = zbus::block_on(async {
             let address = bus.address.as_str();
-            let conn = zbus::connection::Builder::address(address).unwrap().build().await.unwrap();
+            let conn = zbus::connection::Builder::address(address).build().await.unwrap();
             serve(&conn, &app).await
         });
         assert!(!served);

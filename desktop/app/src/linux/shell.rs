@@ -108,7 +108,7 @@ pub fn open_url(url: &str) -> Result<(), String> {
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
                 return false;
             }
-            let options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+            let options: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
             conn.call_method(
                 Some("org.freedesktop.portal.Desktop"),
                 "/org/freedesktop/portal/desktop",
@@ -217,13 +217,13 @@ pub fn open_file(path: &Path) -> Result<(), String> {
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
                 return false;
             }
-            let options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+            let options: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
             conn.call_method(
                 Some("org.freedesktop.portal.Desktop"),
                 "/org/freedesktop/portal/desktop",
                 Some("org.freedesktop.portal.OpenURI"),
                 "OpenFile",
-                &("", zbus::zvariant::Fd::from(&file), &options),
+                &("", zbus::Fd::from(&file), &options),
             )
             .is_ok()
         })
@@ -267,14 +267,14 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
             if super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop")
                 && let Ok(dir_file) = fs::File::open(&abs)
             {
-                let options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+                let options: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
                 if conn
                     .call_method(
                         Some("org.freedesktop.portal.Desktop"),
                         "/org/freedesktop/portal/desktop",
                         Some("org.freedesktop.portal.OpenURI"),
                         "OpenDirectory",
-                        &("", zbus::zvariant::Fd::from(&dir_file), &options),
+                        &("", zbus::Fd::from(&dir_file), &options),
                     )
                     .is_ok()
                 {
@@ -557,7 +557,7 @@ pub fn screen_off() -> Result<(), String> {
                 "/org/gnome/Mutter/DisplayConfig",
                 Some("org.freedesktop.DBus.Properties"),
                 "Set",
-                &(MUTTER_DISPLAY_CONFIG, "PowerSaveMode", zbus::zvariant::Value::from(3i32)),
+                &(MUTTER_DISPLAY_CONFIG, "PowerSaveMode", zbus::Variant::from(3i32)),
             )
             .map(|_| ())
             .map_err(|e| e.to_string())
@@ -571,7 +571,7 @@ pub fn can_hibernate() -> bool {
     super::non_tokio(|| {
         let ask = || -> zbus::Result<String> {
             let conn = super::system_bus()?;
-            let manager = zbus::blocking::Proxy::new(
+            let manager = super::dbus::Proxy::new(
                 &conn,
                 "org.freedesktop.login1",
                 "/org/freedesktop/login1",
@@ -613,17 +613,15 @@ fn decode_file_uri(uri: &str) -> Option<PathBuf> {
 }
 
 fn screenshot_via_portal(save_path: &Path) -> Result<bool, String> {
-    let Ok(conn) = zbus::blocking::connection::Builder::session()
-        .and_then(|b| b.method_timeout(std::time::Duration::from_secs(5)).build())
-    else {
+    let Ok(conn) = super::session_bus_within(std::time::Duration::from_secs(5)) else {
         return Ok(false);
     };
     let Some(mut iter) = super::portal_responses(&conn) else {
         return Ok(false);
     };
 
-    let mut options: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-    options.insert("interactive", zbus::zvariant::Value::Bool(false));
+    let mut options: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+    options.insert("interactive", zbus::Variant::Bool(false));
 
     let Ok(reply) = conn.call_method(
         Some("org.freedesktop.portal.Desktop"),

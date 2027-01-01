@@ -25,17 +25,23 @@ pub(super) struct DownloadPlan {
     pub(super) left_out: bool,
 }
 
+impl DownloadPlan {
+    pub(super) fn bytes(&self) -> u64 {
+        self.files.iter().map(|f| f.size).fold(0, u64::saturating_add)
+    }
+}
+
 /// A free name in `dir` for `name`, not one already planned.
 pub(super) fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, String)>) -> PathBuf {
     let free = free_name(&local_name(name), |n| {
-        if taken.contains(&(dir.to_path_buf(), n.to_lowercase())) {
+        if taken.contains(&(dir.to_path_buf(), name_key(n))) {
             return true;
         }
         // `symlink_metadata` sees broken symlinks too, unlike `Path::exists`.
         std::fs::symlink_metadata(dir.join(n)).is_ok()
     });
     let path = dir.join(&free);
-    taken.insert((dir.to_path_buf(), free.to_lowercase()));
+    taken.insert((dir.to_path_buf(), name_key(&free)));
     path
 }
 
@@ -44,7 +50,7 @@ pub(super) fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, Stri
 pub(super) async fn plan_download(
     node: &Node,
     device: DeviceId,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     picked: Vec<(String, StorageEntry)>,
     dest: &Path,
 ) -> Result<DownloadPlan, Failed> {
@@ -60,7 +66,7 @@ pub(super) async fn plan_download(
         plan.dirs.push(local.clone());
         let mut pending = vec![(path, local, 0usize)];
         while let Some((remote, local, depth)) = pending.pop() {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 return Err(Failed::Stopped);
             }
             for child in node.storage_list(device, remote.clone()).await? {
@@ -104,7 +110,7 @@ pub fn save_items(paths: Vec<String>, folder: Option<PathBuf>) {
             Err(Failed::Stopped) => {}
             Err(Failed::Error(e)) => {
                 tracing::debug!(error = %e, "can't save files from the phone");
-                show_message(why(&e));
+                show_message(why_not_here(&e));
             }
         }
     });
@@ -150,13 +156,16 @@ pub(super) async fn save(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     picked: Vec<(String, StorageEntry)>,
     dest: &Path,
 ) -> Result<SaveReport, Failed> {
     tokio::fs::create_dir_all(dest).await?;
     let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
     let plan = plan_download(node, device, stop, picked, dest).await?;
+    if !has_room_in(dest, plan.bytes()).await {
+        return Err(Error::NoSpace.into());
+    }
     download_planned(node, device, token, stop, &plan, single).await
 }
 
@@ -165,22 +174,23 @@ pub(super) async fn download_planned(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     plan: &DownloadPlan,
     single: Option<String>,
 ) -> Result<SaveReport, Failed> {
-    set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
+    set_totals(token, plan.files.len(), plan.bytes());
     for dir in &plan.dirs {
         ensure_dir_under(&plan.root, dir).await?;
     }
     let mut report = SaveReport { left_out: plan.left_out, single, ..SaveReport::default() };
     for file in &plan.files {
-        if stop.load(Ordering::Relaxed) {
+        if stop.is_cancelled() {
             return Err(Failed::Stopped);
         }
         match read_to_file(node, device, file.remote.clone(), &plan.root, &file.local, token, stop).await {
             Ok(()) => report.saved += 1,
-            Err(Failed::Error(e)) if !lost(&e) => {
+            // The next ones wouldn't fit either.
+            Err(Failed::Error(e)) if !lost(&e) && !matches!(e, Error::NoSpace) => {
                 tracing::debug!(error = %e, "can't save a file from the phone");
                 report.failed += 1;
             }
@@ -215,7 +225,8 @@ pub(crate) struct UploadPlan {
 /// number, and links inside folders are skipped.
 pub(crate) fn plan_upload(sources: &[PathBuf], folder: &str, existing: &[String]) -> UploadPlan {
     let mut plan = UploadPlan::default();
-    let mut taken: HashSet<String> = existing.iter().map(|n| n.to_lowercase()).collect();
+    // As the phone tells names apart: it puts a file in place of one it takes for the same.
+    let mut taken: HashSet<String> = existing.iter().map(|n| name_key(n)).collect();
     for source in sources {
         let Ok(meta) = std::fs::metadata(source) else {
             plan.left_out += 1;
@@ -225,8 +236,8 @@ pub(crate) fn plan_upload(sources: &[PathBuf], folder: &str, existing: &[String]
             plan.left_out += 1;
             continue;
         };
-        let name = free_name(name, |n| taken.contains(&n.to_lowercase()));
-        taken.insert(name.to_lowercase());
+        let name = free_name(name, |n| taken.contains(&name_key(n)));
+        taken.insert(name_key(&name));
         let remote = join(folder, &name);
         if !nectarlink_core::is_valid_storage_path(&remote) {
             plan.left_out += 1;
@@ -251,11 +262,18 @@ fn walk_local(dir: &Path, remote: &str, depth: usize, plan: &mut UploadPlan) {
     };
     let mut children: Vec<_> = read.filter_map(Result::ok).collect();
     children.sort_by_key(|e| e.file_name());
+    // Two files here can be one name to the phone, where the second would replace the first.
+    let mut taken = HashSet::new();
     for child in children {
         let Ok(kind) = child.file_type() else { continue };
         let path = child.path();
         let name = child.file_name();
-        let child_remote = name.to_str().map(|n| join(remote, n));
+        let child_remote = name.to_str().map(|n| {
+            let free = free_name(n, |n| taken.contains(&name_key(n)));
+            let child_remote = join(remote, &free);
+            taken.insert(name_key(&free));
+            child_remote
+        });
         let Some(child_remote) = child_remote.filter(|r| nectarlink_core::is_valid_storage_path(r)) else {
             plan.left_out += 1;
             continue;
@@ -327,17 +345,49 @@ pub fn upload(sources: Vec<PathBuf>) {
     });
 }
 
+/// How many names are tried for a file.
+const MOST_NAMES: usize = 20;
+
+/// Sends `file` under its name, or the next free one when the phone got a file of that name
+/// since the folder was listed.
+async fn send_new(node: &Node, device: DeviceId, file: &Upload) -> Result<(), Error> {
+    let (folder, name) = file.remote.rsplit_once('/').unwrap_or(("", &file.remote));
+    let mut taken = HashSet::new();
+    loop {
+        let free = free_name(name, |n| taken.contains(n));
+        let remote = join(folder, &free);
+        // The phone looks again before it puts the file there. One from before 0.1.8 doesn't.
+        let refused = match node.storage_read_stream(device, remote.clone(), 0, Some(0)).await {
+            Err(Error::NotFound) => {
+                match node.storage_write_over(device, remote, &file.local, Vec::new()).await {
+                    Ok(_) => return Ok(()),
+                    Err(e) if e.is_another_version() => e,
+                    Err(e) => return Err(e),
+                }
+            }
+            Ok(_) => Error::Internal("the name is taken".into()),
+            Err(e) => return Err(e),
+        };
+        taken.insert(free);
+        if taken.len() >= MOST_NAMES {
+            return Err(refused);
+        }
+    }
+}
+
 /// Sends what `plan` holds: (sent, not sent, the one file's name).
 async fn send(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     plan: UploadPlan,
 ) -> Result<(usize, usize, Option<String>), Failed> {
+    // How far a big file is, only the core knows. An automatic update waits for it.
+    let _under_way = moving::FOLDER.begin();
     set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
     for dir in &plan.dirs {
-        if stop.load(Ordering::Relaxed) {
+        if stop.is_cancelled() {
             return Err(Failed::Stopped);
         }
         node.storage_mkdir(device, dir.clone()).await?;
@@ -350,11 +400,11 @@ async fn send(
     let (mut sent, mut failed) = (0usize, plan.left_out);
     for file in &plan.files {
         let written = tokio::select! {
-            written = node.storage_write(device, file.remote.clone(), &file.local) => written,
-            () = stopped(stop) => return Err(Failed::Stopped),
+            written = send_new(node, device, file) => written,
+            () = stop.cancelled() => return Err(Failed::Stopped),
         };
         match written {
-            Ok(_) => sent += 1,
+            Ok(()) => sent += 1,
             Err(e) if !lost(&e) && !matches!(e, Error::Denied | Error::Unsupported) => {
                 tracing::debug!(error = %e, "can't send a file to the phone");
                 failed += 1;

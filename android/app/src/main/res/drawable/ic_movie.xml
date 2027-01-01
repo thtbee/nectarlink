@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
+<!-- Material Symbols Rounded (movie, opsz=20, wght=400, FILL=0, Apache-2.0, google/material-design-icons@10ecc1479061). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M216 192 276 312Q281 323 291.78 329.5Q302.56 336 315 336Q338.71 336 351.35 316Q364 296 353 274L312 192H384L444 312Q449 323 459.78 329.5Q470.56 336 483 336Q506.71 336 519.35 316Q532 296 521 274L480 192H552L612 312Q617 323 627.78 329.5Q638.56 336 651 336Q674.71 336 687.35 316Q700 296 689 274L648 192H792Q821.7 192 842.85 213.5Q864 235 864 264V696Q864 725 842.85 746.5Q821.7 768 792 768H168Q139 768 117.5 746.5Q96 725 96 696V264Q96 235 116.5 213.5Q137 192 168 192ZM168 408V696Q168 696 168 696Q168 696 168 696H792Q792 696 792 696Q792 696 792 696V408ZM168 408V696Q168 696 168 696Q168 696 168 696Q168 696 168 696Q168 696 168 696Z" />
+</vector>

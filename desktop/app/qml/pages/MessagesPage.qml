@@ -11,6 +11,10 @@ import app.nectarlink
 Item {
     id: page
     property bool active: true
+    // The switch to this page is over, and it's off the screen altogether
+    // (PageHost).
+    property bool settled: active
+    property bool gone: !active
     // The phone shown (the one on Home).
     property string deviceId
     property string deviceName
@@ -179,13 +183,114 @@ Item {
             && Math.abs(b.date - a.date) <= 5 * 60 * 1000
             && new Date(a.date).toDateString() === new Date(b.date).toDateString()
     }
-    onShownThreadsChanged: threadModel.sync(shownThreads)
-    onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
+    onShownThreadsChanged: followThreads(threadModel, shownThreads, threadGlides)
+    onShownArchivedThreadsChanged: followThreads(archivedModel, shownArchivedThreads, archivedGlides)
+    // Rows that go, come and move are seen doing it, unless they are other ones
+    // altogether: the first read, another phone, a search, another app.
+    function followThreads(model, rows, glides) {
+        // Plain objects: Qt's Map and Set look through all they hold each time.
+        const wanted = {}
+        for (const t of rows)
+            wanted[t.id] = true
+        // Those that stay, with their place among them.
+        const was = {}
+        let stay = 0
+        for (const id of model.keys()) {
+            if (wanted[id] === true)
+                was[id] = stay++
+        }
+        if (stay === 0)
+            glides.refill()
+        const up = []
+        let place = 0
+        for (const t of rows) {
+            if (was[t.id] !== undefined && was[t.id] - place++ > 1)
+                up.push(t.id)
+        }
+        model.sync(rows)
+        // A new text brings its conversation to the top: past several others it
+        // would fly through their names, so it comes in up there.
+        if (up.length === 0 || glides.fresh || !glides.view.visible)
+            return
+        glides.view.forceLayout()
+        for (const id of up) {
+            const item = glides.view.itemAtIndex(model.indexOfId(id))
+            if (item)
+                item.glide.come(0, Theme.rowTravel)
+        }
+    }
+    function refillThreads() {
+        threadGlides.refill()
+        archivedGlides.refill()
+    }
+    onQueryChanged: refillThreads()
     // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
     onThreadOrderChanged: threadSel.prune(threadOrder)
     onMessageRowsChanged: {
-        messageModel.sync(messageRows)
+        followMessages()
         msgSel.prune(messageOrder)
+    }
+    // A text sent from here is a row at once, and gets the phone's own ID when
+    // that has it: the same row still, or it would go and come again. By
+    // message ID, for the open conversation.
+    property var rowIds: ({})
+    // The rows that came in since it was opened: they're seen coming.
+    property var arrived: ({})
+    function followMessages() {
+        const before = []
+        for (let i = 0; i < messageModel.count; i++)
+            before.push(JSON.parse(messageModel.get(i).json))
+        const now = {}
+        for (const m of messageRows)
+            now[m.id] = true
+        const known = {}
+        for (const m of before)
+            known[m.id] = true
+        const ours = m => /^(local:|-)/.test(m.id)
+        const sent = (text, m) => m.outgoing && text.body.trim() === m.body.trim() && Math.abs(text.date - m.date) <= 10 * 60 * 1000
+        // Only within one conversation: another has the same words too. One
+        // where all there was is what was just sent has nothing else to tell.
+        const gone = before.some(m => now[m.id])
+                || (before.length > 0 && before.every(m => ours(m) && messageRows.some(r => sent(m, r))))
+            ? before.filter(m => ours(m) && !now[m.id]) : []
+        const ids = {}
+        const rows = messageRows.map(m => {
+            let row = rowIds[m.id]
+            if (row === undefined && m.outgoing && !known[m.id]) {
+                const at = gone.findIndex(g => sent(g, m))
+                if (at >= 0)
+                    row = messageModel.keyOf(gone.splice(at, 1)[0])
+            }
+            if (row === undefined)
+                return m
+            ids[m.id] = row
+            return Object.assign({ rowId: row }, m)
+        })
+        // Newest first: what's above the first one that was here came in now.
+        const here = {}
+        for (const id of messageModel.keys())
+            here[id] = true
+        const first = rows.findIndex(m => here[messageModel.keyOf(m)] === true)
+        const other = first < 0
+        const older = !other && here[messageModel.keyOf(rows[rows.length - 1])] !== true
+        if (other || older)
+            messageGlides.refill()
+        if (other)
+            arrived = {}
+        else
+            for (let i = 0; i < first; i++)
+                arrived[messageModel.keyOf(rows[i])] = true
+        rowIds = ids
+        messageModel.sync(rows)
+        if (other && rows.length > 0)
+            bringChatIn()
+    }
+    // The open conversation comes from the way you went in the list, as a
+    // section of Settings does; the one before is gone at once.
+    property int chatWay: 1
+    property string lastThread: ""
+    function bringChatIn() {
+        chatTurn.come(0, chatWay * Theme.pageTravel)
     }
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
@@ -241,8 +346,14 @@ Item {
             qsTr("Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"),
             qsTr("Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)")
         ]
+        // The conversation it was opened in: a picture picked for one never goes to another.
+        property string pickedFor: ""
+        function pick() {
+            pickedFor = page.draftKey
+            open()
+        }
         onAccepted: {
-            if (selectedFile.toString().length > 0) {
+            if (selectedFile.toString().length > 0 && pickedFor === page.draftKey) {
                 Messages.attachFile(selectedFile.toString())
                 composer.focusText()
             }
@@ -256,7 +367,7 @@ Item {
         if (phonePicker.canPick)
             attachMenuOpen = true
         else
-            imageFileDialog.open()
+            imageFileDialog.pick()
     }
 
     PhonePickerSheet {
@@ -281,6 +392,7 @@ Item {
 
     // Back to the list: nothing open.
     function closeChat() {
+        setAside()
         Messages.closeThread()
         composing = false
         composeRecipients = []
@@ -342,6 +454,9 @@ Item {
     // Another phone, or another conversation for what is about messages: the
     // menu and the question about deleting no longer apply.
     function dropPending(phoneChanged) {
+        // A picture being picked was for the conversation before.
+        phonePicker.close()
+        attachMenuOpen = false
         if (menu.opened && (phoneChanged || menuKind !== "thread"))
             menu.close()
         if (deleteSheet.opened && (phoneChanged || pendingDelete.kind === "messages"))
@@ -474,32 +589,124 @@ Item {
 
     visible: active
 
+    // Starts the new message asked for from Calls, Contacts or a link, once: put in again
+    // later, its number would take the place of whoever was picked since.
     function applyComposeTarget() {
-        if (Messages.composeTo.length > 0) {
-            composing = true
-            composeRecipients = []
-            chatHeader.toField.text = ""
-            const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
-            if (parts.length === 1)
-                addRecipient(parts[0], Messages.composeName)
-            else {
-                for (let i = 0; i < parts.length; i++)
-                    addRecipient(parts[i], "")
-            }
-            // A first message that didn't go out comes back to the box.
-            const unsentKey = deviceId + "|to:" + Messages.composeTo
-            const unsent = Messages.draft(unsentKey)
-            if (unsent.length > 0) {
-                Messages.saveDraft(unsentKey, "")
-                if (composer.input.text.length === 0)
-                    composer.input.text = unsent
-            }
+        const asked = Messages.composeTo.length > 0 ? Messages.takeCompose(deviceId) : ""
+        if (asked.length > 0) {
+            const compose = JSON.parse(asked)
+            // What was being written to others is theirs.
+            setAside()
+            composeTo(compose.to, compose.name)
+            startedWith = recipientKey()
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
+            setAside()
             composing = false
             composeRecipients = []
         }
         takeComposeBody()
+    }
+    // A new message to these numbers, with what's in its box.
+    function composeTo(to, name) {
+        switchDraft("")
+        composing = true
+        composeRecipients = []
+        chatHeader.toField.text = ""
+        const parts = to.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
+        for (let i = 0; i < parts.length; i++)
+            addRecipient(parts[i], parts.length === 1 ? name : "")
+    }
+
+    // ---- Nothing that comes late changes who a text goes to ----
+    // Who the new message is to, as one string.
+    function recipientKey() {
+        return composeRecipients.map(r => r.number).concat([chatHeader.toField.text.trim()]).join(",")
+    }
+    // `recipientKey` as the new message started: from Calls, Contacts or a link it has someone
+    // already, and until that's changed their own conversation may still open in its place.
+    property string startedWith: ""
+    // Something is being written: what's in the box or on its way there, or who was picked.
+    readonly property bool writing: phonePicker.opened || attachMenuOpen
+        || ((composing || Messages.thread.length > 0)
+            && (composer.input.text.length > 0 || Messages.hasAttachment))
+        || (composing && recipientKey() !== startedWith)
+    // A conversation waited for is listed now: the one just texted for the first time, or a
+    // clicked notification's or link's. It opens only if nothing is being written.
+    function settleArrived() {
+        const offered = Messages.arrived
+        if (!active || offered === 0)
+            return
+        if (writing)
+            Messages.dropArrived(offered)
+        else
+            Messages.openArrived(deviceId, offered)
+    }
+    // Keeps a new message that has a text and people as a draft to them, before the box is used
+    // for anyone else.
+    function setAside() {
+        if (!composing || draftKey.length === 0 || draftKey.indexOf("|") !== draftKey.length - 1)
+            return
+        const to = allComposeNumbers()
+        if (to.length === 0 || (composer.input.text.trim().length === 0 && !Messages.hasAttachment))
+            return
+        // The phone it was written on, which may no longer be the one shown.
+        Messages.keepDraft(draftKey.slice(0, -1), to.join(", "), composeName(), composer.input.text)
+        composer.input.text = ""
+        Messages.saveDraft(draftKey, "")
+    }
+    // The name of the one person a new message is to, if it's known.
+    function composeName() {
+        return composeRecipients.length === 1 && chatHeader.toField.text.trim().length === 0
+            ? composeRecipients[0].name : ""
+    }
+    // Texts to someone new that didn't go out or were left, listed above the conversations.
+    readonly property var keptTexts: { try { return JSON.parse(Messages.kept) } catch (e) { return [] } }
+    // The newest that was looked at: one that just failed comes back to the box by itself, once.
+    property int seenKept: 0
+    function settleKept() {
+        if (!active || Messages.device !== deviceId)
+            return
+        const fresh = keptTexts.filter(k => k.id > seenKept)
+        if (fresh.length === 0)
+            return
+        seenKept = fresh.reduce((most, k) => Math.max(most, k.id), seenKept)
+        const failed = fresh.find(k => k.state === "failed")
+        // Only while nothing else was started: else it waits in the list, as not sent.
+        if (failed && !composing && Messages.thread.length === 0 && composer.input.text.length === 0
+                && !Messages.hasAttachment)
+            takeKept(failed.id)
+    }
+    // Goes on with a kept text: who it's to, its words and its picture, together.
+    function resumeKept(id) {
+        setAside()
+        Messages.closeThread()
+        switchDraft("")
+        // Text typed with nobody picked yet isn't this person's either.
+        if (composer.input.text.trim().length > 0)
+            Messages.keepDraft(deviceId, "", "", composer.input.text)
+        composer.input.text = ""
+        takeKept(id)
+    }
+    // Puts it in the free box; it stays listed if a conversation opened meanwhile.
+    function takeKept(id) {
+        const taken = Messages.takeKept(deviceId, id)
+        if (taken.length === 0)
+            return
+        const text = JSON.parse(taken)
+        composeTo(text.to, text.name)
+        startedWith = ""
+        composer.input.text = text.body
+        composer.input.cursorPosition = composer.input.length
+        Qt.callLater(() => composer.focusText())
+    }
+    onKeptTextsChanged: {
+        followKept()
+        settleKept()
+    }
+    // The newest: more than a few would push the conversations off.
+    function followKept() {
+        keptModel.sync(keptTexts.slice(0, 3).map(k => Object.assign({ rowId: String(k.id) }, k)))
     }
 
     // Text a clicked link starts the message with (#1057), into the box of
@@ -510,6 +717,9 @@ Item {
                 || (Messages.thread.length === 0 && !composing))
             return
         const body = Messages.takeComposeBody()
+        // The link's people were changed meanwhile: its text isn't for these.
+        if (composing && recipientKey() !== startedWith)
+            return
         if (composer.input.text.trim().length === 0) {
             composer.input.text = body
             composer.input.cursorPosition = composer.input.length
@@ -527,16 +737,28 @@ Item {
 
     Connections {
         target: Messages
+        function onDeviceChanged() { page.refillThreads() }
+        function onAppFilterChanged() { page.refillThreads() }
         function onComposeToChanged() { page.applyComposeTarget() }
         function onComposeBodyChanged() { page.takeComposeBody() }
+        function onArrivedChanged() { page.settleArrived() }
         function onThreadChanged() {
+            if (Messages.thread.length > 0)
+                page.setAside()
             page.switchDraft()
             page.dropPending(false)
             msgSel.clear()
+            const from = page.threadOrder.indexOf(page.lastThread), to = page.threadOrder.indexOf(Messages.thread)
+            page.chatWay = from >= 0 && to >= 0 && to < from ? -1 : 1
+            page.lastThread = Messages.thread
             // The bridge sends the new messages first. Keep those delegates.
             messageList.forceLayout()
             messageList.positionViewAtBeginning()
             if (Messages.thread.length > 0) {
+                // Else once they're read.
+                if (messageModel.count > 0)
+                    page.bringChatIn()
+                chatHeader.comeIn(page.chatWay)
                 page.composing = false
                 page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
@@ -552,18 +774,33 @@ Item {
         }
     }
 
+    // With this phone's conversations listed already, they're read again once
+    // the switch to the page is over: a list that changes in its fade holds it
+    // up.
+    property bool readAgain: false
     function load() {
+        readAgain = false
         if (active && deviceId.length > 0) {
-            Messages.open(deviceId)
-            PhoneCall.ensureContacts(deviceId)
+            if (!settled && Messages.device === deviceId && threads.length > 0)
+                readAgain = true
+            else
+                read()
             applyComposeTarget()
+            settleArrived()
+            settleKept()
         }
     }
-    // Leaving the page closes the open conversation, but not an unsent new one.
-    onActiveChanged: {
-        if (active) {
-            load()
-        } else {
+    function read() {
+        readAgain = false
+        Messages.open(deviceId)
+        PhoneCall.ensureContacts(deviceId)
+    }
+    onSettledChanged: if (settled && readAgain && active && deviceId.length > 0) read()
+    onActiveChanged: if (active) load()
+    // Leaving the page closes the open conversation, but not an unsent new one:
+    // once it can't be seen, or it would close under your eyes.
+    onGoneChanged: {
+        if (gone) {
             // A new message with something in it stays open: looking up a
             // number in Calls and coming back mustn't lose who it's to.
             if (!composing || (composeRecipients.length === 0 && composer.input.text.trim().length === 0))
@@ -576,17 +813,19 @@ Item {
         && Window.window.visibility !== Window.Minimized
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
+        followKept()
         threadModel.sync(shownThreads)
         archivedModel.sync(shownArchivedThreads)
-        messageModel.sync(messageRows)
-        load()
+        followMessages()
         switchDraft()
+        load()
         takeComposeBody()
         Messages.setOnScreen(onScreen)
     }
     // What's typed stays for when you come back, even from another page.
     Component.onDestruction: {
         Messages.setOnScreen(false)
+        setAside()
         if (draftKey.length > 0)
             Messages.saveDraft(draftKey, composer.input.text)
         Messages.closeThread()
@@ -644,20 +883,32 @@ Item {
         }
     }
     function startNew() {
+        setAside()
         Messages.closeThread()
+        switchDraft("")
+        startedWith = ""
         composing = true
         composeRecipients = []
         chatHeader.toField.text = ""
         chatHeader.toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    // A conversation the user picked in the list.
+    function openConversation(id) {
+        setAside()
+        composing = false
+        composeRecipients = []
+        Messages.openThread(id)
+        switchDraft(id)
+    }
+    onDeviceIdChanged: { setAside(); dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
     // not this page, so changing pages doesn't lose it.
     property string draftKey: ""
-    function switchDraft() {
-        const key = deviceId + "|" + Messages.thread
+    // `thread`: the one opened just now, if the page's list doesn't say so yet.
+    function switchDraft(thread) {
+        const key = deviceId + "|" + (thread === undefined ? Messages.thread : thread)
         if (key === draftKey)
             return
         if (draftKey.length > 0)
@@ -690,10 +941,11 @@ Item {
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
             : page.notHere ? qsTr("NectarLink can't show an iPhone's texts on this PC yet.")
             : page.needsBluetooth ? qsTr("Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.")
-            : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
+            : Messages.status === "offline" ? ""
             : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
-            : Messages.status === "unsupported" ? qsTr("Allow SMS on %1.").arg(page.deviceName)
-            : qsTr("Couldn't load messages.")
+            : ""
+        needs: page.deviceId.length > 0 && Messages.status === "unsupported" && AppController.capsRevision >= 0
+            ? AppController.featureState(page.deviceId, "messages.sms") : ({})
         offline: page.deviceId.length > 0 && !page.notHere && !page.needsBluetooth && Messages.status === "offline"
         actionText: page.deviceId.length > 0 && !page.notHere && !page.needsBluetooth && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()
@@ -724,65 +976,69 @@ Item {
             id: listHeader
             width: parent.width
             height: 56
-            Txt {
-                anchors.left: parent.left
-                anchors.leftMargin: 20
-                anchors.right: selectThreadsButton.left
-                anchors.rightMargin: 6
-                anchors.verticalCenter: parent.verticalCenter
+            Item {
+                id: plainHeader
+                anchors.fill: parent
                 visible: !threadSel.active
-                elide: Text.ElideRight
-                text: qsTr("Conversations")
-                role: "title"
-            }
-            IconButton {
-                id: newButton
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.plus
-                label: Format.withKeys(qsTr("New message (Ctrl+N)"))
-                tonal: page.composing
-                enabled: page.ready
-                onClicked: page.startNew()
-            }
-            IconButton {
-                id: refreshButton
-                anchors.right: newButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.refresh
-                label: qsTr("Refresh")
-                enabled: Messages.status !== "loading"
-                onClicked: Messages.refresh()
-            }
-            IconButton {
-                id: markAllReadButton
-                objectName: "markAllReadButton"
-                anchors.right: refreshButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.check
-                label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
-                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
-                    : qsTr("Mark all as read")
-                enabled: page.hasUnreadThreads
-                onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
-            }
-            IconButton {
-                id: selectThreadsButton
-                anchors.right: markAllReadButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                objectName: "selectThreads"
-                iconPath: Icons.checkSquare
-                label: Format.withKeys(qsTr("Select conversations (or Ctrl+click)"))
-                enabled: page.threadOrder.length > 0
-                onClicked: threadSel.start()
+                Glide { comes: true }
+                Txt {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 20
+                    anchors.right: selectThreadsButton.left
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: qsTr("Conversations")
+                    role: "title"
+                }
+                IconButton {
+                    id: newButton
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.plus
+                    label: Format.withKeys(qsTr("New message (Ctrl+N)"))
+                    tonal: page.composing
+                    enabled: page.ready
+                    onClicked: page.startNew()
+                }
+                IconButton {
+                    id: refreshButton
+                    anchors.right: newButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.refresh
+                    label: qsTr("Refresh")
+                    enabled: Messages.status !== "loading"
+                    onClicked: Messages.refresh()
+                }
+                IconButton {
+                    id: markAllReadButton
+                    objectName: "markAllReadButton"
+                    anchors.right: refreshButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.check
+                    label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
+                        : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
+                        : qsTr("Mark all as read")
+                    enabled: page.hasUnreadThreads
+                    onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
+                }
+                IconButton {
+                    id: selectThreadsButton
+                    anchors.right: markAllReadButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "selectThreads"
+                    iconPath: Icons.checkSquare
+                    label: Format.withKeys(qsTr("Select conversations (or Ctrl+click)"))
+                    enabled: page.threadOrder.length > 0
+                    onClicked: threadSel.start()
+                }
             }
             // Selecting: how many, and what to do with them.
             Row {
+                id: selectionHeader
+                Glide { item: selectionHeader; comes: true }
+                Glides {}
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.right: parent.right
@@ -891,10 +1147,37 @@ Item {
             }
         }
 
+        // Texts to someone new that wait here: not sent, or left unfinished.
+        Column {
+            id: keptList
+            anchors.top: searchBox.bottom
+            anchors.topMargin: page.keptTexts.length > 0 ? 8 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            visible: page.keptTexts.length > 0
+            height: visible ? implicitHeight : 0
+            Glides { id: keptGlides }
+            Repeater {
+                model: SyncModel { id: keptModel }
+                delegate: MessagesKeptRow {
+                    id: keptRow
+                    required property string json
+                    width: keptList.width
+                    kept: JSON.parse(json)
+                    onResume: page.resumeKept(kept.id)
+                    onDrop: {
+                        const id = kept.id
+                        keptGlides.leave(keptRow, () => Messages.dropKept(id))
+                    }
+                }
+            }
+        }
+
         // Calm app filter chips when MessagingStyle chat conversations are present.
         Flickable {
             id: appFilterBar
-            anchors.top: searchBox.bottom
+            Glide { item: appFilterBar; comes: true }
+            anchors.top: keptList.bottom
             anchors.topMargin: visible ? 8 : 0
             anchors.left: parent.left
             anchors.right: parent.right
@@ -928,6 +1211,19 @@ Item {
                 }
             }
 
+            Item { id: chipPlates; x: filterRow.x; y: filterRow.y }
+            Marker {
+                readonly property Item chip: {
+                    const at = page.availableApps.findIndex(a => a.key === Messages.appFilter)
+                    return at >= 0 && at < appChips.count ? appChips.itemAt(at) : null
+                }
+                at: chip ? { key: chip.modelData.key, x: filterRow.x + chip.x, y: filterRow.y + chip.y,
+                             width: chip.width, height: chip.height } : null
+                radius: chip ? chip.radius : 0
+                color: chip ? chip.selectedFill : "transparent"
+                border.width: Theme.glass ? 0 : 1
+                border.color: chip ? chip.selectedEdge : "transparent"
+            }
             Row {
                 id: filterRow
                 anchors.left: parent.left
@@ -935,9 +1231,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Repeater {
+                    id: appChips
                     model: page.availableApps
                     delegate: Chip {
                         required property var modelData
+                        plates: chipPlates
                         text: modelData.label
                         raised: true
                         verbatim: true
@@ -953,18 +1251,14 @@ Item {
         // they can't be reached (by Tab, a screen reader, Select all or Shift + click).
         Item {
             id: archivedSection
+            Glide { comes: true }
             readonly property bool shown: page.shownArchivedThreads.length > 0
             anchors.top: appFilterBar.bottom
             anchors.topMargin: shown ? 4 : 0
             anchors.left: parent.left
             anchors.right: parent.right
-            height: shown ? archivedHeader.height + (page.archivedExpanded ? archivedList.height + archivedDivider.height + 4 : 0) : 0
+            height: shown ? archivedHeader.height + archivedFold.height : 0
             visible: shown
-            clip: true
-            Behavior on height {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { id: archivedFold; duration: 180; easing.type: Easing.OutCubic }
-            }
 
             Item {
                 id: archivedHeader
@@ -1037,44 +1331,49 @@ Item {
                 TapHandler { onTapped: archivedHeader.toggle() }
             }
 
-            ListView {
-                id: archivedList
-                objectName: "archivedList"
+            Grow {
+                id: archivedFold
                 anchors.top: archivedHeader.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: Math.min(contentHeight, 72 * 4)
-                // Folded away once the fold has played.
-                visible: page.archivedExpanded || archivedFold.running
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: archivedModel
-                delegate: ThreadRow {
-                    page: delegateRefs.pageItem
-                    threadSel: delegateRefs.threadSelection
-                    required property string json
-                    width: archivedList.width
-                    thread: JSON.parse(json)
+                width: parent.width
+                open: page.archivedExpanded
+                Item {
+                    width: archivedFold.width
+                    height: archivedList.height + 5
+                    ListGlides { id: archivedGlides; view: archivedList }
+                    ListView {
+                        id: archivedList
+                        objectName: "archivedList"
+                        width: parent.width
+                        height: Math.min(contentHeight, 72 * 4)
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: archivedModel
+                        remove: RowLeaves { on: !archivedGlides.fresh }
+                        delegate: ThreadRow {
+                            page: delegateRefs.pageItem
+                            threadSel: delegateRefs.threadSelection
+                            required property string json
+                            width: archivedList.width
+                            thread: JSON.parse(json)
+                            quiet: archivedGlides.fresh
+                        }
+                    }
+                    ScrollRail { flick: archivedList }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.leftMargin: 20
+                        anchors.right: parent.right
+                        anchors.rightMargin: 20
+                        height: 1
+                        color: Theme.outlineVariant
+                    }
                 }
-            }
-            ScrollRail { flick: archivedList }
-
-            Rectangle {
-                id: archivedDivider
-                anchors.top: archivedList.bottom
-                anchors.topMargin: 4
-                anchors.left: parent.left
-                anchors.leftMargin: 20
-                anchors.right: parent.right
-                anchors.rightMargin: 20
-                height: 1
-                color: Theme.outlineVariant
-                opacity: page.archivedExpanded ? 1 : 0
-                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
             }
         }
 
         ScrollRail { flick: threadList }
+        ListGlides { id: threadGlides; objectName: "threadGlides"; view: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
@@ -1082,16 +1381,19 @@ Item {
             anchors.topMargin: archivedSection.shown ? 4 : 8
             anchors.bottom: parent.bottom
             width: parent.width
-            clip: true
+            // Not while its rows still are under what opens above them.
+            clip: !(threadGlides.offset < 0 && atYBeginning)
             cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
+            remove: RowLeaves { on: !threadGlides.fresh }
             delegate: ThreadRow {
                 page: delegateRefs.pageItem
                 threadSel: delegateRefs.threadSelection
                 required property string json
                 width: threadList.width
                 thread: JSON.parse(json)
+                quiet: threadGlides.fresh
             }
             Txt {
                 objectName: "emptyThreads"
@@ -1121,7 +1423,7 @@ Item {
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {
-                        drop.acceptProposedAction()
+                        drop.accept(Qt.CopyAction)
                         composer.focusText()
                     }
                 }
@@ -1132,7 +1434,9 @@ Item {
             anchors.fill: parent
             anchors.margins: 16
             z: 10
-            visible: mmsDropArea.containsDrag
+            visible: opacity > 0
+            opacity: mmsDropArea.containsDrag ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
             radius: Theme.radiusLg
             color: Qt.rgba(Theme.primaryContainer.r, Theme.primaryContainer.g, Theme.primaryContainer.b, 0.90)
             border.width: 2
@@ -1190,6 +1494,9 @@ Item {
             flick: messageList
             onMoved: page.focusId = ""
         }
+        // Its rows hang from the box: they go along when that grows, or a
+        // picture to send comes between.
+        ListGlides { id: messageGlides; objectName: "messageGlides"; view: messageList }
         ListView {
             id: messageList
             objectName: "messageList"
@@ -1208,8 +1515,10 @@ Item {
             verticalLayoutDirection: ListView.BottomToTop
             boundsBehavior: Flickable.StopAtBounds
             model: messageModel
+            Glide { id: chatTurn; item: messageList }
+            remove: RowLeaves { on: !messageGlides.fresh }
             function showFocused() {
-                const index = messageModel.indexOfId(page.focusId)
+                const index = page.messageRows.findIndex(m => m.id === page.focusId)
                 if (index >= 0)
                     positionViewAtIndex(index, ListView.Contain)
             }
@@ -1244,11 +1553,16 @@ Item {
                 page: delegateRefs.pageItem
                 msgSel: delegateRefs.messageSelection
                 msgImagePreviewSheet: delegateRefs.imagePreviewSheet
+                id: row
                 required property string json
+                required property string rid
                 width: messageList.width
                 message: JSON.parse(json)
+                quiet: messageGlides.fresh
+                ListView.onAdd: if (!quiet && row.page.arrived[rid] === true) glide.come(0, Theme.rowTravel)
             }
             Txt {
+                objectName: "noMessages"
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 48, 420)
                 horizontalAlignment: Text.AlignHCenter
@@ -1258,6 +1572,7 @@ Item {
                 muted: true
                 text: Messages.currentIsChat
                     ? qsTr("No mirrored messages yet")
+                    : Messages.readFailed ? qsTr("Couldn't load messages")
                     : qsTr("No messages")
             }
         }
@@ -1275,6 +1590,7 @@ Item {
             color: Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Messages.attachmentError.length > 0 ? Theme.error : Theme.outlineVariant
+            Glide { comes: true }
 
             RoundedImage {
                 id: attThumb

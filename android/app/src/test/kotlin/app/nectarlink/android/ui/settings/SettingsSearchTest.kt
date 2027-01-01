@@ -5,6 +5,7 @@ package app.nectarlink.android.ui.settings
 import app.nectarlink.android.notifications.PermissionAsks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,6 +80,41 @@ class SettingsSearchTest {
         assertTrue(search("pixel tablet").any { it.row == SettingRow.DEV_CONTROL })
     }
 
+    /** What a row's hint said before it got shorter, or went, still finds the row. */
+    @Test
+    fun wordsTheHintsNoLongerSayStillFindTheRow() {
+        val words = listOf(
+            "wallpaper" to SettingRow.WALLPAPER_COLORS,
+            "folder" to SettingRow.SAVE_FOLDER,
+            "setup" to SettingRow.WALKTHROUGH,
+            "permissions" to SettingRow.WALKTHROUGH,
+            "pair" to SettingRow.WALKTHROUGH,
+            "power level" to SettingRow.WALKTHROUGH,
+            "game controller" to SettingRow.GAMEPAD_AUTO_HIDE,
+            "source code" to SettingRow.GITHUB,
+            "issues" to SettingRow.GITHUB,
+            "notifications" to SettingRow.PC_MEDIA,
+            "media controls" to SettingRow.PC_MEDIA,
+            "wi-fi" to SettingRow.MOBILE_DATA,
+            "lte" to SettingRow.MOBILE_DATA,
+            "companion device" to SettingRow.COMPANION,
+            "photos" to SettingRow.CLIP_SAVE_IMAGES,
+            "share" to SettingRow.CLIP_SAVE_IMAGES,
+            "elevated" to SettingRow.AUTO_WIRELESS,
+            "elevated" to SettingRow.ON_DEMAND,
+            "elevated" to SettingRow.DEV_MANAGE_APPS,
+            "elevated" to SettingRow.DEV_AUTO_START,
+            "assist" to SettingRow.HIDE_KEYBOARD,
+            "notification" to SettingRow.PERM_OVERLAY,
+            "mouse wheel" to SettingRow.WHEEL_FINGER,
+            "touchpad" to SettingRow.WHEEL_FINGER,
+            "speaker" to SettingRow.PAUSE_ON_PC_SOUND_STOP,
+            "wi-fi" to SettingRow.USB_ONLY,
+            "mobile data" to SettingRow.USB_ONLY,
+        )
+        for ((word, row) in words) assertTrue("$word finds ${row.key}", search(word).any { it.row == row })
+    }
+
     @Test
     fun everythingAPcMayUseHasASwitchOnItsPage() {
         val rows = rowsOn(SettingsPage.Device(STUDIO.id), GITHUB)
@@ -92,6 +128,27 @@ class SettingsSearchTest {
             SettingsLink(SettingsPage.Device("studio"), SettingRow.DEV_USE_MESSAGES.key),
             settingsLinkFor(PermissionAsks.targetFor(ask)!!, PermissionAsks.rowFor(ask), "studio"),
         )
+    }
+
+    /** The PC's Files page asks for `storage`, whose switch is far down the page. */
+    @Test
+    fun aPcsAskForAnotherSwitchLandsOnItToo() {
+        val rows = rowsOn(SettingsPage.Device(STUDIO.id), GITHUB)
+        val asks = mapOf(
+            "storage" to SettingRow.DEV_STORAGE,
+            "mic" to SettingRow.DEV_MIC,
+            "wifi_share" to SettingRow.DEV_WIFI,
+            "clipboard_receive" to SettingRow.DEV_CLIP_ACCEPT,
+            "links" to SettingRow.DEV_LINKS,
+            "backup" to SettingRow.DEV_BACKUP,
+            "contacts_backup" to SettingRow.DEV_BACKUP_CONTACTS,
+            "unlock" to SettingRow.DEV_UNLOCK,
+        )
+        for ((toggle, row) in asks) {
+            assertEquals(row.key, PermissionAsks.rowFor("allow:$toggle"))
+            assertTrue(toggle, row in rows)
+        }
+        assertNull(PermissionAsks.rowFor("allow:something_new"))
     }
 
     @Test

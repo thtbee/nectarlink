@@ -11,6 +11,7 @@ secrets, and writes its results under a folder you give it.
 | W0 | Contended store workload | `perf_benches.rs` (`contended_store_workload`) | any PC, release build |
 | W5 | Connection drops on a seeded schedule, 10-minute soak | `core/nectarlink-core/tests/two_devices/chaos.rs` | any PC, release build; weekly on Ubuntu |
 | H9, H9b | Desktop startup time, idle CPU, memory on every page | `desktop-startup-memory.ps1` | Windows, a built app |
+| | Switching between the PC app's pages | `page-switch.ps1` | Windows, a real PC with a graphics card, a built app |
 | H12 | Phone battery while connected and idle | `phone-battery-idle.py` | a test phone over adb |
 | H13 | Reconnect time after real events | `reconnect-times.py` | the PC's log, plus you |
 | H14 | Crash and hang classes, last 30 days | `crash-classes.py` | anywhere with `gh` |
@@ -194,6 +195,23 @@ release build, use `-Navigation manual` and open each page when asked. The page 
 Calls, Photos, Apps, Deck, Guide and Settings (11, not the 14 `performance-budgets.md`
 mentions). Pages that need a paired phone show their empty state on a fresh data folder. To
 measure them filled, pair a test phone with the instance first and reuse its folder.
+
+## Switching pages
+
+```powershell
+# About half a minute. A window opens and goes through the pages by itself: leave the PC alone.
+.\scripts\perf\page-switch.ps1 -Exe target\package\Nectarlink\nectarlink-desktop.exe
+
+# Two builds, taking turns three times each:
+.\scripts\perf\page-switch.ps1 -Exe C:\base\nectarlink-desktop.exe, C:\new\nectarlink-desktop.exe -Runs 3
+```
+
+It starts a test copy with a data folder of its own and a pretend phone, so the installed app can keep
+running. Each page is visited once to be built (`built`) and five times more (`kept`). For a kept page the
+median switch should have no long frame in its fade (`long_median` 0), and the new page should show within
+50 ms (`new`, all in ms). `gap` is the longest time without a new frame, which for a page that isn't built yet
+is mostly the build. What each number is: [`measuring-smoothness.md`](../../docs/technical/measuring-smoothness.md#switching-pages).
+Only builds that write a line for each switch can be measured this way.
 
 ## Phone battery while connected (H12)
 

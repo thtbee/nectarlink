@@ -56,6 +56,10 @@ pub struct Local {
     archived: BTreeSet<String>,
 }
 
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
 fn is_chat(thread: &str) -> bool {
     thread.starts_with("chat:")
 }
@@ -81,6 +85,12 @@ impl Local {
                 self.deleted_texts.remove(thread);
             }
         }
+    }
+
+    /// Earlier versions kept the date of a message stamped in the future, which hid all that
+    /// came until then: no deletion reaches past `now_ms`.
+    fn not_past(&mut self, now_ms: i64) {
+        self.cleared.values_mut().for_each(|at| *at = (*at).min(now_ms));
     }
 
     /// Whether `thread`, with its latest message from `date`, has nothing left to show.
@@ -242,8 +252,11 @@ impl Kept {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Kept::default()),
             Err(e) => return Err(e),
         };
-        match serde_json::from_slice(&bytes) {
-            Ok(kept) => Ok(kept),
+        match serde_json::from_slice::<Kept>(&bytes) {
+            Ok(mut kept) => {
+                kept.devices.values_mut().for_each(|local| local.not_past(now_ms()));
+                Ok(kept)
+            }
             Err(e) => {
                 // Only where: the error's own text can quote a conversation's key.
                 tracing::warn!(
@@ -412,6 +425,16 @@ pub fn forget(device: DeviceId) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_deletion_from_the_future_doesnt_hide_what_comes_now() {
+        let mut local = Local::default();
+        local.delete_thread("chat:a", 9_000);
+        local.delete_thread("7", 100);
+        local.not_past(1_000);
+        assert!(!local.thread_hidden("chat:a", 1_001));
+        assert_eq!((local.cleared_at("chat:a"), local.cleared_at("7")), (Some(1_000), Some(100)));
+    }
 
     #[test]
     fn a_deleted_conversation_shows_again_with_only_what_is_newer() {

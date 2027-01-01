@@ -12,6 +12,8 @@ import android.service.quicksettings.TileService
 import androidx.annotation.StringRes
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.CoroutineScope
@@ -25,8 +27,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The "NectarLink" Quick Settings tile: on while NectarLink runs. Tapping it when on
- * does what Quit does in the app (the service, the core and every connection stop);
- * tapping it when off starts NectarLink again, the same as opening the app after Quit.
+ * does what Quit does in the app (the service, the core and every connection stop), with
+ * the phone locked once it's unlocked; tapping it when off starts NectarLink again, the same as opening the app after Quit.
  * Long-pressing it opens the app (`QS_TILE_PREFERENCES` on [MainActivity]).
  */
 class PowerTileService : TileService() {
@@ -34,6 +36,9 @@ class PowerTileService : TileService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watching: Job? = null
     private var quitWatch: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    /** Whether NectarLink runs, as [PowerTile.isOn] has it. */
+    private var on = false
 
     /** Whether a PC is connected, as the running core last said. */
     private var online = false
@@ -62,27 +67,46 @@ class PowerTileService : TileService() {
         watching?.cancel()
         watching = null
         online = false
+        on = isOn()
         render()
         if (Preferences.isAppQuit(this)) return
-        // Only a core that's already running: opening the shade mustn't start one.
+        // Only a core that's already there: opening the shade mustn't start one.
         val core = app.coreIfInitialized() ?: return
         watching = scope.launch {
-            core.state.map { state -> state.devices.any { it.online } }
+            core.state.map { state -> state.status to state.devices.any { it.online } }
                 .distinctUntilChanged()
-                .collect {
-                    online = it
+                .collect { (_, connected) ->
+                    online = connected
+                    on = isOn()
                     render()
                 }
         }
     }
 
+    private fun isOn(): Boolean = PowerTile.isOn(
+        quit = Preferences.isAppQuit(this),
+        core = app.coreIfInitialized()?.state?.value?.status,
+        startsItself = Preferences.canReconnectInBackground(this),
+    )
+
     override fun onClick() {
         super.onClick()
-        when (PowerTile.tap(quit = Preferences.isAppQuit(this))) {
-            PowerTile.Tap.QUIT -> app.quitApp()
+        // NectarLink's own switches are for whoever holds the phone, as its screens are.
+        if (PcInput.answeredByPc(this)) return
+        when (PowerTile.tap(on = isOn())) {
+            PowerTile.Tap.QUIT -> whenUnlocked { app.quitApp() }
             PowerTile.Tap.START -> start()
         }
         follow()
+    }
+
+    /** Quitting cuts the phone off from its PCs, Ring and Lock too: on the lock screen it asks to unlock first. */
+    private fun whenUnlocked(action: () -> Unit) {
+        if (!isLocked) return action()
+        unlockAndRun {
+            action()
+            follow()
+        }
     }
 
     /**
@@ -93,6 +117,8 @@ class PowerTileService : TileService() {
      */
     private fun start() {
         app.resumeAfterQuit()
+        // Off without having been quit: it ran only while it was open, or couldn't start.
+        app.core.start()
         if (!ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)) openApp()
     }
 
@@ -111,7 +137,7 @@ class PowerTileService : TileService() {
 
     private fun render() {
         val tile = qsTile ?: return
-        val look = PowerTile.look(quit = Preferences.isAppQuit(this), online = online)
+        val look = PowerTile.look(on = on, online = online)
         tile.state = if (look.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = getString(look.subtitle)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) tile.stateDescription = getString(look.state)
@@ -133,10 +159,21 @@ internal object PowerTile {
     /** How the tile looks: on or off, the line under its name, and what a screen reader says. */
     data class Look(val active: Boolean, @StringRes val subtitle: Int, @StringRes val state: Int)
 
-    fun tap(quit: Boolean): Tap = if (quit) Tap.START else Tap.QUIT
+    /**
+     * Whether NectarLink runs: its [core] is up, or on its way up because the settings keep it
+     * running ([startsItself]). With Run in the background off or USB only on, the core stops
+     * once the app is closed or the cable is out, though nobody quit it.
+     */
+    fun isOn(quit: Boolean, core: CoreStatus?, startsItself: Boolean): Boolean = when {
+        quit || core is CoreStatus.Failed -> false
+        core is CoreStatus.Ready -> true
+        else -> startsItself
+    }
 
-    fun look(quit: Boolean, online: Boolean): Look = when {
-        quit -> Look(active = false, subtitle = R.string.power_tile_off, state = R.string.power_tile_state_off)
+    fun tap(on: Boolean): Tap = if (on) Tap.QUIT else Tap.START
+
+    fun look(on: Boolean, online: Boolean): Look = when {
+        !on -> Look(active = false, subtitle = R.string.power_tile_off, state = R.string.power_tile_state_off)
         online -> Look(active = true, subtitle = R.string.power_tile_connected, state = R.string.power_tile_state_on)
         else -> Look(active = true, subtitle = R.string.power_tile_on, state = R.string.power_tile_state_on)
     }

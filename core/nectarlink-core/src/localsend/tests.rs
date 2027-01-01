@@ -421,6 +421,31 @@ fn source_limit_counts_per_address_and_in_all() {
 }
 
 #[test]
+fn an_address_turned_down_again_and_again_has_to_wait() {
+    let turned_down = TurnedDown::default();
+    let a: IpAddr = Ipv4Addr::new(192, 168, 1, 2).into();
+    let b: IpAddr = Ipv4Addr::new(192, 168, 1, 3).into();
+    let start = Instant::now();
+    let after = |secs| start + Duration::from_secs(secs);
+    for _ in 0..3 {
+        assert!(turned_down.may_ask(a, start), "a slip or two costs nothing");
+        turned_down.note(a, start);
+    }
+    assert!(turned_down.may_ask(a, start));
+    turned_down.note(a, start);
+    assert!(!turned_down.may_ask(a, after(29)) && turned_down.may_ask(a, after(30)));
+    assert!(turned_down.may_ask(b, start), "nobody else waits");
+    turned_down.note(a, after(30));
+    assert!(!turned_down.may_ask(a, after(89)), "longer each time");
+    for _ in 0..40 {
+        turned_down.note(a, after(90));
+    }
+    assert!(turned_down.may_ask(a, after(90 + 600)), "ten minutes at most");
+    turned_down.forget(a);
+    assert!(turned_down.may_ask(a, after(90)), "the user said yes");
+}
+
+#[test]
 fn sha256_file_hex_matches_a_known_digest() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("f");

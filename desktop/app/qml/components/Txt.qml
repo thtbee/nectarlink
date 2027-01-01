@@ -65,6 +65,10 @@ Text {
     // a multiple of the font's own line spacing.
     lineHeight: Math.round(drawnSize * spec.lineHeight)
     lineHeightMode: Text.FixedHeight
+    // The height of its lines alone. A font whose letters are taller than its line, as
+    // Graphite's serif and mono are, makes the text a pixel or two taller than this. Text with
+    // others below it takes this as its height, so they stay where they are in every theme.
+    readonly property real linesHeight: lineCount * lineHeight + topPadding + bottomPadding
     verticalAlignment: Text.AlignVCenter
     // Along the reading direction of the app, not of the text itself: a Latin
     // name in an Arabic window stays beside its picture (Qt mirrors "left").

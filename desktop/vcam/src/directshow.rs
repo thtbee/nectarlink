@@ -63,12 +63,57 @@ struct CaptureReader {
     bgrx: Vec<u8>,
     /// The phone's name and whether it's starting, as the idle picture in `bgrx` says.
     idle: Option<(String, bool)>,
+    still: StillPicture,
     beat: CameraBeat,
+}
+
+/// A picture that stays the same. Usually the phone's camera, or a window or a
+/// screen shown as the webcam, just doesn't change. But this camera runs inside
+/// the app that uses it, so it outlives NectarLink: when that crashed, its last
+/// picture would stay in the meeting for good.
+#[derive(Default)]
+struct StillPicture {
+    /// The picture's time, and since when it's the same.
+    since: Option<(u64, Instant)>,
+    looked: Option<Instant>,
+    left_behind: bool,
+}
+
+impl StillPicture {
+    /// How long a picture stays the same before anyone looks why.
+    const STILL_FOR: Duration = Duration::from_secs(3);
+    const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+    /// Whether the picture with the time `timestamp` was left behind; `gone`
+    /// says whether the app that made it is.
+    fn is_left_behind(&mut self, timestamp: u64, now: Instant, gone: impl FnOnce() -> bool) -> bool {
+        let since = match self.since {
+            Some((time, since)) if time == timestamp => since,
+            _ => {
+                *self = Self { since: Some((timestamp, now)), ..Self::default() };
+                now
+            }
+        };
+        if now.duration_since(since) >= Self::STILL_FOR
+            && self.looked.is_none_or(|at| now.duration_since(at) >= Self::LOOK_EVERY)
+        {
+            self.looked = Some(now);
+            self.left_behind = gone();
+        }
+        self.left_behind
+    }
 }
 
 impl Default for CaptureReader {
     fn default() -> Self {
-        Self { mapping: None, last_open: None, bgrx: Vec::new(), idle: None, beat: CameraBeat::for_session() }
+        Self {
+            mapping: None,
+            last_open: None,
+            bgrx: Vec::new(),
+            idle: None,
+            still: StillPicture::default(),
+            beat: CameraBeat::for_session(),
+        }
     }
 }
 
@@ -89,9 +134,17 @@ impl CaptureReader {
         }
         let live =
             self.mapping.as_ref().and_then(|mapping| mapping.read_live_bgrx(width, height, &mut self.bgrx));
+        let left_behind = match (&self.mapping, live) {
+            (Some(mapping), Some(timestamp)) => {
+                self.still.is_left_behind(timestamp, Instant::now(), || mapping.writer_is_gone())
+            }
+            _ => false,
+        };
         if live.is_some() {
+            // It's in `bgrx` now, over any idle picture.
             self.idle = None;
-        } else {
+        }
+        if live.is_none() || left_behind {
             let idle = self.mapping.as_ref().map(|m| (m.load_phone_name(), m.starting())).unwrap_or_default();
             if self.idle.as_ref() != Some(&idle) {
                 render_idle_bgrx(&mut self.bgrx, width, height, &idle.0, idle.1);
@@ -172,6 +225,22 @@ mod tests {
         },
         core::{HSTRING, w},
     };
+
+    #[test]
+    fn a_still_picture_goes_only_once_its_app_is_gone() {
+        let mut still = StillPicture::default();
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        assert!(!still.is_left_behind(7, at(0), || true), "it only just came");
+        assert!(!still.is_left_behind(7, at(2_900), || true));
+        // A window that doesn't change, with the app running.
+        assert!(!still.is_left_behind(7, at(3_000), || false));
+        assert!(!still.is_left_behind(7, at(3_500), || panic!("looked a moment ago")));
+        assert!(still.is_left_behind(7, at(4_000), || true));
+        assert!(still.is_left_behind(7, at(4_500), || panic!("looked a moment ago")), "it stays away");
+        // The app is back with a new picture.
+        assert!(!still.is_left_behind(8, at(4_600), || true));
+    }
 
     #[test]
     fn a_panicking_read_writes_a_black_frame() {

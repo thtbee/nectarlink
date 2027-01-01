@@ -74,6 +74,7 @@ Sheet {
         width: parent.width
         spacing: 14
 
+        Glides {}
         Item {
             width: parent.width
             height: Math.max(heading.height, refresh.height)
@@ -105,7 +106,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             muted: true
-            text: qsTr("Reports sent from NectarLink stay here for 30 days, with the answers to them. You can reply from here without a GitHub account. Replies are public on GitHub, like the report.")
+            text: qsTr("Your reports and the answers stay here for 30 days. Your replies are public on GitHub.")
         }
 
         Txt {
@@ -138,6 +139,7 @@ Sheet {
                     width: parent.width - 28
                     spacing: 10
 
+                    Glides {}
                     Item {
                         width: parent.width
                         height: Math.max(convTitle.height, onGithub.height)
@@ -190,10 +192,11 @@ Sheet {
                     }
 
                     Repeater {
-                        model: conv.report.answers
+                        model: SyncModel { rows: (conv.report.answers || []).map((a, i) => Object.assign({ id: String(i) }, a)) }
                         delegate: Rectangle {
                             id: bubble
-                            required property var modelData
+                            required property string json
+                            readonly property var modelData: JSON.parse(json)
                             readonly property bool mine: modelData.who === "you"
                             width: parent.width
                             height: bubbleCol.implicitHeight + 20
@@ -236,7 +239,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTr("This report can't take replies from NectarLink, so answer it on GitHub.")
+                        text: qsTr("You can only answer this report on GitHub.")
                     }
 
                     // The reply field.

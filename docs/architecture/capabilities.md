@@ -122,7 +122,8 @@ pub enum UnsupportedReason {
   the phone, whether it's on or off. `files.browse_phone` has no `DeviceToggle`:
   the PC's `storage` switch is about the mount. Used by `files.storage`,
   `files.browse_phone` (`storage`), `media.phone_mic` (`mic`),
-  `device.unlock` and `device.unlock_from_phone` (`unlock`), the clipboard
+  `device.unlock` and `device.unlock_from_phone` (`unlock`),
+  `device.wifi_share` (`wifi_share`), the clipboard
   features (`clipboard`, and `clipboard_receive` for `clipboard.pc_to_phone`)
   and `device.links_to_phone` (`links`).
 
@@ -135,7 +136,9 @@ pub enum UnsupportedReason {
 3. Else, if any requirement is impossible: **Unsupported**, with the first
    reason.
 4. Else: **Locked**, with the lowest-effort upgrade among the unmet
-   requirements (declaration order breaks ties).
+   requirements (declaration order breaks ties). For a switch newer than some
+   apps (`NEWER_THAN_SOME_APPS`), updating the phone's app comes before allowing it
+   there: an older app has no such switch.
 
 A pair that isn't one phone (or tablet) and one desktop (or laptop) has every
 feature Unsupported (`DeviceKinds`). An `Unknown` device kind falls back to
@@ -157,7 +160,9 @@ and `pair.ring` (the other device's battery, and ringing it),
 `pair.clipboard`, `pair.files` and `pair.links` (sending it the clipboard,
 files and links), and `pair.control` (this device as the other one's
 touchpad and keyboard: it offers `input.inject`, with Elevated there, and
-lets this one in with its `remote_input` toggle). Their requirements name the other device (`Peer`) and
+lets this one in with its `remote_input` toggle), and `pair.screen` (the
+other one's screen here: it offers `mirror.capture.phone` and this device
+`mirror.view.phone`; its user answers each time). Their requirements name the other device (`Peer`) and
 this one (`Here`) rather than a role. Every other pair has them
 Unsupported, as two phones have the PC features. With an iPhone in the pair,
 `pair.notifications` and `pair.control` never work towards it
@@ -220,11 +225,11 @@ ones its app asks for (photos, contacts), and any other it has. A core test keep
 
 ## Per-device toggles
 
-`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 28 per-device
-policy toggles — 17 on by default (`notifications`, `messages`, `calls`,
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 30 per-device
+policy toggles — 19 on by default (`notifications`, `messages`, `calls`,
 `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam`, `mic`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
+`phone_screen`, `webcam`, `mic`, `wifi_share`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
 `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`,
 `contacts_backup`). Toggles are this device's
 local policy settings for a peer (distinct from wire capabilities in

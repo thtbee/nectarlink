@@ -12,20 +12,7 @@ fn a_release_line_is_major_and_minor() {
     assert!(super::new_release_line("0.1.9", "0.2.0-nightly.1"));
 }
 
-#[test]
-fn notes_only_open_on_the_projects_page() {
-    let ok = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6";
-    assert_eq!(notes_url(ok), ok);
-    for bad in [
-        "https://evil.example/thtbee/nectarlink",
-        "https://github.com/thtbee/nectarlink.evil.example/x",
-        "http://github.com/thtbee/nectarlink/releases",
-        "https://github.com/thtbee/nectarlink/releases\" onclick",
-        "file:///C:/Windows/System32/calc.exe",
-    ] {
-        assert_eq!(notes_url(bad), "https://github.com/thtbee/nectarlink/releases", "{bad}");
-    }
-}
+use nectarlink_update::{feed::RELEASE_DOWNLOADS, offer::feed_update_for};
 
 use super::*;
 
@@ -73,36 +60,50 @@ fn feed9() -> feed::Feed {
                 size: 1,
             })
             .collect(),
+        oldest_ok: None,
     }
 }
 
-/// Really starts it, because the way it's started decides if the script runs.
 #[cfg(windows)]
 #[test]
-fn the_relauncher_really_runs_its_script() {
-    let dir = tempfile::tempdir().unwrap();
-    let marker = dir.path().join("ran");
-    let script = format!("Set-Content -LiteralPath '{}' -Value ran", marker.display());
-    let mut child = hidden_powershell(&script).spawn().unwrap();
-    child.wait().unwrap();
-    assert!(marker.exists(), "PowerShell exited without running the script");
+fn quitting_while_an_update_waits_keeps_the_app_closed() {
+    let wait = || {
+        let mut program = std::process::Command::new("ping");
+        program.args(["-n", "60", "127.0.0.1"]).stdout(std::process::Stdio::null());
+        keep_waiting(Opener(program.spawn().unwrap()));
+    };
+    let waits = || OPENER.lock().unwrap().is_some();
+    wait();
+    // For the update.
+    FOR_UPDATE.store(true, Ordering::Release);
+    quitting();
+    assert!(waits() && !FOR_GOOD.load(Ordering::Acquire));
+    // The user's own Quit. Setup may still ask this copy to make way after that.
+    FOR_UPDATE.store(false, Ordering::Release);
+    quitting();
+    assert!(!waits() && FOR_GOOD.swap(false, Ordering::AcqRel));
 }
 
 #[test]
-fn the_relauncher_waits_for_another_version_then_opens_the_app() {
-    let script = relauncher_script(
-        r"C:\Program Files\Nectarlink\nectarlink-desktop.exe",
-        "0.2.0",
-        "--minimized --updated",
-    );
-    // Any other version counts: the task installs the latest, not the one asked for.
-    assert!(script.contains("$installed -and $installed -ne '0.2.0'"));
-    assert!(script.contains("Nectarlink-*-setup"));
-    assert!(script.contains(
-        r"Start-Process -FilePath 'C:\Program Files\Nectarlink\nectarlink-desktop.exe' -ArgumentList '--minimized --updated'"
-    ));
-    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "");
-    assert!(!shown.contains("-ArgumentList"));
+fn a_click_joins_the_automatic_update_thats_under_way() {
+    static TURN: Mutex<()> = Mutex::new(());
+    static JOINED: AtomicBool = AtomicBool::new(false);
+    let automatic = turn_of(&TURN, &JOINED, false, || panic!("nothing is under way")).unwrap();
+    let (says, said) = std::sync::mpsc::channel();
+    let click = std::thread::spawn(move || {
+        drop(turn_of(&TURN, &JOINED, true, || says.send(()).unwrap()));
+    });
+    said.recv_timeout(Duration::from_secs(10)).expect("it shows that one is under way");
+    let started = Instant::now();
+    while !JOINED.load(Ordering::Acquire) && started.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(JOINED.load(Ordering::Acquire) && !click.is_finished());
+    // Another automatic one leaves it to them.
+    assert!(turn_of(&TURN, &JOINED, false, || panic!("nobody waits for this")).is_none());
+    drop(automatic);
+    click.join().unwrap();
+    assert!(!JOINED.load(Ordering::Acquire));
 }
 
 #[test]
@@ -120,46 +121,6 @@ fn notices_a_newer_version_once() {
     // Going back to an older build isn't an update.
     std::fs::write(dir.path().join(LAST_VERSION_FILE), "999.0.0").unwrap();
     assert_eq!(note_running_version(dir.path()), None);
-}
-
-#[test]
-fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
-    let odd = Path::new(r"C:\Program Files\it's\nectarlink-desktop.exe");
-    assert!(spawn_relauncher(odd, "0.2.0", false).is_err());
-    let fine = Path::new(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe");
-    assert!(spawn_relauncher(fine, "0.2.0'; Remove-Item x; '", false).is_err());
-    assert!(relaunch_version_allowed("0.1.7-nightly.1+canary.abc1234"), "a Canary's build metadata");
-}
-
-#[test]
-fn installer_names_that_are_not_plain_file_names_are_refused() {
-    for name in [r"..\..\evil-x64-setup.exe", "Nectarlink-9/../x-x64-setup.exe", "evil-x64-setup.exe"] {
-        let mut found = feed9();
-        found.files[0].name = name.into();
-        assert!(feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).is_none(), "{name}");
-    }
-}
-
-#[test]
-fn a_feed_becomes_an_update_when_newer_with_a_file_for_this_install() {
-    let mut feed = feed9();
-    feed.files[0].size = 47_240_305;
-    let x64 = feed_update_for(&feed, "0.0.1", &["-x64-setup.exe"]).unwrap();
-    assert_eq!(x64.size, 47_240_305);
-    assert_eq!(
-        (x64.version.as_str(), x64.installer_url.as_str(), x64.sha256.as_str()),
-        ("9.0.0", "https://github.com/thtbee/nectarlink/releases/download/v9/setup", "a".repeat(64).as_str())
-    );
-    let arm64 = feed_update_for(&feed9(), "0.0.1", &["-arm64-setup.exe"]).unwrap();
-    assert_eq!(
-        (arm64.installer_name.as_str(), arm64.installer_url.as_str()),
-        (
-            "Nectarlink-9.0.0-arm64-setup.exe",
-            "https://github.com/thtbee/nectarlink/releases/download/v9/setup-arm64"
-        )
-    );
-    assert!(feed_update_for(&feed9(), "9.0.0", &["-x64-setup.exe"]).is_none(), "not newer");
-    assert!(feed_update_for(&feed9(), "0.0.1", &[".dmg"]).is_none(), "no file for this install");
 }
 
 #[test]
@@ -200,6 +161,8 @@ fn matches_linux_appimage_and_deb_files() {
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("install -d -m 0700 -o 0 -g 0"));
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
         assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("dpkg -i -- \"$dst\""));
+        // Another package manager at work is waited for.
+        assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("apt-get -o DPkg::Lock::Timeout=120 install -y"));
         assert_eq!(pick(&feed9(), LinuxInstallKind::Rpm).unwrap().installer_name, rpm_name);
         assert_eq!(pick(&feed9(), LinuxInstallKind::Tarball).unwrap().installer_name, tarball_name);
         assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
@@ -207,6 +170,7 @@ fn matches_linux_appimage_and_deb_files() {
         // Only our unsigned file skips the signature check, not the repositories' packages.
         for script in [PRIVILEGED_RPM_INSTALL_SCRIPT, RPM_INSTALL_COMMAND] {
             assert!(script.contains("zypper --non-interactive install --allow-unsigned-rpm -- \"$1\""));
+            assert!(script.contains("ZYPP_LOCK_TIMEOUT=120 zypper"));
             assert!(!script.contains("--no-gpg-checks"));
         }
         // An RPM install never falls back to a tarball, a second copy in /opt.
@@ -219,6 +183,31 @@ fn matches_linux_appimage_and_deb_files() {
         assert!(pick(&no_appimage, LinuxInstallKind::AppImage).is_none());
         // Externally managed packages (AUR/pacman, Nix, Flatpak) never pull a tarball.
         assert!(pick(&feed9(), LinuxInstallKind::ExternallyManaged).is_none());
+    }
+}
+
+/// zypper says more than yes or no: a package that's in, with a repository skipped, is in.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_rpm_zypper_installed_with_a_remark_counts_as_installed() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let zypper = dir.path().join("zypper");
+    for (code, installed) in
+        [(0, true), (102, true), (103, true), (106, true), (107, true), (104, false), (4, false), (8, false)]
+    {
+        std::fs::write(&zypper, format!("#!/bin/sh\nexit {code}\n")).unwrap();
+        std::fs::set_permissions(&zypper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Only this zypper can be found, no dnf.
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-ec", RPM_INSTALL_COMMAND, "sh", "/tmp/nectarlink.rpm"])
+            .env("PATH", dir.path())
+            .status()
+            .unwrap();
+        assert_eq!(status.success(), installed, "zypper ended with {code}");
+        if !installed {
+            assert_eq!(status.code(), Some(code));
+        }
     }
 }
 
@@ -371,16 +360,6 @@ fn staging_clears_only_our_installers() {
     }
 }
 
-#[test]
-fn only_regular_files_are_read_from_the_shared_folder() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("update-channel");
-    assert!(!is_regular_file(&file));
-    assert!(!is_regular_file(dir.path()));
-    std::fs::write(&file, "nightly").unwrap();
-    assert!(is_regular_file(&file));
-}
-
 fn service_update(version: &str) -> Update {
     Update {
         version: version.into(),
@@ -391,121 +370,6 @@ fn service_update(version: &str) -> Update {
         sha256: "a".repeat(64),
         size: 0,
     }
-}
-
-const SETUP: &[&str] = &["-x64-setup.exe"];
-
-#[test]
-fn the_service_installs_only_a_newer_official_build_for_its_channel() {
-    let ok = |u: &Update, channel| service_accepts_for(u, channel, "0.1.5", SETUP);
-    assert_eq!(ok(&service_update("0.1.6"), Channel::Stable), Ok(()));
-    assert_eq!(ok(&service_update("0.1.6-nightly.3"), Channel::Nightly), Ok(()));
-    // A release is for nightly installs too, a nightly never for stable ones.
-    assert_eq!(ok(&service_update("0.1.6"), Channel::Nightly), Ok(()));
-    assert!(ok(&service_update("0.1.6-nightly.3"), Channel::Stable).is_err());
-    // Never the same version again, an older one, or something that isn't a version.
-    for version in ["0.1.5", "0.1.4", "0.1.5-nightly.9", "latest", ""] {
-        assert!(ok(&service_update(version), Channel::Nightly).is_err(), "{version}");
-    }
-}
-
-#[test]
-fn the_service_needs_our_download_and_a_checksum() {
-    let ok = |u: &Update| service_accepts_for(u, Channel::Stable, "0.1.5", SETUP);
-    for url in [
-        "https://example.com/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
-        "https://github.com/someone/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe"
-            .to_owned(),
-        format!("{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"),
-    ] {
-        let mut moved = service_update("0.1.6");
-        moved.installer_url = url.clone();
-        assert!(ok(&moved).is_err(), "{url}");
-    }
-    for name in ["setup.exe", "Nectarlink-0.1.6.msi", r"..\Nectarlink-0.1.6-x64-setup.exe"] {
-        let mut renamed = service_update("0.1.6");
-        renamed.installer_name = name.into();
-        assert!(ok(&renamed).is_err(), "{name}");
-    }
-    let mut unchecked = service_update("0.1.6");
-    unchecked.sha256 = String::new();
-    assert!(ok(&unchecked).is_err(), "nothing to check it by");
-    let mut short = service_update("0.1.6");
-    short.sha256 = "abc".into();
-    assert!(ok(&short).is_err());
-    let mut odd = service_update("0.1.6");
-    odd.sha256 = "g".repeat(64);
-    assert!(ok(&odd).is_err());
-}
-
-#[test]
-fn the_shared_switch_reads_on_off_or_nothing() {
-    assert_eq!(parse_service_auto("off"), Some(false));
-    assert_eq!(parse_service_auto("on\r\n"), Some(true));
-    for other in ["", "no", "0", "false", "offf"] {
-        assert_eq!(parse_service_auto(other), None, "{other}");
-    }
-}
-
-#[test]
-fn the_task_installs_only_when_no_account_turned_it_off() {
-    let auto = |trusted, someone_off, legacy| MachineAuto { trusted, someone_off, legacy };
-    assert!(auto(true, false, None).task_installs());
-    assert!(auto(true, false, Some(true)).task_installs());
-    // Any account's "off", or one from the shared file of earlier versions.
-    assert!(!auto(true, true, None).task_installs());
-    assert!(!auto(true, true, Some(true)).task_installs(), "another account's \"on\" doesn't lift it");
-    assert!(!auto(true, false, Some(false)).task_installs());
-    // A folder anyone could remove a marker from can't say nobody turned it off.
-    assert!(!auto(false, false, None).task_installs());
-    assert!(!auto(false, false, Some(true)).task_installs());
-    assert_eq!(auto(true, true, None).refusal(), Some("automatic updates are off on this PC"));
-    assert_ne!(auto(false, false, None).refusal(), auto(true, true, None).refusal());
-}
-
-#[test]
-fn files_in_the_shared_folder_are_read_only_a_little_way() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("update-channel");
-    assert_eq!(read_small_file(&file), None);
-    std::fs::write(&file, "nightly").unwrap();
-    assert_eq!(read_small_file(&file).as_deref(), Some("nightly"));
-    assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), Some(Channel::Nightly));
-    // A long file isn't read at all.
-    std::fs::write(&file, format!("nightly{}", " ".repeat(100_000))).unwrap();
-    assert_eq!(read_small_file(&file), None);
-    for other in ["beta", "Nightly", "stable\0", "../stable"] {
-        std::fs::write(&file, other).unwrap();
-        assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), None, "{other}");
-    }
-    assert_eq!(read_small_file(dir.path()), None, "a folder isn't read");
-}
-
-/// SHA-256 of `hello`.
-const HELLO_SHA256: &str = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
-
-#[cfg(windows)]
-#[test]
-fn the_service_folder_is_under_the_windows_folder_and_never_the_users_temp() {
-    let parents = service_parents(Path::new(r"C:\Windows"));
-    assert_eq!(parents, [PathBuf::from(r"C:\Windows\SystemTemp"), PathBuf::from(r"C:\Windows\Temp")]);
-    let windows = crate::platform::admin_folder::windows_dir().unwrap();
-    let user_temp = std::env::temp_dir();
-    for parent in service_parents(&windows) {
-        assert!(parent.starts_with(&windows), "{}", parent.display());
-        assert!(!parent.starts_with(&user_temp), "{}", parent.display());
-    }
-}
-
-#[cfg(windows)]
-#[test]
-fn download_folders_someone_else_made_are_left_alone() {
-    let parent = tempfile::tempdir().unwrap();
-    let theirs = parent.path().join(format!("{SERVICE_DIR_PREFIX}0011223344556677"));
-    std::fs::create_dir(&theirs).unwrap();
-    std::fs::write(theirs.join("keep.txt"), "mine").unwrap();
-    remove_old_service_dirs(parent.path());
-    assert!(theirs.join("keep.txt").is_file());
 }
 
 #[test]
@@ -525,74 +389,6 @@ fn a_download_needs_a_place_this_account_can_write() {
     std::fs::remove_dir(&part).unwrap();
     std::fs::create_dir(&path).unwrap();
     assert!(matches!(can_write(&path, &part), Err(StageError::Folder(_))));
-}
-
-#[test]
-fn download_folder_names_are_new_each_time() {
-    let a = new_service_dir_name().unwrap();
-    let b = new_service_dir_name().unwrap();
-    assert!(a.starts_with(SERVICE_DIR_PREFIX) && a.len() == SERVICE_DIR_PREFIX.len() + 16, "{a}");
-    assert_ne!(a, b);
-}
-
-#[test]
-fn only_a_file_with_the_releases_checksum_is_held_for_running() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
-    std::fs::write(&path, "hello").unwrap();
-    assert!(open_checked(&path, HELLO_SHA256).is_ok());
-    assert_eq!(open_checked(&path, &"0".repeat(64)).unwrap_err(), "checksum mismatch");
-    assert!(open_checked(dir.path(), HELLO_SHA256).is_err(), "a folder isn't an installer");
-    assert!(open_checked(&dir.path().join("missing.exe"), HELLO_SHA256).is_err());
-}
-
-#[cfg(windows)]
-#[test]
-fn a_held_installer_cannot_be_changed_renamed_or_deleted() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
-    std::fs::write(&path, "hello").unwrap();
-    let held = open_checked(&path, HELLO_SHA256).unwrap();
-    assert!(std::fs::OpenOptions::new().write(true).open(&path).is_err());
-    assert!(std::fs::rename(&path, dir.path().join("other.exe")).is_err());
-    assert!(std::fs::remove_file(&path).is_err());
-    // Reading, the way Windows opens a program to start it, still works.
-    assert_eq!(std::fs::read(&path).unwrap(), b"hello");
-    drop(held);
-    std::fs::write(&path, "changed").unwrap();
-}
-
-#[test]
-fn the_apps_download_is_copied_into_a_new_file_only() {
-    let dir = tempfile::tempdir().unwrap();
-    let staged = dir.path().join("staged.exe");
-    std::fs::write(&staged, "hello").unwrap();
-    let copy = dir.path().join("copy.exe");
-    copy_installer(&staged, &copy, 5).unwrap();
-    assert_eq!(std::fs::read(&copy).unwrap(), b"hello");
-    // Something already there is neither used nor replaced.
-    std::fs::write(&copy, "already here").unwrap();
-    assert!(copy_installer(&staged, &copy, 5).is_err());
-    assert_eq!(std::fs::read(&copy).unwrap(), b"already here");
-    // A folder isn't copied.
-    let other = dir.path().join("other.exe");
-    assert!(copy_installer(dir.path(), &other, 0).is_err());
-    assert!(!other.exists());
-}
-
-#[cfg(unix)]
-#[test]
-fn the_apps_download_is_never_read_through_a_link() {
-    let dir = tempfile::tempdir().unwrap();
-    let real = dir.path().join("real.exe");
-    std::fs::write(&real, "hello").unwrap();
-    let link = dir.path().join("link.exe");
-    std::os::unix::fs::symlink(&real, &link).unwrap();
-    let copy = dir.path().join("copy.exe");
-    assert!(copy_installer(&link, &copy, 5).is_err());
-    assert!(!copy.exists());
-    assert!(open_checked(&link, HELLO_SHA256).is_err());
-    assert_eq!(read_small_file(&link), None);
 }
 
 #[cfg(unix)]
@@ -628,38 +424,6 @@ fn temp_staging_parent_requires_private_owned_directory() {
 }
 
 #[test]
-fn the_installer_may_only_be_the_size_the_feed_gives() {
-    const MB: u64 = 1024 * 1024;
-    assert!(installer_size_fits(45 * MB, 45 * MB));
-    assert!(!installer_size_fits(45 * MB + 1, 45 * MB));
-    assert!(!installer_size_fits(45 * MB - 1, 45 * MB));
-    // A feed without sizes: anything up to the most an installer may be.
-    assert!(installer_size_fits(45 * MB, 0));
-    assert!(installer_size_fits(MAX_INSTALLER, 0));
-    assert!(!installer_size_fits(MAX_INSTALLER + 1, 0));
-    // Never more than that, whatever the feed says.
-    assert!(!installer_size_fits(MAX_INSTALLER + 1, MAX_INSTALLER + 1));
-    assert_eq!(installer_limit(45 * MB), 45 * MB);
-    assert_eq!(installer_limit(0), MAX_INSTALLER);
-    assert_eq!(installer_limit(u64::MAX), MAX_INSTALLER);
-}
-
-#[test]
-fn a_download_of_the_wrong_size_is_not_copied() {
-    let dir = tempfile::tempdir().unwrap();
-    let staged = dir.path().join("staged.exe");
-    std::fs::write(&staged, "hello, and then some").unwrap();
-    let copy = dir.path().join("copy.exe");
-    assert!(copy_installer(&staged, &copy, 5).is_err());
-    assert!(!copy.exists(), "nothing is left behind");
-    // Sparse: large on paper, nothing written.
-    let sparse = dir.path().join("sparse.exe");
-    std::fs::File::create(&sparse).unwrap().set_len(MAX_INSTALLER + 1).unwrap();
-    assert!(copy_installer(&sparse, &copy, 0).is_err());
-    assert!(!copy.exists());
-}
-
-#[test]
 fn check_schedule_is_hourly_on_nightly_and_twelve_hours_on_stable() {
     assert_eq!(check_every_for(Channel::Nightly, false), Duration::from_secs(3600));
     assert_eq!(check_every_for(Channel::Stable, false), Duration::from_secs(12 * 3600));
@@ -671,16 +435,26 @@ fn check_schedule_is_hourly_on_nightly_and_twelve_hours_on_stable() {
 }
 
 #[test]
+fn turning_checks_on_looks_soon() {
+    let asked = || std::mem::take(&mut *SOON.0.lock().unwrap());
+    set_auto(false);
+    asked();
+    set_auto(true);
+    assert!(asked());
+    // As at every start and change of another setting.
+    set_auto(true);
+    assert!(!asked());
+}
+
+#[test]
 fn a_channel_switch_retires_in_flight_checks_and_downloads() {
     let nightly = service_update("0.1.7-nightly.8");
     let stable = service_update("0.1.7");
     assert!(!eligible(1, 2, Channel::Stable, &stable));
     assert!(!eligible(1, 3, Channel::Nightly, &nightly));
-    for result in [Ok(None), Err("offline".into())] {
-        let (fallback, _) = refresh_before_install(nightly.clone(), || result);
-        assert!(!eligible(1, 1, Channel::Stable, &fallback));
-        assert!(eligible(1, 1, Channel::Nightly, &fallback));
-    }
+    let (fallback, _) = refresh_before_install(nightly, || Err("offline".into())).unwrap();
+    assert!(!eligible(1, 1, Channel::Stable, &fallback));
+    assert!(eligible(1, 1, Channel::Nightly, &fallback));
     assert!(eligible(1, 1, Channel::Nightly, &stable));
 }
 
@@ -688,17 +462,18 @@ fn a_channel_switch_retires_in_flight_checks_and_downloads() {
 fn install_recheck_takes_newer_build_and_falls_back_on_error() {
     let old = service_update("0.1.7-nightly.8");
     let newer = service_update("0.1.7-nightly.9");
-    let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone())));
+    let (picked, refreshed) = refresh_before_install(old.clone(), || Ok(Some(newer.clone()))).unwrap();
     assert_eq!(picked, newer);
     assert!(refreshed);
 
-    let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into()));
+    let (kept, refreshed) = refresh_before_install(old.clone(), || Err("offline".into())).unwrap();
     assert_eq!(kept, old);
     assert!(!refreshed);
+}
 
-    let (kept_none, refreshed) = refresh_before_install(old.clone(), || Ok(None));
-    assert_eq!(kept_none, old);
-    assert!(!refreshed);
+#[test]
+fn a_withdrawn_release_is_not_installed() {
+    assert_eq!(refresh_before_install(service_update("0.1.8"), || Ok(None)), None);
 }
 
 #[test]
@@ -727,7 +502,7 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let mut old = std::process::Command::new("sleep").arg("2").spawn().unwrap();
     let started = Instant::now();
     let relauncher = std::process::Command::new("sh")
-        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "echo", "opened"])
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "30", "echo", "opened"])
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
@@ -736,4 +511,274 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let output = relauncher.wait_with_output().unwrap();
     assert_eq!(output.stdout, b"opened\n");
     assert!(started.elapsed() >= Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_relauncher_doesnt_wait_for_a_copy_that_hangs() {
+    let mut old = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+    let started = Instant::now();
+    let output = std::process::Command::new("sh")
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "1", "echo", "opened"])
+        .output()
+        .unwrap();
+    assert_eq!(output.stdout, b"opened\n");
+    assert!(started.elapsed() < Duration::from_secs(20));
+    let _ = old.kill();
+    let _ = old.wait();
+
+    // Quitting may first take as long as a recording needs to be saved.
+    let relauncher = unix_relauncher(Path::new("/opt/nectarlink"), 1, true);
+    let most: u64 = relauncher.get_args().nth(4).unwrap().to_str().unwrap().parse().unwrap();
+    let quitting = crate::mirror::SAVE_WAIT + crate::quit_watchdog::DEADLINE;
+    assert!(Duration::from_secs(most) > quitting, "{most} s");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_appimage_is_replaced_whole_or_not_at_all() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (staged, appimage) = (dir.path().join("staged"), dir.path().join("Nectarlink.AppImage"));
+    std::fs::write(&appimage, "old").unwrap();
+    assert!(replace_appimage(&staged, &appimage).is_err(), "nothing to take");
+    assert_eq!(std::fs::read(&appimage).unwrap(), b"old");
+    std::fs::write(&staged, "new").unwrap();
+    replace_appimage(&staged, &appimage).unwrap();
+    assert_eq!(std::fs::read(&appimage).unwrap(), b"new");
+    assert_eq!(std::fs::metadata(&appimage).unwrap().permissions().mode() & 0o777, 0o755);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2, "nothing left beside it");
+
+    // Only what another try can't change is the user's to install.
+    let denied = |code| not_ours_to_change(&std::io::Error::from_raw_os_error(code));
+    assert!(denied(libc::EACCES) && denied(libc::EPERM) && denied(libc::EROFS));
+    assert!(!denied(libc::ENOSPC) && !denied(libc::EIO));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_new_version_opens_from_any_folder() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Bee's \"apps\" $HOME\nü");
+    std::fs::create_dir(&folder).unwrap();
+    let exe = folder.join("Nectarlink-9.0.0-x86_64.AppImage");
+    std::fs::write(&exe, "#!/bin/sh\necho \"opened $*\"\n").unwrap();
+    std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // A process that has ended, and been reaped.
+    let mut old = std::process::Command::new("true").spawn().unwrap();
+    old.wait().unwrap();
+    let output = unix_relauncher(&exe, old.id(), false).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&output.stdout), format!("opened --minimized {UPDATED_ARG}\n"));
+}
+
+#[test]
+fn an_update_installs_by_itself_only_while_nobody_is_there() {
+    use std::cell::Cell;
+    // Whether it's quiet before the download and after it, and what's done then.
+    for (before, after, downloads, installs) in
+        [(true, true, true, true), (true, false, true, false), (false, true, false, false)]
+    {
+        let (quiet, downloaded, installed) = (Cell::new(before), Cell::new(false), Cell::new(false));
+        at_a_quiet_moment(
+            || quiet.get(),
+            || {
+                downloaded.set(true);
+                quiet.set(after);
+                true
+            },
+            || installed.set(true),
+        );
+        assert_eq!((downloaded.get(), installed.get()), (downloads, installs), "{before}, {after}");
+    }
+    // Nothing to install, or it couldn't be downloaded.
+    at_a_quiet_moment(|| true, || false, || panic!("installed without a download"));
+}
+
+#[test]
+fn a_check_is_due_by_the_clock_and_sooner_when_it_failed_or_was_asked_for() {
+    let (every, minute) = (STABLE_EVERY, 60);
+    let mut checks = Checks::default();
+    assert!(checks.due(1_000_000, every), "none yet");
+    checks.done(1_000_000, true);
+    assert!(!checks.due(1_000_000 + 12 * 60 * minute - 1, every));
+    // Asleep in between or not.
+    assert!(checks.due(1_000_000 + 12 * 60 * minute, every));
+    // The clock was wrong when it was checked.
+    assert!(checks.due(1_000_000 - 13 * 60 * minute, every));
+    // The window was opened, or a phone heard of one: soon, but not all the time.
+    checks.asked = true;
+    assert!(!checks.due(1_000_000 + 4 * minute, every) && checks.due(1_000_000 + 5 * minute, every));
+    // No network yet after a sign-in: not only half a day later.
+    let mut now = 2_000_000;
+    for wait in [5, 15, 30, 60, 60, 60] {
+        checks.done(now, false);
+        assert!(!checks.asked);
+        assert!(!checks.due(now + wait * minute - 1, every), "{wait}");
+        now += wait * minute;
+        assert!(checks.due(now, every), "{wait}");
+    }
+    checks.done(now, true);
+    assert!(!checks.due(now + 60 * minute, every), "it answered");
+}
+
+#[test]
+fn opening_the_window_often_doesnt_hold_up_the_daily_count() {
+    let mut checks = Checks::default();
+    let mut turns = 0;
+    for hour in 0..=24 {
+        let now = 1_000_000 + hour * 3600;
+        checks.asked = true;
+        checks.done(now, true);
+        turns += u32::from(checks.follow_up(now, STABLE_EVERY));
+    }
+    assert_eq!(turns, 3, "at the start, and every 12 hours");
+}
+
+#[test]
+fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
+    let mut ahead = Ahead::default();
+    let network = || StageError::Network("timed out".into());
+    assert!(ahead.due("a", 1_000));
+    let mut now = 1_000;
+    for minutes in [5, 15, 30, 60, 60] {
+        ahead.failed("a", now, &network(), false);
+        assert!(!ahead.due("a", now + minutes * 60 - 1), "{minutes}");
+        now += minutes * 60;
+        assert!(ahead.due("a", now), "{minutes}");
+    }
+    assert!(ahead.due("b", now - 1), "another file");
+    ahead.failed("b", now, &network(), true);
+    assert!(!ahead.due("b", now + 10 * 60 - 1) && ahead.due("b", now + 10 * 60), "longer on battery");
+    // It would load all of it again.
+    ahead.failed("b", now, &StageError::Damaged, false);
+    assert!(!ahead.due("b", now + 6 * 3600 - 1) && ahead.due("b", now + 6 * 3600));
+}
+
+#[test]
+fn an_update_the_task_loads_waits_for_a_network_that_isnt_metered() {
+    let update = service_update("99.0.0");
+    let mut ahead = Ahead::default();
+    assert!(!ahead.ready(&update, || true), "not downloaded yet");
+    ahead.failed(&update.sha256, 1_000_000, &StageError::Folder("in use".into()), false);
+    assert!(ahead.ready(&update, || true));
+    assert!(!ahead.ready(&update, || false));
+    ahead.failed(&update.sha256, 1_000_000, &StageError::Network("no route".into()), false);
+    assert!(!ahead.ready(&update, || true), "the folder works again");
+}
+
+#[test]
+fn a_check_that_panics_doesnt_end_checking() {
+    let running = AtomicBool::new(false);
+    let checking = Checking::start(&running).unwrap();
+    assert!(Checking::start(&running).is_none(), "one at a time");
+    drop(checking);
+    let failed = std::panic::catch_unwind(|| {
+        let _checking = Checking::start(&running).unwrap();
+        panic!("a check failed");
+    });
+    assert!(failed.is_err());
+    assert!(Checking::start(&running).is_some());
+}
+
+#[test]
+fn a_pc_without_the_task_is_asked_about_it_once_an_hour() {
+    let mut task = TaskThere::default();
+    let asked = std::cell::Cell::new(0);
+    let answers = |there: bool| {
+        asked.set(asked.get() + 1);
+        there
+    };
+    // A night with a quiet moment every minute.
+    let night = 8 * 60;
+    for minute in 0..night {
+        let download = || task.ask(1_000_000 + minute * 60, || answers(false));
+        at_a_quiet_moment(|| true, download, || panic!("installed without the task"));
+    }
+    assert_eq!(asked.get(), 8);
+    // It's there after all, and from then on it's asked right when it's needed.
+    let later = 1_000_000 + night * 60;
+    assert!(task.ask(later, || answers(true)));
+    assert!(task.ask(later + 60, || answers(true)));
+    assert_eq!(asked.get(), 10);
+    // The clock was set back a day: no longer wait for that.
+    assert!(!task.ask(later + 120, || answers(false)));
+    assert!(task.ask(later - 24 * 3600, || answers(true)));
+}
+
+#[test]
+fn a_locked_pc_is_quiet_soon_and_an_update_that_waited_a_day_takes_a_short_pause() {
+    let minutes = |n: u64| Duration::from_secs(n * 60);
+    let (hour, day) = (minutes(60), minutes(24 * 60));
+    assert_eq!(quiet_for(false, None, false), minutes(5));
+    assert_eq!(quiet_for(false, Some(hour), false), minutes(5));
+    assert_eq!(quiet_for(false, Some(day), false), minutes(2));
+    assert_eq!(quiet_for(false, Some(day), true), minutes(5), "somebody may be reading in the window");
+    assert_eq!(quiet_for(true, None, true), minutes(1));
+}
+
+#[test]
+fn an_update_waits_for_a_copy_but_not_for_days() {
+    let days = |n: u64| Some(Duration::from_secs(n * 24 * 3600));
+    assert!(!holds_back(false, days(0)));
+    assert!(holds_back(true, None));
+    assert!(holds_back(true, days(2)));
+    assert!(!holds_back(true, days(3)));
+}
+
+#[test]
+fn a_click_waits_for_the_download_thats_under_way() {
+    static TURN: Mutex<()> = Mutex::new(());
+    let ahead = TURN.lock().unwrap();
+    let (looked, looks) = std::sync::mpsc::channel();
+    let click = std::thread::spawn(move || {
+        let _turn = wait_for_turn(&TURN, Duration::from_millis(1), |_, _| _ = looked.send(()));
+    });
+    looks.recv_timeout(Duration::from_secs(10)).expect("it shows how far that is");
+    assert!(!click.is_finished());
+    drop(ahead);
+    click.join().unwrap();
+}
+
+#[test]
+fn leftovers_go_and_what_was_just_downloaded_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let hour = Duration::from_secs(3600);
+    for (name, age) in [
+        ("Nectarlink-0.1.8-x64-setup.exe", 2 * hour),
+        ("Nectarlink-0.1.8-x64-setup.exe.part", 2 * hour),
+        ("Nectarlink-0.1.9-x64-setup.exe.part", Duration::ZERO),
+        ("update.sig.json", 2 * hour),
+        ("update.sig.json.part", 2 * hour),
+        ("keep.1234", 2 * hour),
+        ("someone's.exe", 2 * hour),
+    ] {
+        let file = std::fs::File::create(dir.path().join(name)).unwrap();
+        file.set_modified(std::time::SystemTime::now() - age).unwrap();
+    }
+    clear_unused(dir.path(), hour);
+    let mut left: Vec<_> =
+        std::fs::read_dir(dir.path()).unwrap().map(|file| file.unwrap().file_name()).collect();
+    left.sort();
+    assert_eq!(left, ["Nectarlink-0.1.9-x64-setup.exe.part", "keep.1234", "someone's.exe"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn two_accounts_dont_write_one_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let held = hold_folder(dir.path()).unwrap();
+    assert!(matches!(hold_folder(dir.path()), Err(StageError::Folder(_))));
+    drop(held);
+    assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none(), "nothing stays of it");
+    hold_folder(dir.path()).unwrap();
+}
+
+#[test]
+fn the_feed_left_beside_a_download_goes_with_the_installers() {
+    let dir = tempfile::tempdir().unwrap();
+    leave_feed(dir.path(), b"signed").unwrap();
+    std::fs::write(dir.path().join(format!("{LEFT_FEED}.part")), "ha").unwrap();
+    clear_installers(dir.path(), &[]);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }

@@ -5,7 +5,7 @@ import QtQuick.Window
 import app.nectarlink
 
 // Briefly highlights the Beside this PC crossing zone on the screen edge when
-// the user changes its side, position, or height (#1462).
+// the user changes where a device is, or that zone (#1462, #1807).
 QtObject {
     id: preview
 
@@ -16,63 +16,40 @@ QtObject {
 
     readonly property Window window: indicator.window
 
-    // Where the zone starts along an edge `length` long from `from`, and how long it is.
-    function along(position, percent, from, length) {
-        if (position !== "top" && position !== "middle" && position !== "bottom")
-            return { from: from, length: length }
-        const pct = Math.max(15, Math.min(75, Number(percent) || 50))
-        const part = Math.max(1, Math.min(length, Math.round(length * pct / 100)))
-        if (position === "middle")
-            return { from: from + Math.floor((length - part) / 2), length: part }
-        return { from: position === "bottom" ? from + length - part : from, length: part }
-    }
+    readonly property BesideZoneParts parts: BesideZoneParts {}
 
-    // Every screen with none above it has a top edge that crosses. The main
-    // one's lights up when it's one of them, or else the first that is.
-    function topRect(position, percent, screenList) {
-        const usable = []
-        for (let i = 0; i < screenList.length; ++i) {
+    // The zone on the `side` of the monitor that starts at (`x`, `y`), whose
+    // edge is free from `from` to `to` of its length. Qt keeps where a screen
+    // starts in the system's pixels and scales only its size.
+    function zoneRect(x, y, side, from, to, options, screenList) {
+        const none = Qt.rect(0, 0, 0, 0)
+        let screen = null
+        for (let i = 0; screenList && i < screenList.length; ++i) {
             const s = screenList[i]
-            if (s && s.width > 0 && s.height > 0)
-                usable.push(s)
+            if (s && s.width > 0 && s.height > 0 && s.virtualX === x && s.virtualY === y)
+                screen = s
         }
-        const top = usable.find((s) => !usable.some((o) => o.virtualY + o.height <= s.virtualY
-            && o.virtualX < s.virtualX + s.width && s.virtualX < o.virtualX + o.width))
-        if (!top)
-            return Qt.rect(0, 0, 0, 0)
-        const zone = along(position, percent, top.virtualX, top.width)
-        return Qt.rect(zone.from, top.virtualY, zone.length, Math.min(top.height, Math.max(2, preview.thickness)))
+        if (!screen || ["left", "right", "top", "bottom"].indexOf(side) < 0)
+            return none
+        const level = side === "top" || side === "bottom"
+        const length = level ? screen.width : screen.height
+        const start = (level ? screen.virtualX : screen.virtualY) + Math.round(length * from)
+        const zone = parts.along(options, start, Math.round(length * (to - from)))
+        const thick = Math.min(level ? screen.height : screen.width, Math.max(2, preview.thickness))
+        if (level)
+            return Qt.rect(zone.from, side === "top" ? screen.virtualY : screen.virtualY + screen.height - thick, zone.length, thick)
+        return Qt.rect(side === "left" ? screen.virtualX : screen.virtualX + screen.width - thick, zone.from, thick, zone.length)
     }
 
-    function zoneRect(side, position, heightPercent, screenList) {
-        if ((side !== "left" && side !== "right" && side !== "top") || !screenList || screenList.length === 0)
-            return Qt.rect(0, 0, 0, 0)
-        if (side === "top")
-            return topRect(position, heightPercent, screenList)
-        let chosen = null
-        for (let i = 0; i < screenList.length; ++i) {
-            const s = screenList[i]
-            if (!s || s.width <= 0 || s.height <= 0)
-                continue
-            if (!chosen) {
-                chosen = s
-                continue
-            }
-            if (side === "left" && s.virtualX < chosen.virtualX)
-                chosen = s
-            else if (side === "right" && (s.virtualX + s.width) > (chosen.virtualX + chosen.width))
-                chosen = s
-        }
-        if (!chosen)
-            return Qt.rect(0, 0, 0, 0)
-        const w = Math.min(chosen.width, Math.max(2, preview.thickness))
-        const x = side === "left" ? chosen.virtualX : chosen.virtualX + chosen.width - w
-        const zone = along(position, heightPercent, chosen.virtualY, chosen.height)
-        return Qt.rect(x, zone.from, w, zone.length)
-    }
-
-    function show(side, position, heightPercent) {
-        const rect = zoneRect(side, position, heightPercent, preview.screens)
+    // Lights up where the mouse crosses to `deviceId`: `layout` is what
+    // Preferences.besideLayout() says, `options` that device's own.
+    function show(deviceId, layout, options) {
+        const place = (layout.places || []).find((p) => p.device === deviceId)
+        const monitors = place ? place.at.map((at) => ({ at: at, on: layout.monitors.find((m) => m.id === at.monitor) })) : []
+        const one = monitors.find((m) => m.on && m.on.main) || monitors.find((m) => m.on)
+        const rect = one && !place.off
+            ? zoneRect(one.on.x, one.on.y, place.side, one.at.from, one.at.to, options, preview.screens)
+            : Qt.rect(0, 0, 0, 0)
         if (rect.width <= 0 || rect.height <= 0) {
             hide()
             return

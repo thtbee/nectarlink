@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
@@ -173,7 +175,7 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card: Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
+ * System & power card: Wi-Fi/Bluetooth radios, brightness, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
  * Shutdown, Restart, Screen off. Supports S (icon row), M (full layout), and Choose item
  * filtering/order: it shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
@@ -185,29 +187,35 @@ internal fun SystemPowerCardBody(
     ringing: Boolean,
     actions: PcActions,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
+    onSetPcBrightness: (String, String, Int) -> Unit,
 ) {
     val active = items.ifEmpty {
         HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)?.defaultItems.orEmpty()
     }
-    val shown = systemPowerShown(device, active)
-    // The radios are switches rather than tiles: they sit where they are in the order, with
-    // the tiles before and after them.
-    val radiosAt = shown.indexOf(HomeCardItemIds.RADIOS)
+    // At Small only when there's nothing else: a row of icons has no place for switches and sliders.
+    val controls = size == CardSize.M || systemPowerShown(device, active - SYSTEM_POWER_CONTROLS).isEmpty()
+    val displays = if (controls && HomeCardItemIds.BRIGHTNESS in active && brightnessOffered(device)) {
+        rememberPcBacklights(device.id)
+    } else {
+        null
+    }
+    val shown = systemPowerShown(device, active, displays)
     PcTiles(device = device, ringing = ringing, actions = actions) { tile ->
-        val before = (if (radiosAt < 0) shown else shown.take(radiosAt)).mapNotNull { tile(it) }
-        val after = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull { tile(it) }
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTiles(tiles = before, size = size)
-            // At Small only when there's nothing else: a row of icons has no place for named switches.
-            val noTiles = before.isEmpty() && after.isEmpty()
-            if (radiosAt >= 0 && (size == CardSize.M || noTiles)) {
-                PcRadioSwitches(
-                    pcName = device.name,
-                    state = device.deckState,
-                    onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-                )
+            for (row in systemPowerRows(if (controls) shown else shown - SYSTEM_POWER_CONTROLS)) {
+                when (row.first()) {
+                    HomeCardItemIds.RADIOS -> PcRadioSwitches(
+                        pcName = device.name,
+                        state = device.deckState,
+                        onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
+                    )
+                    HomeCardItemIds.BRIGHTNESS -> PcBrightnessSliders(
+                        displays = displays.orEmpty(),
+                        onSet = { display, brightness -> onSetPcBrightness(device.id, display, brightness) },
+                    )
+                    else -> ActionTiles(tiles = row.mapNotNull { tile(it) }, size = size)
+                }
             }
-            ActionTiles(tiles = after, size = size)
             if (shown.isEmpty()) {
                 Text(
                     text = stringResource(nothingToShow(device, offered = false)),
@@ -252,9 +260,18 @@ internal fun PeerDeviceCardBody(
     val clipLabel = stringResource(R.string.action_send_clipboard)
     val chatLabel = stringResource(R.string.action_chat)
     val controlLabel = stringResource(R.string.peer_control)
+    val screenLabel = stringResource(R.string.see_screen)
 
     val tiles = active.mapNotNull { id ->
         when (id) {
+            HomeCardItemIds.PEER_SCREEN -> HomeTile(
+                id = id,
+                label = screenLabel,
+                icon = NectarIcons.Pref.Phone,
+                // An older app over there: it opens all the same, and says what to update.
+                enabled = device.online,
+                onClick = { context.startActivity(app.nectarlink.android.ui.phonescreen.PhoneScreenActivity.intent(context, device.id)) },
+            )
             HomeCardItemIds.PEER_RING -> HomeTile(
                 id = id,
                 label = ringLabel,
@@ -267,7 +284,7 @@ internal fun PeerDeviceCardBody(
                 label = filesLabel,
                 icon = NectarIcons.Send,
                 enabled = !device.online || device.has("pair.files"),
-                onClick = { pickFiles.launch(arrayOf("*/*")) },
+                onClick = { pickFiles.pick(context, ANY_FILE) },
             )
             HomeCardItemIds.PEER_SEND_CLIPBOARD -> HomeTile(
                 id = id,
@@ -287,7 +304,7 @@ internal fun PeerDeviceCardBody(
                 HomeTile(
                     id = id,
                     label = controlLabel,
-                    icon = NectarIcons.Desktop,
+                    icon = NectarIcons.Touchpad,
                     enabled = device.online,
                     onClick = { onRemote(device.id) },
                 )
@@ -484,7 +501,7 @@ internal fun TimelineCardBody(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                        text = if (concealed) stringResource(R.string.clip_hidden) else entryTitle(entry),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

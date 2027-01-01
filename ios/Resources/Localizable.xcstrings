@@ -55612,6 +55612,114 @@
         }
       }
     },
+    "mic.other_phone" : {
+      "comment" : "The value is the PC's name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another phone is the microphone on %@. You can switch there."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هاتف آخر هو الميكروفون على %@. يمكنك التبديل من هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Telefon ist das Mikrofon auf %@. Dort kannst du wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro teléfono es el micrófono en %@. Puedes cambiar allí."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گوشی دیگری میکروفون %@ است. می‌توانید همان‌جا عوضش کنید."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre téléphone est le micro sur %@. Vous pouvez changer là-bas."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponsel lain adalah mikrofon di %@. Anda bisa beralih di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ では別のスマートフォンがマイクになっています。切り替えは %1$@ でできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 다른 휴대폰이 마이크로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na urządzeniu %@ mikrofonem jest inny telefon. Możesz tam przełączyć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro celular é o microfone em %@. Você pode trocar por lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофоном на %@ служит другой телефон. Переключить можно там."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerinde mikrofon başka bir telefon. Oradan değiştirebilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мікрофоном на %@ слугує інший телефон. Перемкнути можна там."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một điện thoại khác đang là micrô trên %@. Bạn có thể chuyển ở đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的麦克风是另一部手机。可以在那里切换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的麥克風是另一支手機。可以在那裡切換。"
+          }
+        }
+      }
+    },
     "mic.start" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -72465,6 +72573,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "太大，無法傳送。"
+          }
+        }
+      }
+    },
+    "problem.unlock_too_often" : {
+      "comment" : "The value is the PC's name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was asked to unlock too often. Wait 15 minutes, or unlock it on the PC."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طُلب فتح قفل %@ مرات كثيرة. انتظر 15 دقيقة، أو افتح قفله على الكمبيوتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sollte zu oft entsperrt werden. Warte 15 Minuten oder entsperre am PC."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha pedido desbloquear %@ demasiadas veces. Espera 15 minutos o desbloquéalo en el PC."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "باز کردن قفل %@ بیش از حد درخواست شده است. ۱۵ دقیقه صبر کنید یا قفل را روی خود کامپیوتر باز کنید."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déverrouillage de %@ a été demandé trop souvent. Attendez 15 minutes ou déverrouillez-le sur le PC."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terlalu sering diminta membuka kunci. Tunggu 15 menit, atau buka kuncinya di PC."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のロック解除の要求が多すぎます。15 分待つか、PC でロックを解除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 잠금 해제 요청이 너무 많았습니다. 15분 기다리거나 PC에서 잠금을 해제하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zbyt wiele próśb o odblokowanie %@. Poczekaj 15 minut albo odblokuj go na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O desbloqueio de %@ foi pedido vezes demais. Espere 15 minutos ou desbloqueie no PC."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком много запросов на разблокировку %@. Подождите 15 минут или разблокируйте его на ПК."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için çok sık kilit açma isteği gönderildi. 15 dakika bekleyin veya kilidi bilgisayarda açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забагато запитів на розблокування %@. Зачекайте 15 хвилин або розблокуйте його на ПК."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ đã được yêu cầu mở khóa quá nhiều lần. Hãy chờ 15 phút hoặc mở khóa trên PC."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求解锁 %@ 的次数过多。请等待 15 分钟，或直接在电脑上解锁。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求解鎖 %@ 的次數過多。請等待 15 分鐘，或直接在電腦上解鎖。"
           }
         }
       }
@@ -115921,6 +116137,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "相機已關閉"
+          }
+        }
+      }
+    },
+    "webcam.other_phone" : {
+      "comment" : "The value is the PC's name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another phone is the webcam on %@. You can switch there."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هاتف آخر هو كاميرا الويب على %@. يمكنك التبديل من هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Telefon ist die Webcam auf %@. Dort kannst du wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro teléfono es la cámara web en %@. Puedes cambiar allí."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گوشی دیگری وب‌کم %@ است. می‌توانید همان‌جا عوضش کنید."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre téléphone est la webcam sur %@. Vous pouvez changer là-bas."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponsel lain adalah webcam di %@. Anda bisa beralih di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ では別のスマートフォンがウェブカメラになっています。切り替えは %1$@ でできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 다른 휴대폰이 웹캠으로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na urządzeniu %@ kamerą jest inny telefon. Możesz tam przełączyć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro celular é a webcam em %@. Você pode trocar por lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-камерой на %@ служит другой телефон. Переключить можно там."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üzerinde web kamerası başka bir telefon. Oradan değiştirebilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вебкамерою на %@ слугує інший телефон. Перемкнути можна там."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một điện thoại khác đang là webcam trên %@. Bạn có thể chuyển ở đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的摄像头是另一部手机。可以在那里切换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的攝影機是另一支手機。可以在那裡切換。"
           }
         }
       }

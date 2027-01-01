@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use super::*;
+use super::{
+    rules::{Runs, rules_of, runs},
+    *,
+};
 
 pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let slots = Slots::new();
+    let mut pace = Pace::new();
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
@@ -30,6 +34,7 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             Err(e) => {
                 session.traffic.received("malformed", received_len);
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
+                pace.next().await;
                 continue;
             }
         };
@@ -46,7 +51,19 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        // What runs beside the stream has its slots.
+        if !is_live(&env.t) && !is_background_rpc(&env.t) {
+            pace.next().await;
+        }
         let Some(shared) = shared.upgrade() else { return };
+        // One without a row in the table never gets to a handler. Newer devices send them.
+        if rules_of(&env.t).is_none() {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "an unknown message type");
+            if env.id.is_some() {
+                let _ = session.send(unknown(&env.t).reply_to(env.id)).await;
+            }
+            continue;
+        }
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not over Bluetooth");
             if env.id.is_some() {
@@ -72,6 +89,16 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        // While this phone answers a PC's administrator prompt, or takes the
+        // code for that, nobody drives it from elsewhere.
+        if shared.secure_desktop.refuses(&env) {
+            crate::input_drops::dropped(&session.peer, "screen", "secure_desktop");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Denied, "answering an administrator prompt");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // The opted-in platform schedules capture without waiting for permission.
         let ordered_start = env.t == types::MIRROR_START
             && shared.platform.ordered_pc_mirror_control()
@@ -84,14 +111,24 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             // An opt-out must reach the phone even when unrelated background requests are full.
             let forget_all =
                 env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All));
-            let Some(permit) = slots.take(&env.t, forget_all) else {
+            // Beside a slot, room in memory. The opt-out's one slot needs none.
+            let permit = slots.take(&env.t, forget_all).and_then(|slot| {
+                let memory = if forget_all { None } else { Some(shared.message_memory.take(&env)?) };
+                Some((slot, memory))
+            });
+            let Some(permit) = permit else {
                 tracing::warn!(peer = %session.peer.short(), t = %env.t, "too many requests at once");
                 if env.id.is_some() {
                     let reply = Envelope::error(ErrorCode::Busy, "too many requests at once");
                     let _ = session.send(reply.reply_to(env.id)).await;
                 }
+                pace.next().await;
                 continue;
             };
+            if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
+                // Whether the other device is on this network goes by the networks as they are now.
+                shared.local_nets.settled_for_unlock().await;
+            }
             let unlock = match crate::linux_unlock::prepare_background(&shared, session, &env) {
                 Ok(unlock) => unlock,
                 Err(reply) => {
@@ -145,80 +182,23 @@ pub(super) fn bad_message_reply(req_id: Option<u64>, msg_type: &str, err: &Error
     Some(Envelope::error(ErrorCode::BadMessage, format!("malformed {msg_type}")).reply_to(Some(id)))
 }
 
-/// Requests that stay in order on the stream, but wait for the phone's owner
+/// Whether a request stays in order on the stream, but waits for the phone's owner
 /// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
-/// then run beside it like [`is_background_rpc`].
+/// then runs beside it like [`is_background_rpc`].
 pub(super) fn asks_when_unsure(t: &str) -> bool {
-    matches!(t, types::MIC_START | types::PHOTOS_DELETE | types::PHONE_TOGGLE_SET)
+    runs(t) == Runs::InOrderOrAsks
 }
 
-/// Requests that can take a while (the phone's user or apps, a whole photo
-/// to send) run on a task of their own so they never stall the control
-/// stream (heartbeats, and other messages). Ones whose order matters
-/// (clipboard, media and call commands: pause after play, unmute after
-/// mute) stay in order on the stream.
+/// Whether a request runs on a task of its own, so it never stalls the control
+/// stream (heartbeats, and other messages).
 pub(super) fn is_background_rpc(t: &str) -> bool {
-    matches!(
-        t,
-        types::DIAG_ASK
-            | types::ELEVATED_USB_START
-            // The PC asks its adb, which may take a while.
-            | types::ADB_PROVE
-            | types::NOTIFY_DISMISS
-            | types::NOTIFY_ACTION
-            | types::PC_POWER
-            | types::LINK_OPEN
-            | types::PHOTOS_ALBUMS
-            | types::PHOTOS_LIST
-            | types::PHOTOS_THUMBS
-            | types::PHOTOS_GET
-            | types::CALL_LOG
-            | types::CALL_DIAL
-            | types::CALL_SIMS
-            | types::CONTACTS_LIST
-            | types::SMS_THREADS
-            | types::SMS_MESSAGES
-            | types::SMS_SEND
-            | types::SMS_PART
-            | types::SMS_SIMS
-            | types::SMS_MARK_READ
-            | types::SMS_MARK_UNREAD
-            | types::SMS_DELETE
-            | types::BACKUP_LIST
-            | types::BACKUP_PART
-            | types::BACKUP_CONTACTS
-            | types::MIRROR_START
-            | types::MIRROR_APPS
-            // A Windows PC captures a preview of each window or screen.
-            | types::MIRROR_WINDOWS
-            | types::MIRROR_DISPLAYS
-            // The phone waits up to 8 s for the app to be gone.
-            | types::MIRROR_APP_UNINSTALL
-            // The phone runs a command and checks it worked.
-            | types::MIRROR_APP_MANAGE
-            // Read-only position query; Android's helper runs `dumpsys input`
-            // and can wait up to 2 s, so running it inline stalls `pointer.move`
-            // and heartbeats (#1455).
-            | types::POINTER_WHERE
-            | types::WEBCAM_START
-            | types::CAMERA_CAPTURE_REQUEST
-            | types::STORAGE_LIST
-            | types::STORAGE_MKDIR
-            | types::STORAGE_RENAME
-            | types::STORAGE_DELETE
-            | types::STORAGE_THUMB
-            | types::WAKE_RELAY
-            // The phone's owner answers a biometric prompt.
-            | types::UNLOCK_ENROLL
-            | types::UNLOCK_REQUEST
-            | types::LINUX_UNLOCK_ENROLL
-            | types::LINUX_UNLOCK_SIGN
-            | types::LINUX_UNLOCK_FORGET
-            // Waits a moment for the connection's direct path.
-            | types::LINUX_UNLOCK_FROM_PHONE
-            // Starting Bluetooth can take seconds.
-            | types::DOORBELL_SETUP
-    )
+    matches!(runs(t), Runs::Beside | Runs::Folders)
+}
+
+/// The answer to a request of a type this device doesn't handle. One-way messages like that
+/// are ignored.
+fn unknown(t: &str) -> Envelope {
+    Envelope::error(ErrorCode::Unsupported, format!("unknown message type {t}"))
 }
 
 /// Handles one incoming message that isn't a reply.
@@ -274,6 +254,12 @@ pub(super) async fn handle(
             }
             if let Some(allows) = update.allows {
                 shared.peer_allows_changed(&peer, allows);
+            }
+            if let Some(on) = update.usb_only {
+                // Never closed for it here: only the device that wants a cable can say whether
+                // this is one. Not every system tells USB tethering from another network.
+                shared.note_usb_only_there(peer, on);
+                shared.note_goes_along(session);
             }
             shared.refresh_capabilities(&peer);
             if had_caps {
@@ -348,12 +334,15 @@ pub(super) async fn handle(
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
         t if t.starts_with("doorbell.") && crate::doorbell::handle(shared, session, &env).await? => {}
         types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
+        t if t.starts_with("sd.") && crate::secure_desktop::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
+        t if t.starts_with("wifi.") && crate::wifi_share::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
             && crate::proximity::handle(shared, session, &env).await? => {}
         t if (t.starts_with("deck.")
             || t.starts_with("pc.output")
+            || t.starts_with("pc.backlight")
             || t == types::PC_AUDIO_SET
             || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}
@@ -417,10 +406,9 @@ pub(super) async fn handle(
         }
         other => {
             if env.id.is_some() {
-                let reply = Envelope::error(ErrorCode::Unsupported, format!("unknown message type {other}"));
-                session.send(reply.reply_to(env.id)).await?;
+                session.send(unknown(other).reply_to(env.id)).await?;
             }
-            // Unknown one-way messages are ignored (forward compatibility).
+            // One-way messages nothing here handles are ignored.
         }
     }
     Ok(())
@@ -434,16 +422,9 @@ pub(super) const MAX_BACKGROUND_RPCS: usize = 32;
 /// every slot and turn away an app window, its app list or the call log (#1283).
 pub(super) const MAX_STORAGE_RPCS: usize = 8;
 
-/// Requests about the phone's folders, which share [`MAX_STORAGE_RPCS`].
+/// Whether a request is about the phone's folders: those share [`MAX_STORAGE_RPCS`].
 pub(super) fn is_storage_rpc(t: &str) -> bool {
-    matches!(
-        t,
-        types::STORAGE_LIST
-            | types::STORAGE_MKDIR
-            | types::STORAGE_RENAME
-            | types::STORAGE_DELETE
-            | types::STORAGE_THUMB
-    )
+    runs(t) == Runs::Folders
 }
 
 /// The slots one peer's background requests run in.

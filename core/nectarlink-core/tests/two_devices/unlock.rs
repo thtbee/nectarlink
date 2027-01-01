@@ -324,6 +324,7 @@ async fn a_phone_hears_why_its_pc_wont_unlock() {
         (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
         (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
         (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+        (FromPhoneRefusal::TooOften, PcUnlockRefusal::TooOften),
     ] {
         *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
         match unlock_from_phone_when_local(&phone, pc_id).await {
@@ -539,6 +540,27 @@ async fn a_linux_prompt_the_phone_closed_by_itself_isnt_counted() {
     }
     *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
     assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)), "backing off");
+
+    // Also when the PC is unpaired, which it can do by itself, and paired again.
+    with_timeout("unpair", pc.node.unpair(phone_id)).await.unwrap();
+    wait_for(&mut phone, "PC unpaired", |e| match e {
+        NodeEvent::DeviceRemoved(device) if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    eventually("nothing else in the way", || {
+        matches!(pc.node.linux_unlock_refusal(phone_id), Ok(None))
+            && matches!(phone.node.linux_unlock_refusal(pc_id), Ok(None))
+    })
+    .await;
+    let asked = phone.platform.linux_unlock_asks.lock().unwrap().len();
+    let again =
+        with_timeout("asking again", pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee")).await;
+    assert!(matches!(again, Err(Error::Denied)), "still backing off: {:?}", again.err());
+    assert_eq!(phone.platform.linux_unlock_asks.lock().unwrap().len(), asked, "the owner isn't asked");
 }
 
 const UNLOCK_SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
@@ -666,6 +688,44 @@ async fn a_resting_phone_isnt_counted() {
         assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
     }
     assert!(!pc.node.unlock_locked_out());
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the resting phone didn't ask");
+}
+
+/// Unpairing doesn't end that rest: a PC can do it by itself, and paired again it waits like
+/// before.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resting_phone_still_rests_when_its_pc_is_paired_again() {
+    use nectarlink_core::unlock::{MAX_FAILURES, PC};
+
+    let (pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+
+    // Restarted, the PC has lost its own count.
+    pc.node.shutdown().await;
+    let TestDevice { node: old_node, dir, .. } = pc;
+    drop(old_node);
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["media.control".into(), PC.into()]).await;
+    wait_online_after_start(&mut pc, phone_id).await;
+    with_timeout("unpair", pc.node.unpair(phone_id)).await.unwrap();
+    wait_for(&mut phone, "PC unpaired", |e| match e {
+        NodeEvent::DeviceRemoved(device) if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    pair_qr(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    unlock_enroll(&pc, phone_id).await;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    let r = unlock_when_local(&pc, phone_id).await;
+    assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
     assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the resting phone didn't ask");
 }
 

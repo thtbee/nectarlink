@@ -23,7 +23,7 @@ Sheet {
             wrapMode: Text.WordWrap
             role: "body"
             muted: true
-            text: qsTranslate("DeckPage", "This replaces your custom pages and tiles with the default 11-tile Deck.")
+            text: qsTranslate("DeckPage", "Your own pages and tiles are deleted.")
         }
         Row {
             anchors.right: parent.right

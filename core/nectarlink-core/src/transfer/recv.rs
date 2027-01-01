@@ -222,14 +222,11 @@ pub(super) fn hash_file_with_stop(
         // Two halves at the top, each split again until there's a part per thread.
         let depth = threads.ilog2() - 1;
         let left = left_subtree_len(size);
-        let (l, r) = std::thread::scope(|s| {
-            let l = s.spawn(|| subtree_cv(file, path, 0, left, depth, stop));
-            // This half here while the other is hashed on its thread, then the join.
-            let r = subtree_cv(file, path, left, size - left, depth, stop);
-            (l.join(), r)
-        });
-        let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
-        merge_subtrees_root(&l, &r?, Mode::Hash)
+        let (l, r) = crate::threads::both(
+            || subtree_cv(file, path, 0, left, depth, stop),
+            || subtree_cv(file, path, left, size - left, depth, stop),
+        )?;
+        merge_subtrees_root(&l, &r, Mode::Hash)
     };
     Ok((size, hash.to_hex().to_string()))
 }
@@ -256,13 +253,11 @@ fn subtree_cv(
         return Ok(hasher.finalize_non_root());
     }
     let left = left_subtree_len(len);
-    let (l, r) = std::thread::scope(|s| {
-        let l = s.spawn(|| subtree_cv(file, path, offset, left, depth - 1, stop));
-        let r = subtree_cv(file, path, offset + left, len - left, depth - 1, stop);
-        (l.join(), r)
-    });
-    let l = l.map_err(|_| std::io::Error::other("hashing failed"))??;
-    Ok(merge_subtrees_non_root(&l, &r?, Mode::Hash))
+    let (l, r) = crate::threads::both(
+        || subtree_cv(file, path, offset, left, depth - 1, stop),
+        || subtree_cv(file, path, offset + left, len - left, depth - 1, stop),
+    )?;
+    Ok(merge_subtrees_non_root(&l, &r, Mode::Hash))
 }
 
 /// Feeds `len` bytes of `file` from `offset` to `hasher`, by position.
@@ -297,7 +292,7 @@ fn hash_range(
 pub(super) fn hash_queued(
     specs: &[crate::QueuedFileSpec],
     platform: &dyn crate::Platform,
-) -> std::result::Result<Vec<(u64, String)>, String> {
+) -> std::result::Result<Vec<(u64, String)>, NotSent> {
     hash_queued_cancellable(specs, &[], platform, None)
 }
 
@@ -307,11 +302,11 @@ pub(super) fn hash_queued_cancellable(
     open: &[OpenSource],
     platform: &dyn crate::Platform,
     stop: Option<&HashStop>,
-) -> std::result::Result<Vec<(u64, String)>, String> {
-    let one = |i: usize, threads: usize| -> std::result::Result<(u64, String), String> {
+) -> std::result::Result<Vec<(u64, String)>, NotSent> {
+    let one = |i: usize, threads: usize| -> std::result::Result<(u64, String), NotSent> {
         let spec = &specs[i];
         if stop.is_some_and(HashStop::is_stopped) {
-            return Err("Transfer cancelled".into());
+            return Err(NotSent::Failed);
         }
         if spec.has_lasting_digest()
             && let Some(digest) = &spec.blake3
@@ -323,40 +318,40 @@ pub(super) fn hash_queued_cancellable(
         }
         if let Some(Some(file)) = open.get(i) {
             return hash_file_with_stop(file, None, threads, stop)
-                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
         }
         if let Some(uri) = spec.uri.as_deref() {
-            let file = platform
-                .open_uri(uri)
-                .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
+            let file = platform.open_uri(uri).map_err(|_| NotSent::FileGone { name: spec.name.clone() })?;
             return hash_file_with_stop(&file, None, threads, stop)
-                .map_err(|_| format!("Cannot read source file: {}", spec.name));
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
         }
-        let file = std::fs::File::open(&spec.path)
-            .map_err(|_| format!("File was deleted before sending: {}", spec.name))?;
+        if spec.resolved {
+            let file =
+                open_resolved(&spec.path).map_err(|_| NotSent::FileChanged { name: spec.name.clone() })?;
+            return hash_file_with_stop(&file, None, threads, stop)
+                .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() });
+        }
+        let file =
+            std::fs::File::open(&spec.path).map_err(|_| NotSent::FileGone { name: spec.name.clone() })?;
         hash_file_with_stop(&file, Some(&spec.path), threads, stop)
-            .map_err(|_| format!("Cannot read source file: {}", spec.name))
+            .map_err(|_| NotSent::FileUnreadable { name: spec.name.clone() })
     };
     let threads = hash_threads();
     if specs.len() <= 1 || threads < 2 {
         return (0..specs.len()).map(|i| one(i, threads)).collect();
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
-    type Hashed = std::result::Result<(u64, String), String>;
+    type Hashed = std::result::Result<(u64, String), NotSent>;
     let results: Vec<std::sync::Mutex<Option<Hashed>>> =
         specs.iter().map(|_| std::sync::Mutex::new(None)).collect();
-    std::thread::scope(|s| {
-        for _ in 0..threads.min(specs.len()) {
-            s.spawn(|| {
-                loop {
-                    if stop.is_some_and(HashStop::is_stopped) {
-                        break;
-                    }
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(result) = results.get(i) else { break };
-                    *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(one(i, 1));
-                }
-            });
+    crate::threads::on_several(threads.min(specs.len()), || {
+        loop {
+            if stop.is_some_and(HashStop::is_stopped) {
+                break;
+            }
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let Some(result) = results.get(i) else { break };
+            *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(one(i, 1));
         }
     });
     results
@@ -366,7 +361,7 @@ pub(super) fn hash_queued_cancellable(
             result
                 .into_inner()
                 .unwrap_or_else(|e| e.into_inner())
-                .unwrap_or_else(|| Err(format!("Cannot read source file: {}", spec.name)))
+                .unwrap_or_else(|| Err(NotSent::FileUnreadable { name: spec.name.clone() }))
         })
         .collect()
 }
@@ -602,6 +597,8 @@ async fn receive_from(
     // Only now: the attempt before this one may just have saved it all.
     if shared.store.is_transfer_finished(&peer, &offer.id).unwrap_or(false) {
         tracing::debug!(peer = %peer.short(), id = %offer.id, "a transfer that's saved was offered again");
+        #[cfg(feature = "test-support")]
+        shared.holds.pass("files.saved_before").await;
         return confirm_finished(&offer, &mut send, &mut recv).await;
     }
     shared.wait_for_pending_photo_target(peer, &offer.id).await;
@@ -627,35 +624,42 @@ async fn receive_from(
     // What's still to come has to fit on the drive actually holding it (and the
     // destination drive as well when staging fell back to `data_dir/incoming`).
     // The sender reads Busy as "not enough space" (TransferFailure::NoSpace).
-    let to_come = offer.total_size().saturating_sub(have.iter().sum()).saturating_add(room_to_copy_out(
+    // What other transfers coming in still bring is spoken for.
+    let extra = room_to_copy_out(
         &offer.files,
         shared.copied_on_from.as_ref() == Some(&save_to)
                 // The app's own folder and Downloads are one storage there, and the save is a copy.
                 || (cfg!(target_os = "android") && !staging.on_destination),
-    ));
-    let has_room = {
+    );
+    let to_come = offer.total_size().saturating_sub(have.iter().sum()).saturating_add(extra);
+    let set_aside = {
+        let coming = Coming::new(&staging, &save_to, &offer.files, extra);
         let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
         let shared = shared.clone();
         tokio::task::spawn_blocking(move || {
-            let has_room = |more: u64| {
-                let s_free = free_space(&dir);
-                let d_free = if on_dest { s_free } else { free_space(&save) };
+            let has_room = |more: u64, others: &dyn Fn(&Path) -> u64| {
+                let free = |path: &Path| free_space(path).map(|free| free.saturating_sub(others(path)));
+                let s_free = free(&dir);
+                let d_free = if on_dest { s_free } else { free(&save) };
                 has_space_once_freed(s_free, d_free, on_dest, to_come, more)
             };
-            if !has_room(0)
-                && let Some(root) = dir.parent().and_then(Path::parent)
-            {
+            let coming = match set_room_aside(coming, |others| has_room(0, others)) {
+                Ok(set_aside) => return Some(set_aside),
+                Err(coming) => coming,
+            };
+            if let Some(root) = dir.parent().and_then(Path::parent) {
                 let in_use = |peer: &str, id: &str| {
                     peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
                 };
-                make_room(root, &peer, in_use, has_room);
+                make_room(root, &peer, in_use, |more| has_room(more, &needed_by_others));
             }
-            has_room(0)
+            set_room_aside(coming, |others| has_room(0, others)).ok()
         })
         .await
-        .unwrap_or(true)
+        .ok()
+        .flatten()
     };
-    if !has_room {
+    let Some(set_aside) = set_aside else {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         tracing::warn!(
             bytes = to_come,
@@ -663,7 +667,7 @@ async fn receive_from(
             "not enough space for incoming files"
         );
         return refuse(&mut send, ErrorCode::Busy, "not enough space").await;
-    }
+    };
     let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have: have.clone() }) else {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         return;
@@ -713,7 +717,7 @@ async fn receive_from(
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Running);
     let speed = shared.session(&peer).map(|s| (super::speed::Speed::start(&s, reporter.transfer.done), s));
-    let state = match receive_bytes(
+    let received = receive_bytes(
         &mut reporter,
         &offer,
         &have,
@@ -724,8 +728,10 @@ async fn receive_from(
         &mut pause_rx,
         &turn.stop,
     )
-    .await
-    {
+    .await;
+    // All of it is here, or no more comes: saving moves the part files away.
+    drop(set_aside);
+    let state = match received {
         // Paused just as the last bytes came in: tell the sender, which is
         // waiting for the confirmation, as any other pause does.
         Ok(()) if *pause_rx.borrow() => {
@@ -733,7 +739,7 @@ async fn receive_from(
             let _ = send.reset(VarInt::from_u32(files::PAUSED));
             TransferState::Paused
         }
-        Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
+        Ok(()) => match store(&shared, save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
                 if from_share_sheet {
                     tracing::info!(
@@ -804,8 +810,9 @@ async fn receive_from(
                     refuse(&mut send, ErrorCode::Internal, "destination folder is unavailable").await;
                     TransferState::Failed(TransferFailure::Other("destination folder is unavailable".into()))
                 } else {
-                    refuse(&mut send, ErrorCode::Internal, "can't save files").await;
-                    TransferState::Failed(TransferFailure::Other(format!("can't save: {}", e.kind())))
+                    let (code, said, failure) = save_failure(&e);
+                    refuse(&mut send, code, said).await;
+                    TransferState::Failed(failure)
                 }
             }
         },
@@ -869,8 +876,13 @@ pub(super) fn read_ahead(
     for (source, mut at, mut left) in plan {
         // Read by position (never through a shared cursor): an older attempt's
         // reader may still hold the same open file.
-        let file = match source {
-            ReadSource::Path(path) => match std::fs::File::open(&path) {
+        let by_path = match &source {
+            ReadSource::Path(path) => Some(std::fs::File::open(path)),
+            ReadSource::Resolved(path) => Some(open_resolved(path)),
+            ReadSource::File(_) | ReadSource::Uri(..) => None,
+        };
+        let file = match (by_path, source) {
+            (Some(opened), _) => match opened {
                 Ok(f) => f,
                 Err(e) => {
                     let failure = TransferFailure::Other(format!("can't read a file: {}", e.kind()));
@@ -878,8 +890,8 @@ pub(super) fn read_ahead(
                     return;
                 }
             },
-            ReadSource::File(f) => f,
-            ReadSource::Uri(uri, platform) => match platform.open_uri(&uri) {
+            (None, ReadSource::File(f)) => f,
+            (None, ReadSource::Uri(uri, platform)) => match platform.open_uri(&uri) {
                 Ok(f) => f,
                 Err(_) => {
                     let failure = TransferFailure::Other("can't read a file".into());
@@ -887,6 +899,8 @@ pub(super) fn read_ahead(
                     return;
                 }
             },
+            // Opened above.
+            (None, ReadSource::Path(_) | ReadSource::Resolved(_)) => return,
         };
         while left > 0 {
             let mut block = vec![0u8; BLOCK.min(usize::try_from(left).unwrap_or(usize::MAX))];

@@ -10,11 +10,22 @@ QtObject {
     property bool canInstallUnattended: false
     property bool offForAnotherAccount: false
     property bool canUpdate: false
+    // Installed only for this account.
+    property bool onlyMe: false
+    property int installForEveryoneCalls: 0
+    function installForEveryone() { installForEveryoneCalls++ }
     property bool updateBusy: false
     property double updateCheckedAt: 0
     property double updateProgress: 0
     property string updateStatus: ""
     property string updateVersion: ""
+    property string lastUpdate: ""
+    property string goBackTo: ""
+    property double goBackUntil: 0
+    property int goBackCalls: 0
+    function askAboutGoingBack() { goBackAsked("everything") }
+    signal goBackAsked(string keeps)
+    function goBack() { goBackCalls++ }
     // How many times each was asked for.
     property int checkForUpdatesCalls: 0
     property int installUpdateCalls: 0

@@ -43,6 +43,30 @@ class PcNotificationPosterTest {
     }
 
     @Test
+    fun `what a device cleared goes after the app restarted, and all of it once it's removed`() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        fun mirrored(key: String) = MirroredNotification(
+            key = key, app = "app", appName = "App", title = key, text = "Text", sub = null, `when` = 0L,
+            actions = emptyList(), silent = true, icon = null, image = null, live = null,
+        )
+        fun shown() = manager.activeNotifications.map { it.tag + " " + it.notification.extras.getString(Notification.EXTRA_TITLE) }.toSet()
+        PcNotificationPoster(app).apply {
+            post("pc", mirrored("read"))
+            post("pc", mirrored("unread"))
+            post("other", mirrored("read"))
+        }
+        // Another process: it knows none of them.
+        val restarted = PcNotificationPoster(app)
+        restarted.reset("pc", listOf(mirrored("unread")))
+        assertEquals(setOf("device:pc unread", "device:other read"), shown())
+
+        PcNotificationPoster(app).cancelAll("pc")
+        assertEquals(setOf("device:other read"), shown())
+    }
+
+    @Test
     fun `notification icons are decoded at a bounded size`() {
         assertEquals(1, PcNotificationPoster.iconSampleSize(64, 64))
         assertEquals(2, PcNotificationPoster.iconSampleSize(512, 512))

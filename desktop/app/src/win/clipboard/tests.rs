@@ -72,19 +72,6 @@ fn a_password_is_cleared_whatever_the_mark_unless_something_else_was_copied() {
     assert_eq!(clipboard.text.as_deref(), Some("meeting notes"));
 }
 
-#[test]
-fn the_same_text_copied_again_later_is_a_copy_of_its_own() {
-    let text = |t: &str| fingerprint(&Clip::Text { text: t.into(), html: None, rtf: None }).unwrap();
-    let at = Instant::now();
-    let last = Some((text("address"), at));
-    // An app writing one copy in steps.
-    assert!(same_copy(text("address"), last, at + Duration::from_millis(500)));
-    assert!(!same_copy(text("other"), last, at + Duration::from_millis(500)));
-    // Copied again by hand: the phone may hold something else by now.
-    assert!(!same_copy(text("address"), last, at + SAME_COPY));
-    assert!(!same_copy(text("address"), None, at));
-}
-
 // #1765: an app that puts a picture back on the clipboard writes it as a bitmap, so its
 // bytes say nothing, and the watcher takes it for a new copy. The core tells it's the same.
 #[test]

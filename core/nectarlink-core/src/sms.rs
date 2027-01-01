@@ -69,8 +69,8 @@ pub(crate) async fn threads(shared: &Shared, session: &Session, limit: u32) -> R
     allowed(shared, &session.peer)?;
     let limit = limit.clamp(1, sms::MAX_PAGE);
     let env = Envelope::new(types::SMS_THREADS, &SmsThreadsGet { limit })?;
-    let SmsThreads { mut threads } =
-        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::SMS_THREADS)?;
+    let answer = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    let SmsThreads { mut threads } = answer.expect_body(types::SMS_THREADS).map_err(Error::of_answer)?;
     threads.truncate(limit as usize);
     for t in &mut threads {
         if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p)) {
@@ -214,8 +214,19 @@ pub(crate) async fn send(
     let env = Envelope::new(types::SMS_SEND, &send)?;
     // As long as a delete gets: a phone that took longer (a picture message, a sleeping
     // radio) still sent it, and the user, told it failed, sent it again.
-    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
+    let (reply, went_out) = session.request_tracked(env, CHANGE_TIMEOUT).await;
+    reply.map_err(|e| unanswered(e, went_out))?.expect(types::OK)?;
     Ok(())
+}
+
+/// Why no answer came to a text: [`Error::Timeout`] when the phone was asked and may have sent
+/// it, also when the link went before it answered; [`Error::Offline`] when it surely didn't.
+pub(crate) fn unanswered(error: Error, went_out: bool) -> Error {
+    match error {
+        Error::Offline | Error::Timeout if went_out => Error::Timeout,
+        Error::Offline | Error::Timeout => Error::Offline,
+        other => other,
+    }
 }
 
 pub(crate) async fn part(shared: &Shared, session: &Session, id: String) -> Result<(String, Vec<u8>)> {
@@ -297,12 +308,12 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_THREADS => {
             let SmsThreadsGet { limit } = env.body()?;
             blocking(Box::new(move || {
-                let mut threads = platform.sms_threads(limit.clamp(1, sms::MAX_PAGE))?;
-                if let Some(since) = away_since {
-                    threads = threads_before(threads, since, |thread, before| {
-                        platform.sms_messages(thread, before, 1)
-                    })?;
-                }
+                let mut threads = threads_page(
+                    limit.clamp(1, sms::MAX_PAGE),
+                    away_since,
+                    |limit| platform.sms_threads(limit),
+                    |thread, before| platform.sms_messages(thread, before, 1),
+                )?;
                 for t in &mut threads {
                     if t.photo
                         .as_ref()
@@ -311,7 +322,11 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                         t.photo = None;
                     }
                 }
-                fit(threads, |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }))
+                fit_without_photos(
+                    threads,
+                    |t| t.photo = None,
+                    |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }),
+                )
             }))
             .await
         }
@@ -432,6 +447,21 @@ fn messages_page(
     Ok(messages)
 }
 
+/// The latest conversations, at most `limit`. With `away_since`, as they were then: more are read,
+/// so that leaving some out doesn't make the list shorter than asked for, which a PC takes for
+/// all there are.
+fn threads_page(
+    limit: u32,
+    away_since: Option<i64>,
+    list: impl Fn(u32) -> std::result::Result<Vec<SmsThread>, String>,
+    newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
+) -> std::result::Result<Vec<SmsThread>, String> {
+    let Some(since) = away_since else { return list(limit) };
+    let mut threads = threads_before(list(sms::MAX_PAGE)?, since, newest)?;
+    threads.truncate(limit as usize);
+    Ok(threads)
+}
+
 /// `threads` as they were before the texts that came in from `since` on. One
 /// that has nothing older is left out.
 fn threads_before(
@@ -458,7 +488,28 @@ fn threads_before(
     Ok(shown)
 }
 
-/// The envelope for as many of `items` (newest first) as fit in a frame.
+/// [`fit`], for items with a photo: the photos go first, from the last items on, so that names
+/// and numbers aren't left out for them.
+pub(crate) fn fit_without_photos<T: Clone>(
+    mut items: Vec<T>,
+    drop_photo: impl Fn(&mut T),
+    wrap: impl Fn(Vec<T>) -> std::result::Result<Envelope, nectarlink_protocol::ProtocolError>,
+) -> std::result::Result<Envelope, String> {
+    let mut with_photos = items.len();
+    while with_photos > 0 {
+        let env = wrap(items.clone()).map_err(|e| e.to_string())?;
+        if env.to_cbor().len() + FRAME_MARGIN <= MAX_FRAME_LEN {
+            return Ok(env);
+        }
+        let keep = with_photos / 2;
+        items[keep..with_photos].iter_mut().for_each(&drop_photo);
+        with_photos = keep;
+    }
+    fit(items, wrap)
+}
+
+/// The envelope for as many of `items` (newest first) as fit in a frame. The other side can't
+/// tell a cut list from a short one: it asks on until nothing new comes.
 pub(crate) fn fit<T: Clone>(
     mut items: Vec<T>,
     wrap: impl Fn(Vec<T>) -> std::result::Result<Envelope, nectarlink_protocol::ProtocolError>,
@@ -482,6 +533,15 @@ pub(crate) fn fit<T: Clone>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_text_the_phone_never_got_surely_wasnt_sent() {
+        for lost in [|| Error::Offline, || Error::Timeout] {
+            assert!(matches!(unanswered(lost(), true), Error::Timeout));
+            assert!(matches!(unanswered(lost(), false), Error::Offline));
+        }
+        assert!(matches!(unanswered(Error::Denied, true), Error::Denied));
+    }
 
     fn text(date: i64, outgoing: bool) -> SmsMessage {
         SmsMessage {
@@ -544,6 +604,36 @@ mod tests {
         assert_eq!(shown, [("own", "newest", 55, 0), ("old", "newest", 30, 2), ("in", "at 20", 20, 0)]);
     }
 
+    /// A list shorter than asked for says there are no others, and the PC then forgets what was
+    /// deleted or archived there.
+    #[test]
+    fn leaving_out_a_new_conversation_doesnt_shorten_the_list() {
+        let all: Vec<SmsThread> = (0..80)
+            .map(|i| SmsThread {
+                id: i.to_string(),
+                addresses: vec!["+1555".into()],
+                names: Vec::new(),
+                snippet: String::new(),
+                date: 100 - i,
+                unread: 0,
+                fresh: None,
+                photo: None,
+            })
+            .collect();
+        let page = |limit, since| {
+            let list = |limit: u32| Ok(all.iter().take(limit as usize).cloned().collect());
+            // Nothing older in the ones that wrote since.
+            let newest = |_: &str, before: Option<i64>| {
+                Ok(if before.is_none() { vec![text(100, false)] } else { Vec::new() })
+            };
+            let shown = threads_page(limit, since, list, newest).unwrap();
+            (shown.len(), shown[0].id.clone())
+        };
+        assert_eq!(page(60, None), (60, "0".into()));
+        assert_eq!(page(60, Some(98)), (60, "3".into()));
+        assert_eq!(page(100, Some(98)), (77, "3".into()), "all there are");
+    }
+
     #[test]
     fn an_item_too_large_for_a_frame_is_an_error_not_an_empty_list() {
         let message = SmsMessage {
@@ -583,5 +673,29 @@ mod tests {
         let SmsMessages { messages } = env.body().unwrap();
         assert!(messages.len() >= 30 && messages.len() < 100, "{}", messages.len());
         assert_eq!(messages[0].id, "0", "the newest stay");
+    }
+
+    #[test]
+    fn photos_make_way_for_the_rest_of_a_list() {
+        let thread = |i: usize| SmsThread {
+            id: i.to_string(),
+            addresses: vec![format!("+1555{i}")],
+            names: vec!["Sam".into()],
+            snippet: "hi".into(),
+            date: i as i64,
+            unread: 0,
+            fresh: None,
+            photo: Some(vec![7; 16 * 1024]),
+        };
+        let env = fit_without_photos(
+            (0..200).map(thread).collect(),
+            |t| t.photo = None,
+            |threads| Envelope::new(types::SMS_THREADS, &SmsThreads { threads }),
+        )
+        .unwrap();
+        assert!(env.to_cbor().len() <= MAX_FRAME_LEN);
+        let SmsThreads { threads } = env.body().unwrap();
+        assert_eq!(threads.len(), 200, "nobody is left out for a photo");
+        assert!(threads[0].photo.is_some() && threads[199].photo.is_none());
     }
 }

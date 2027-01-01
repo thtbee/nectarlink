@@ -11,7 +11,7 @@ ModalLayer {
     id: panel
     anchors.fill: parent
     z: 120
-    visible: opened || fade.running
+    visible: pop.shown
     modalActive: opened && visible
     initialFocus: card
     closesWhenCovered: true
@@ -92,26 +92,30 @@ ModalLayer {
         onWheel: (wheel) => wheel.accepted = true
     }
 
-    Rectangle {
-        id: card
+    PopOut {
+        id: pop
+        open: panel.opened
         // Hangs from the button's bottom right corner, or its bottom left one
-        // in a right-to-left language.
+        // in a right-to-left language, and comes out of it.
         readonly property bool rtl: LayoutMirroring.enabled
         readonly property point anchorPos: panel.anchorItem
             ? panel.anchorItem.mapToItem(panel, rtl ? 0 : panel.anchorItem.width, panel.anchorItem.height)
             : Qt.point(rtl ? 8 : panel.width - 8, Theme.topBarHeight)
+        origin: Qt.point(anchorPos.x - x, 0)
         width: Math.min(360, panel.width - 16)
         height: Math.min(header.height + list.contentHeight + footer.height + 4, 480, panel.height - y - 12)
         x: Math.max(8, Math.min(rtl ? anchorPos.x : anchorPos.x - width, panel.width - width - 8))
-        y: Math.max(anchorPos.y + 6, Theme.topBarHeight) + (panel.opened || Theme.reduceMotion ? 0 : -4)
+        y: Math.max(anchorPos.y + 6, Theme.topBarHeight)
+    }
+    Rectangle {
+        id: card
+        parent: pop.place
+        anchors.fill: parent
         radius: Theme.radiusLg
         color: Theme.surfaceContainerHigh
         border.width: 1
         border.color: Theme.outlineVariant
-        opacity: panel.opened ? 1 : 0
         activeFocusOnTab: true
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
 
         Accessible.role: Accessible.Dialog
         Accessible.name: qsTr("What's new")

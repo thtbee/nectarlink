@@ -24,8 +24,8 @@ use crate::{
 static FILES: crate::worker::Worker = crate::worker::Worker::new("settings-file");
 
 /// What checking a file found, for Settings: `{ ok, error,
-/// applied, changed, skipped, excluded, shortened }`, `skipped` the keys
-/// left out, in name order, and `shortened` what's then kept for less time
+/// applied, changed, skipped, excluded, byHand, shortened }`, `skipped` the keys
+/// left out, in name order, `byHand` those left to the user, and `shortened` what's then kept for less time
 /// than now, as `{ key, days }`.
 fn report(result: &Result<transfer::Imported, String>) -> QString {
     let value = match result {
@@ -34,7 +34,8 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "error": "",
             "applied": imported.applied.len(),
             "changed": imported.changed,
-            "skipped": imported.skipped.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(),
+            "skipped": keys(imported, |why| why != Skip::ByHand),
+            "byHand": keys(imported, |why| why == Skip::ByHand),
             "excluded": imported.skipped.iter().filter(|(_, why)| *why == Skip::Excluded).count(),
             "shortened": imported
                 .shortened
@@ -49,10 +50,16 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "changed": 0,
             "skipped": [],
             "excluded": 0,
+            "byHand": [],
             "shortened": [],
         }),
     };
     QString::from(&value.to_string())
+}
+
+/// The keys left out for a reason `why` takes.
+fn keys(imported: &transfer::Imported, why: fn(Skip) -> bool) -> Vec<&str> {
+    imported.skipped.iter().filter(|(_, reason)| why(*reason)).map(|(key, _)| key.as_str()).collect()
 }
 
 /// The text of the settings file at `path` (none: the picker's URL named no
@@ -72,6 +79,9 @@ fn read_import(text: Result<String, String>, current: &Settings) -> Result<trans
     transfer::import(&text?, current).map_err(|error| match error {
         ImportError::NotJson | ImportError::NotSettings => {
             tr!("Prefs", "This isn't a NectarLink settings file.")
+        }
+        ImportError::FromPhone => {
+            tr!("Prefs", "These are a phone's settings. Export a file from a PC instead.")
         }
         ImportError::Newer => {
             tr!("Prefs", "These settings are from a newer NectarLink. Update NectarLink to import them.")
@@ -162,6 +172,9 @@ impl qobject::Preferences {
         }
         if settings.phone_mic_gain != before.phone_mic_gain {
             crate::phone_mic::set_gain(settings.phone_mic_gain);
+        }
+        if settings.phone_mic_auto_start != before.phone_mic_auto_start {
+            crate::phone_mic::set_auto_start(settings.phone_mic_auto_start);
         }
         self.as_mut().project_settings(settings);
         self.save();

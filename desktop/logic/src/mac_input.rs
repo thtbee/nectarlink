@@ -40,9 +40,13 @@ pub const MOUSE_BUTTON_RIGHT: u32 = 1;
 pub const MOUSE_BUTTON_CENTER: u32 = 2;
 
 // `CGEventField` values.
+/// `kCGMouseEventNumber`: which press an event belongs to.
+pub const FIELD_MOUSE_EVENT_NUMBER: u32 = 0;
 pub const FIELD_MOUSE_CLICK_STATE: u32 = 1;
 pub const FIELD_MOUSE_DELTA_X: u32 = 4;
 pub const FIELD_MOUSE_DELTA_Y: u32 = 5;
+/// `kCGKeyboardEventAutorepeat`: this press is a repeat of a key that's down.
+pub const FIELD_KEYBOARD_AUTOREPEAT: u32 = 8;
 
 /// `kCGScrollEventUnitLine`: scroll deltas expressed in line units.
 pub const SCROLL_UNIT_LINE: u32 = 1;
@@ -56,6 +60,9 @@ pub const FLAG_SHIFT: u64 = 1 << 17; // kCGEventFlagMaskShift
 pub const FLAG_CONTROL: u64 = 1 << 18; // kCGEventFlagMaskControl
 pub const FLAG_ALTERNATE: u64 = 1 << 19; // kCGEventFlagMaskAlternate (Option)
 pub const FLAG_COMMAND: u64 = 1 << 20; // kCGEventFlagMaskCommand
+// What macOS marks some keys with, whether or not anything is held.
+pub const FLAG_NUMERIC_PAD: u64 = 1 << 21; // kCGEventFlagMaskNumericPad
+pub const FLAG_FN: u64 = 1 << 23; // kCGEventFlagMaskSecondaryFn
 
 // ---- Carbon virtual keycodes (<Carbon/HIToolbox/Events.h>) ----
 
@@ -101,6 +108,11 @@ pub const VK_SPACE: u16 = 0x31;
 /// Backspace (labeled Delete on Mac keyboards).
 pub const VK_DELETE: u16 = 0x33;
 pub const VK_ESCAPE: u16 = 0x35;
+pub const VK_COMMAND: u16 = 0x37;
+pub const VK_SHIFT: u16 = 0x38;
+pub const VK_OPTION: u16 = 0x3A;
+pub const VK_CONTROL: u16 = 0x3B;
+pub const VK_FN: u16 = 0x3F;
 pub const VK_VOLUME_UP: u16 = 0x48;
 pub const VK_VOLUME_DOWN: u16 = 0x49;
 pub const VK_MUTE: u16 = 0x4A;
@@ -240,6 +252,14 @@ pub fn button_bit(button: MouseButton) -> u8 {
     }
 }
 
+fn button_index(button: MouseButton) -> usize {
+    match button {
+        MouseButton::Left => 0,
+        MouseButton::Right => 1,
+        MouseButton::Middle => 2,
+    }
+}
+
 /// CoreGraphics `(CGEventType, CGMouseButton)` for pressing (`down = true`) or
 /// releasing `button`.
 pub fn button_event_type(button: MouseButton, down: bool) -> (u32, u32) {
@@ -280,6 +300,18 @@ fn primary_held_button(held_buttons: u8) -> Option<MouseButton> {
     }
 }
 
+/// Whether macOS `version` ("27.3.1") wants each press numbered, as a real
+/// mouse's are. From macOS 27, a click without a number of its own reaches the
+/// page of a window behind another one, but doesn't bring that window forward
+/// (discussion #432). A version that can't be read is a new one.
+pub fn presses_need_numbers(version: &str) -> bool {
+    version
+        .split('.')
+        .next()
+        .and_then(|major| major.trim().parse::<u32>().ok())
+        .is_none_or(|major| major >= 27)
+}
+
 /// When the last move was posted, and where the cursor was before and after it.
 type PostedMove = (Instant, (f64, f64), (f64, f64));
 
@@ -297,6 +329,10 @@ pub struct InputState {
     last_click_at: Option<Instant>,
     last_click_pos: Option<(f64, f64)>,
     click_count: i64,
+    /// The highest number a press was given.
+    last_press: i64,
+    /// The number of each button's last press: left, right, middle.
+    press_numbers: [Option<i64>; 3],
     last_move: Option<PostedMove>,
 }
 
@@ -312,6 +348,8 @@ impl InputState {
             last_click_at: None,
             last_click_pos: None,
             click_count: 0,
+            last_press: 0,
+            press_numbers: [None; 3],
             last_move: None,
         }
     }
@@ -380,6 +418,26 @@ impl InputState {
     pub fn mouse_up(&mut self, button: MouseButton) -> i64 {
         self.held_buttons &= !button_bit(button);
         if self.last_click_button == Some(button) { self.click_count.max(1) } else { 1 }
+    }
+
+    /// Numbers a press of `button`, higher than any before it: than ours, and
+    /// than the `counted` ones macOS knows of, the Mac's own mouse's among
+    /// them. Without `counted` it gets none.
+    pub fn number_press(&mut self, button: MouseButton, counted: Option<i64>) -> Option<i64> {
+        let number = counted.map(|counted| self.last_press.max(counted) + 1);
+        self.last_press = number.unwrap_or(self.last_press);
+        self.press_numbers[button_index(button)] = number;
+        number
+    }
+
+    /// The number of the last press of `button`, for its release.
+    pub fn press_number(&self, button: MouseButton) -> Option<i64> {
+        self.press_numbers[button_index(button)]
+    }
+
+    /// The number of the press a drag event belongs to.
+    pub fn drag_press_number(&self) -> Option<i64> {
+        self.press_number(primary_held_button(self.held_buttons)?)
     }
 
     /// Click state to attach to a drag event while a button is held (supports
@@ -469,12 +527,170 @@ pub enum KeyAction {
     Key { code: u16, flags: u64 },
 }
 
+/// The media and volume keys (`NX_KEYTYPE_*`, `<IOKit/hidsystem/ev_keymap.h>`),
+/// which aren't key codes: macOS takes them as system events.
+pub fn media_key(name: &str) -> Option<i32> {
+    Some(match name {
+        "volume_up" => 0,
+        "volume_down" => 1,
+        "volume_mute" => 7,
+        "media_play_pause" | "play_pause" => 16,
+        "media_next" | "next_track" => 17,
+        "media_previous" | "prev_track" => 18,
+        _ => return None,
+    })
+}
+
+/// A key that stays down for a phone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MacKey {
+    /// A key code, and the flags it's pressed with (Shift of a French digit).
+    Key { code: u16, flags: u64 },
+    /// Command, Shift, Option or Control, and its flag.
+    Modifier { code: u16, flag: u64 },
+    /// One of [`media_key`].
+    Media(i32),
+}
+
+impl MacKey {
+    const MODIFIER: u32 = 1 << 16;
+    const MEDIA: u32 = 1 << 17;
+
+    /// Which key it is, in one number, to let go of it. Its flags aren't in there.
+    pub fn code(self) -> u32 {
+        match self {
+            Self::Key { code, .. } => u32::from(code),
+            Self::Modifier { code, .. } => u32::from(code) | Self::MODIFIER,
+            Self::Media(key) => key.unsigned_abs() | Self::MEDIA,
+        }
+    }
+
+    pub fn of_code(code: u32) -> Option<Self> {
+        let low = (code & 0xFFFF) as u16;
+        match code & !0xFFFF {
+            0 => Some(Self::Key { code: low, flags: 0 }),
+            Self::MODIFIER => Some(Self::Modifier { code: low, flag: flag_of(low)? }),
+            Self::MEDIA => Some(Self::Media(i32::from(low))),
+            _ => None,
+        }
+    }
+}
+
+/// The flag of the modifier with this key code.
+fn flag_of(code: u16) -> Option<u64> {
+    Some(match code {
+        VK_COMMAND => FLAG_COMMAND,
+        VK_SHIFT => FLAG_SHIFT,
+        VK_OPTION => FLAG_ALTERNATE,
+        VK_CONTROL => FLAG_CONTROL,
+        _ => return None,
+    })
+}
+
+/// `flags` for the key `code`, with those a keyboard's own event for it always has. Without
+/// them macOS takes Control with an arrow for no shortcut of its own (Mission Control, the
+/// next space). A key without a modifier does without: macOS would keep them for every click
+/// after it, and letting go of the modifier is what ends them. Only F11 has them alone too:
+/// macOS shows the desktop for it, and [`lets_go_of_fn`] ends them.
+pub fn with_own_flags(code: u16, flags: u64) -> u64 {
+    if flags == 0 && code != VK_F11 { 0 } else { flags | own_flags(code) }
+}
+
+/// What follows the release of the key `code` that was pressed with `flags`, when no
+/// modifier's release ends the flags it had: that of Fn.
+pub fn lets_go_of_fn(code: u16, flags: u64) -> Option<Stroke> {
+    (code == VK_F11 && flags == 0).then_some((VK_FN, false, 0))
+}
+
+fn own_flags(code: u16) -> u64 {
+    match code {
+        VK_LEFT_ARROW | VK_RIGHT_ARROW | VK_DOWN_ARROW | VK_UP_ARROW => FLAG_FN | FLAG_NUMERIC_PAD,
+        VK_HOME | VK_END | VK_PAGE_UP | VK_PAGE_DOWN | VK_FORWARD_DELETE => FLAG_FN,
+        VK_F1 | VK_F2 | VK_F3 | VK_F4 | VK_F5 | VK_F6 | VK_F7 | VK_F8 | VK_F9 | VK_F10 | VK_F11 | VK_F12
+        | VK_F13 => FLAG_FN,
+        _ => 0,
+    }
+}
+
+/// One event of a keyboard: a key code, whether it goes down, and the flags it has.
+pub type Stroke = (u16, bool, u64);
+
+/// What a keyboard sends for the key `code` pressed with `flags` while phones have the
+/// modifiers `held` down: each modifier goes down before it and up after it. macOS keeps
+/// the flags of the last key as those that are down, so a key that only carries Command
+/// leaves it down for every click after it (discussion #432).
+pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
+    let pressed: Vec<(u16, u64)> = [VK_CONTROL, VK_OPTION, VK_SHIFT, VK_COMMAND]
+        .into_iter()
+        .filter_map(|modifier| Some((modifier, flag_of(modifier)?)))
+        .filter(|(_, flag)| flags & !held & flag != 0)
+        .collect();
+    let mut strokes = Vec::with_capacity(2 * pressed.len() + 2);
+    let mut now = held;
+    for &(modifier, flag) in &pressed {
+        now |= flag;
+        strokes.push((modifier, true, now));
+    }
+    let with_key = with_own_flags(code, flags | held);
+    strokes.extend([(code, true, with_key), (code, false, with_key)]);
+    strokes.extend(lets_go_of_fn(code, flags | held));
+    for &(modifier, flag) in pressed.iter().rev() {
+        now &= !flag;
+        strokes.push((modifier, false, now));
+    }
+    strokes
+}
+
+/// How long macOS may still count a modifier as down after its release was posted.
+pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
+
+/// The flags for a mouse event that macOS made with `made`: with the modifiers phones
+/// have `held`, and without one whose release is on its way (`let_go`, and how long
+/// ago). macOS reads the modifiers off every event, so that one would be down again.
+pub fn mouse_flags(made: u64, held: u64, let_go: Option<(u64, Duration)>) -> u64 {
+    let gone = let_go.filter(|(_, ago)| *ago < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
+    // Those of a key such as an arrow ([`with_own_flags`]) are never a click's.
+    (made & !gone & !(FLAG_FN | FLAG_NUMERIC_PAD)) | held
+}
+
+/// The flags of the modifiers among `keys`.
+pub fn held_flags(keys: &[MacKey]) -> u64 {
+    keys.iter().fold(0, |all, key| if let MacKey::Modifier { flag, .. } = key { all | flag } else { all })
+}
+
+/// The key a phone holds down as `name` (`held_keys`), with the modifiers as
+/// [`mod_flag`] has them. `None` for a sign this keyboard has only with Option.
+pub fn resolve_held(name: &str, layout: &KeyLayout) -> Option<MacKey> {
+    let modifier = |code, m| Some(MacKey::Modifier { code, flag: mod_flag(m) });
+    match name {
+        "ctrl" => return modifier(VK_COMMAND, KeyMod::Ctrl),
+        "alt" => return modifier(VK_OPTION, KeyMod::Alt),
+        "shift" => return modifier(VK_SHIFT, KeyMod::Shift),
+        "win" => return modifier(VK_CONTROL, KeyMod::Win),
+        _ => {}
+    }
+    if let Some(key) = media_key(name) {
+        return Some(MacKey::Media(key));
+    }
+    match resolve_key(name, &[], layout)? {
+        // The key a digit is printed on, whatever that types alone.
+        KeyAction::Key { code, .. } if name.as_bytes()[0].is_ascii_digit() => {
+            Some(MacKey::Key { code, flags: 0 })
+        }
+        KeyAction::Key { code, flags } => Some(MacKey::Key { code, flags }),
+        KeyAction::Lock => None,
+    }
+}
+
 /// The keys of the main block, `0x00..=0x32`: every key that types a letter or
 /// a digit on any layout.
 pub const LAYOUT_KEYS: usize = 0x33;
 /// What [`KeyLayout::from_units`] takes for one keyboard layout: each key alone,
 /// with Shift, and with Command.
 pub const LAYOUT_STATES: usize = 3;
+
+/// The letters, digits and signs a [`KeyLayout`] knows the keys of.
+const TYPED: usize = 47;
 
 /// Which key types which letter on this Mac's keyboard layout. A virtual
 /// keycode names a place on the keyboard, and macOS reads it through the
@@ -483,8 +699,8 @@ pub const LAYOUT_STATES: usize = 3;
 /// Keys the layout doesn't tell (or before it's known) are the US ones.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyLayout {
-    /// The keycode that types `a..=z` then `0..=9`, one table per state.
-    codes: [[Option<u16>; 36]; LAYOUT_STATES],
+    /// The keycode that types `a..=z`, `0..=9`, then the signs, one table per state.
+    codes: [[Option<u16>; TYPED]; LAYOUT_STATES],
 }
 
 const STATE_ALONE: usize = 0;
@@ -500,7 +716,7 @@ impl Default for KeyLayout {
 impl KeyLayout {
     /// Nothing known about the layout: every key is where a US keyboard has it.
     pub const fn us() -> Self {
-        Self { codes: [[None; 36]; LAYOUT_STATES] }
+        Self { codes: [[None; TYPED]; LAYOUT_STATES] }
     }
 
     /// The layout from what each key types, one UTF-16 unit per key (0 for
@@ -511,7 +727,7 @@ impl KeyLayout {
         let mut layout = Self::us();
         for source in units.as_chunks::<{ LAYOUT_STATES * LAYOUT_KEYS }>().0 {
             for (codes, keys) in layout.codes.iter_mut().zip(source.as_chunks::<LAYOUT_KEYS>().0) {
-                let mut found = [None; 36];
+                let mut found = [None; TYPED];
                 for (code, &unit) in keys.iter().enumerate() {
                     if let Some(slot) = u8::try_from(unit).ok().and_then(letter_index) {
                         // The first key wins when two type the same.
@@ -526,7 +742,17 @@ impl KeyLayout {
         layout
     }
 
-    /// The keycode and flags that press `c` (`a..=z`, `0..=9`) with `flags`.
+    /// The keycode and flags for `ch` while the modifiers `held` are down.
+    pub fn typed_with(&self, ch: char, held: u64) -> Option<(u16, u64)> {
+        let lower = ch.to_ascii_lowercase();
+        let shift = if ch.is_ascii_uppercase() { FLAG_SHIFT } else { 0 };
+        if ch == ' ' {
+            return Some((VK_SPACE, held));
+        }
+        self.key(u8::try_from(lower).ok()?, held | shift)
+    }
+
+    /// The keycode and flags that press `c` (`a..=z`, `0..=9`, a sign) with `flags`.
     pub fn key(&self, c: u8, flags: u64) -> Option<(u16, u64)> {
         let slot = letter_index(c)?;
         // Some layouts have other letters while Command is held (Dvorak with
@@ -541,15 +767,23 @@ impl KeyLayout {
             let shortcut = flags & (FLAG_COMMAND | FLAG_CONTROL) != 0;
             return Some((code, if shortcut { flags } else { flags | FLAG_SHIFT }));
         }
+        // A sign that's nowhere on a layout that is known needs Option there.
+        if slot >= SIGNS_FROM && *self != Self::us() {
+            return None;
+        }
         Some((ansi_keycode(c)?, flags))
     }
 }
+
+/// Where the signs start in a table of [`KeyLayout`].
+const SIGNS_FROM: usize = 36;
+const SIGNS: &[u8; TYPED - SIGNS_FROM] = b"-=[];',./\\`";
 
 fn letter_index(c: u8) -> Option<usize> {
     match c {
         b'a'..=b'z' => Some(usize::from(c - b'a')),
         b'0'..=b'9' => Some(26 + usize::from(c - b'0')),
-        _ => None,
+        _ => SIGNS.iter().position(|&sign| sign == c).map(|at| SIGNS_FROM + at),
     }
 }
 
@@ -608,7 +842,7 @@ pub fn resolve_key(key: &str, mods: &[KeyMod], layout: &KeyLayout) -> Option<Key
         "end" => (VK_END, 0),
         "page_up" | "pageup" | "pgup" | "prior" => (VK_PAGE_UP, 0),
         "page_down" | "pagedown" | "pgdn" | "next" => (VK_PAGE_DOWN, 0),
-        "print" | "printscreen" | "sysrq" => (VK_F13, 0),
+        "print" | "print_screen" | "printscreen" | "sysrq" => (VK_F13, 0),
         // Function keys.
         "f1" => (VK_F1, 0),
         "f2" => (VK_F2, 0),
@@ -633,7 +867,7 @@ pub fn resolve_key(key: &str, mods: &[KeyMod], layout: &KeyLayout) -> Option<Key
     Some(KeyAction::Key { code, flags: preset_flags | extra })
 }
 
-/// Where a US keyboard has a letter or digit.
+/// Where a US keyboard has a letter, a digit or a sign.
 fn ansi_keycode(b: u8) -> Option<u16> {
     Some(match b {
         b'a' => VK_ANSI_A,
@@ -672,6 +906,17 @@ fn ansi_keycode(b: u8) -> Option<u16> {
         b'7' => VK_ANSI_7,
         b'8' => VK_ANSI_8,
         b'9' => VK_ANSI_9,
+        b'-' => 0x1B,
+        b'=' => 0x18,
+        b'[' => 0x21,
+        b']' => 0x1E,
+        b';' => 0x29,
+        b'\'' => 0x27,
+        b',' => 0x2B,
+        b'.' => 0x2F,
+        b'/' => 0x2C,
+        b'\\' => 0x2A,
+        b'`' => 0x32,
         _ => return None,
     })
 }
@@ -1059,6 +1304,148 @@ mod tests {
     }
 
     #[test]
+    fn every_key_that_can_be_held_is_one_on_a_mac() {
+        let us = KeyLayout::us();
+        for name in remote_keys::NAMED.iter().chain(remote_keys::NAMED_WITH_HOLD).chain(remote_keys::SIGNS) {
+            let key = resolve_held(name, &us).unwrap_or_else(|| panic!("{name}"));
+            // The second copy lets go of the same one.
+            let again = MacKey::of_code(key.code()).unwrap();
+            assert_eq!(again.code(), key.code(), "{name}");
+            assert_eq!(std::mem::discriminant(&again), std::mem::discriminant(&key), "{name}");
+        }
+        assert_eq!(resolve_held("lock", &us), None);
+        assert_eq!(MacKey::of_code(u32::MAX), None);
+    }
+
+    #[test]
+    fn held_modifiers_are_the_ones_shortcuts_use() {
+        let us = KeyLayout::us();
+        let ctrl = resolve_held("ctrl", &us).unwrap();
+        assert_eq!(ctrl, MacKey::Modifier { code: VK_COMMAND, flag: FLAG_COMMAND });
+        let shift = resolve_held("shift", &us).unwrap();
+        let w = resolve_held("w", &us).unwrap();
+        assert_eq!(held_flags(&[ctrl, w, shift]), FLAG_COMMAND | FLAG_SHIFT);
+        // Held Win is Control: Spotlight is what a tap of it opens.
+        assert_eq!(resolve_held("win", &us), Some(MacKey::Modifier { code: VK_CONTROL, flag: FLAG_CONTROL }));
+    }
+
+    #[test]
+    fn held_letters_digits_and_signs_are_where_the_layout_has_them() {
+        let french = KeyLayout::from_units(&keyboard(AZERTY, &[(VK_ANSI_1, '1'), (0x2B, '.')]));
+        let key = |code, flags| Some(MacKey::Key { code, flags });
+        assert_eq!(resolve_held("a", &french), key(VK_ANSI_Q, 0));
+        assert_eq!(resolve_held("1", &french), key(VK_ANSI_1, 0), "the key it's printed on");
+        assert_eq!(resolve_held(".", &french), key(0x2B, FLAG_SHIFT));
+        // With Option there, which another sign's key would type instead.
+        assert_eq!(resolve_held("[", &french), None);
+        assert_eq!(resolve_held("[", &KeyLayout::us()), key(0x21, 0));
+    }
+
+    #[test]
+    fn a_mouse_event_never_brings_back_a_modifier_that_was_just_let_go() {
+        let soon = Some((FLAG_COMMAND, Duration::from_millis(1)));
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, soon), 0);
+        assert_eq!(
+            mouse_flags(FLAG_COMMAND | FLAG_SHIFT, 0, soon),
+            FLAG_SHIFT,
+            "Shift of the Mac's keyboard"
+        );
+        assert_eq!(mouse_flags(0, FLAG_COMMAND, soon), FLAG_COMMAND, "held again since");
+        // Later macOS knows, and one that's down is the Mac's own.
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, Some((FLAG_COMMAND, LET_GO_SHOWS_AFTER))), FLAG_COMMAND);
+        assert_eq!(mouse_flags(FLAG_COMMAND, 0, None), FLAG_COMMAND);
+        // The second copy knows which flag it lets go of.
+        for name in ["ctrl", "alt", "shift", "win"] {
+            let key = resolve_held(name, &KeyLayout::us()).unwrap();
+            assert_eq!(MacKey::of_code(key.code()), Some(key), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_arrow_has_the_flags_of_a_keyboards() {
+        let arrow = FLAG_FN | FLAG_NUMERIC_PAD;
+        assert_eq!(
+            tap_strokes(VK_UP_ARROW, FLAG_CONTROL, 0),
+            [
+                (VK_CONTROL, true, FLAG_CONTROL),
+                (VK_UP_ARROW, true, FLAG_CONTROL | arrow),
+                (VK_UP_ARROW, false, FLAG_CONTROL | arrow),
+                (VK_CONTROL, false, 0),
+            ]
+        );
+        assert_eq!(with_own_flags(VK_HOME, FLAG_SHIFT), FLAG_SHIFT | FLAG_FN);
+        assert_eq!(with_own_flags(VK_F3, FLAG_CONTROL), FLAG_CONTROL | FLAG_FN);
+        assert_eq!(with_own_flags(VK_ANSI_A, FLAG_CONTROL), FLAG_CONTROL);
+        // Nothing would end them after a key on its own, and no click has them.
+        assert_eq!(tap_strokes(VK_UP_ARROW, 0, 0), [(VK_UP_ARROW, true, 0), (VK_UP_ARROW, false, 0)]);
+        assert_eq!(mouse_flags(arrow | FLAG_CONTROL, FLAG_CONTROL, None), FLAG_CONTROL);
+    }
+
+    #[test]
+    fn f11_alone_is_a_keyboards_and_shows_the_desktop() {
+        assert_eq!(
+            tap_strokes(VK_F11, 0, 0),
+            [(VK_F11, true, FLAG_FN), (VK_F11, false, FLAG_FN), (VK_FN, false, 0)],
+            "Fn is let go of, so no key after it has it"
+        );
+        // With a modifier, its release does that.
+        let with = FLAG_COMMAND | FLAG_FN;
+        assert_eq!(
+            tap_strokes(VK_F11, FLAG_COMMAND, 0),
+            [
+                (VK_COMMAND, true, FLAG_COMMAND),
+                (VK_F11, true, with),
+                (VK_F11, false, with),
+                (VK_COMMAND, false, 0),
+            ]
+        );
+        // The other keys of that row stay as they were.
+        assert_eq!(tap_strokes(VK_F12, 0, 0), [(VK_F12, true, 0), (VK_F12, false, 0)]);
+        assert_eq!(lets_go_of_fn(VK_F12, 0), None);
+    }
+
+    #[test]
+    fn a_shortcut_lets_go_of_its_modifiers() {
+        let both = FLAG_SHIFT | FLAG_COMMAND;
+        assert_eq!(
+            tap_strokes(VK_ANSI_4, both, 0),
+            [
+                (VK_SHIFT, true, FLAG_SHIFT),
+                (VK_COMMAND, true, both),
+                (VK_ANSI_4, true, both),
+                (VK_ANSI_4, false, both),
+                (VK_COMMAND, false, FLAG_SHIFT),
+                (VK_SHIFT, false, 0),
+            ]
+        );
+        assert_eq!(tap_strokes(VK_RETURN, 0, 0), [(VK_RETURN, true, 0), (VK_RETURN, false, 0)]);
+        // What a phone has down is neither pressed again nor let go of.
+        assert_eq!(
+            tap_strokes(VK_ANSI_C, both, FLAG_COMMAND),
+            [
+                (VK_SHIFT, true, both),
+                (VK_ANSI_C, true, both),
+                (VK_ANSI_C, false, both),
+                (VK_SHIFT, false, FLAG_COMMAND),
+            ]
+        );
+        for m in [KeyMod::Ctrl, KeyMod::Alt, KeyMod::Shift, KeyMod::Win] {
+            let strokes = tap_strokes(VK_ANSI_1, mod_flag(m), 0);
+            assert_eq!(strokes.len(), 4, "{m:?}");
+            assert_eq!(strokes.last().map(|&(_, down, flags)| (down, flags)), Some((false, 0)), "{m:?}");
+        }
+    }
+
+    #[test]
+    fn typing_with_a_modifier_held_presses_keys() {
+        let us = KeyLayout::us();
+        assert_eq!(us.typed_with('c', FLAG_COMMAND), Some((VK_ANSI_C, FLAG_COMMAND)));
+        assert_eq!(us.typed_with('C', FLAG_COMMAND), Some((VK_ANSI_C, FLAG_COMMAND | FLAG_SHIFT)));
+        assert_eq!(us.typed_with(' ', FLAG_SHIFT), Some((VK_SPACE, FLAG_SHIFT)));
+        assert_eq!(us.typed_with('é', FLAG_COMMAND), None, "goes as text");
+    }
+
+    #[test]
     fn slide_actions_match_windows_and_resolve() {
         let expected = [
             (SlideAction::Next, "page_down", VK_PAGE_DOWN),
@@ -1112,6 +1499,45 @@ mod tests {
             rebuilt.push_str(&String::from_utf16(&units).expect("valid UTF-16 chunk"));
         }
         assert_eq!(rebuilt, long);
+    }
+
+    #[test]
+    fn each_press_has_a_number_of_its_own_and_keeps_it_until_its_release() {
+        let now = Instant::now();
+        let mut s = InputState::new();
+        let press = |s: &mut InputState, button, counted| {
+            s.mouse_down(button, (0.0, 0.0), now);
+            s.number_press(button, counted)
+        };
+        // The first one too comes after every press macOS has counted.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(40)), Some(41));
+        assert_eq!(s.drag_press_number(), Some(41));
+        // Another button meanwhile is another press.
+        assert_eq!(press(&mut s, MouseButton::Right, Some(40)), Some(42));
+        assert_eq!(s.drag_press_number(), Some(41), "the drag is the left button's");
+        s.mouse_up(MouseButton::Left);
+        assert_eq!(s.press_number(MouseButton::Left), Some(41));
+        assert_eq!(s.drag_press_number(), Some(42));
+        s.mouse_up(MouseButton::Right);
+        assert_eq!(s.drag_press_number(), None, "nothing is dragged");
+        // The Mac's own trackpad was clicked in between.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(51));
+        s.mouse_up(MouseButton::Left);
+        // Another device takes over: no number comes twice.
+        s.reset_transient();
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(52));
+        // Up to macOS 26 there are none.
+        assert_eq!(press(&mut s, MouseButton::Left, None), None);
+        assert_eq!(s.press_number(MouseButton::Left), None);
+    }
+
+    #[test]
+    fn presses_are_numbered_from_macos_27() {
+        for (version, numbered) in
+            [("14.4.1", false), ("26.6", false), ("27.0", true), ("27.3.1", true), ("28.0", true), ("", true)]
+        {
+            assert_eq!(presses_need_numbers(version), numbered, "{version}");
+        }
     }
 
     #[test]

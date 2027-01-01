@@ -2,8 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Wi-Fi through the Native Wifi API (`wlanapi.dll`): the networks Windows has
 //! saved, whether one is in range, and joining one with its saved profile.
-//! NectarLink never sees or stores a Wi-Fi password: joining uses the profile
-//! Windows keeps from when the user joined that network themselves.
+//! Joining uses the profile Windows keeps, so no Wi-Fi password is seen here. Only sharing one
+//! network that the user picks reads or saves one (`wifi_share.rs`).
 
 #![allow(unsafe_code)]
 
@@ -37,10 +37,10 @@ pub struct InRange {
 }
 
 /// An open WLAN client handle, closed when dropped.
-struct Client(HANDLE);
+pub(super) struct Client(HANDLE);
 
 impl Client {
-    fn open() -> Option<Client> {
+    pub(super) fn open() -> Option<Client> {
         let mut negotiated = 0u32;
         let mut handle = HANDLE::default();
         // SAFETY: out pointers to locals; the handle is closed in Drop.
@@ -48,8 +48,12 @@ impl Client {
         (rc == ERROR_SUCCESS.0).then_some(Client(handle))
     }
 
+    pub(super) fn handle(&self) -> HANDLE {
+        self.0
+    }
+
     /// The Wi-Fi adapters' GUIDs.
-    fn interfaces(&self) -> Vec<GUID> {
+    pub(super) fn interfaces(&self) -> Vec<GUID> {
         let mut list: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
         // SAFETY: a valid client handle and an out pointer; the list is freed below.
         if unsafe { WlanEnumInterfaces(self.0, None, &mut list) } != ERROR_SUCCESS.0 || list.is_null() {
@@ -68,7 +72,7 @@ impl Client {
     }
 
     /// The networks saved for one adapter, by profile name.
-    fn profiles(&self, guid: &GUID) -> Vec<String> {
+    pub(super) fn profiles(&self, guid: &GUID) -> Vec<String> {
         let mut list: *mut WLAN_PROFILE_INFO_LIST = std::ptr::null_mut();
         // SAFETY: a valid handle and adapter GUID; the list is freed below.
         if unsafe { WlanGetProfileList(self.0, guid, None, &mut list) } != ERROR_SUCCESS.0 || list.is_null() {
@@ -181,6 +185,15 @@ fn look(client: &Client) -> Vec<Look> {
         Look::Networks(networks)
     };
     client.interfaces().into_iter().map(ask).collect()
+}
+
+/// The saved networks this PC is on, as far as Windows says without the location permission.
+pub(super) fn connected_profiles(client: &Client) -> Vec<String> {
+    let networks = look(client).into_iter().filter_map(|look| match look {
+        Look::Networks(networks) => Some(networks),
+        Look::Refused | Look::Failed => None,
+    });
+    networks.flatten().filter(|n| n.connected && !n.profile.is_empty()).map(|n| n.profile).collect()
 }
 
 /// Where a saved network stands right now.

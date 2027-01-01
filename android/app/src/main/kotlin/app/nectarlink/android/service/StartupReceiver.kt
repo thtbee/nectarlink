@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +47,7 @@ class StartupReceiver : BroadcastReceiver() {
                 // Kept alive until the core is up, so the service starts inside the
                 // window Android allows after these broadcasts.
                 withTimeoutOrNull(START_WAIT_MS) { app.core.state.first { it.status !is CoreStatus.Starting } }
-                if (app.core.state.value.devices.isNotEmpty()) {
+                if (wantsConnection(app.core.state.value)) {
                     ConnectionService.start(context, fromForeground = false, allowForegroundFallback = true)
                 }
                 if (updated) app.updater.onUpdated()
@@ -56,7 +57,16 @@ class StartupReceiver : BroadcastReceiver() {
         }
     }
 
-    private companion object {
-        const val START_WAIT_MS = 8_000L
+    internal companion object {
+        private const val START_WAIT_MS = 8_000L
+
+        /**
+         * Whether to start the connection service: with a PC paired, and also while the core still
+         * starts. The first start after an update can take long (it upgrades the database), and once
+         * the broadcast is over Android may not let the service start. It ends itself when no
+         * PC turns out to be paired.
+         */
+        internal fun wantsConnection(state: CoreState): Boolean =
+            state.devices.isNotEmpty() || state.status is CoreStatus.Starting
     }
 }

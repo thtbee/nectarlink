@@ -318,7 +318,7 @@ class CoreStateTest {
             deviceId = "b",
             deviceName = "Laptop",
             kind = app.nectarlink.core.FfiQueueKind.FILES,
-            status = app.nectarlink.core.FfiQueueStatus.Failed("File was deleted before it could be sent"),
+            status = app.nectarlink.core.FfiQueueStatus.Failed(app.nectarlink.core.FfiNotSent.FileGone("a.txt")),
             createdAt = 1_700_000_100L,
             expiresAt = 1_700_604_900L,
             attempts = 2u,
@@ -344,7 +344,7 @@ class CoreStateTest {
         assertEquals(0, state.sendQueue[1].filesDone)
         assertEquals(app.nectarlink.core.FfiQueueStatus.Waiting, state.sendQueue[0].status)
         assertEquals(
-            app.nectarlink.core.FfiQueueStatus.Failed("File was deleted before it could be sent"),
+            app.nectarlink.core.FfiQueueStatus.Failed(app.nectarlink.core.FfiNotSent.FileGone("a.txt")),
             state.sendQueue[1].status,
         )
 

@@ -204,6 +204,11 @@ public enum CapabilityID {
     /// pc/linux. Needed by input.gestures: desktop.
     public static let inputGestures = "input.gestures"
 
+    /// With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes
+    /// Insert, Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows,
+    /// pc/linux, pc/macos. Needed by input.hold: desktop.
+    public static let inputHold = "input.hold"
+
     /// Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated,
     /// for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no
     /// presentation or controller). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
@@ -217,6 +222,15 @@ public enum CapabilityID {
     /// With `input.inject`: types a key by where it is on the keyboard (`press`), so another PC's
     /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
     public static let inputPositions = "input.positions"
+
+    /// Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+    /// open. Sent by phone/android.
+    public static let inputRumble = "input.rumble"
+
+    /// Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+    /// which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
+    /// pc/windows.
+    public static let inputSecureDesktop = "input.secure_desktop"
 
     /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
     /// pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
@@ -253,6 +267,10 @@ public enum CapabilityID {
     /// media.phone_mic: phone.
     public static let micStream = "mic.stream"
 
+    /// With `mirror.virtual_display`: an app window can go on with what its app has open on the
+    /// phone (`continue_open`), and gives it back when it closes. Sent by phone/android.
+    public static let mirrorAppContinue = "mirror.app_continue"
+
     /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
     /// `app_user`). Sent by phone/android, pc/windows, pc/linux, pc/macos.
     public static let mirrorAppProfiles = "mirror.app_profiles"
@@ -261,6 +279,10 @@ public enum CapabilityID {
     /// without an icon, removed for the user), and takes removing an app for the user and restoring
     /// a preinstalled one. Sent by phone/android. Needed by mirroring.app_list_all: phone.
     public static let mirrorAppsAll = "mirror.apps.all"
+
+    /// Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in
+    /// `mirror.apps` with its icon's `icon_rev`. Sent by phone/android.
+    public static let mirrorAppsIcons = "mirror.apps.icons"
 
     /// Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps`
     /// when a PC asks for them. Sent by phone/android. Needed by mirroring.app_manage: phone.
@@ -299,6 +321,10 @@ public enum CapabilityID {
     /// pc/windows, pc/linux. Needed by pc.screen: peer.
     public static let mirrorCapturePc = "mirror.capture.pc"
 
+    /// Can be asked to show its screen on another phone or tablet: its user answers each time. Sent
+    /// by phone/android. Needed by pair.screen: peer.
+    public static let mirrorCapturePhone = "mirror.capture.phone"
+
     /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
     /// pc/windows, pc/linux.
     public static let mirrorCaptureSound = "mirror.capture.sound"
@@ -307,6 +333,10 @@ public enum CapabilityID {
     /// pc/linux.
     public static let mirrorDecodeHevc = "mirror.decode.hevc"
 
+    /// With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+    /// in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+    public static let mirrorDesktop = "mirror.desktop"
+
     /// Lists its screens (`mirror.displays`) and shares the one a phone picks
     /// (`MirrorStart.display`). Sent by pc/windows, pc/linux.
     public static let mirrorDisplays = "mirror.displays"
@@ -314,6 +344,10 @@ public enum CapabilityID {
     /// Accepts touch, key and scroll input while mirrored. Sent by phone/android, pc/windows,
     /// pc/linux. Needed by mirroring.control: phone.
     public static let mirrorInput = "mirror.input"
+
+    /// Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+    /// Sent by phone/android.
+    public static let mirrorInputMouse = "mirror.input.mouse"
 
     /// Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// mirroring.audio: desktop, mirroring.limit.audio_some_apps: desktop, mirroring.sound:
@@ -327,6 +361,10 @@ public enum CapabilityID {
     /// Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while
     /// it's mirrored or has the PC's mouse. Sent by phone/android.
     public static let mirrorLock = "mirror.lock"
+
+    /// Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up
+    /// to 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
+    public static let mirrorMonitor = "mirror.monitor"
 
     /// Opens a notification's own screen in its app's window when it's clicked on the PC
     /// (`notification_key`, `mirror.open_notification`). Sent by phone/android.
@@ -349,10 +387,19 @@ public enum CapabilityID {
     /// it above or below. Sent by phone/android, pc/windows, pc/linux, pc/macos.
     public static let mirrorPointerEdges = "mirror.pointer.edges"
 
+    /// With `mirror.pointer`: takes the moves of the PC's mouse as totals, in datagrams, so a lost
+    /// packet holds up nothing, and evens out what a pause of the network held back. Sent by
+    /// phone/android, pc/windows, pc/linux, pc/macos.
+    public static let mirrorPointerMotion = "mirror.pointer.motion"
+
     /// With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
     /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
     /// twice the window's logical size and no `dpi`. Sent by phone/android.
     public static let mirrorResizeDpi = "mirror.resize.dpi"
+
+    /// Shows a PC again what it saw until the connection was lost, its screen or an app window,
+    /// without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+    public static let mirrorResume = "mirror.resume"
 
     /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
     /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
@@ -376,6 +423,10 @@ public enum CapabilityID {
     /// Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it.
     /// Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
     public static let mirrorViewAsk = "mirror.view.ask"
+
+    /// Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+    /// phone/android. Needed by pair.screen: here.
+    public static let mirrorViewPhone = "mirror.view.phone"
 
     /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
     /// Needed by mirroring.app_windows: phone.
@@ -437,6 +488,11 @@ public enum CapabilityID {
     /// and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
     public static let pcAudioOutputs = "pc.audio.outputs"
 
+    /// Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and
+    /// changes it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by
+    /// device.pc_brightness: desktop.
+    public static let pcBrightness = "pc.brightness"
+
     /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// device.pc_actions: desktop.
     public static let pcPower = "pc.power"
@@ -477,6 +533,10 @@ public enum CapabilityID {
     /// `photos.delete` answers `0` at once. Sent by phone/android, phone/ios.
     public static let photosDeleteAsk = "photos.delete.ask"
 
+    /// Sends photos and videos with the place they were taken still in them. Sent by phone/android,
+    /// phone/ios.
+    public static let photosPlace = "photos.place"
+
     /// Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends
     /// files on request. Sent by phone/android, phone/ios. Needed by files.recent_photos: phone.
     /// Comes with the photos permission.
@@ -495,7 +555,7 @@ public enum CapabilityID {
 
     /// Says whether it can move photos to its trash: a phone with this and without `photos.trash`
     /// can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move. Sent by
-    /// phone/android.
+    /// phone/android, phone/ios.
     public static let photosTrashCheck = "photos.trash-check"
 
     /// Knows devices that sleep (`presence.sleeps`): one of them that isn't connected isn't gone,
@@ -661,6 +721,11 @@ public enum CapabilityID {
     /// phone/android.
     public static let wallpaperSend = "wallpaper.send"
 
+    /// Shows its user a Wi-Fi network another device sends, and adds it when they agree. Sent by
+    /// phone/android, pc/windows, pc/linux, pc/macos. Needed by device.wifi_share: phone,
+    /// device.wifi_share: desktop.
+    public static let wifiJoin = "wifi.join"
+
     /// Every ID above, sorted.
     public static let all: [String] = [
         adbProof,
@@ -713,9 +778,12 @@ public enum CapabilityID {
         inputAssistBlocked,
         inputGamepad,
         inputGestures,
+        inputHold,
         inputInject,
         inputMagnifier,
         inputPositions,
+        inputRumble,
+        inputSecureDesktop,
         linkOpen,
         linkRest,
         mediaControl,
@@ -724,8 +792,10 @@ public enum CapabilityID {
         mediaWatch,
         micListen,
         micStream,
+        mirrorAppContinue,
         mirrorAppProfiles,
         mirrorAppsAll,
+        mirrorAppsIcons,
         mirrorAppsManage,
         mirrorAppsUninstall,
         mirrorAppsUninstallAsk,
@@ -735,24 +805,31 @@ public enum CapabilityID {
         mirrorCamera,
         mirrorCapture,
         mirrorCapturePc,
+        mirrorCapturePhone,
         mirrorCaptureSound,
         mirrorDecodeHevc,
+        mirrorDesktop,
         mirrorDisplays,
         mirrorInput,
+        mirrorInputMouse,
         mirrorListen,
         mirrorListenAsk,
         mirrorLock,
+        mirrorMonitor,
         mirrorNotificationLink,
         mirrorPace,
         mirrorPen,
         mirrorPointer,
         mirrorPointerEdges,
+        mirrorPointerMotion,
         mirrorResizeDpi,
+        mirrorResume,
         mirrorScreenPickup,
         mirrorSound,
         mirrorTouchMulti,
         mirrorView,
         mirrorViewAsk,
+        mirrorViewPhone,
         mirrorVirtualDisplay,
         mirrorVolume,
         mirrorWindows,
@@ -767,6 +844,7 @@ public enum CapabilityID {
         osHarmony,
         pcAudio,
         pcAudioOutputs,
+        pcBrightness,
         pcPower,
         pcPowerHibernate,
         pcPowerRestart,
@@ -777,6 +855,7 @@ public enum CapabilityID {
         permAsk,
         photosBackup,
         photosDeleteAsk,
+        photosPlace,
         photosRead,
         photosShow,
         photosStream,
@@ -823,5 +902,6 @@ public enum CapabilityID {
         unlockPcFromPhone,
         updateHint,
         wallpaperSend,
+        wifiJoin,
     ]
 }

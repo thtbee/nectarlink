@@ -198,7 +198,7 @@ pub(super) fn why(error: &Error) -> String {
         Error::PhoneAway => tr!("MirrorDrag", "The phone is away from this PC."),
         Error::Offline | Error::NotPaired | Error::Timeout => tr!("MirrorDrag", "The phone isn't connected."),
         Error::NotFound => tr!("MirrorDrag", "That file is gone from the phone."),
-        Error::Io(_) => not_kept(),
+        Error::Io(_) | Error::NoSpace => not_kept(),
         _ => tr!("MirrorDrag", "The phone couldn't send that file."),
     }
 }

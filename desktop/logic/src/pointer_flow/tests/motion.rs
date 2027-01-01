@@ -346,6 +346,7 @@ impl Hand {
             Side::Right => (-px, 0),
             Side::Left => (px, 0),
             Side::Top => (0, px),
+            Side::Bottom => (0, -px),
         };
         for i in 1..=steps {
             self.ms = self.ms.wrapping_add(8);

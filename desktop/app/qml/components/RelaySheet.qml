@@ -28,7 +28,7 @@ Sheet {
             snapshotJson = Diagnostics.relaySnapshot()
             return true
         case "invalid":
-            editError = qsTr("Enter an HTTP or HTTPS relay address without credentials, a path or a query.")
+            editError = qsTr("Enter just the address, for example https://relay.example.com")
             break
         case "duplicate":
             editError = qsTr("This relay is already in the list.")
@@ -37,7 +37,7 @@ Sheet {
             editError = qsTr("The list can hold up to 16 custom relays.")
             break
         case "unavailable":
-            editError = qsTr("The connection service is unavailable.")
+            editError = qsTr("The connection isn't running. Restart NectarLink.")
             break
         default:
             editError = qsTr("Couldn't save the relay settings.")
@@ -74,6 +74,7 @@ Sheet {
         width: parent.width
         spacing: 10
 
+        Glides {}
         Row {
             width: parent.width
             spacing: 8
@@ -95,14 +96,14 @@ Sheet {
             wrapMode: Text.Wrap
             muted: true
             visible: sheet.snapshot === null || !Preferences.awayMode
-            text: sheet.snapshot === null ? qsTr("Waiting for the connection service…")
-                                          : qsTr("Turn on Connect over mobile data to use your enabled relays.")
+            text: sheet.snapshot === null ? qsTr("Waiting for the connection…")
+                                          : qsTr("Turn on Connect over mobile data to use relays.")
         }
         Txt {
             width: parent.width
             wrapMode: Text.Wrap
             muted: true
-            text: qsTr("When your devices can't reach each other directly, a relay passes their traffic along, still encrypted. The switches choose which ones this PC may use.")
+            text: qsTr("When your devices can't reach each other directly, a relay passes their traffic on, still encrypted. Choose which ones this PC may use.")
         }
         Txt { role: "label"; text: qsTr("In use now") }
         Txt {
@@ -111,9 +112,10 @@ Sheet {
             muted: true
         }
         Repeater {
-            model: sheet.snapshot ? sheet.snapshot.home : []
+            model: SyncModel { rows: sheet.snapshot ? sheet.snapshot.home.map(r => Object.assign({ id: r.url }, r)) : [] }
             delegate: Txt {
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: modelData.connected ? qsTr("Connected · %1").arg(modelData.url)
@@ -121,16 +123,17 @@ Sheet {
                                          : qsTr("Connecting · %1").arg(modelData.url)
             }
         }
-        Txt { role: "label"; text: qsTr("Device traffic via relay") }
+        Txt { role: "label"; text: qsTr("Devices using a relay") }
         Txt {
             visible: !sheet.snapshot || sheet.snapshot.routes.length === 0
-            text: qsTr("No device traffic routed through a relay")
+            text: qsTr("None")
             muted: true
         }
         Repeater {
-            model: sheet.snapshot ? sheet.snapshot.routes : []
+            model: SyncModel { rows: sheet.snapshot ? sheet.snapshot.routes.map(r => Object.assign({ id: r.device + " " + r.url }, r)) : [] }
             delegate: Txt {
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: qsTr("%1 via %2").arg(modelData.device).arg(modelData.url)
@@ -200,16 +203,17 @@ Sheet {
                 width: parent.width
                 spacing: 6
                 visible: servers.length > 0
+                Glides {}
                 Divider { width: parent.width }
                 Txt { role: "label"; text: group.modelData.title }
                 Repeater {
-                    model: group.urls.length > 0 ? group.urls.split(" ") : []
+                    model: SyncModel { rows: group.urls.split(" ") }
                     delegate: Row {
                         id: serverRow
                         // The relay's address.
-                        required property string modelData
-                        readonly property var server: group.servers.find(s => s.url === modelData) || ({ url: modelData })
-                        readonly property var probe: sheet.probes.find(result => result.url === modelData)
+                        required property string rid
+                        readonly property var server: group.servers.find(s => s.url === rid) || ({ url: rid })
+                        readonly property var probe: sheet.probes.find(result => result.url === rid)
                         width: group.width
                         spacing: 8
                         Column {

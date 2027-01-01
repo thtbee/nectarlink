@@ -298,7 +298,7 @@ Item {
         // (active calls use the space for their audio/mic/time status instead).
         opacity: !islandWin.small || width >= 24 ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
 
         readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
             && islandWin.visible && !islandWin.expanded && !islandWin.small

@@ -382,7 +382,8 @@ pub(super) fn refresh_shelf_items() {
 impl cxx_qt::Initialize for qobject::ClipboardOverlays {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().refresh_clipboard_history_policy();
-        self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
+        self.as_mut().set_timeline_preview(QString::from("[]"));
+        self.as_mut().refresh_timeline_preview();
         let qt = self.qt_thread();
         *OVERLAYS.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
         // Timed incognito whose time came while the app was closed ends once
@@ -421,12 +422,7 @@ impl cxx_qt::Initialize for qobject::ClipboardOverlays {
                 | Changes::DEVICES
                 | Changes::STATUS
                 | Changes::CAPABILITIES,
-            |mut object| {
-                let preview_q = QString::from(&super::timeline::preview_json());
-                if *object.timeline_preview() != preview_q {
-                    object.as_mut().set_timeline_preview(preview_q);
-                }
-            },
+            Self::refresh_timeline_preview,
         );
         // The Shelf's items are the ShelfItems model's, which listens for
         // what they show.
@@ -441,7 +437,30 @@ impl Drop for ClipboardOverlaysRust {
     }
 }
 
+/// Reads Home's Timeline card, and `again` once files that took long to look for
+/// have been.
+fn read_timeline_preview(qt: CxxQtThread<qobject::ClipboardOverlays>, again: bool) {
+    static READS: crate::worker::Latest = crate::worker::Latest::new("timeline-preview");
+    let late = qt.clone();
+    READS.ask(
+        move || super::timeline::preview_json(again, move || read_timeline_preview(late, true)),
+        move |json| {
+            let _ = qt.queue(move |object| {
+                let json = QString::from(&json);
+                if *object.timeline_preview() != json {
+                    object.set_timeline_preview(json);
+                }
+            });
+        },
+    );
+}
+
 impl qobject::ClipboardOverlays {
+    /// Reads Home's Timeline card again, away from the GUI thread.
+    fn refresh_timeline_preview(self: Pin<&mut Self>) {
+        read_timeline_preview(self.qt_thread(), false);
+    }
+
     pub fn open_now_playing(self: Pin<&mut Self>) {
         self.open_media_flyout(false);
     }
@@ -694,6 +713,11 @@ impl qobject::ClipboardOverlays {
         if super::app::layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
+        #[cfg(target_os = "linux")]
+        platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
+            "OwnPopupsWindow",
+            "NectarLink pop-ups",
+        ));
         // The Shelf stays an activating panel on macOS: there's no full-screen
         // check there, and click-away needs it to take focus.
         #[cfg(target_os = "macos")]
@@ -913,60 +937,31 @@ impl qobject::ClipboardOverlays {
             return;
         };
 
-        let mut paths: Vec<std::path::PathBuf> = Vec::new();
-        let mut url_text_fallback = String::new();
-        for v in urls.iter() {
-            let raw = v
-                .value::<QString>()
+        let Dropped { paths, missing, other } = Dropped::sort(urls.iter().map(|v| {
+            v.value::<QString>()
                 .map(|qs| String::from(&qs))
                 .or_else(|| v.value::<cxx_qt_lib::QUrl>().map(|qu| String::from(&qu.to_qstring())))
-                .unwrap_or_default();
-            let raw = raw.trim();
-            if raw.is_empty() {
-                continue;
-            }
-            let local = cxx_qt_lib::QUrl::from(&QString::from(raw))
-                .to_local_file()
-                .map(|p| String::from(&p))
-                .filter(|p| !p.is_empty())
-                .or_else(|| {
-                    #[cfg(windows)]
-                    {
-                        raw.strip_prefix("file:///")
-                            .or_else(|| raw.strip_prefix("file://"))
-                            .map(|s| s.replace('/', "\\"))
-                    }
-                    #[cfg(not(windows))]
-                    {
-                        raw.strip_prefix("file://").map(str::to_owned)
-                    }
-                });
-            if let Some(local_str) = local {
-                let pb = std::path::PathBuf::from(&local_str);
-                if pb.exists() {
-                    paths.push(pb);
-                    continue;
-                }
-            }
-            let pb = std::path::PathBuf::from(raw);
-            if pb.exists() {
-                paths.push(pb);
-            } else if url_text_fallback.is_empty() {
-                url_text_fallback = raw.to_owned();
-            }
-        }
+                .unwrap_or_default()
+        }));
 
-        if !paths.is_empty() {
+        let sending = !paths.is_empty();
+        if sending {
             crate::transfers::send(device, paths);
-            if online {
+            if online && missing.is_none() {
                 show_message(tr!("App", "Sending to %1…", device_name));
             }
+        }
+        if let Some(name) = missing {
+            show_message(tr!("Transfers", "File was deleted before sending: %1", name));
+            return;
+        }
+        if sending {
             return;
         }
 
         let dropped_text = {
             let t = String::from(text).trim().to_owned();
-            if t.is_empty() { url_text_fallback } else { t }
+            if t.is_empty() { other } else { t }
         };
         if !dropped_text.is_empty() {
             if crate::links::is_handoff_text(&dropped_text) {
@@ -1009,7 +1004,7 @@ impl qobject::ClipboardOverlays {
                 }
             }
             "file" => {
-                let gone = || show_message(tr!("App", "That file is no longer in its saved location."));
+                let gone = || show_message(tr!("App", "That file isn't there any more."));
                 if s.is_empty() {
                     gone();
                 } else if action_str == "folder" || action_str == "reveal" {
@@ -1020,6 +1015,45 @@ impl qobject::ClipboardOverlays {
             }
             _ => {}
         }
+    }
+}
+
+/// What was dropped on the Shelf.
+#[derive(Debug, Default, PartialEq)]
+struct Dropped {
+    paths: Vec<std::path::PathBuf>,
+    /// The name of a dropped file that isn't there any more. Its address is never sent as text.
+    missing: Option<String>,
+    /// The first thing that isn't a file, such as a web link.
+    other: String,
+}
+
+impl Dropped {
+    fn sort(items: impl Iterator<Item = String>) -> Self {
+        let mut dropped = Self::default();
+        for item in items {
+            let item = item.trim();
+            if item.is_empty() {
+                continue;
+            }
+            let file = cxx_qt_lib::QUrl::from(&QString::from(item))
+                .to_local_file()
+                .map(|p| String::from(&p))
+                .filter(|p| !p.is_empty());
+            let path = std::path::PathBuf::from(file.as_deref().unwrap_or(item));
+            if path.exists() {
+                dropped.paths.push(path);
+            } else if file.is_some()
+                || item.get(..5).is_some_and(|scheme| scheme.eq_ignore_ascii_case("file:"))
+            {
+                let name =
+                    path.file_name().map_or_else(|| item.to_owned(), |n| n.to_string_lossy().into_owned());
+                dropped.missing.get_or_insert(name);
+            } else if dropped.other.is_empty() {
+                item.clone_into(&mut dropped.other);
+            }
+        }
+        dropped
     }
 }
 
@@ -1440,18 +1474,6 @@ fn shelf_clip() -> Option<ShelfClip> {
     })
 }
 
-/// An unpaired device stops being the one the Shelf sends to (#1167).
-pub(super) fn forget_shelf_device(device: &str) {
-    if crate::settings::shelf_device().as_deref() != Some(device) {
-        return;
-    }
-    crate::settings::set_shelf_device(None);
-    let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.shelf_device = None);
-    if let Err(e) = forgotten {
-        tracing::warn!(error = %e, "can't forget an unpaired device as the Shelf's");
-    }
-}
-
 /// The Shelf window's title as its QML shows it: windows are found by title,
 /// so in another language the English one isn't there.
 fn shelf_title() -> String {
@@ -1704,6 +1726,29 @@ mod tests {
     use crate::bridge::pins::{fn_body, json_object_keys, key_sets, sources};
 
     const SOURCES: &[&str] = &["src/bridge/clipboard_overlays.rs"];
+
+    #[test]
+    fn a_dropped_file_that_is_gone_is_never_sent_as_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let here = dir.path().join("a photo.jpg");
+        std::fs::write(&here, "x").unwrap();
+        let url = |path: &std::path::Path| {
+            String::from(
+                &cxx_qt_lib::QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring(),
+            )
+        };
+        let gone = url(&dir.path().join("gone away.txt"));
+        let link = "https://nectarlink.org/".to_owned();
+
+        let dropped = Dropped::sort([url(&here), gone.clone(), link.clone()].into_iter());
+        assert_eq!(dropped.paths.len(), 1);
+        assert!(dropped.paths[0].ends_with("a photo.jpg"));
+        assert_eq!(dropped.missing.as_deref(), Some("gone away.txt"));
+        assert_eq!(dropped.other, link);
+
+        let dropped = Dropped::sort([gone].into_iter());
+        assert_eq!(dropped, Dropped { missing: Some("gone away.txt".to_owned()), ..Dropped::default() });
+    }
 
     #[test]
     fn shelf_times_compare_in_milliseconds() {

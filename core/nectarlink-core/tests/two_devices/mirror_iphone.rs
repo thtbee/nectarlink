@@ -24,6 +24,8 @@ const OPTIONS: MirrorStart = MirrorStart {
     no_prompt: false,
     notification_key: None,
     camera: false,
+    monitor: None,
+    continue_open: false,
 };
 
 /// A PC that shows a phone's screen when asked, and an iPhone whose app can record it.

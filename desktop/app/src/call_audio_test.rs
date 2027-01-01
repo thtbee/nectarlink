@@ -521,6 +521,10 @@ async fn run_test(id: u64) {
     if !active(id) {
         return;
     }
+    // As a call would: not on another output than the one chosen for calls.
+    if tokio::task::spawn_blocking(crate::call_output::missing).await.unwrap_or(false) {
+        return fail(id, crate::call_output::missing_message());
+    }
     let chosen = crate::call_audio::chosen_mic();
     let (source, output) =
         tokio::task::spawn_blocking(move || (source_info(chosen), output_name())).await.unwrap_or_default();
@@ -662,15 +666,21 @@ fn still_recording(bytes: usize, waited: Duration) -> bool {
     bytes < LOCAL_RECORD.as_secs() as usize * BYTES_PER_SECOND && waited < LOCAL_WAIT
 }
 
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+/// What a test plays through, as a call does; it fails when the device chosen
+/// for calls goes away.
+fn speaker(id: u64) -> std::sync::Arc<crate::call_output::Speaker> {
+    crate::call_output::Speaker::open(false, move || {
+        // Not here: the player may say so while the run is held.
+        core_host::spawn(async move { fail(id, crate::call_output::missing_message()) });
+    })
+}
+
 fn play_back(id: u64, pcm: &[u8]) {
-    let player = match crate::platform::audio_out::Player::start(nectarlink_core::CALLS_AUDIO_RATE, 1) {
-        Ok(player) => player,
-        Err(e) => {
-            tracing::warn!(error = %e, "can't play the call audio test");
-            return fail(id, tr!("Calls", "The PC's speakers couldn't be started."));
-        }
-    };
+    let speaker = speaker(id);
+    if let Err(e) = speaker.start(nectarlink_core::CALLS_AUDIO_RATE, 1) {
+        tracing::warn!(error = %e, "can't play the call audio test");
+        return fail(id, tr!("Calls", "The PC's speakers couldn't be started."));
+    }
     // In real time, as the phone's sound would arrive: the player's buffer is a
     // few tenths of a second, and it drops what it can't hold.
     let chunk = BYTES_PER_SECOND / 50;
@@ -680,7 +690,7 @@ fn play_back(id: u64, pcm: &[u8]) {
             return;
         }
         with_run(id, |r| r.returned.push(piece));
-        player.push(piece.to_vec());
+        speaker.push(piece.to_vec());
         next += Duration::from_millis(20);
         std::thread::sleep(next.saturating_duration_since(Instant::now()));
     }
@@ -689,54 +699,34 @@ fn play_back(id: u64, pcm: &[u8]) {
     with_run(id, |r| r.on(Event::Played));
 }
 
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-fn play_back(id: u64, _pcm: &[u8]) {
-    fail(id, "not on this system".into());
-}
-
 /// Plays what the phone sent back, and counts it.
 struct Sink {
     run: u64,
-    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    player: Mutex<Option<crate::platform::audio_out::Player>>,
+    speaker: std::sync::Arc<crate::call_output::Speaker>,
 }
 
 impl Sink {
     fn new(run: u64) -> Self {
-        Sink {
-            run,
-            #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-            player: Mutex::new(None),
-        }
+        Sink { run, speaker: speaker(run) }
     }
 }
 
 impl nectarlink_core::MicSink for Sink {
     fn config(&self, config: nectarlink_core::MirrorAudioConfig) {
-        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        match crate::platform::audio_out::Player::start(config.rate, u16::from(config.channels)) {
-            Ok(player) => *self.player.lock().unwrap_or_else(|e| e.into_inner()) = Some(player),
-            Err(e) => {
-                tracing::warn!(error = %e, "can't play the call audio test");
-                fail(self.run, tr!("Calls", "The PC's speakers couldn't be started."));
-            }
+        if let Err(e) = self.speaker.start(config.rate, u16::from(config.channels)) {
+            tracing::warn!(error = %e, "can't play the call audio test");
+            fail(self.run, tr!("Calls", "The PC's speakers couldn't be started."));
         }
-        #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-        let _ = config;
     }
 
     fn audio(&self, time_us: u64, data: Vec<u8>) {
         let now = Instant::now();
         with_run(self.run, |r| r.came_back(now, time_us, &data));
-        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            player.push(data);
-        }
+        self.speaker.push(data);
     }
 
     fn ended(&self) {
-        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
+        self.speaker.stop();
     }
 }
 
@@ -771,23 +761,20 @@ fn source_info(_chosen: Option<String>) -> Source {
     Source::default()
 }
 
-#[cfg(target_os = "macos")]
+/// The output a call plays on; empty when the system won't say.
 fn output_name() -> String {
-    crate::platform::audio::default_output_name().unwrap_or_default()
-}
-
-#[cfg(windows)]
-fn output_name() -> String {
-    crate::platform::audio::output_devices()
+    use crate::call_output::Output;
+    let chosen = crate::call_output::chosen();
+    // Windows' device for calls may be another than the default one.
+    #[cfg(windows)]
+    if chosen == Output::Communications {
+        return crate::platform::audio::call_output_name().unwrap_or_default();
+    }
+    crate::call_output::devices()
         .into_iter()
-        .find(|d| d.is_default)
+        .find(|d| if let Output::Device(id) = &chosen { d.id == *id } else { d.is_default })
         .map(|d| d.name)
         .unwrap_or_default()
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn output_name() -> String {
-    String::new()
 }
 
 #[cfg(test)]

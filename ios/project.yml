@@ -18,7 +18,7 @@ settings:
   base:
     # Follows Cargo.toml: .github/scripts/set-version.sh writes both. The build
     # number is given by the job that uploads one.
-    MARKETING_VERSION: 0.1.7
+    MARKETING_VERSION: 0.1.8
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: "6.0"
     TARGETED_DEVICE_FAMILY: "1"

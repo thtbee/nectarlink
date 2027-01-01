@@ -40,7 +40,7 @@ impl State {
         item: &Item,
         prefetch: bool,
         exists: impl Fn(&Path) -> bool,
-    ) -> Option<(u64, Arc<Notify>)> {
+    ) -> Option<(u64, CancellationToken)> {
         if !prefetch {
             self.problem.clear();
         }
@@ -59,7 +59,7 @@ impl State {
         self.ready.remove(&at);
         self.failed.remove(&at);
         self.last_token += 1;
-        let cancel = Arc::new(Notify::new());
+        let cancel = CancellationToken::new();
         self.jobs.insert(
             self.last_token,
             Job {
@@ -100,6 +100,15 @@ impl State {
     pub(super) fn stop(&mut self, device: Option<DeviceId>) -> Vec<Job> {
         let tokens: Vec<u64> =
             self.jobs.iter().filter(|(_, j)| device.is_none_or(|d| j.device == d)).map(|(t, _)| *t).collect();
+        tokens.into_iter().filter_map(|t| self.jobs.remove(&t)).collect()
+    }
+
+    /// `device` went away: takes its jobs off the list, for cancelling, but for the files
+    /// that were pressed. Those wait for it.
+    pub(super) fn phone_left(&mut self, device: DeviceId) -> Vec<Job> {
+        let waits = |job: &Job| !job.prefetch && matches!(parse_key(&job.key), Some((Kind::File, _)));
+        let tokens: Vec<u64> =
+            self.jobs.iter().filter(|(_, j)| j.device == device && !waits(j)).map(|(t, _)| *t).collect();
         tokens.into_iter().filter_map(|t| self.jobs.remove(&t)).collect()
     }
 

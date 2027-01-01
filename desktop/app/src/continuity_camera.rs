@@ -101,9 +101,8 @@ fn decide_delivery_action(
                 tr!("ContinuityCamera", "Scanned document ready on clipboard"),
                 tr!(
                     "ContinuityCamera",
-                    "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press %3 anywhere.",
+                    "“%1” was closed. Open the window you want it in, then press %2.",
                     target_name,
-                    device_name,
                     PASTE_KEYS
                 ),
             )
@@ -112,9 +111,8 @@ fn decide_delivery_action(
                 tr!("ContinuityCamera", "Photo ready on clipboard"),
                 tr!(
                     "ContinuityCamera",
-                    "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press %3 anywhere.",
+                    "“%1” was closed. Open the window you want it in, then press %2.",
                     target_name,
-                    device_name,
                     PASTE_KEYS
                 ),
             )
@@ -289,7 +287,7 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
                         Error::Unsupported => {
                             tr!(
                                 "ContinuityCamera",
-                                "%1 can't take photos for this PC yet. Update NectarLink on it.",
+                                "Update NectarLink on %1 to take photos for this PC.",
                                 device_name
                             )
                         }
@@ -359,7 +357,7 @@ const PASTE_KEYS: &str = if cfg!(target_os = "macos") { "Cmd+V" } else { "Ctrl+V
 
 /// What to say when the picture is there to paste, but wasn't pasted.
 fn on_clipboard() -> String {
-    tr!("ContinuityCamera", "Image is on your clipboard. Press %1 in your target app.", PASTE_KEYS)
+    tr!("ContinuityCamera", "On your clipboard. Press %1 where you want it.", PASTE_KEYS)
 }
 
 /// Pastes the picture into `hwnd`, and says `pasted` once that's done.
@@ -502,7 +500,7 @@ mod tests {
             DeliveryDecision::PromptMissingTarget { title, body } => {
                 assert_eq!(title, "Scanned document ready on clipboard");
                 assert!(body.contains("Notes - Notion"));
-                assert!(body.contains("no longer open"));
+                assert!(body.contains("was closed"));
             }
             other => panic!("expected PromptMissingTarget, got {other:?}"),
         }

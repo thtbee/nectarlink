@@ -6,6 +6,10 @@ decision is [ADR 0010](../adr/0010-agent-access.md).
 
 ## Three ways in, one set of rules
 
+Tools that use the [local automation API](../api.md) pass the same gateway, with
+the same questions, chosen folders and activity log. To the gateway they are one
+client, which has the API's own switch instead of a token and permissions.
+
 Every request goes to the running desktop app, which checks it the same way
 whichever way it came:
 
@@ -83,13 +87,17 @@ arguments plus `confirmation_id` to wait again.
 (**Settings › AI agents › Folders agents can send files from**) needs no approval for where it is; any other waits
 for the user each time, and `message` then says that's why. `user_action` says what the user can do. Paths are
 resolved first, links and `..` included. The first `storage.upload` still asks, as it writes to the phone.
+A name that's taken on the phone is refused; `replace: true` replaces that file, and the user approves it each time.
+
+An agent has at most three requests waiting for the user (then `RATE_LIMITED`); the same request made again joins
+the one that waits. **Always allow** for `deck.run` is for one tile and what it does now.
 
 ## Following events
 
 `events.wait` (MCP `events_wait`, `GET /v2/events`, `nectarlink-agent events`)
 returns what happened after `since`, waiting up to `wait_s` (at most 50) for
 the first event. Pass `next_since` back to keep following; leave `since` out to
-start from now. Kinds: `device.connected`, `device.disconnected`,
+start from now. An agent can wait in four calls at a time. Kinds: `device.connected`, `device.disconnected`,
 `notification.posted`, `notification.removed`, `sms.changed`, `call.changed`,
 `transfer.started`, `transfer.finished`, `transfer.failed`,
 `clipboard.received`, `photo.added`, `storage.changed`,

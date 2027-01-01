@@ -5,7 +5,6 @@
 
 use std::{
     fs,
-    io::Write,
     path::{Path, PathBuf},
 };
 
@@ -15,6 +14,7 @@ mod clipboard;
 mod model;
 mod moved;
 mod persistence;
+mod rescue;
 mod runtime;
 mod store;
 pub mod transfer;
@@ -25,6 +25,7 @@ pub use clipboard::*;
 pub use model::*;
 pub use moved::*;
 pub(crate) use persistence::*;
+pub use rescue::*;
 pub use runtime::*;
 pub use store::*;
 pub use tray::*;

@@ -28,8 +28,9 @@ class SettingsNavTest {
         add(SettingsPage.Search)
         SettingsSection.entries.forEach { add(SettingsPage.Section(it)) }
         add(SettingsPage.Device("studio"))
-        SettingsSub.entries.filter { it != SettingsSub.AWAY }.forEach { add(SettingsPage.Sub(it)) }
+        SettingsSub.entries.filterNot { it.ofDevice }.forEach { add(SettingsPage.Sub(it)) }
         add(SettingsPage.Sub(SettingsSub.AWAY, "studio"))
+        add(SettingsPage.Sub(SettingsSub.WIFI, "studio"))
         add(SettingsPage.License("Figtree", ""))
         add(SettingsPage.License("net.java.dev.jna:jna", "5.19.1"))
     }

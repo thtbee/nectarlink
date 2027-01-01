@@ -40,6 +40,7 @@ Item {
         x: split.sideBySide && LayoutMirroring.enabled ? split.width - width : 0
         width: split.sideBySide ? split.width - split.playerWidth - split.gap * 2 - 1 : split.width
         spacing: 14
+        Glides {}
     }
 
     Rectangle {
@@ -51,6 +52,8 @@ Item {
         color: split.lineColor
     }
 
+    // It stays level with the picture as either gets taller.
+    Glide { item: playerSlot }
     Item {
         id: playerSlot
         objectName: "devicePlayer"

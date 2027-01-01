@@ -252,6 +252,16 @@ macro_rules! tr {
 }
 pub(crate) use tr;
 
+/// A text to be translated later, as its context and the English, for lists
+/// that are constants: `translate(context, text)` has it in the app's language.
+/// `cargo xtask strings` finds these as it does [`tr!`].
+macro_rules! noop {
+    ($context:literal, $text:literal $(,)?) => {
+        ($context, $text)
+    };
+}
+pub(crate) use noop;
+
 /// `number` (written `12` or `3.4`) of `unit` (`B`, `KB`, `MB`, `GB` or `TB`), such as
 /// "3.4 MB". In a language with digits of its own (Persian), in those and in its words,
 /// as the QML writes sizes (`Format.bytes`).
@@ -280,6 +290,14 @@ fn decimal_in_digits(number: &str, zero: char) -> String {
             c => c,
         })
         .collect()
+}
+
+/// A time such as "1:05" in the language's own digits, as the QML writes them (`Format.digits`).
+pub fn digits(text: &str) -> String {
+    match char::from_u32(ZERO.load(Ordering::Relaxed)) {
+        Some(zero) if zero != '0' => decimal_in_digits(text, zero),
+        _ => text.to_owned(),
+    }
 }
 
 /// Whether the app's language is written from right to left.

@@ -67,13 +67,22 @@ Item {
         return ({ x: left, w: edge(x + w, pitch) - gutter - left })
     }
 
-    readonly property var frames: {
+    // The cards. `children` also changes with each picture of one on its way
+    // (its layer stands beside it) and as they're put in order: none of that is
+    // another card, and working out every place again for it would never end.
+    property var frames: []
+    property bool restacking: false
+    readonly property var _cards: {
         const out = []
         for (let i = 0; i < children.length; i++) {
             if (children[i].cardId !== undefined)
                 out.push(children[i])
         }
         return out
+    }
+    on_CardsChanged: {
+        if (!restacking && (_cards.length !== frames.length || _cards.some(f => frames.indexOf(f) < 0)))
+            frames = _cards
     }
     function frameOf(id) {
         for (let i = 0; i < frames.length; i++) {
@@ -446,6 +455,7 @@ Item {
             byId[frames[i].cardId] = frames[i]
         const focused = grid.Window.activeFocusItem
         const reason = focused && focused.focusReason !== undefined ? focused.focusReason : Qt.OtherFocusReason
+        restacking = true
         for (let i = 0; i < ids.length; i++) {
             const f = byId[ids[i]]
             if (f) {
@@ -453,10 +463,13 @@ Item {
                 f.parent = grid
             }
         }
+        restacking = false
+        frames = _cards
         if (focused && !focused.activeFocus && inside(focused))
             focused.forceActiveFocus(reason)
     }
     Component.onCompleted: {
+        frames = _cards
         Qt.callLater(restack)
         if (allowMotion)
             arm.restart()
@@ -530,8 +543,7 @@ Item {
         MotionSpring {
             id: markX
             target: slotMark.where !== undefined ? slotMark.where.x : 0
-            stiffness: Theme.springStandard.stiffness
-            damping: Theme.springStandard.damping
+            feel: Theme.springMove
             restDistance: 0.25
             restSpeed: 5
             enabled: grid.animating && slotMark.placed
@@ -539,8 +551,7 @@ Item {
         MotionSpring {
             id: markY
             target: slotMark.where !== undefined && grid.tops[grid.heldId] !== undefined ? grid.tops[grid.heldId] : 0
-            stiffness: Theme.springStandard.stiffness
-            damping: Theme.springStandard.damping
+            feel: Theme.springMove
             restDistance: 0.25
             restSpeed: 5
             enabled: grid.animating && slotMark.placed

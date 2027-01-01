@@ -147,7 +147,7 @@ struct PlatformTests {
         )
         // Turned off, nothing is read, whatever iOS allows.
         #expect(throws: ReadFailure.self) { try platform.photoAlbums() }
-        #expect(platform.contacts(query: nil, offset: 0, limit: 10).isEmpty)
+        #expect(throws: ReadFailure.self) { try platform.contacts(query: nil, offset: 0, limit: 10) }
         #expect(platform.backupContacts(after: 0, limit: 10, seen: nil)?.readable == false)
         #expect(platform.openLink(fromId: "pc", url: "https://nectarlink.org"))
         #expect(!platform.openLink(fromId: "pc", url: "tel:123"))

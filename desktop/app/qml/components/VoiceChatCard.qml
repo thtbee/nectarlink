@@ -9,12 +9,16 @@ Card {
     id: card
 
     readonly property var chats: { try { return JSON.parse(PhoneCall.voiceChats) } catch (e) { return [] } }
+    SyncModel { id: chatModel }
+    readonly property var offered: !here && status === "ready" ? chats : []
+    onOfferedChanged: chatModel.sync(offered.map(c => ({ id: c.package, name: c.name })))
     readonly property bool here: PhoneCall.voiceChat.length > 0
     readonly property string status: PhoneCall.voiceChatStatus
 
     Column {
         width: parent.width
         spacing: 10
+        Glides {}
 
         Txt { text: qsTr("Voice chats"); role: "label"; muted: true }
 
@@ -26,6 +30,7 @@ Card {
             text: card.here ? (PhoneCall.voiceChatStarting
                     ? qsTr("Moving %1 to this PC…").arg(PhoneCall.voiceChat)
                     : qsTr("%1 sounds on this PC.").arg(PhoneCall.voiceChat))
+                : PhoneCall.voiceChatWaiting ? qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
                 : card.status === "loading" ? qsTr("Asking the phone…")
                 : card.status === "failed" ? qsTr("The phone didn't answer.")
                 : card.status === "ready" && card.chats.length === 0 ? qsTr("No app is in a voice chat on the phone.")
@@ -33,11 +38,20 @@ Card {
                 : qsTr("Hear and talk in a game party or app chat from this PC.")
         }
 
+        Button {
+            visible: !card.here && PhoneCall.voiceChatWaiting
+            size: "sm"
+            variant: "tonal"
+            text: qsTranslate("Calls", "Play here")
+            onClicked: PhoneCall.playVoiceChatHere()
+        }
+
         Repeater {
-            model: !card.here && card.status === "ready" ? card.chats : []
+            model: chatModel
             delegate: Item {
                 id: chat
-                required property var modelData
+                required property string json
+                readonly property var entry: JSON.parse(json)
                 width: parent.width
                 height: move.height
                 Txt {
@@ -45,7 +59,7 @@ Card {
                     anchors.right: move.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: chat.modelData.name
+                    text: chat.entry.name
                     elide: Text.ElideRight
                 }
                 Button {
@@ -54,8 +68,8 @@ Card {
                     size: "sm"
                     variant: "tonal"
                     text: qsTr("On PC")
-                    Accessible.name: qsTr("Move %1 to this PC").arg(chat.modelData.name)
-                    onClicked: PhoneCall.moveVoiceChat(chat.modelData.package)
+                    Accessible.name: qsTr("Move %1 to this PC").arg(chat.entry.name)
+                    onClicked: PhoneCall.moveVoiceChat(chat.entry.id)
                 }
             }
         }

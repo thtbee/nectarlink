@@ -93,7 +93,8 @@ Item {
             compare(values(), [
                 "open", "toggle_window", "command_palette", "menu",
                 "page:messages", "page:calls", "page:notifications", "page:photos", "page:apps", "page:deck",
-                "flyout", "play_pause", "previous", "next", "player_app", "shelf", "send_files", "mirror", "none"
+                "flyout", "play_pause", "previous", "next", "skip_back", "skip_forward",
+                "player_app", "shelf", "send_files", "mirror", "none"
             ])
             for (const row of [rows.leftClickRow, rows.doubleClickRow, rows.middleClickRow, rows.middleDoubleClickRow]) {
                 openFor(row)
@@ -229,8 +230,8 @@ Item {
         }
 
         function test_the_double_clicks_say_why_one_click_can_wait() {
-            verify(rows.doubleClickRow.description.indexOf("waits a moment") >= 0, rows.doubleClickRow.description)
-            verify(rows.middleDoubleClickRow.description.indexOf("waits a moment") >= 0, rows.middleDoubleClickRow.description)
+            verify(rows.doubleClickRow.description.indexOf("takes a moment longer") >= 0, rows.doubleClickRow.description)
+            verify(rows.middleDoubleClickRow.description.indexOf("takes a moment longer") >= 0, rows.middleDoubleClickRow.description)
         }
     }
 }

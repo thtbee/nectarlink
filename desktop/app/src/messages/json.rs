@@ -125,7 +125,8 @@ pub(super) fn message_json(
     })
 }
 
-pub(super) fn chat_message_json(m: &ChatMessageRecord, failed: bool) -> Value {
+/// `sent`: what's known of a reply from here that the store doesn't have ("failed", "unsure").
+pub(super) fn chat_message_json(m: &ChatMessageRecord, sent: Option<&str>) -> Value {
     let sender = if m.self_sent {
         None
     } else {
@@ -136,7 +137,7 @@ pub(super) fn chat_message_json(m: &ChatMessageRecord, failed: bool) -> Value {
         "body": m.text,
         "date": m.time_ms,
         "outgoing": m.self_sent,
-        "status": if failed { "failed" } else if m.id < 0 { "pending" } else { "" },
+        "status": sent.unwrap_or(if m.id < 0 { "pending" } else { "" }),
         "images": [],
         "audios": [],
         "attachments": 0,

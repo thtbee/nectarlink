@@ -42,6 +42,9 @@ internal object DeskTaskJson {
         return JSONObject().put("version", VERSION).put("tasks", list).toString()
     }
 
+    /** Whether [json] is a list at all; a damaged file isn't. */
+    fun isList(json: String): Boolean = runCatching { JSONObject(json).getJSONArray("tasks") }.isSuccess
+
     /** The tasks in [json]; one that can't be read is left out, and the others stay. */
     fun read(json: String): List<DeskTask> {
         val list = runCatching { JSONObject(json).getJSONArray("tasks") }.getOrNull() ?: return emptyList()
@@ -85,6 +88,11 @@ class DeskTaskStore internal constructor(
 
     /** The tasks in the user's order; [DeskTaskRules.ordered] is how they're shown. */
     val tasks: StateFlow<List<DeskTask>> = _tasks.asStateFlow()
+
+    private val _saved = MutableStateFlow(true)
+
+    /** Whether the list is kept: false once writing it failed (a full phone, mostly), until it worked. */
+    val saved: StateFlow<Boolean> = _saved.asStateFlow()
 
     /** Guards a change, apart from [flush]: a tick never waits for the disk. */
     private val changes = Any()
@@ -140,7 +148,15 @@ class DeskTaskStore internal constructor(
     fun clearDaily() = change { DeskTaskRules.clearedDaily(it, now(), ZoneId.systemDefault()) }
 
     /** Deletes every task (Settings › Storage and privacy). */
-    fun clear() = change { emptyList() }
+    fun clear() {
+        change { emptyList() }
+        writer.execute { damaged().delete() }
+    }
+
+    /** Writes the list once more if that failed before; the phone may have room again. */
+    internal fun saveAgain() {
+        if (!_saved.value) writer.execute(::flush)
+    }
 
     private fun take(gone: (DeskTask) -> Boolean): List<RemovedTask> {
         var removed = emptyList<RemovedTask>()
@@ -165,8 +181,15 @@ class DeskTaskStore internal constructor(
 
     private fun load(): List<DeskTask> {
         val json = runCatching { AtomicFile(file).readFully().toString(Charsets.UTF_8) }.getOrNull() ?: return emptyList()
+        if (!DeskTaskJson.isList(json)) {
+            // Set aside: the next change would write over what may still be in it.
+            Log.w(TAG, "the desk list can't be read")
+            runCatching { file.copyTo(damaged(), overwrite = true) }
+        }
         return DeskTaskJson.read(json)
     }
+
+    private fun damaged() = File(file.path + ".damaged")
 
     /**
      * Writes the newest list now, if it isn't yet; the writes queued up behind it then have
@@ -180,13 +203,17 @@ class DeskTaskStore internal constructor(
         if (tasks.isEmpty()) {
             target.delete()
             written = tasks
+            _saved.value = true
             return
         }
         val stream = runCatching { target.startWrite() }.getOrElse { return failed(it) }
         runCatching {
             stream.write(DeskTaskJson.write(tasks).toByteArray(Charsets.UTF_8))
             target.finishWrite(stream)
-        }.onSuccess { written = tasks }.onFailure {
+        }.onSuccess {
+            written = tasks
+            _saved.value = true
+        }.onFailure {
             target.failWrite(stream)
             failed(it)
         }
@@ -194,6 +221,7 @@ class DeskTaskStore internal constructor(
 
     /** Only the kind of error: its message could hold a piece of the file. */
     private fun failed(error: Throwable) {
+        _saved.value = false
         Log.w(TAG, "couldn't save the desk list: ${error.javaClass.simpleName}")
     }
 

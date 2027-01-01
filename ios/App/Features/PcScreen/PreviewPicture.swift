@@ -13,8 +13,8 @@ import VideoToolbox
 /// way as with a PC.
 enum PreviewPicture {
     static let displays = [
-        PcDisplay(id: 1, width: 1920, height: 1080, primary: true, preview: small(1)),
-        PcDisplay(id: 2, width: 1440, height: 900, primary: false, preview: small(2)),
+        PcDisplay(id: 1, width: 1920, height: 1080, primary: true, preview: small(1), number: 1, name: nil),
+        PcDisplay(id: 2, width: 1440, height: 900, primary: false, preview: small(2), number: 2, name: nil),
     ]
     static let windows = [
         PcWindow(id: "w1", title: "Holiday plans", preview: small(3)), PcWindow(id: "w2", title: "Budget 2027", preview: small(4)),

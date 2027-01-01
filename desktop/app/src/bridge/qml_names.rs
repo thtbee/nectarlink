@@ -13,8 +13,15 @@ use std::{
 use super::pins::bridge_members;
 
 /// Signals a list model has from Qt (`QAbstractItemModel`) that QML connects to.
-const LIST_MODEL_SIGNALS: &[&str] =
-    &["rowsInserted", "rowsRemoved", "rowsMoved", "modelReset", "dataChanged"];
+const LIST_MODEL_SIGNALS: &[&str] = &[
+    "rowsAboutToBeInserted",
+    "rowsInserted",
+    "rowsAboutToBeRemoved",
+    "rowsRemoved",
+    "rowsMoved",
+    "modelReset",
+    "dataChanged",
+];
 
 /// Every file under `dir` with this extension, in name order.
 fn files(dir: &Path, extension: &str) -> Vec<PathBuf> {

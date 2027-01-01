@@ -27,8 +27,11 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.theme.NectarlinkTheme
@@ -68,6 +71,10 @@ class SendActivity : ComponentActivity() {
         }
     }
 
+    private fun pickFiles() {
+        if (!pickFilesLauncher.pick(this, ANY_FILE)) closeActivity()
+    }
+
     internal enum class CoreReadyOutcome {
         Ready,
         Failed,
@@ -100,16 +107,14 @@ class SendActivity : ComponentActivity() {
                 return
             }
             (application as NectarlinkApplication).core.start()
-            if (savedInstanceState == null) {
-                pickFilesLauncher.launch(arrayOf("*/*"))
-            }
+            if (savedInstanceState == null) pickFiles()
             return
         }
         val payload = parseSharePayload(intent)
         if (payload == null && isEmptySendToPc(intent)) {
             // A PC tapped in the app icon's menu: nothing to share yet, so pick files for it.
             (application as NectarlinkApplication).core.start()
-            if (savedInstanceState == null) pickFilesLauncher.launch(arrayOf("*/*"))
+            if (savedInstanceState == null) pickFiles()
             return
         }
         if (payload == null) {
@@ -199,8 +204,8 @@ class SendActivity : ComponentActivity() {
         Intent.ACTION_SEND -> {
             val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             val validStreams = if (stream != null) allowedIncomingStreams(intent, listOf(stream)) else emptyList()
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-            val html = intent.getStringExtra(Intent.EXTRA_HTML_TEXT)?.takeIf(String::isNotBlank)
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.whole()
+            val html = intent.getStringExtra(Intent.EXTRA_HTML_TEXT)?.takeIf(String::isNotBlank)?.whole()
             val link = text?.let(::handoffUrl)
             when {
                 validStreams.isNotEmpty() -> SharePayload.Files(uris = validStreams)
@@ -347,12 +352,14 @@ class SendActivity : ComponentActivity() {
     private fun sendFiles(uris: List<Uri>, fromApp: Boolean) {
         sent = true
         val core = (application as NectarlinkApplication).core
-        val chosen = targetPcId()?.let { core.state.value.device(it) }
-        if (chosen != null) {
-            sendFilesTo(chosen, uris, fromApp)
+        val allPcs = core.state.value.devices
+        val named = targetPcId()
+        if (named != null) {
+            val chosen = allPcs.find { it.id == named }
+            // A shortcut on the home screen outlives its PC: never send to another one instead.
+            if (chosen == null) finishWith(getString(R.string.error_not_paired)) else sendFilesTo(chosen, uris, fromApp)
             return
         }
-        val allPcs = core.state.value.devices
         val pcs = allPcs.filter { it.online }.ifEmpty { allPcs }
         when (pcs.size) {
             0 -> finishWith(getString(R.string.clip_no_pc))
@@ -412,23 +419,11 @@ class SendActivity : ComponentActivity() {
     private fun sendLink(url: String, text: String) {
         sent = true
         val core = (application as NectarlinkApplication).core
-        val chosenPcId = targetPcId()
-        if (chosenPcId != null) {
-            val pc = core.state.value.device(chosenPcId)
-            if (pc != null) {
-                if (!pc.online || pc.has("device.links_to_pc")) {
-                    confirmLink(listOf(pc), url)
-                } else {
-                    confirmText(text, null)
-                }
-                return
-            }
+        when (val target = linkTarget(core.state.value.devices, targetPcId())) {
+            LinkTarget.NotPaired -> finishWith(getString(R.string.error_not_paired))
+            LinkTarget.AsText -> confirmText(text, null)
+            is LinkTarget.OpenOn -> confirmLink(target.pcs, url)
         }
-        val onlineLinkPcs = core.state.value.devices.filter { it.online && it.has("device.links_to_pc") }
-        val pcs = onlineLinkPcs.ifEmpty {
-            if (core.state.value.devices.none { it.online }) core.state.value.devices else emptyList()
-        }
-        if (pcs.isEmpty()) confirmText(text, null) else confirmLink(pcs, url)
     }
 
     private fun send(text: String, html: String?, pcId: String?) {
@@ -465,7 +460,33 @@ class SendActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    internal sealed interface LinkTarget {
+        data object NotPaired : LinkTarget
+        data object AsText : LinkTarget
+        data class OpenOn(val pcs: List<Device>) : LinkTarget
+    }
+
     companion object {
+        /**
+         * Where a shared link goes: never another PC when a shortcut or caller
+         * named one that is no longer paired.
+         */
+        internal fun linkTarget(devices: List<Device>, chosenPcId: String?): LinkTarget {
+            if (chosenPcId != null) {
+                val pc = devices.find { it.id == chosenPcId } ?: return LinkTarget.NotPaired
+                return if (!pc.online || pc.has("device.links_to_pc")) {
+                    LinkTarget.OpenOn(listOf(pc))
+                } else {
+                    LinkTarget.AsText
+                }
+            }
+            val onlineLinkPcs = devices.filter { it.online && it.has("device.links_to_pc") }
+            val pcs = onlineLinkPcs.ifEmpty {
+                if (devices.none { it.online }) devices else emptyList()
+            }
+            return if (pcs.isEmpty()) LinkTarget.AsText else LinkTarget.OpenOn(pcs)
+        }
+
         /**
          * The longest a cold-started share waits for [Core] to load paired PCs
          * before dispatching, matching [app.nectarlink.android.service.StartupReceiver].

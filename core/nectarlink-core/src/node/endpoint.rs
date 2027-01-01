@@ -50,6 +50,12 @@ impl Ports {
     }
 }
 
+/// The most that waits to go out as datagrams (live sound, the pointer, the pen): a third of a
+/// second of a PC's sound at 48 kHz. Beyond it the oldest goes, as what comes late is only
+/// thrown away by the player. The default of 1 MiB kept five seconds, and after a stall sent
+/// all of it in one burst that filled the network again (#1803).
+const DATAGRAMS_WAITING: usize = 64 * 1024;
+
 /// How connections are kept: `keep_alive` for the connection as a whole, and `idle` until a
 /// silent one ends. iroh keeps each path of it alive by itself ([`KEEP_ALIVE_INTERVAL`]).
 pub(super) fn transport_config(
@@ -64,6 +70,7 @@ pub(super) fn transport_config(
         .stream_receive_window(VarInt::from_u32(tuning.stream_window))
         .receive_window(VarInt::from_u32(tuning.connection_window))
         .send_window(u64::from(tuning.connection_window))
+        .datagram_send_buffer_size(DATAGRAMS_WAITING)
         .congestion_controller_factory(tuning.controller())
         .enable_segmentation_offload(tuning.segmentation_offload)
         .build()
@@ -141,17 +148,33 @@ pub(super) async fn bind_endpoint(
     builder.bind().await.map_err(crate::error::net)
 }
 
-/// Whether going from the addresses `seen` at the last network change to
-/// `now` only added some: every address seen is still there and at least one
-/// is new. Nothing seen yet, or the same addresses (a resume from sleep),
-/// doesn't count, so those changes still check their sessions.
-pub(super) fn only_added(seen: Option<&[netdev::ipnet::IpNet]>, now: &[netdev::ipnet::IpNet]) -> bool {
-    let Some(seen) = seen else { return false };
+/// How this device's addresses changed since the last look at them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NetworkChange {
+    /// Not at all, or nothing was seen before. The app was only told to look: the screen
+    /// came on, the PC woke up, someone pressed Refresh.
+    Same,
+    /// Every address is still there, and there are new ones.
+    Added,
+    /// At least one is gone.
+    Moved,
+}
+
+/// What happened from the addresses `seen` at the last look to those `now`.
+pub(super) fn network_change(
+    seen: Option<&[netdev::ipnet::IpNet]>,
+    now: &[netdev::ipnet::IpNet],
+) -> NetworkChange {
+    let Some(seen) = seen else { return NetworkChange::Same };
     let addrs = |nets: &[netdev::ipnet::IpNet]| {
         nets.iter().map(|n| n.addr()).collect::<std::collections::BTreeSet<_>>()
     };
     let (seen, now) = (addrs(seen), addrs(now));
-    seen.is_subset(&now) && now.len() > seen.len()
+    match (seen.is_subset(&now), now.len() > seen.len()) {
+        (true, true) => NetworkChange::Added,
+        (true, false) => NetworkChange::Same,
+        (false, _) => NetworkChange::Moved,
+    }
 }
 
 /// Whether every device in `paths` (one entry per auto-reconnecting paired

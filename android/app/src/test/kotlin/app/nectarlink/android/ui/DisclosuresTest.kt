@@ -37,6 +37,7 @@ class DisclosuresTest {
             listOf(Kind.Photos),
             Disclosures.kindsOf(arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)),
         )
+        assertEquals(listOf(Kind.Photos), Disclosures.kindsOf(arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION)))
     }
 
     @Test

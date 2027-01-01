@@ -227,7 +227,7 @@ internal fun WebcamRoute(device: Device, core: Core, nav: AppNav, snackbar: Snac
     // in full screen can go under them.
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { NectarSnackbarHost(snackbar) },
+        snackbarHost = { NectarSnackbarHost(snackbar, clearOfBars = true) },
     ) { padding ->
         WebcamScreen(
             device = device,
@@ -303,7 +303,7 @@ internal fun DeskRoute(
     preferences: Preferences,
     session: DeskSession,
     settled: Boolean,
-    slideKeyTick: Int,
+    volumeKeyTick: Int,
 ) {
     val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
     val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
@@ -318,7 +318,7 @@ internal fun DeskRoute(
         touchpadSensitivity = sensitivity,
         defaultScreenResolution = screenResolution,
         defaultScreenFrameRate = screenFrameRate,
-        slideKeyTick = slideKeyTick,
+        volumeKeyTick = volumeKeyTick,
         onBack = { nav.deskPcId = null },
         onOpenRemote = { mode ->
             nav.remoteInitialGamepad = false
@@ -330,7 +330,7 @@ internal fun DeskRoute(
             nav.remoteInitialMode = RemoteMode.Touchpad
             nav.remotePcId = device.id
         },
-        onVolumeKeysChange = { turnSlides -> nav.deskPresentingPcId = device.id.takeIf { turnSlides } },
+        onVolumeButtons = { nav.deskVolumeButtons = it },
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -353,7 +353,7 @@ internal fun RemoteRoute(
     val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { NectarSnackbarHost(snackbar) },
+        snackbarHost = { NectarSnackbarHost(snackbar, clearOfBars = true) },
     ) { padding ->
         app.nectarlink.android.ui.remote.RemoteScreen(
             device = device,
@@ -364,7 +364,7 @@ internal fun RemoteRoute(
             defaultResolution = screenResolution,
             defaultFrameRate = screenFrameRate,
             onBack = closeRemote,
-            onVolumeKeysChange = { turnSlides -> nav.presentingPcId = device.id.takeIf { turnSlides } },
+            onVolumeButtons = { nav.volumeButtons = it },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
     }

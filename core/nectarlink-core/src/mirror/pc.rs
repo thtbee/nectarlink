@@ -31,12 +31,28 @@ pub(super) fn without_unoffered_notification(options: MirrorStart, offered: bool
     if offered { options } else { MirrorStart { notification_key: None, ..options } }
 }
 
+/// Going on with what the app has open goes only to a phone that gives it
+/// back afterwards ([`mirror::APP_CONTINUE`]); without it the app starts anew.
+pub(super) fn without_unoffered_continue(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { continue_open: false, ..options } }
+}
+
+/// The size of the viewer's monitor goes only to a PC whose screen can serve
+/// as one ([`mirror::MONITOR`]); any other shows its screen as it always did.
+pub(super) fn without_unoffered_monitor(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { monitor: None, ..options } }
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
+    // Another phone's screen has its own way (`crate::phone_screen`).
+    if shared.both_phones(&session.peer) {
+        return Err(Error::Unsupported);
+    }
     let desktop = is_local_desktop(shared);
     if desktop && shared.is_desktop(&session.peer) {
         return match view_pc(shared, session, options).await? {
             PcViewAnswer::Starting | PcViewAnswer::Asking => Ok(()),
-            PcViewAnswer::ViewsThisPc => Err(Error::Denied),
+            PcViewAnswer::ViewsThisPc | PcViewAnswer::Stopped | PcViewAnswer::InUse => Err(Error::Denied),
         };
     }
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
@@ -50,6 +66,10 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         options,
         peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK),
     );
+    let options =
+        without_unoffered_continue(options, peer_offers(shared, &session.peer, mirror::APP_CONTINUE));
+    // Only another PC serves as a monitor, and that went to `view_pc`.
+    let options = without_unoffered_monitor(options, false);
     let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -74,10 +94,18 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     if options.window.is_some() && !peer_offers(shared, &session.peer, mirror::WINDOWS) {
         return Err(Error::Unsupported);
     }
+    // Any other phone would ask its user, and nobody here clicked anything.
+    if options.no_prompt && !options.sound_only && !peer_offers(shared, &session.peer, mirror::RESUME) {
+        return Err(Error::Unsupported);
+    }
     if options.camera && !peer_offers(shared, &session.peer, mirror::CAMERA) {
         return Err(Error::Unsupported);
     }
     if options.app_user.is_some() && !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
+        return Err(Error::Unsupported);
+    }
+    // Any other phone would look for an app of that name.
+    if options.shows_desktop() && !peer_offers(shared, &session.peer, mirror::DESKTOP) {
         return Err(Error::Unsupported);
     }
     let env = Envelope::new(types::MIRROR_START, &options)?;
@@ -103,6 +131,12 @@ pub(crate) async fn view_pc(
     if !options.is_valid() || !is_screen_view(&options) {
         return Err(Error::Protocol("invalid options for another PC's screen".into()));
     }
+    let serves = peer_offers(shared, &session.peer, mirror::MONITOR);
+    // One from before it would ask its user all the same.
+    if options.no_prompt && !serves {
+        return Err(Error::Denied);
+    }
+    let options = without_unoffered_monitor(options, serves);
     let view = shared.pc_view_asked(&session.peer);
     let answer = async {
         let env = Envelope::new(types::MIRROR_START, &options)?;
@@ -117,6 +151,16 @@ pub(crate) async fn view_pc(
                 if code == mirror::ERR_VIEWS_YOU =>
             {
                 Ok(PcViewAnswer::ViewsThisPc)
+            }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_STOPPED =>
+            {
+                Ok(PcViewAnswer::Stopped)
+            }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == mirror::ERR_IN_USE =>
+            {
+                Ok(PcViewAnswer::InUse)
             }
             Err(e) => Err(Error::from(e)),
         }
@@ -171,13 +215,18 @@ pub(crate) async fn stop(session: &Session, mirroring: u32, reason: Option<Strin
 }
 
 /// Mouse and keyboard on a phone's mirrored screen or app window (not
-/// answered: input is only worth it right away).
+/// answered: input is only worth it right away). `typed`: when it was pressed,
+/// for the phone to drop it when that's long ago ([`crate::typed_late`]).
 pub(crate) async fn input(
     shared: &Shared,
     session: &Session,
     mirroring: u32,
     input: MirrorInput,
+    typed: Option<std::time::Instant>,
 ) -> Result<()> {
+    if shared.both_phones(&session.peer) {
+        return Err(Error::Unsupported);
+    }
     let allowed = if is_local_desktop(shared) {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -198,7 +247,15 @@ pub(crate) async fn input(
     {
         return Err(Error::Unsupported);
     }
-    session.send(input_envelope(&input, mirroring)?).await
+    // Nor can one before #1856 read the mouse as a mouse.
+    if matches!(input, MirrorInput::Mouse { .. }) && !shared.offers(&session.peer, mirror::INPUT_MOUSE)? {
+        return Err(Error::Unsupported);
+    }
+    let mut env = input_envelope(&input, mirroring)?;
+    if let Some(typed) = typed {
+        crate::typed_late::stamp(&mut env, typed);
+    }
+    session.send(env).await
 }
 
 /// This PC's mouse on the screen of another PC it sees (`mirror.mouse`).
@@ -342,7 +399,8 @@ pub(crate) async fn pointer_enter(
     y: f32,
 ) -> Result<PointerScreen> {
     pointer_allowed(shared, session)?;
-    let body = PointerEnter { edge, y };
+    let motion = shared.offers(&session.peer, mirror::POINTER_MOTION)?.then(crate::pointer::next_visit);
+    let body = PointerEnter { edge, y, motion };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid pointer.enter".into()));
     }
@@ -356,21 +414,23 @@ pub(crate) async fn pointer_enter(
     if !screen.is_valid() {
         return Err(Error::Protocol("invalid pointer screen".into()));
     }
+    crate::pointer::entered(session, motion).await;
     Ok(screen)
 }
 
 /// Moves the phone's pointer (not answered: only worth it right away).
-pub(crate) async fn pointer_move(shared: &Shared, session: &Session, moved: PointerMove) -> Result<()> {
+pub(crate) async fn pointer_move(shared: &Shared, session: &Arc<Session>, moved: PointerMove) -> Result<()> {
     pointer_allowed(shared, session)?;
     if !moved.is_valid() {
         return Err(Error::Protocol("invalid pointer.move".into()));
     }
-    session.send(Envelope::new(types::POINTER_MOVE, &moved)?).await
+    crate::pointer::send(session, moved).await
 }
 
 /// Where the phone's pointer is, in pixels of its [`PointerScreen`].
 pub(crate) async fn pointer_where(shared: &Shared, session: &Session) -> Result<PointerAt> {
     pointer_allowed(shared, session)?;
+    crate::pointer::before_where(session).await?;
     let env = Envelope::empty(types::POINTER_WHERE);
     let at: PointerAt =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::POINTER_WHERE)?;
@@ -382,6 +442,7 @@ pub(crate) async fn pointer_where(shared: &Shared, session: &Session) -> Result<
 
 /// The PC's mouse came back to the PC: the phone puts its pointer away.
 pub(crate) async fn pointer_leave(session: &Session) -> Result<()> {
+    crate::pointer::left(session).await;
     session.send(Envelope::empty(types::POINTER_LEAVE)).await
 }
 
@@ -427,6 +488,33 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     Ok(apps)
 }
 
+/// `mirror.apps.icons`: an entry for each app the phone answered, blank where
+/// it has no icon.
+pub(crate) async fn app_icons(
+    shared: &Shared,
+    session: &Session,
+    apps: Vec<AppIconKey>,
+) -> Result<Vec<PhoneAppIcon>> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    if !peer_offers(shared, &session.peer, mirror::APP_ICONS) {
+        return Err(Error::Unsupported);
+    }
+    let request = AppIconsGet { apps };
+    if !request.is_valid() {
+        return Err(Error::Protocol("invalid app icon request".into()));
+    }
+    let request = AppIconsGet { apps: unique_icon_keys(request.apps) };
+    let env = Envelope::new(types::MIRROR_APP_ICONS, &request)?;
+    let AppIconsList { mut icons } = session
+        .request(env, crate::session::REQUEST_TIMEOUT)
+        .await?
+        .expect_body(types::MIRROR_APP_ICONS_LIST)?;
+    keep_asked_icons(&request.apps, &mut icons);
+    Ok(icons)
+}
+
 /// Every app of a phone's main user (#762): preinstalled ones and ones
 /// without an icon too, turned off and removed ones, each marked, without
 /// icons (the usual list has those). Only from a phone that offers
@@ -447,6 +535,7 @@ pub(crate) async fn all_apps(shared: &Shared, session: &Session) -> Result<Vec<P
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
         app.icon = None;
+        app.icon_rev = None;
     }
     apps.sort_by_cached_key(|a| a.label.to_lowercase());
     Ok(apps)
@@ -461,6 +550,12 @@ pub(crate) async fn displays(
     want_previews: bool,
 ) -> Result<Vec<MirrorDisplay>> {
     if !shared.offers(&session.peer, mirror::DISPLAYS)? {
+        // A PC offers its list only while it shares or a screen switch is on there, for
+        // any device. To another PC that's a no like the one it gives with the list on
+        // offer: it lists them once its user said yes.
+        if is_local_desktop(shared) && shared.is_desktop(&session.peer) {
+            return Err(Error::Denied);
+        }
         return Ok(Vec::new());
     }
     // An empty body asks for the list without previews (#1024).
@@ -498,8 +593,14 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         let _ = send.reset(VarInt::from_u32(mirror::STOPPED));
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
     };
-    let shows = shared.we_offer(mirror::VIEW);
-    if !shows || !shows_from(&shared, &peer) {
+    // Another phone's only as the answer to a question of this one's.
+    let mut from_phone = None;
+    if shared.both_phones(&peer) {
+        from_phone = shared.phone_screen_arrives(&peer);
+        if from_phone.is_none() {
+            return refuse(send, recv);
+        }
+    } else if !shared.we_offer(mirror::VIEW) || !shows_from(&shared, &peer) {
         return refuse(send, recv);
     }
     let mut recv = tokio::io::BufReader::with_capacity(64 * 1024, recv);
@@ -524,6 +625,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         return refuse(send, recv.into_inner());
     };
     let mirroring = config.session;
+    if from_phone.is_some() && mirroring != mirror::SCREEN {
+        return refuse(send, recv.into_inner());
+    }
     let Some(sink) = shared.platform.mirror_sink(&peer, mirroring) else {
         return refuse(send, recv.into_inner());
     };
@@ -533,10 +637,12 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     // moment it appears must not be lost.
     let stopped = shared.new_mirror_stop(&peer, mirroring, mirror::OP_VIDEO);
     let started_at = std::time::Instant::now();
-    let title = if mirroring == mirror::SCREEN {
-        "Screen mirroring".to_owned()
+    let (title, target) = if from_phone.is_some() {
+        (crate::phone_screen::SEEN_TITLE.to_owned(), crate::phone_screen::TIMELINE_TARGET)
+    } else if mirroring == mirror::SCREEN {
+        ("Screen mirroring".to_owned(), "mirror")
     } else {
-        format!("App window #{mirroring}")
+        (format!("App window #{mirroring}"), "mirror")
     };
     let tl_row = shared.record_timeline(crate::timeline::NewTimelineEntry {
         kind: crate::TimelineKind::Session,
@@ -546,7 +652,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         timestamp: crate::now_unix(),
         title,
         detail: format!("{}×{}", config.width, config.height),
-        target: "mirror".into(),
+        target: target.into(),
         size_bytes: 0,
         duration_secs: 0,
         ref_id: None,
@@ -594,6 +700,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         }
         end => end,
     };
+    if let Some(from_phone) = &mut from_phone {
+        from_phone.lost = matches!(end, ShowEnd::ConnectionLost(_));
+    }
     // Which side ended it and why (#1113).
     end.log(&peer, mirroring, "video", started_at);
     let _ = recv.into_inner().stop(VarInt::from_u32(mirror::STOPPED));
@@ -621,7 +730,7 @@ pub(crate) async fn receive_audio(
 ) {
     // Sound comes with the screen, or on its own (`MirrorStart::sound_only`);
     // the app gives a sink for either.
-    let listens = shared.we_offer(mirror::LISTEN);
+    let listens = shared.we_offer(mirror::LISTEN) && !shared.both_phones(&peer);
     let sink = (listens && shows_from(&shared, &peer))
         .then(|| shared.platform.mirror_sink(&peer, mirror::SCREEN))
         .flatten();
@@ -637,7 +746,7 @@ pub(crate) async fn receive_audio(
     let end = loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break ShowEnd::Here,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {

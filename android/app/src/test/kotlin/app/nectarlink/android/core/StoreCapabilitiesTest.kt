@@ -11,13 +11,13 @@ class StoreCapabilitiesTest {
     fun the_play_build_says_to_confirm_a_delete_on_the_phone_only_from_android_11() {
         for (sdk in 26..29) {
             // Android 8 to 10: no trash request, so nothing would show on the phone.
-            assertFalse(StoreCapabilities.photosDeleteAsk(photoAccess = true, play = true, sdk = sdk))
+            assertFalse(StoreCapabilities.photosDeleteAsk(wholePhotos = true, play = true, sdk = sdk))
         }
-        assertTrue(StoreCapabilities.photosDeleteAsk(photoAccess = true, play = true, sdk = 30))
-        assertTrue(StoreCapabilities.photosDeleteAsk(photoAccess = true, play = true, sdk = 37))
-        assertFalse(StoreCapabilities.photosDeleteAsk(photoAccess = false, play = true, sdk = 37))
+        assertTrue(StoreCapabilities.photosDeleteAsk(wholePhotos = true, play = true, sdk = 30))
+        assertTrue(StoreCapabilities.photosDeleteAsk(wholePhotos = true, play = true, sdk = 37))
+        assertFalse(StoreCapabilities.photosDeleteAsk(wholePhotos = false, play = true, sdk = 37))
         // The other builds delete with All files access instead.
-        assertFalse(StoreCapabilities.photosDeleteAsk(photoAccess = true, play = false, sdk = 37))
+        assertFalse(StoreCapabilities.photosDeleteAsk(wholePhotos = true, play = false, sdk = 37))
     }
 
     @Test

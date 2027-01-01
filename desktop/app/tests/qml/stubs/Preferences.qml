@@ -10,6 +10,7 @@ QtObject {
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
+    property bool enterSendsAsked: false
     property bool markReadOnPhone: false
     property bool openNotificationsInApp: false
     property bool appIconBadge: true
@@ -34,6 +35,7 @@ QtObject {
     function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
     property bool smoothMotion: true
+    property bool systemTitleBar: false
     property string firstPhoneOff: ""
     property bool backdrop: true
     property string fluentBackdrop: "mica"
@@ -77,13 +79,16 @@ QtObject {
     property bool mediaTray: false
     property bool mediaTrayKeep: false
     property string mediaTrayHover: "flyout"
+    property string mediaTrayWheel: "none"
     property string mediaTrayLeftClick: "play_pause"
     property string mediaTrayDoubleClick: "play_pause"
     property string mediaTrayMiddleClick: "next"
     property string mediaTrayMiddleDoubleClick: "previous"
+    property int skipSeconds: 10
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
     property string notificationMedia: "nothing"
+    property int ownPopupSeconds: 0
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
@@ -182,6 +187,19 @@ QtObject {
         hidden = next
         pinsRevision++
     }
+    // Groups of apps that open together (#1085).
+    property var groups: []
+    function appGroups() { return JSON.stringify(groups) }
+    function saveAppGroup(id, device, name, apps) {
+        const group = { id: id || "g" + (groups.length + 1), device: device, name: name, apps: JSON.parse(apps) }
+        groups = id ? groups.map(g => g.id === id ? group : g) : groups.concat([group])
+        pinsRevision++
+        return group.id
+    }
+    function removeAppGroup(id) {
+        groups = groups.filter(g => g.id !== id)
+        pinsRevision++
+    }
     function hideOffApps(device) { return hideOff[device] === true }
     function setHideOffApps(device, on) {
         const next = Object.assign({}, hideOff)
@@ -203,6 +221,12 @@ QtObject {
     property bool clearPhotoThumbnailsOnDisconnect: false
     property bool iphonePhotosAsJpeg: false
     property bool rightClickLongPress: false
+    property bool mirrorMouse: false
+    property bool phoneDesktop: false
+    property string mirrorBackHotkey: ""
+    property string mirrorHomeHotkey: ""
+    property string mirrorRecentsHotkey: ""
+    property string mirrorNotificationsHotkey: ""
     property bool hideMirrorToolbar: false
     property bool mirrorToolbarBottom: false
     property bool mirrorToolbarLeft: false
@@ -550,6 +574,7 @@ QtObject {
     property int batteryLowThreshold: 20
     property bool bluetoothLink: false
     function chooseReceivedFolder(url) {}
+    function choosePhonesFolder(url) {}
     function chooseRecordingsFolder(url) {}
     function chooseRingSound(url) {}
     property bool clearCopiedOtp: false
@@ -577,6 +602,7 @@ QtObject {
     property int localApiPort: 7654
     property bool localApiPrivate: false
     property string localApiTokenPath: ""
+    property string localApiState: "off"
     property bool localContactsSystem: false
     function localFolder(url) { return "" }
     property int mirrorFps: 60
@@ -591,13 +617,51 @@ QtObject {
     property bool openSharedFiles: false
     property string ownName: ""
     property int pcScreenFps: 30
+    property bool extraMonitorFollows: true
     property int pcScreenResolution: 1080
-    property string phoneBeside: ""
-    property string phoneBesideSide: ""
+    property string besidePlaces: "[]"
+    // Three monitors as in the design: 2 is the main one, 1 to its left, 3 above it.
+    property var besideMonitors: [
+        { id: "m2", name: "", number: 2, main: true, x: 0, y: 0, width: 2560, height: 1440 },
+        { id: "m1", name: "", number: 1, main: false, x: -1920, y: 360, width: 1920, height: 1080 },
+        { id: "m3", name: "", number: 3, main: false, x: 320, y: -1080, width: 1920, height: 1080 }
+    ]
+    property var besideEdges: [
+        { monitor: "m2", side: "right" }, { monitor: "m1", side: "left" }, { monitor: "m1", side: "top" },
+        { monitor: "m3", side: "left" }, { monitor: "m3", side: "right" }, { monitor: "m3", side: "top" },
+        { monitor: "m2", side: "bottom" }, { monitor: "m1", side: "bottom" }
+    ]
+    signal besideLayoutRead(string layout)
+    property int besideLayoutCalls: 0
+    function besideLayout() {
+        besideLayoutCalls++
+        const places = JSON.parse(besidePlaces).map((p) => ({
+            device: p.device, side: p.side, off: Boolean(p.off),
+            at: besideMonitors.some((m) => m.id === p.monitor && !m.leftOut) ? [{ monitor: p.monitor, from: 0, to: 1 }] : []
+        }))
+        const used = (id) => besideMonitors.some((m) => m.id === id && !m.leftOut)
+        return JSON.stringify({ monitors: besideMonitors, edges: besideEdges.filter((e) => used(e.monitor)), places: places })
+    }
+    function leaveOutMonitor(monitor, out) {
+        besideMonitors = besideMonitors.map((m) => Object.assign({}, m, m.id === monitor ? { leftOut: out } : {}))
+    }
+    // The real one has them swap when that edge is taken.
+    function putBeside(deviceId, monitor, side) {
+        const others = JSON.parse(besidePlaces).filter((p) => p.device !== deviceId)
+        besidePlaces = JSON.stringify(others.concat([{ device: deviceId, monitor: monitor, side: side }]))
+    }
+    function takeAwayBeside(deviceId) {
+        besidePlaces = JSON.stringify(JSON.parse(besidePlaces).filter((p) => p.device !== deviceId))
+    }
+    function turnOnBeside(deviceId) {
+        besidePlaces = JSON.stringify(JSON.parse(besidePlaces).map((p) =>
+            p.device === deviceId ? { device: p.device, monitor: p.monitor, side: p.side } : p))
+    }
     property bool hideCursorOnPhone: true
+    property bool mouseStaysHere: false
     property string besideOptions: "{}"
     property int besidePreviewCalls: 0
-    signal besideZonePreviewRequested()
+    signal besideZonePreviewRequested(string device)
     function saveBesideOption(deviceId, optionsJson) {
         let all = {}
         try { all = JSON.parse(besideOptions || "{}") } catch (e) {}
@@ -606,15 +670,19 @@ QtObject {
         all[deviceId] = parsed
         besideOptions = JSON.stringify(all)
     }
-    function previewBesideZone() {
+    function previewBesideZone(deviceId) {
         besidePreviewCalls += 1
-        besideZonePreviewRequested()
+        besideZonePreviewRequested(deviceId)
     }
     property int phoneSoundBufferMs: 100
     function previewRingSound() {}
     property string receivedFolder: ""
     property bool receivedFolderIsDefault: true
     property bool receivedFolderUnavailable: false
+    property string phonesFolder: ""
+    property bool phonesFolderIsDefault: true
+    property bool phonesFolderUnavailable: false
+    property string phonesFolderNeeds: ""
     property string recordingsFolder: ""
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
@@ -627,6 +695,7 @@ QtObject {
     function removeFolderSyncRule(ruleId) {}
     function resetAllHomeLayouts() { return false }
     function resetReceivedFolder() {}
+    function resetPhonesFolder() {}
     function resetRecordingsFolder() {}
     function resetRingSound() {}
     function restartWalkthrough() {}
@@ -718,6 +787,7 @@ QtObject {
     function testObs() {}
     property int timelineRetentionDays: 30
     property int chatRetentionDays: 0
+    property string startEmpty: ""
     // What chatNotesOlderThan answers, and the days it was last asked about.
     property int chatNotesToDelete: 0
     property int chatNotesAskedDays: -1
@@ -732,6 +802,7 @@ QtObject {
     property string besideLeftHotkey: ""
     property string besideRightHotkey: ""
     property string besideTopHotkey: ""
+    property string mouseStaysHotkey: ""
     property string lockPhoneHotkey: ""
     property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }

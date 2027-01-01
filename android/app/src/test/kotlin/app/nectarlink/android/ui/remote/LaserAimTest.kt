@@ -2,7 +2,6 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.remote
 
-import app.nectarlink.android.core.Core.RemoteAccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,15 +38,5 @@ class LaserAimTest {
         aim.press(0.5f, 0.5f)
         aim.tilt(yaw = 0.3f, pitch = 0.3f)
         assertTrue(aim.tilt(yaw = 0.2f, pitch = 0.3f))
-    }
-
-    @Test
-    fun `the volume keys turn slides only on the presentation page`() {
-        for (mode in RemoteMode.entries) {
-            assertEquals(mode == RemoteMode.Presentation, volumeKeysTurnSlides(mode, pageActive = true, online = true, RemoteAccess.Allowed))
-        }
-        assertFalse(volumeKeysTurnSlides(RemoteMode.Presentation, pageActive = false, online = true, RemoteAccess.Allowed))
-        assertFalse(volumeKeysTurnSlides(RemoteMode.Presentation, pageActive = true, online = false, RemoteAccess.Allowed))
-        assertFalse(volumeKeysTurnSlides(RemoteMode.Presentation, pageActive = true, online = true, RemoteAccess.Denied))
     }
 }

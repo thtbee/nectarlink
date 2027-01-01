@@ -25,6 +25,21 @@ Window {
         }
     }
     readonly property string deviceName: info.name || ""
+    // The phone's whole desktop, with its apps as windows in it, rather than one app.
+    readonly property bool phoneDesktop: info.desktop === true
+    // What this window shows, for the taskbar: the app, or the phone's screen.
+    readonly property string taskbarKey: !info.device ? ""
+        : info.app ? (info.appKey || info.pkg || "") : "#screen"
+    // How the taskbar opens it again once it's pinned (#465, #1829): the
+    // command, the name and the icon, or nothing where there's no such thing.
+    readonly property var taskbar: {
+        const relaunch = taskbarKey.length > 0 && !phoneDesktop ? Mirror.relaunch(info.device, taskbarKey) : ""
+        if (relaunch.length === 0)
+            return ({})
+        const r = JSON.parse(relaunch)
+        r.name = r.name || (info.title || info.pkg).replace(/^@+/, "")
+        return r
+    }
     readonly property string phase: info.phase || ""
     readonly property bool canControl: info.canControl === true
     // The phone's system won't take this PC's taps and keys (HarmonyOS 5 and
@@ -45,6 +60,36 @@ Window {
     }
     readonly property bool mappingOn: keymapAvailable && keymap.on === true
     readonly property bool hasKeymap: (keymap.file || "").length > 0
+    // The mouse is a mouse to the phone's apps, not a finger (#1856): set in
+    // Settings, and only where the phone takes one. Key mapping has fingers of
+    // its own, and Android takes one of the two at a time.
+    // A desktop's windows and menus are made for a mouse, whatever the setting says.
+    readonly property bool realMouse: (Preferences.mirrorMouse || phoneDesktop) && canControl && info.mouse === true
+        && phase === "showing" && !mappingOn
+    onRealMouseChanged: pointer.letGo()
+
+    // The user's own keys for the phone's buttons (#1857): what `event` presses there, or "".
+    function phoneButton(event) {
+        const keys = Format.comboOf(event)
+        if (keys.length === 0)
+            return ""
+        const own = { back: Preferences.mirrorBackHotkey, home: Preferences.mirrorHomeHotkey,
+                      recents: Preferences.mirrorRecentsHotkey, notifications: Preferences.mirrorNotificationsHotkey }
+        return Object.keys(own).find((name) => {
+            const set = Format.parseKeys(own[name])
+            return set !== null && !set.typing && set.text === keys
+        }) || ""
+    }
+    function pressPhoneButton(name) {
+        // An app's own window has neither.
+        if (info.app === true && (name === "recents" || name === "notifications")) {
+            localNotice = qsTr("Only works in the phone's screen.")
+            localNoticeTimer.restart()
+            return
+        }
+        Mirror.press(mirrorKey, name)
+    }
+
     // The app an app window shows, whose profile it picks.
     readonly property string keymapApp: info.app === true ? (info.pkg || "") : ""
     onKeymapAppChanged: Keymap.open(mirrorKey, keymapApp)
@@ -113,9 +158,12 @@ Window {
                      : deviceName.length > 0 ? qsTr("%1 · NectarLink").arg(deviceName) : qsTr("Phone screen · NectarLink"),
             info.recording === true ? qsTr("Recording") : "",
             info.screenOff === true ? qsTr("Phone screen off") : ""].filter(t => t.length > 0).join(" · ")
-    color: "black"
-    minimumWidth: 240
-    minimumHeight: 240
+    // Beside a picture in a window whose size isn't ours, the theme shows; a full screen is black.
+    color: Qt.platform.os === "linux" && windowPlacement.given && !fullscreen && phase === "showing"
+        ? Theme.surface : "black"
+    // Smaller than this a phone takes a desktop for a phone's screen.
+    minimumWidth: phoneDesktop ? 640 : 240
+    minimumHeight: phoneDesktop ? 400 : 240
     // The title bar and its buttons are named, not left to the default:
     // Windows gives a window them only when its flags are Qt.Window and
     // nothing else, so keep on top alone took them away, and with them
@@ -260,10 +308,10 @@ Window {
         Mirror.resize(mirrorKey, Math.max(0, Math.round(picWidth)), Math.max(0, Math.round(picHeight)), dpr)
     }
 
-    // The place and size the next window opens at. Not a maximized one: that
-    // isn't a size anybody chose.
+    // The place and size the next window opens at. Not a maximized or tiled one:
+    // that isn't a size anybody chose.
     function rememberGeometry() {
-        if (visibility !== Window.Maximized && visibility !== Window.Minimized)
+        if (!windowPlacement.isGiven() && visibility !== Window.Minimized)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
     }
 
@@ -394,7 +442,7 @@ Window {
 
     // The phone's screen keeps the phone's shape (#358): a moment after a
     // resize, the side moved less follows the one moved more, so no black bars
-    // show beside the picture. Maximized or full screen, it's left alone.
+    // show beside the picture. Maximized, tiled or full screen, it's left alone.
     property real lastWidth: 0
     property real lastHeight: 0
     Timer {
@@ -404,14 +452,20 @@ Window {
         onTriggered: {
             if (win.info.app || !win.sized || win.frame.width <= 0)
                 return
-            if (win.visibility === Window.Maximized || win.fullscreenGeometry)
+            if (windowPlacement.keepsSize() || win.fullscreenGeometry) {
+                win.lastWidth = win.width
+                win.lastHeight = win.height
                 return
+            }
             const aspect = win.frame.width / win.frame.height
             const picW = win.picWidth
             const picH = win.picHeight
             const byWidth = Math.abs(win.width - win.lastWidth) / Math.max(1, win.lastWidth)
                           >= Math.abs(win.height - win.lastHeight) / Math.max(1, win.lastHeight)
-            win.fitScreen(byWidth ? Math.max(picW, picW / aspect)
+            const released = windowPlacement.released
+            windowPlacement.released = false
+            win.fitScreen(released ? Math.max(picW, picH)
+                                  : byWidth ? Math.max(picW, picW / aspect)
                                   : Math.max(picH, picH * aspect))
             win.rememberGeometry()
         }
@@ -425,8 +479,8 @@ Window {
         const scale = Math.min(longSide / Math.max(frame.width, frame.height),
                                (availW * 0.95 - sideStrip) / frame.width, (availH * 0.95 - strip) / frame.height)
         readyForResize = false
-        width = Math.max(minimumWidth, Math.round(frame.width * scale) + sideStrip)
-        height = Math.max(minimumHeight, Math.round(frame.height * scale) + strip)
+        windowPlacement.resize(Math.max(minimumWidth, Math.round(frame.width * scale) + sideStrip),
+                               Math.max(minimumHeight, Math.round(frame.height * scale) + strip))
         lastWidth = width
         lastHeight = height
         Qt.callLater(() => { win.readyForResize = true })
@@ -467,6 +521,10 @@ Window {
     }
     WindowPlacement {
         id: windowPlacement
+        window: win
+        view: video
+        // Out of its tile, the phone's screen takes its shape again.
+        onReleasedChanged: if (released && win.sized && !win.info.app) screenResizeTimer.restart()
     }
     function placeOnScreen(px, py, w, h) {
         const spot = windowPlacement.spot(px, py, w, h, Qt.application.screens, Screen)
@@ -506,12 +564,23 @@ Window {
         }
         const availW = Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
         const availH = Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+        // Tiled or maximized since it opened: it stays as it is, and an app's
+        // display takes that size.
+        if (!sized && windowPlacement.keepsSize()) {
+            lastWidth = width
+            lastHeight = height
+            sized = true
+            Qt.callLater(() => {
+                win.readyForResize = true
+                win.sendResize()
+            })
+            return
+        }
         if (!sized && info.app && (info.savedWidth || 0) >= 240 && (info.savedHeight || 0) >= 240) {
             readyForResize = false
             const w = Math.max(240, Math.min(Math.round(availW * 0.95), info.savedWidth))
             const h = Math.max(240, Math.min(Math.round(availH * 0.95), info.savedHeight))
-            width = w
-            height = h
+            windowPlacement.resize(w, h)
             if (info.savedX !== null && info.savedX !== undefined && info.savedY !== null && info.savedY !== undefined) {
                 placeOnScreen(info.savedX, info.savedY, w, h)
             }
@@ -532,7 +601,7 @@ Window {
             return
         }
         // Keep the outer window fixed when the picture rotates in these states.
-        if (sized && (visibility === Window.Maximized || fullscreenGeometry))
+        if (sized && (windowPlacement.keepsSize() || fullscreenGeometry))
             return
         // An app that only runs one way up turned the phone's display (#126):
         // the window takes the app's shape, and its usual resize tells the
@@ -542,8 +611,7 @@ Window {
                 return
             const turnedW = Math.max(240, Math.min(Math.round(availW * 0.95), picHeight + sideStrip))
             const turnedH = Math.max(240, Math.min(Math.round(availH * 0.95), picWidth + strip))
-            width = turnedW
-            height = turnedH
+            windowPlacement.resize(turnedW, turnedH)
             placeOnScreen(x, y, turnedW, turnedH)
             return
         }
@@ -571,8 +639,8 @@ Window {
             const shape = frame.width / frame.height
             const h = Math.min(picHeight, (availW * 0.95 - sideStrip) / shape)
             readyForResize = false
-            width = Math.max(240, Math.round(h * shape) + sideStrip)
-            height = Math.max(240, Math.round(h) + strip)
+            windowPlacement.resize(Math.max(240, Math.round(h * shape) + sideStrip),
+                                   Math.max(240, Math.round(h) + strip))
             rememberGeometry()
             Qt.callLater(() => { win.readyForResize = true })
             return
@@ -582,8 +650,7 @@ Window {
         const scale = Math.min((maxH - strip) / frame.height, (maxW - sideStrip) / frame.width, 1)
         if (!sized) {
             readyForResize = false
-            width = Math.round(frame.width * scale) + sideStrip
-            height = Math.round(frame.height * scale) + strip
+            windowPlacement.resize(Math.round(frame.width * scale) + sideStrip, Math.round(frame.height * scale) + strip)
             sized = true
             if (info.app)
                 rememberGeometry()
@@ -620,6 +687,7 @@ Window {
     property real lastStrip: 0
     property real lastSideStrip: 0
     Component.onCompleted: {
+        windowPlacement.opensAt(width, height)
         lastStrip = strip
         lastSideStrip = sideStrip
         Keymap.open(mirrorKey, keymapApp)
@@ -627,14 +695,14 @@ Window {
     onStripChanged: {
         const grew = strip - lastStrip
         lastStrip = strip
-        if (sized && visibility !== Window.Maximized && !fullscreenGeometry)
-            height = Math.max(minimumHeight, height + grew)
+        if (sized && !windowPlacement.keepsSize() && !fullscreenGeometry)
+            windowPlacement.resize(width, Math.max(minimumHeight, height + grew))
     }
     onSideStripChanged: {
         const grew = sideStrip - lastSideStrip
         lastSideStrip = sideStrip
-        if (sized && visibility !== Window.Maximized && !fullscreenGeometry)
-            width = Math.max(minimumWidth, width + grew)
+        if (sized && !windowPlacement.keepsSize() && !fullscreenGeometry)
+            windowPlacement.resize(Math.max(minimumWidth, width + grew), height)
     }
 
     readonly property bool staysOnTop: win.flags & Qt.WindowStaysOnTopHint
@@ -664,24 +732,16 @@ Window {
         stream: win.mirrorKey
         keepShape: win.info.app === true && !win.flexible
         fillsNearShape: win.info.app === true
-        windowIcon: win.info.icon || ""
-        layer.enabled: win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
+        windowIcon: win.taskbar.picture || win.info.icon || ""
+        layer.enabled: Theme.shaders && win.dark && win.visible && win.visibility !== Window.Minimized && frameSize.width > 0
         layer.effect: ShaderEffect {
             fragmentShader: "qrc:/shaders/darken.frag.qsb"
         }
-        windowAppId: win.info.app && (win.info.appKey || win.info.pkg || "").length > 0
-            ? "Nectarlink.App." + (win.info.device || "").slice(0, 8) + "." + (win.info.appKey || win.info.pkg)
-            : ""
-        // Pinned to the taskbar, it opens this app again (#465).
-        windowRelaunch: {
-            const k = win.info.appKey || win.info.pkg || ""
-            if (!win.info.app || k.length === 0) return ""
-            const relaunch = Mirror.relaunch(win.info.device || "", k)
-            if (relaunch.length === 0) return ""
-            const r = JSON.parse(relaunch)
-            r.name = (win.info.title || win.info.pkg).replace(/^@+/, "")
-            return JSON.stringify(r)
-        }
+        // A taskbar button of its own; the phone's screen has one too, where a pin works.
+        windowAppId: win.taskbarKey.length === 0 ? ""
+            : win.info.app ? "Nectarlink.App." + win.info.device.slice(0, 8) + "." + win.taskbarKey
+            : (win.taskbar.appId || "")
+        windowRelaunch: win.taskbar.command ? JSON.stringify(win.taskbar) : ""
         focus: true
         // Keys let go while something else has the keyboard never come back here (#739).
         onActiveFocusChanged: {
@@ -710,25 +770,73 @@ Window {
                         Mirror.enterWindow(win.mirrorKey)
                 } else {
                     Mirror.leaveWindow()
+                    // Dragging, it goes on outside until the button comes up.
+                    if (pointer.mouseButtons === 0)
+                        pointer.mouseLeaves()
                 }
+            }
+            onPointChanged: {
+                if (win.realMouse && hovered && pointer.enabled && pointer.mouseButtons === 0)
+                    pointer.moveMouse(video.at(point.position.x, point.position.y))
             }
         }
 
         // The mouse: left is a finger, right is Back (or a long press, in
         // Settings), middle is Home. Shift+click is a long press too (#341).
+        // As a real mouse (#1856), each button is itself; the side button is Back.
         MouseArea {
             id: pointer
             anchors.fill: parent
             // Not `enabled`: the wheel still zooms under the frost.
             enabled: win.phase === "showing" && !win.resizing && !win.editingKeys
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
-            cursorShape: win.canControl ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: win.canControl && !win.realMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
             property bool down: false
             property double lastMove: 0
             // Buttons key mapping holds as fingers (#739), until they're let go.
             property int mappedButtons: 0
             // The finger's last place on the phone's screen.
             property var lastPoint: ({ x: 0, y: 0 })
+
+            // The buttons the real mouse holds on the phone, and whether it's over the picture there.
+            property int mouseButtons: 0
+            property bool mouseThere: false
+            function mouseButton(button) {
+                return button === Qt.LeftButton ? 1 : button === Qt.RightButton ? 2 : button === Qt.MiddleButton ? 4 : 0
+            }
+            function sendMouse(p, dx, dy) {
+                mouseTimer.stop()
+                lastMove = Date.now()
+                lastPoint = p
+                mouseThere = true
+                Mirror.mouse(win.mirrorKey, p.x, p.y, mouseButtons, dx, dy, false)
+            }
+            // About 60 moves a second, and always the last one: it stops there.
+            function moveMouse(p) {
+                if (!p.inside && mouseButtons === 0) {
+                    mouseLeaves()
+                } else if (Date.now() - lastMove >= 16) {
+                    sendMouse(p, 0, 0)
+                } else {
+                    mouseTimer.to = p
+                    if (!mouseTimer.running)
+                        mouseTimer.start()
+                }
+            }
+            function mouseLeaves() {
+                mouseTimer.stop()
+                mouseButtons = 0
+                if (!mouseThere)
+                    return
+                mouseThere = false
+                Mirror.mouse(win.mirrorKey, lastPoint.x, lastPoint.y, 0, 0, 0, true)
+            }
+            Timer {
+                id: mouseTimer
+                property var to
+                interval: 16
+                onTriggered: if (win.realMouse) pointer.sendMouse(to, 0, 0)
+            }
 
             // The press ends without its release (the lock screen, an
             // administrator's prompt, another window): no finger stays down
@@ -737,6 +845,7 @@ Window {
                 if (win.mappingOn)
                     Keymap.lift(win.mirrorKey)
                 mappedButtons = 0
+                mouseLeaves()
                 if (down) {
                     down = false
                     Mirror.touch(win.mirrorKey, "up", lastPoint.x, lastPoint.y)
@@ -777,6 +886,16 @@ Window {
                     mappedButtons |= mouse.button
                     return
                 }
+                // A finger on this PC's touchscreen stays a finger.
+                if (win.realMouse && mouse.source === Qt.MouseEventNotSynthesized) {
+                    if (mouse.button === Qt.BackButton)
+                        Mirror.press(win.mirrorKey, "back")
+                    if (!p.inside || mouseButton(mouse.button) === 0)
+                        return
+                    mouseButtons |= mouseButton(mouse.button)
+                    sendMouse(p, 0, 0)
+                    return
+                }
                 // The side buttons do nothing on the phone without key mapping.
                 if (mouse.button === Qt.BackButton || mouse.button === Qt.ForwardButton)
                     return
@@ -802,6 +921,10 @@ Window {
                     win.toggleFullscreen()
             }
             onPositionChanged: (mouse) => {
+                if (mouseButtons !== 0) {
+                    moveMouse(video.at(mouse.x, mouse.y))
+                    return
+                }
                 if (!down || !win.canControl) return
                 // About 60 a second is plenty for a finger.
                 const now = Date.now()
@@ -815,6 +938,14 @@ Window {
                 if (mappedButtons & mouse.button) {
                     mappedButtons &= ~mouse.button
                     Keymap.keyUp(win.mirrorKey, Keymap.buttonName(mouse.button), false)
+                    return
+                }
+                if (mouseButtons & mouseButton(mouse.button)) {
+                    const at = video.at(mouse.x, mouse.y)
+                    mouseButtons &= ~mouseButton(mouse.button)
+                    sendMouse(at, 0, 0)
+                    if (mouseButtons === 0 && !at.inside)
+                        mouseLeaves()
                     return
                 }
                 if (!down) return
@@ -840,7 +971,9 @@ Window {
                     return
                 }
                 const p = video.at(wheel.x, wheel.y)
-                if (p.inside)
+                if (p.inside && win.realMouse)
+                    sendMouse(p, -wheel.angleDelta.x / 120, -wheel.angleDelta.y / 120)
+                else if (p.inside)
                     Mirror.scroll(win.mirrorKey, p.x, p.y, -wheel.angleDelta.x / 120, -wheel.angleDelta.y / 120)
             }
         }
@@ -850,6 +983,15 @@ Window {
         Keys.onPressed: (event) => {
             if (win.phase !== "showing")
                 return
+            // The user's own keys for the phone's buttons (#1857), before a game's:
+            // they always have Ctrl, Alt or the like with them.
+            const own = win.canControl && video.preedit.length === 0 ? win.phoneButton(event) : ""
+            if (own.length > 0) {
+                if (!event.isAutoRepeat)
+                    win.pressPhoneButton(own)
+                event.accepted = true
+                return
+            }
             // Key mapping first (#739): its switch key, then the keys it holds as fingers.
             if (win.keymapAvailable) {
                 const physical = Keymap.keyName(video.nativeKey())
@@ -933,6 +1075,8 @@ Window {
                 Mirror.press(win.mirrorKey, edits[event.key])
                 event.accepted = true
             } else if (keys[event.key] !== undefined) {
+                if (keys[event.key] === "enter")
+                    enterQuestion.entered(event.modifiers)
                 Mirror.press(win.mirrorKey, keys[event.key])
                 event.accepted = true
             } else if (event.text.length > 0 && event.text.charCodeAt(0) >= 32
@@ -1111,7 +1255,7 @@ Window {
             // takes the newest one and keeps it.
             frozen: frost.visible
             watchChanges: win.zooming
-            layer.enabled: win.dark && frost.visible
+            layer.enabled: Theme.shaders && win.dark && frost.visible
             layer.effect: ShaderEffect {
                 fragmentShader: "qrc:/shaders/darken.frag.qsb"
             }
@@ -1201,13 +1345,13 @@ Window {
         readonly property real restY: win.strip > 0 || win.sideStrip > 0
             ? (win.toolbarBottom ? parent.height - height - 6 : 6)
             : win.toolbarBottom
-            ? parent.height - height - 12 - (hintBanner.visible ? hintBanner.height + 12 : 0)
+            ? parent.height - height - 12 - (hintBanner.wanted ? hintBanner.height + 12 : 0)
             : 12
         // The side bar's height at most: past it, its buttons scroll. In its
         // strip, the navigation keys keep their room at the other end.
         readonly property real sideRoom: win.sideStrip > 0
             ? parent.height - 12 - (win.navKeys ? navPill.height + 6 : 0)
-            : parent.height - 24 - (win.toolbarBottom && hintBanner.visible ? hintBanner.height + 12 : 0)
+            : parent.height - 24 - (win.toolbarBottom && hintBanner.wanted ? hintBanner.height + 12 : 0)
         x: restX
         y: restY
         width: win.sideToolbar ? toolbarScroll.width + 4 : toolbarScroll.x + toolbarScroll.width + 4
@@ -1264,8 +1408,11 @@ Window {
             const parentItem = toolbar.parent
             Preferences.mirrorToolbarLeft = toolbar.x + toolbar.width / 2 < parentItem.width / 2
             Preferences.mirrorToolbarBottom = toolbar.y + toolbar.height / 2 > parentItem.height / 2
+            // From where it was let go of; as the window changes size, at once.
+            barGlide.moves = pillGlide.moves = true
             toolbar.x = Qt.binding(() => toolbar.restX)
             toolbar.y = Qt.binding(() => toolbar.restY)
+            barGlide.moves = pillGlide.moves = false
             toolbarWakeTimer.restart()
         }
 
@@ -1434,7 +1581,8 @@ Window {
                 }
                 IconButton {
                     id: darkBtn
-                    readonly property bool shown: true
+                    // A shader swaps them.
+                    readonly property bool shown: Theme.shaders
                     readonly property bool on: win.dark
                     visible: shown && win.sideToolbar
                     iconPath: Icons.moon
@@ -1445,7 +1593,7 @@ Window {
                 }
                 IconButton {
                     id: flexibleBtn
-                    readonly property bool shown: win.info.app === true
+                    readonly property bool shown: win.info.app === true && !win.phoneDesktop
                     readonly property bool on: win.flexible
                     visible: shown && win.sideToolbar
                     iconPath: Icons.resize
@@ -1478,7 +1626,7 @@ Window {
                     // Off for this mirroring only; Settings keeps it off every time (#1424).
                     label: win.info.screenOff === true
                         ? (win.info.screenOffKept === true
-                            ? qsTr("Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.")
+                            ? qsTr("Turn phone screen back on for now")
                             : qsTr("Turn phone screen back on"))
                         : qsTr("Turn phone screen off while this mirror is open")
                     onClicked: Mirror.setScreenOff(win.mirrorKey, !(win.info.screenOff === true))
@@ -1558,6 +1706,8 @@ Window {
     // The phone's three navigation keys, whole screen only, in every layout.
     // Beside the toolbar when the window is wide enough, under it when it's
     // phone-narrow; beside the side bar's top or bottom, or down its strip.
+    Glide { id: barGlide; item: toolbar; moves: false }
+    Glide { id: pillGlide; item: navPill; moves: false }
     MirrorNavPill {
         id: navPill
         win: win
@@ -1680,6 +1830,15 @@ Window {
         id: hintBanner
         win: win
         video: video
+    }
+
+    // Once, ever: whether Enter should send.
+    MirrorEnterQuestion {
+        id: enterQuestion
+        win: win
+        video: video
+        topRoom: !win.toolbarBottom && win.strip === 0 && !win.sideToolbar && toolbar.visible
+            ? toolbar.height + 12 : 0
     }
 
     // Once, the first time key mapping turns on (#739): games may not allow it.

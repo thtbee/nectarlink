@@ -47,7 +47,14 @@ QtObject {
     // "combBlack") rather than the cool one above, with hairlines in place
     // of glow.
     readonly property bool hiveAmoled: hive && dark && Preferences.amoled
-    readonly property bool reduceMotion: Appearance.reduceMotion
+    // Fades only, nothing moves. The one place that knows: the user's or the
+    // system's choice, battery saver, no graphics card to draw with, or a
+    // remote desktop, where every frame goes over the network.
+    readonly property bool reduceMotion: Appearance.reduceMotion || Appearance.powerSaver
+        || !pictures || Appearance.remoteSession
+    // Whether something can be drawn as one picture (a layer): without a
+    // graphics card that's black wherever nothing is in it.
+    readonly property bool pictures: shaders && !softwareRendering
     // Whether the window asks Windows 11 for its backdrop. Glass is
     // translucent by design and always has its Acrylic, AMOLED included;
     // Fluent shows the one picked for it; Bloom and Graphite follow the Mica
@@ -61,11 +68,22 @@ QtObject {
     readonly property var comb: Tokens.data.themes.hive.comb
     // Breathes and pulses: the user's setting, never with reduced motion or
     // battery saver (it holds still then).
-    readonly property bool combMotion: hive && Preferences.combMotion && !reduceMotion && !Appearance.powerSaver
-                                       && !softwareRendering
+    readonly property bool combMotion: hive && Preferences.combMotion && !reduceMotion
     // Windows draws without a graphics driver (the main window says so):
     // every animated frame then costs CPU, so the comb keeps still.
     property bool softwareRendering: false
+    // The main window is being opened and can't be seen yet: what loads for it
+    // is there when it can, without fading in.
+    property bool opening: false
+    // False where the processor draws (Linux and macOS, when the graphics
+    // driver doesn't work): shaders, and layers with an effect, draw nothing
+    // there, and take what they're put on with them.
+    readonly property bool shaders: !Appearance.withoutCard
+    // There, a Shape that's scrolled out of a list is drawn over what's
+    // around the list (Qt takes "nothing of it shows" for "no limits"). Drawn
+    // into a layer first, it's cut like any picture: on every Shape that can
+    // be scrolled, or on what holds one that's scaled.
+    readonly property bool shapeLayers: !shaders
     // Lighter on pure black, where the same lines read louder.
     readonly property color combLine: Qt.rgba(primary.r, primary.g, primary.b,
                                               hiveAmoled ? comb.lineAlphaAmoled
@@ -76,6 +94,9 @@ QtObject {
     // twice as often. The main window runs it while it's in front.
     property real combTime: 0
     property bool combClockRunning: false
+    // The main window's comb has grown out of the logo in this run: opened
+    // again from the tray, the window has it whole.
+    property bool combGrown: false
     property double _combSince: 0
     property real _combBase: 0
     readonly property Timer _combClock: Timer {
@@ -306,6 +327,10 @@ QtObject {
                 )))
     readonly property color indicator: graphite ? surfaceContent
         : (hive ? primaryContainer : (fluent ? subtleFillSecondary : secondaryContainer))
+    // The side bar's mark on the page that's shown.
+    readonly property color railMark: glass
+        ? Qt.tint(Qt.rgba(1, 1, 1, dark ? 0.16 : 0.78), Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.26 : 0.18))
+        : (fluent ? primary : indicator)
     readonly property color indicatorContent: graphite ? surface
         : (hive ? primaryContainerContent : (fluent ? surfaceContent : secondaryContainerContent))
 
@@ -429,6 +454,9 @@ QtObject {
     readonly property real textScale: Preferences.textSize > 0 ? Preferences.textSize / 100 : 1
     // A design size in pixels at the picked text size, for text outside Txt.
     function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
+    // How far Arabic and Persian letters at `px` pixels reach below their line, which is
+    // as tall as in other languages: what cuts text off at its edge leaves this much more.
+    function belowLine(px) { return arabic ? Math.ceil(px * 0.22) : 0 }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
     readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0
@@ -485,6 +513,8 @@ QtObject {
     readonly property int railWidth: layout.railWidth
     readonly property int topBarHeight: layout.topBarHeight
     readonly property int contentPadding: layout.contentPadding
+    // From the top bar to a page's first card.
+    readonly property int pageTop: layout.pageTop
     readonly property int gutter: layout.gutter
     function space(step) { return Tokens.data.spacing.scale[step] }
 
@@ -519,15 +549,49 @@ QtObject {
             && (field.preeditText === undefined || field.preeditText.length === 0)
     }
 
-    // ---- Motion ----
-    // The token springs ({ stiffness, damping }), for MotionSpring: it moves on
-    // every frame along the exact curve, where Qt's SpringAnimation steps in
-    // whole 16 ms ticks.
-    readonly property var springGentle: Tokens.data.motion.spring.gentle
-    readonly property var springStandard: Tokens.data.motion.spring.standard
-    readonly property var springSnappy: Tokens.data.motion.spring.snappy
-    // Three lengths are enough: small (a press, a fade out), medium (a sheet
-    // in, a pop) and large (something crossing the window).
+    // ---- Motion (docs/technical/motion.md) ----
+    // The springs, for MotionSpring's `feel`.
+    readonly property var _motion: Tokens.data.motion.desktop
+    // Pages, sheets, something opening, a card growing, a gap closing.
+    readonly property var springMove: _motion.spring.move
+    // A knob, a press, a badge.
+    readonly property var springSmall: _motion.spring.small
+    // A marker's two edges (Marker).
+    readonly property var springLead: _motion.spring.markerLead
+    readonly property var springTrail: _motion.spring.markerTrail
+    // springSmall as an easing curve over `smallTime` ms (Lively), from the
+    // spring's own places and speeds at three moments.
+    readonly property int smallTime: 280
+    readonly property var smallCurve: {
+        const w = Math.sqrt(springSmall.stiffness)
+        const z = Math.min(0.999, springSmall.damping / (2 * w))
+        const wd = w * Math.sqrt(1 - z * z)
+        const place = t => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))
+        const speed = t => (place(t + 1e-4) - place(t - 1e-4)) / 2e-4
+        const all = smallTime / 1000
+        const at = [0, all / 4, all * 4 / 7, all]
+        const out = []
+        for (let i = 0; i < 3; i++) {
+            const a = at[i], b = at[i + 1], third = (b - a) / 3
+            const last = i === 2
+            const end = last ? 1 : place(b)
+            out.push((a + third) / all, i === 0 ? 0 : place(a) + speed(a) * third,
+                     (b - third) / all, last ? end : end - speed(b) * third, b / all, end)
+        }
+        return out
+    }
+    // How far a page comes and goes, and a row, in pixels.
+    readonly property int pageTravel: _motion.pageTravel
+    readonly property int leaveTravel: _motion.leaveTravel
+    readonly property int rowTravel: _motion.rowTravel
+    // How small a menu is as it starts out of its button.
+    readonly property real menuScale: _motion.menuScale
+    // How long something takes to go, in ms.
+    readonly property int leaveTime: reduceMotion ? fadeFast : _motion.leave
+    // The wait of the nth thing (from 0) that comes with others.
+    function stagger(n) {
+        return reduceMotion ? 0 : Math.max(0, Math.min(n, _motion.staggerMost - 1)) * _motion.stagger
+    }
     readonly property int fadeFast: Tokens.data.motion.fade.fast
     readonly property int fadeNormal: Tokens.data.motion.fade.normal
     readonly property int moveLarge: 240

@@ -4,7 +4,7 @@
 //! half on Windows:
 //!
 //! - registers the credential provider (`nectarlink_credprov.dll`, next to the
-//!   app in Program Files) when the user turns it on, with one administrator
+//!   app) when the user turns it on, with one administrator
 //!   prompt, and removes it when it's off;
 //! - serves the unlock pipe the provider asks on: only SYSTEM can open it, only
 //!   LogonUI in this session is answered, and only while the session is locked;
@@ -36,9 +36,7 @@ use windows::{
             Authentication::Identity::{
                 EXTENDED_NAME_FORMAT, GetUserNameExW, NameDisplay, NameSamCompatible,
             },
-            Authorization::{
-                ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-            },
+            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
             GetTokenInformation, IsWellKnownSid, LOGON32_LOGON_INTERACTIVE, LOGON32_LOGON_NETWORK,
             LOGON32_PROVIDER_DEFAULT, LogonUserW, PSECURITY_DESCRIPTOR, RevertToSelf, SECURITY_ATTRIBUTES,
             TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
@@ -67,9 +65,7 @@ use windows::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,
                 WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSUserName,
             },
-            Threading::{
-                GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenProcessToken, OpenThreadToken,
-            },
+            Threading::{GetCurrentProcessId, GetCurrentThread, OpenThreadToken},
         },
     },
     core::{HSTRING, PCWSTR, PWSTR},
@@ -107,9 +103,12 @@ mod setup;
 pub use account::*;
 use first_unlock::*;
 use machine_key::*;
+pub use nectarlink_update::win::current_user_sid;
 pub use pipe::*;
 pub use session::*;
 pub use setup::*;
+
+use crate::platform::unlock_users;
 
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
@@ -121,6 +120,29 @@ const SESSION_UNLOCKED: i32 = 1;
 /// A local, paired phone requested a fresh biometric prompt. No credential is held here.
 static PHONE_REQUEST: Mutex<Option<(DeviceId, Instant)>> = Mutex::new(None);
 
+/// Each start brings the lock screen's tiles up anew, and with them an empty
+/// password field: this many unlocks phones may start within [`STARTS_WITHIN`]
+/// without one that works.
+const MAX_STARTS: usize = 3;
+const STARTS_WITHIN: Duration = Duration::from_secs(5 * 60);
+/// When phones started an unlock, since one last worked.
+static PHONE_STARTS: Mutex<Vec<Instant>> = Mutex::new(Vec::new());
+
+/// Notes a start `now`, or says that there were too many.
+fn may_start(starts: &mut Vec<Instant>, now: Instant) -> bool {
+    starts.retain(|at| now.saturating_duration_since(*at) < STARTS_WITHIN);
+    if starts.len() >= MAX_STARTS {
+        return false;
+    }
+    starts.push(now);
+    true
+}
+
+/// A phone unlocked this PC: its next starts count from none.
+fn forget_starts() {
+    PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+
 fn phone_request_ready(session: u32) -> bool {
     UNLOCKED_SINCE_START.load(Ordering::SeqCst) && session_locked(session)
 }
@@ -128,7 +150,7 @@ fn phone_request_ready(session: u32) -> bool {
 /// A local, paired phone asks to unlock: notes the request for the lock
 /// screen, or says which check failed. The checks are those of
 /// [`phone_request_ready`] and [`requested_phone`], plus this phone being
-/// enrolled and no other request waiting.
+/// enrolled, no other request waiting, and not too many of them.
 pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal> {
     let state = this_session().map(|session| session_info(session).0);
     from_phone_check(
@@ -141,6 +163,12 @@ pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal
     let now = Instant::now();
     if request.is_some_and(|(_, expires)| now < expires) {
         return Err(FromPhoneRefusal::Busy);
+    }
+    let locked_out = crate::core_host::node().is_some_and(|node| node.unlock_locked_out());
+    let mut starts = PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner());
+    if locked_out || !may_start(&mut starts, now) {
+        tracing::info!(locked_out, "unlock: a phone asks too often");
+        return Err(FromPhoneRefusal::TooOften);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
     Ok(())
@@ -194,6 +222,9 @@ pub enum Enrolled {
     /// The phone can't keep keys behind a strong biometric (Android 11+ and a
     /// Class 3 fingerprint or face), so it doesn't offer it (#578).
     NoBiometric,
+    /// The sign-in part and its key are gone from Windows, as after another account turned
+    /// its unlock off: turning the switch off and on puts them back.
+    NotRegistered,
     Failed,
 }
 
@@ -222,9 +253,12 @@ pub async fn enroll(phone: DeviceId, password: String) -> Enrolled {
     };
     // Sealed so only SYSTEM (the credential provider) can open it: from here on
     // this app only ever holds that, never the password.
-    let sealed = machine_public_key()
-        .ok_or_else(|| "no unlock key; turn it on again".to_owned())
-        .and_then(|public| system_seal::seal(&public, &sid, &bytes));
+    let Some(public) = machine_public_key() else {
+        wire::wipe(&mut bytes);
+        tracing::warn!("no unlock key; turn it on again");
+        return Enrolled::NotRegistered;
+    };
+    let sealed = system_seal::seal(&public, &sid, &bytes);
     wire::wipe(&mut bytes);
     let secret = match sealed {
         Ok(sealed) => Secret::new(sealed),

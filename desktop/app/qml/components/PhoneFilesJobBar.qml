@@ -15,13 +15,16 @@ Rectangle {
     height: pane.busy ? 52 : 0
     clip: true
     color: Theme.surfaceContainer
-    Behavior on height { NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.fadeNormal; easing.type: Easing.OutCubic } }
+    // Its room is there at once; it slides up into it.
+    Glide {}
     readonly property real progress: PhoneFiles.jobBytes > 0 ? Math.min(1, PhoneFiles.jobBytesDone / PhoneFiles.jobBytes)
         : PhoneFiles.jobFiles > 0 ? Math.min(1, PhoneFiles.jobFilesDone / PhoneFiles.jobFiles) : -1
     readonly property bool stoppable: ["open", "save", "upload", "delete", "move", "drag"].indexOf(PhoneFiles.job) >= 0
     readonly property string text: {
         const name = PhoneFiles.jobName
         const many = PhoneFiles.jobFiles > 0
+        if (PhoneFiles.jobWaiting)
+            return qsTranslate("SettingsPage", "Waiting for the phone")
         switch (PhoneFiles.job) {
         case "open": return qsTranslate("PhoneFilesPane", "Opening %1…").arg(name)
         case "save": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Saving %1…").arg(name)

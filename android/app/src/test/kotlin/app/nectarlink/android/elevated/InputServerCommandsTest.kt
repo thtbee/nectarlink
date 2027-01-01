@@ -33,56 +33,56 @@ class InputServerCommandsTest {
         """.trimIndent()
         val parents = mapOf(10 to 0, 11 to 0, 12 to 0, 13 to 20, 15 to 0, 16 to 0)
         assertEquals(
-            listOf(InputServer.OwnedProfile(10, "work")),
-            InputServer.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
+            listOf(HelperApps.OwnedProfile(10, "work")),
+            HelperApps.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
         )
     }
 
     @Test
     fun theAppsOwnCommandsRun() {
-        assertTrue(InputServer.isAllowedCommand("svc wifi enable"))
-        assertTrue(InputServer.isAllowedCommand("hotspot on"))
-        assertTrue(InputServer.isAllowedCommand("settings put system screen_brightness 128"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("svc wifi enable"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("hotspot on"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness 128"))
         // #1447: automatic brightness, and the ring, notification and alarm volumes only.
-        for (on in listOf(true, false)) assertTrue(InputServer.isAllowedCommand(InputServer.autoBrightnessCommand(on)))
-        assertFalse(InputServer.isAllowedCommand("settings put system screen_brightness_mode 2"))
+        for (on in listOf(true, false)) assertTrue(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.autoBrightnessCommand(on)))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness_mode 2"))
         for (stream in listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_ALARM)) {
-            assertTrue(InputServer.isAllowedCommand(InputServer.volumeCommand(stream, 7)))
+            assertTrue(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.volumeCommand(stream, 7)))
         }
-        assertFalse(InputServer.isAllowedCommand(InputServer.volumeCommand(AudioManager.STREAM_VOICE_CALL, 3)))
-        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set 7; reboot"))
-        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set -1"))
-        assertTrue(InputServer.isAllowedCommand("settings put system accelerometer_rotation 0"))
-        assertTrue(InputServer.isAllowedCommand("settings put system user_rotation 1"))
-        assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 4"))
-        assertFalse(InputServer.isAllowedCommand("settings put system accelerometer_rotation 1; reboot"))
-        assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 1 && reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.volumeCommand(AudioManager.STREAM_VOICE_CALL, 3)))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("media volume --stream 2 --set 7; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("media volume --stream 2 --set -1"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system accelerometer_rotation 0"))
+        assertTrue(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 4"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system accelerometer_rotation 1; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system user_rotation 1 && reboot"))
     }
 
     @Test
     fun notificationAccessTurnsOffAndOnForItsOwnUserAndNothingElse() {
         // #1625: the line the app sends, for the personal user and a work profile.
         for (user in listOf(0, 10)) {
-            val line = InputServer.listenerReconnectCommand(user)
-            assertTrue(InputServer.isAllowedCommand(line))
-            assertEquals(user, InputServer.listenerReconnectUser(line))
+            val line = HelperAllowedCommands.listenerReconnectCommand(user)
+            assertTrue(HelperAllowedCommands.isAllowedCommand(line))
+            assertEquals(user, HelperAllowedCommands.listenerReconnectUser(line))
         }
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect "))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect -1"))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0; reboot"))
-        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0 com.other/.Listener"))
-        assertFalse(InputServer.isAllowedCommand("notification-listener reconnect 0 && reboot"))
-        assertFalse(InputServer.isAllowedCommand("cmd notification allow_listener com.other/.Listener"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect "))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect -1"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect 0; reboot"))
+        assertNull(HelperAllowedCommands.listenerReconnectUser("notification-listener reconnect 0 com.other/.Listener"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("notification-listener reconnect 0 && reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd notification allow_listener com.other/.Listener"))
 
         // Off, then on, for NectarLink's own listener and that user only.
         val component = "${BuildConfig.APPLICATION_ID}/${app.nectarlink.android.notifications.NotificationListener::class.java.name}"
-        assertEquals(InputServer.LISTENER, app.nectarlink.android.notifications.NotificationListener::class.java.name)
+        assertEquals(HelperAllowedCommands.LISTENER, app.nectarlink.android.notifications.NotificationListener::class.java.name)
         assertEquals(
             listOf(
                 listOf("cmd", "notification", "disallow_listener", component, "10"),
                 listOf("cmd", "notification", "allow_listener", component, "10"),
             ),
-            InputServer.listenerReconnectCommands(10).map { it.toList() },
+            HelperAllowedCommands.listenerReconnectCommands(10).map { it.toList() },
         )
     }
 
@@ -90,31 +90,27 @@ class InputServerCommandsTest {
     fun locationTurnsOnAndOffAndNothingElse() {
         // Both ways for each, as the app picks one by Android version (#746).
         for (on in listOf(true, false)) {
-            val commands = InputServer.locationCommands(on)
+            val commands = HelperAllowedCommands.locationCommands(on)
             assertEquals(2, commands.size)
-            commands.forEach { assertTrue(it, InputServer.isAllowedCommand(it)) }
+            commands.forEach { assertTrue(it, HelperAllowedCommands.isAllowedCommand(it)) }
         }
-        assertEquals("cmd location set-location-enabled true", InputServer.locationCommands(true)[0])
-        assertEquals("settings put secure location_mode 0", InputServer.locationCommands(false)[1])
+        assertEquals("cmd location set-location-enabled true", HelperAllowedCommands.locationCommands(true)[0])
+        assertEquals("settings put secure location_mode 0", HelperAllowedCommands.locationCommands(false)[1])
         // Only on and off: no other location mode, other secure settings or anything appended.
-        assertFalse(InputServer.isAllowedCommand("settings put secure location_mode 1"))
-        assertFalse(InputServer.isAllowedCommand("settings put secure location_providers_allowed +gps"))
-        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true --user 10"))
-        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true; reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put secure location_mode 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put secure location_providers_allowed +gps"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd location set-location-enabled true --user 10"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("cmd location set-location-enabled true; reboot"))
     }
 
     @Test
-    fun aPcMayUninstallOtherAppsButNeverNectarLink() {
-        // The Google Play build never uninstalls through the shell: Android's own dialog asks.
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall com.example.app"))
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink.dev"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall sn.nectarlink.services"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall com.example.app; reboot"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall --user 0 com.example.app"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall com"))
-        assertFalse(InputServer.isAllowedCommand("pm uninstall "))
+    fun uninstallingIsNeverOneOfThePlainCommands() {
+        // Without a user, `pm uninstall` takes an app's clone and work copy too: only
+        // manageAnswer removes apps, for the main user.
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall com.example.app"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall --user 0 com.example.app"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall app.nectarlink"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm uninstall "))
     }
 
     @Test
@@ -158,10 +154,10 @@ class InputServerCommandsTest {
         assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
         // The one secure-settings grant the Play build's app may ask the helper for later,
         // and giving it back once nothing needs it.
-        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_GRANT))
-        assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
-        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_REVOKE))
-        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", InputServer.SECURE_SETTINGS_REVOKE)
+        assertEquals(BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.SECURE_SETTINGS_GRANT))
+        assertEquals(secure.joinToString(" "), HelperAllowedCommands.SECURE_SETTINGS_GRANT)
+        assertEquals(BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(HelperAllowedCommands.SECURE_SETTINGS_REVOKE))
+        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", HelperAllowedCommands.SECURE_SETTINGS_REVOKE)
     }
 
     /** The Play build doesn't write the phone's messages as the shell: not read, unread or deleted. */
@@ -175,18 +171,23 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcStartsTheCameraOrMicrophoneWithoutATapOnlyOutsidePlay() {
-        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
+        assertEquals(!BuildConfig.PLAY, HelperAllowedCommands.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
         assertEquals(!BuildConfig.PLAY, app.nectarlink.android.service.PcAutoStart.available)
     }
 
     @Test
     fun markingTextsReadAllowsTheWriteOnlyForTheChange() {
-        val commands = InputServer.smsReadCommands(42, "ignore").map { it.toList() }
+        val commands = HelperSms.smsReadCommands(42, "ignore").map { it.toList() }
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
                 listOf(
                     "content", "update", "--uri", "content://sms/inbox",
+                    "--bind", "read:i:1", "--bind", "seen:i:1",
+                    "--where", "thread_id=42 AND read=0",
+                ),
+                listOf(
+                    "content", "update", "--uri", "content://mms/inbox",
                     "--bind", "read:i:1", "--bind", "seen:i:1",
                     "--where", "thread_id=42 AND read=0",
                 ),
@@ -206,25 +207,25 @@ class InputServerCommandsTest {
                 listOf("content", "update", "--uri", "content://sms/42", "--bind", "read:i:0"),
                 back,
             ),
-            InputServer.smsUnreadCommands(false, 42, "ignore").map { it.toList() },
+            HelperSms.smsUnreadCommands(false, 42, "ignore").map { it.toList() },
         )
         assertEquals(
             "content://mms/7",
-            InputServer.smsUnreadCommands(true, 7, "ignore")[1][3],
+            HelperSms.smsUnreadCommands(true, 7, "ignore")[1][3],
         )
         assertEquals(
             listOf("content", "query", "--uri", "content://sms/42", "--projection", "read"),
-            InputServer.smsUnreadCheck(false, 42).toList(),
+            HelperSms.smsUnreadCheck(false, 42).toList(),
         )
-        assertEquals(0, InputServer.parseReadFlag("Row: 0 read=0\n"))
-        assertEquals(1, InputServer.parseReadFlag("Row: 0 read=1\n"))
-        assertNull(InputServer.parseReadFlag("No result found.\n"))
-        assertNull(InputServer.parseReadFlag("Error while accessing provider:sms\n"))
+        assertEquals(0, HelperSms.parseReadFlag("Row: 0 read=0\n"))
+        assertEquals(1, HelperSms.parseReadFlag("Row: 0 read=1\n"))
+        assertNull(HelperSms.parseReadFlag("No result found.\n"))
+        assertNull(HelperSms.parseReadFlag("Error while accessing provider:sms\n"))
     }
 
     @Test
     fun deletingAConversationIsScopedToItsNumberInBothStoresAndToTheDateThePcShowed() {
-        val upto = InputServer.SmsDeleteTarget.Upto(1_700_000_123_456)
+        val upto = HelperSms.SmsDeleteTarget.Upto(1_700_000_123_456)
         // The texts' dates keep their milliseconds while the conversation's is rounded down to
         // the second, so the bound is the end of that second; the picture messages' are in seconds.
         assertEquals(
@@ -234,14 +235,14 @@ class InputServerCommandsTest {
                 listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND date<=1700000123"),
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "ignore"),
             ),
-            InputServer.smsDeleteCommands(42, upto, "ignore").map { it.toList() },
+            HelperSms.smsDeleteCommands(42, upto, "ignore").map { it.toList() },
         )
         assertEquals(
             listOf(
                 listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123999"),
                 listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123"),
             ),
-            InputServer.smsDeleteChecks(42, upto).map { it.toList() },
+            HelperSms.smsDeleteChecks(42, upto).map { it.toList() },
         )
     }
 
@@ -250,17 +251,17 @@ class InputServerCommandsTest {
         // The conversation list says 12:00:00.000; its newest text is dated 12:00:00.734.
         val listed = 1_700_000_000_000L
         val newest = listed + 734
-        assertTrue(newest <= InputServer.smsDateBound("sms", listed))
+        assertTrue(newest <= HelperSms.smsDateBound("sms", listed))
         // A text a second later, which the PC never showed, stays.
-        assertTrue(listed + 1_000 > InputServer.smsDateBound("sms", listed))
+        assertTrue(listed + 1_000 > HelperSms.smsDateBound("sms", listed))
         // A bound already in milliseconds (the newest message the open conversation showed) keeps its second.
-        assertEquals(1_700_000_000_999L, InputServer.smsDateBound("sms", newest))
-        assertEquals(1_700_000_000L, InputServer.smsDateBound("mms", newest))
+        assertEquals(1_700_000_000_999L, HelperSms.smsDateBound("sms", newest))
+        assertEquals(1_700_000_000L, HelperSms.smsDateBound("mms", newest))
     }
 
     @Test
     fun deletingMessagesNamesOnlyThoseNumbersAndOnlyTheStoresTheyAreIn() {
-        val ids = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("sms:5,sms:6,mms:7")!!)
+        val ids = HelperSms.SmsDeleteTarget.Only(HelperSms.parseSmsIds("sms:5,sms:6,mms:7")!!)
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
@@ -268,72 +269,72 @@ class InputServerCommandsTest {
                 listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND _id IN (7)"),
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "default"),
             ),
-            InputServer.smsDeleteCommands(42, ids, "default").map { it.toList() },
+            HelperSms.smsDeleteCommands(42, ids, "default").map { it.toList() },
         )
-        val onlyPictures = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("mms:7")!!)
+        val onlyPictures = HelperSms.SmsDeleteTarget.Only(HelperSms.parseSmsIds("mms:7")!!)
         assertEquals(
             listOf(listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND _id IN (7)")),
-            InputServer.smsDeleteCommands(42, onlyPictures, "default").map { it.toList() }.drop(1).dropLast(1),
+            HelperSms.smsDeleteCommands(42, onlyPictures, "default").map { it.toList() }.drop(1).dropLast(1),
         )
         assertEquals(
             listOf(listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42 AND _id IN (7)")),
-            InputServer.smsDeleteChecks(42, onlyPictures).map { it.toList() },
+            HelperSms.smsDeleteChecks(42, onlyPictures).map { it.toList() },
         )
     }
 
     @Test
     fun anythingButNumbersIsRefusedBeforeAShellSeesIt() {
         for (bad in listOf("", "5", "sms:", "sms:x", "sms:5,", "sms:5;reboot", "sms:5 OR 1=1", "sms:-1", "sms:0", "wap:5", "sms:1234567890123456789")) {
-            assertNull(bad, InputServer.parseSmsIds(bad))
+            assertNull(bad, HelperSms.parseSmsIds(bad))
         }
-        val unread = InputServer.parseSmsUnreadRequest("3 mms 9")!!
+        val unread = HelperSms.parseSmsUnreadRequest("3 mms 9")!!
         assertEquals(Triple(3L, true, 9L), Triple(unread.seq, unread.mms, unread.id))
         for (bad in listOf("", "3 mms", "3 sms 9 9", "x sms 9", "3 wap 9", "3 sms 0", "3 sms 9;reboot", "3 sms -9")) {
-            assertNull(bad, InputServer.parseSmsUnreadRequest(bad))
+            assertNull(bad, HelperSms.parseSmsUnreadRequest(bad))
         }
-        val bounded = InputServer.parseSmsDeleteRequest("4 42 @1700000123456")!!
+        val bounded = HelperSms.parseSmsDeleteRequest("4 42 @1700000123456")!!
         assertEquals(Pair(4L, 42L), Pair(bounded.seq, bounded.thread))
-        assertEquals(1_700_000_123_456L, (bounded.target as InputServer.SmsDeleteTarget.Upto).before)
-        val some = InputServer.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!.target as InputServer.SmsDeleteTarget.Only
+        assertEquals(1_700_000_123_456L, (bounded.target as HelperSms.SmsDeleteTarget.Upto).before)
+        val some = HelperSms.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!.target as HelperSms.SmsDeleteTarget.Only
         assertEquals(listOf(5L), some.ids.sms)
         assertEquals(listOf(6L), some.ids.mms)
         // A conversation without its date, or a list that doesn't parse, deletes nothing.
         for (bad in listOf("", "4", "4 42", "4 0 @5", "4 x @5", "4 42 sms:5;reboot", "4 42 5", "4 42 sms:5 sms:6", "4 42 @", "4 42 @0", "4 42 @-5", "4 42 @x", "4 42 @5;reboot", "4 42 @5 sms:1")) {
-            assertNull(bad, InputServer.parseSmsDeleteRequest(bad))
+            assertNull(bad, HelperSms.parseSmsDeleteRequest(bad))
         }
     }
 
     @Test
     fun aClipboardWriteTheAppWaitsOnCarriesItsNumber() {
         // As the app sends it: text, no HTML (two spaces), not sensitive.
-        assertEquals(Pair(7L, "aGk=  0"), InputServer.parseClipboardWrite("7 aGk=  0"))
-        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), InputServer.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
+        assertEquals(Pair(7L, "aGk=  0"), HelperClipboard.parseClipboardWrite("7 aGk=  0"))
+        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), HelperClipboard.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
         for (bad in listOf("", "7", "7 ", "x aGk=  0", "-7 aGk=  0", " 7 aGk=  0", "1234567890123456789 aGk=  0")) {
-            assertNull(bad, InputServer.parseClipboardWrite(bad))
+            assertNull(bad, HelperClipboard.parseClipboardWrite(bad))
         }
     }
 
     @Test
     fun aClipboardWriteOnlyTookWhenItReadsBack() {
-        assertTrue(InputServer.clipboardTook("hello", "hello"))
+        assertTrue(HelperClipboard.clipboardTook("hello", "hello"))
         // Windows line ends read back as they were written, or as Android's.
-        assertTrue(InputServer.clipboardTook("a\r\nb", "a\nb"))
+        assertTrue(HelperClipboard.clipboardTook("a\r\nb", "a\nb"))
         // The shell can't read the clipboard: setPrimaryClip took it, nothing says otherwise.
-        assertTrue(InputServer.clipboardTook("hello", null))
+        assertTrue(HelperClipboard.clipboardTook("hello", null))
         // The phone kept what was there before, or nothing with text (#1049).
-        assertFalse(InputServer.clipboardTook("hello", "an older copy"))
-        assertFalse(InputServer.clipboardTook("hello", ""))
+        assertFalse(HelperClipboard.clipboardTook("hello", "an older copy"))
+        assertFalse(HelperClipboard.clipboardTook("hello", ""))
     }
 
     @Test
     fun aClipboardReadCarriesItsSequenceAndRoundTripsThroughTheAppParser() {
-        assertEquals(12L, InputServer.parseClipboardRead("12"))
-        assertEquals(12L, InputServer.parseClipboardRead(" 12 "))
+        assertEquals(12L, HelperClipboard.parseClipboardRead("12"))
+        assertEquals(12L, HelperClipboard.parseClipboardRead(" 12 "))
         for (bad in listOf("", " ", "x", "-1", "12 34", "1234567890123456789")) {
-            assertNull(bad, InputServer.parseClipboardRead(bad))
+            assertNull(bad, HelperClipboard.parseClipboardRead(bad))
         }
 
-        val emptyLine = InputServer.formatClipboardReadReply(
+        val emptyLine = HelperClipboard.formatClipboardReadReply(
             seq = 3L,
             text = null,
             html = null,
@@ -343,7 +344,7 @@ class InputServerCommandsTest {
         )
         assertEquals(Pair(3L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(emptyLine))
 
-        val blankLine = InputServer.formatClipboardReadReply(
+        val blankLine = HelperClipboard.formatClipboardReadReply(
             seq = 4L,
             text = "  \n ",
             html = null,
@@ -353,7 +354,7 @@ class InputServerCommandsTest {
         )
         assertEquals(Pair(4L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(blankLine))
 
-        val richLine = InputServer.formatClipboardReadReply(
+        val richLine = HelperClipboard.formatClipboardReadReply(
             seq = 5L,
             text = "你好, world",
             html = "<b>你好</b>",
@@ -375,7 +376,7 @@ class InputServerCommandsTest {
             Elevated.parseClipboardReadReply(richLine),
         )
 
-        val sensitiveOwnLine = InputServer.formatClipboardReadReply(
+        val sensitiveOwnLine = HelperClipboard.formatClipboardReadReply(
             seq = 6L,
             text = "secret",
             html = null,
@@ -404,19 +405,19 @@ class InputServerCommandsTest {
 
     @Test
     fun noRowsAreOnlyCountedFromARealResult() {
-        assertEquals(0, InputServer.parseRowCount("No result found.\n"))
-        assertEquals(2, InputServer.parseRowCount("Row: 0 _id=5\nRow: 1 _id=6\n"))
-        assertNull(InputServer.parseRowCount(""))
-        assertNull(InputServer.parseRowCount("Error while accessing provider:sms\n"))
+        assertEquals(0, HelperSms.parseRowCount("No result found.\n"))
+        assertEquals(2, HelperSms.parseRowCount("Row: 0 _id=5\nRow: 1 _id=6\n"))
+        assertNull(HelperSms.parseRowCount(""))
+        assertNull(HelperSms.parseRowCount("Error while accessing provider:sms\n"))
     }
 
     @Test
     fun theWriteModeIsPutBackToWhatItWas() {
-        assertEquals("ignore", InputServer.parseAppOpMode("WRITE_SMS: ignore\n"))
-        assertEquals("allow", InputServer.parseAppOpMode("WRITE_SMS: allow; time=+3d2h ago\n"))
-        assertEquals("default", InputServer.parseAppOpMode("No operations.\n"))
-        assertNull(InputServer.parseAppOpMode(""))
-        assertNull(InputServer.parseAppOpMode("WRITE_SMS: reboot"))
+        assertEquals("ignore", HelperSms.parseAppOpMode("WRITE_SMS: ignore\n"))
+        assertEquals("allow", HelperSms.parseAppOpMode("WRITE_SMS: allow; time=+3d2h ago\n"))
+        assertEquals("default", HelperSms.parseAppOpMode("No operations.\n"))
+        assertNull(HelperSms.parseAppOpMode(""))
+        assertNull(HelperSms.parseAppOpMode("WRITE_SMS: reboot"))
     }
 
     @Test
@@ -471,8 +472,8 @@ class InputServerCommandsTest {
               Max users: 4 (limit reached: false)
         """.trimIndent()
         assertEquals(
-            listOf(InputServer.OwnedProfile(999, "clone")),
-            InputServer.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
+            listOf(HelperApps.OwnedProfile(999, "clone")),
+            HelperApps.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
         )
 
         // AOSP UserManagerService.dumpUserLocked profile coverage (Work, Quiet Mode, Private Space, Clone, Locked, Secondary, Guest).
@@ -533,16 +534,16 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf(
-                InputServer.OwnedProfile(10, "work"),
-                InputServer.OwnedProfile(13, "clone"),
+                HelperApps.OwnedProfile(10, "work"),
+                HelperApps.OwnedProfile(13, "clone"),
             ),
-            InputServer.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
+            HelperApps.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
         )
-        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
-        assertTrue(InputServer.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
-        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
-        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
-        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.CLONE"))
+        assertTrue(HelperApps.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
+        assertTrue(HelperApps.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
+        assertTrue(HelperApps.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
+        assertFalse(HelperApps.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
+        assertFalse(HelperApps.isExcludedProfileType("android.os.usertype.profile.CLONE"))
 
         // Generic One UI / Knox Secure Folder fallback when type & flags are generic MANAGED_PROFILE.
         val samsungFallbackDumpsys = """
@@ -574,20 +575,20 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf(
-                InputServer.OwnedProfile(10, "work"),
-                InputServer.OwnedProfile(95, "clone"),
-                InputServer.OwnedProfile(128, "clone"),
+                HelperApps.OwnedProfile(10, "work"),
+                HelperApps.OwnedProfile(95, "clone"),
+                HelperApps.OwnedProfile(128, "clone"),
             ),
-            InputServer.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
+            HelperApps.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
         )
-        assertTrue(InputServer.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
-        assertTrue(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(HelperApps.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
         assertEquals(
-            emptyList<InputServer.OwnedProfile>(),
-            InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
+            emptyList<HelperApps.OwnedProfile>(),
+            HelperApps.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
         )
 
         // Captured from Honor MagicOS (HONOR MLY-AN00, Android 17, #896/#1152): App Twin uses
@@ -620,8 +621,8 @@ class InputServerCommandsTest {
                 State: RUNNING_UNLOCKED
         """.trimIndent()
         assertEquals(
-            listOf(InputServer.OwnedProfile(128, "clone")),
-            InputServer.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
+            listOf(HelperApps.OwnedProfile(128, "clone")),
+            HelperApps.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
         )
 
         // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
@@ -633,14 +634,14 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf("com.whatsapp"),
-            InputServer.parseQueryActivitiesPackages(activities),
+            HelperApps.parseQueryActivitiesPackages(activities),
         )
 
-        assertEquals(0, InputServer.parseAppWindowUser("0"))
-        assertEquals(999, InputServer.parseAppWindowUser("999"))
-        assertNull(InputServer.parseAppWindowUser("-1"))
-        assertNull(InputServer.parseAppWindowUser("100001"))
-        assertNull(InputServer.parseAppWindowUser("abc"))
+        assertEquals(0, HelperApps.parseAppWindowUser("0"))
+        assertEquals(999, HelperApps.parseAppWindowUser("999"))
+        assertNull(HelperApps.parseAppWindowUser("-1"))
+        assertNull(HelperApps.parseAppWindowUser("100001"))
+        assertNull(HelperApps.parseAppWindowUser("abc"))
 
         assertEquals(
             Elevated.SecondaryUserApp(10, "work", "com.slack", "Slack"),
@@ -661,10 +662,10 @@ class InputServerCommandsTest {
 
     @Test
     fun anythingElseIsRefused() {
-        assertFalse(InputServer.isAllowedCommand("settings put system screen_brightness 256"))
-        assertFalse(InputServer.isAllowedCommand("settings put global adb_enabled 1"))
-        assertFalse(InputServer.isAllowedCommand("reboot"))
-        assertFalse(InputServer.isAllowedCommand(""))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put system screen_brightness 256"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("settings put global adb_enabled 1"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("reboot"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand(""))
     }
 
     @Test
@@ -750,18 +751,18 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcsRequestsForAppsAreNotGeneralCommands() {
-        assertFalse(InputServer.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("pm clear --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("am force-stop --user 0 com.example.chat"))
-        assertFalse(InputServer.isAllowedCommand("pm enable --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm clear --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("am force-stop --user 0 com.example.chat"))
+        assertFalse(HelperAllowedCommands.isAllowedCommand("pm enable --user 0 com.example.chat"))
     }
 
     @Test
     fun shellContentUriValidationBlocksUnsafeSchemesAuthoritiesAndOwnProvider() {
         val pkg = "app.nectarlink"
-        assertTrue(InputServer.isSafeShellContentUri("content://media/external/images/media/42", "content", "media", pkg))
+        assertTrue(HelperClipboard.isSafeShellContentUri("content://media/external/images/media/42", "content", "media", pkg))
         assertTrue(
-            InputServer.isSafeShellContentUri(
+            HelperClipboard.isSafeShellContentUri(
                 "content://com.android.chrome.FileProvider/images/pic.png",
                 "content",
                 "com.android.chrome.FileProvider",
@@ -769,64 +770,64 @@ class InputServerCommandsTest {
             ),
         )
         assertTrue(
-            InputServer.isSafeShellContentUri(
+            HelperClipboard.isSafeShellContentUri(
                 "content://10@com.example.app.provider/img/1",
                 "content",
                 "10@com.example.app.provider",
                 pkg,
             ),
         )
-        assertFalse(InputServer.isSafeShellContentUri("file:///sdcard/a.png", "file", "", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://sms/inbox", "content", "sms", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://0@contacts/people/1", "content", "0@contacts", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.files/clipboard/Image.png", "content", "app.nectarlink.files", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://0@app.nectarlink.files/received/a.jpg", "content", "0@app.nectarlink.files", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.shizuku/x", "content", "app.nectarlink.shizuku", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("-uri", "content", "media", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://media/a\nb", "content", "media", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("file:///sdcard/a.png", "file", "", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://sms/inbox", "content", "sms", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://0@contacts/people/1", "content", "0@contacts", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://app.nectarlink.files/clipboard/Image.png", "content", "app.nectarlink.files", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://0@app.nectarlink.files/received/a.jpg", "content", "0@app.nectarlink.files", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://app.nectarlink.shizuku/x", "content", "app.nectarlink.shizuku", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("-uri", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://media/a\nb", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("", "content", "media", pkg))
     }
 
     @Test
     fun contentGetTypeAndImageClipMimeResolutionAvoidsUnnecessaryProbing() {
-        assertEquals("image/png", InputServer.parseContentGetType("Result: image/png\n"))
-        assertEquals("image/jpeg", InputServer.parseContentGetType("  Result: IMAGE/JPEG\r\n"))
-        assertNull(InputServer.parseContentGetType("Result: null\n"))
-        assertNull(InputServer.parseContentGetType("No result found.\n"))
-        assertNull(InputServer.parseContentGetType("Error while accessing provider\n"))
+        assertEquals("image/png", HelperClipboard.parseContentGetType("Result: image/png\n"))
+        assertEquals("image/jpeg", HelperClipboard.parseContentGetType("  Result: IMAGE/JPEG\r\n"))
+        assertNull(HelperClipboard.parseContentGetType("Result: null\n"))
+        assertNull(HelperClipboard.parseContentGetType("No result found.\n"))
+        assertNull(HelperClipboard.parseContentGetType("Error while accessing provider\n"))
 
         var probed = 0
         // Specific image MIME in ClipDescription resolves immediately without spawning content gettype.
-        assertEquals("image/webp", InputServer.resolveImageClipMime(listOf("image/webp")) { probed++; "image/png" })
+        assertEquals("image/webp", HelperClipboard.resolveImageClipMime(listOf("image/webp")) { probed++; "image/png" })
         assertEquals(0, probed)
 
         // Specific non-image MIME returns null immediately without probing.
-        assertNull(InputServer.resolveImageClipMime(listOf("application/pdf")) { probed++; "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/plain")) { probed++; "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("application/pdf")) { probed++; "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/plain")) { probed++; "image/png" })
         assertEquals(0, probed)
 
         // Wildcard image/* probes to refine or reject non-image provider types.
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "image/png" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; "image/png" })
         assertEquals(1, probed)
-        assertNull(InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
-        assertEquals("image/*", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; null })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
+        assertEquals("image/*", HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; null })
 
         // Empty or generic */* / text/uri-list descriptions probe and accept only image/*.
-        assertEquals("image/jpeg", InputServer.resolveImageClipMime(emptyList()) { "image/jpeg" })
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("*/*")) { "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { null })
+        assertEquals("image/jpeg", HelperClipboard.resolveImageClipMime(emptyList()) { "image/jpeg" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("*/*")) { "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { null })
 
         // Mixed descriptions with a concrete MIME type keep the fast path without probing.
         var mixedProbes = 0
         assertEquals(
             "image/jpeg",
-            InputServer.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
+            HelperClipboard.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
         )
         assertNull(
-            InputServer.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
+            HelperClipboard.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
         )
         assertEquals(0, mixedProbes)
     }
@@ -834,24 +835,24 @@ class InputServerCommandsTest {
     @Test
     fun readStreamCappedStopsOnceLimitIsExceeded() {
         assertEquals(
-            InputServer.ReadBytesResult.Empty,
-            InputServer.readStreamCapped(java.io.ByteArrayInputStream(ByteArray(0)), 16),
+            HelperClipboard.ReadBytesResult.Empty,
+            HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(ByteArray(0)), 16),
         )
         val exact = ByteArray(16) { it.toByte() }
-        val ok = InputServer.readStreamCapped(java.io.ByteArrayInputStream(exact), 16) as InputServer.ReadBytesResult.Ok
+        val ok = HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(exact), 16) as HelperClipboard.ReadBytesResult.Ok
         assertEquals(exact.toList(), ok.bytes.toList())
 
         val tooBig = ByteArray(17) { 1 }
         assertEquals(
-            InputServer.ReadBytesResult.TooLarge,
-            InputServer.readStreamCapped(java.io.ByteArrayInputStream(tooBig), 16),
+            HelperClipboard.ReadBytesResult.TooLarge,
+            HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(tooBig), 16),
         )
     }
 
     @Test
     fun clipboardImageControlLinesRoundTripThroughElevatedParser() {
         val uri = "content://com.android.chrome.FileProvider/images/photo.png"
-        val readyLine = InputServer.formatClipboardImageNotice(
+        val readyLine = HelperClipboard.formatClipboardImageNotice(
             imgSeq = 7L,
             mime = "image/png",
             size = 123_456L,
@@ -869,7 +870,7 @@ class InputServerCommandsTest {
             Elevated.parseClipboardImageEvent(readyLine),
         )
 
-        val largeLine = InputServer.formatClipboardImageTooLarge(uri, 1_700_000_001_000L)
+        val largeLine = HelperClipboard.formatClipboardImageTooLarge(uri, 1_700_000_001_000L)
         assertEquals(
             Elevated.ClipboardImageEvent.TooLarge(uri, 1_700_000_001_000L),
             Elevated.parseClipboardImageEvent(largeLine),
@@ -882,7 +883,7 @@ class InputServerCommandsTest {
         assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t0\t$b64Uri\t1000"))
         assertNull(
             Elevated.parseClipboardImageEvent(
-                "CLIPIMG\t1\timage/png\t${InputServer.MAX_AUTO_CLIP_IMAGE_BYTES + 1L}\t$b64Uri\t1000",
+                "CLIPIMG\t1\timage/png\t${HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES + 1L}\t$b64Uri\t1000",
             ),
         )
         assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t10\t!!!bad-b64!!!\t1000"))

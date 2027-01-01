@@ -6,6 +6,7 @@ import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Bundle
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import app.nectarlink.android.R
@@ -61,10 +62,14 @@ class WidgetsOnOldAndroidTest {
         )
         val states = listOf(null, emptyList(), listOf(pc(online = false)), listOf(pc(online = true)))
             .map { devices -> devices?.let { CoreState(status = CoreStatus.Ready("phone"), devices = it) } }
-        val sizes = listOf(Bundle(), options(110, 60), options(300, 60), options(300, 200))
-        for (widget in widgets) for (state in states) for (size in sizes) {
-            val drawn = widget.render(context, 1, size, state).apply(context, FrameLayout(context))
-            assertNotNull(widget.javaClass.simpleName, drawn)
+        val sizes = listOf(Bundle(), options(57, 60), options(110, 60), options(300, 60), options(300, 200), options(300, 420))
+        for (widget in widgets) for (state in states) for (size in sizes) for (look in WidgetLook.entries) {
+            val kind = WidgetKind.entries.first { it.provider == widget.javaClass }
+            // As it starts, and with everything the user can pick.
+            for (actions in listOf(null, kind.choices)) {
+                val drawn = widget.render(context, 1, size, state, WidgetConfig(look, actions)).apply(context, FrameLayout(context))
+                assertNotNull("${widget.javaClass.simpleName} $look", drawn)
+            }
         }
     }
 
@@ -82,6 +87,7 @@ class WidgetsOnOldAndroidTest {
         val drawn = NowPlayingWidgetProvider()
             .render(context, 1, Bundle(), CoreState(status = CoreStatus.Ready("phone"), devices = listOf(pc(online = true))))
             .apply(context, FrameLayout(context))
-        assertEquals(97, drawn.findViewById<ImageView>(R.id.np_play).imageAlpha)
+        val play = drawn.findViewById<ViewGroup>(R.id.np_controls).getChildAt(1)
+        assertEquals(97, play.findViewById<ImageView>(R.id.control_icon).imageAlpha)
     }
 }

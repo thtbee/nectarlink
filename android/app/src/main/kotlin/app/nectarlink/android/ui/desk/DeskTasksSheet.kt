@@ -118,6 +118,8 @@ private class Undo(val message: Int, val removed: List<RemovedTask>)
 @Composable
 private fun TasksBody(store: DeskTaskStore, minute: Long, edit: String?, onFirst: () -> Unit) {
     val tasks by store.tasks.collectAsStateWithLifecycle()
+    val saved by store.saved.collectAsStateWithLifecycle()
+    LaunchedEffect(store) { store.saveAgain() }
     var editing by remember { mutableStateOf(edit) }
     var undo by remember { mutableStateOf<Undo?>(null) }
     val access = rememberReminderAccess()
@@ -171,6 +173,7 @@ private fun TasksBody(store: DeskTaskStore, minute: Long, edit: String?, onFirst
         )
     }
 
+    if (!saved) Note(stringResource(R.string.desk_tasks_not_saved))
     if (tasks.any { !it.done && it.due != null }) ReminderNote(access)
 
     undo?.let { gone ->

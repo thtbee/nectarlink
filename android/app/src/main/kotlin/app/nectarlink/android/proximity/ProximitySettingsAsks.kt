@@ -16,6 +16,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
+import app.nectarlink.android.notifications.questionUri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +70,7 @@ object ProximitySettingsAsks {
             context,
             pcId.hashCode(),
             Intent(context, app.nectarlink.android.ui.MainActivity::class.java)
+                .setData(questionUri("away-settings", pcId))
                 .putExtra(EXTRA_OPEN_PC, pcId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -80,6 +83,7 @@ object ProximitySettingsAsks {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setTimeoutAfter(TIMEOUT_MS)
+            .setGroup(ownGroup(TAG, pcId))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification) }
     }

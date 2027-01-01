@@ -61,3 +61,7 @@ mod photo_mark_tests;
 
 #[cfg(test)]
 mod open_source_tests;
+
+/// Unpairing leaves nothing of a device behind that isn't meant to stay.
+#[cfg(test)]
+mod unpairing_tests;

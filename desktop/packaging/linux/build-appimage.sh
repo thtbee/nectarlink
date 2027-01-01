@@ -124,6 +124,44 @@ QTEOF
 bundle_qt_runtime
 bash "${SCRIPT_DIR}/write-notices.sh" "${APPDIR}/usr/share/doc/nectarlink" "${ARCH}" "${QT_NOTICES[@]}"
 
+# Qt's X11 plugin links these small libraries, which many desktops don't have:
+# without one the app ends before it opens a window (#1595). The .deb and .rpm
+# depend on them and install.sh installs them; an AppImage has to bring them.
+# Not libxkbcommon-x11, which has to match the system's own libxkbcommon.
+XCB_LIBS=(
+    libxcb-cursor0:libxcb-cursor.so.0
+    libxcb-icccm4:libxcb-icccm.so.4
+    libxcb-image0:libxcb-image.so.0
+    libxcb-keysyms1:libxcb-keysyms.so.1
+    libxcb-render-util0:libxcb-render-util.so.0
+    libxcb-util1:libxcb-util.so.1
+)
+bundle_xcb_libs() {
+    local entry package soname file license
+    local notices="${APPDIR}/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt"
+    if ! command -v dpkg-query >/dev/null 2>&1; then
+        echo "warning: not on Debian or Ubuntu; this AppImage needs the system's xcb-util libraries" >&2
+        return 0
+    fi
+    for entry in "${XCB_LIBS[@]}"; do
+        package="${entry%%:*}"
+        soname="${entry#*:}"
+        file="$(dpkg-query -L "${package}" | awk -v name="/${soname}" \
+            'substr($0, length($0) - length(name) + 1) == name { print }')"
+        license="/usr/share/doc/${package}/copyright"
+        if [[ ! -f "${file}" || ! -s "${license}" ]]; then
+            echo "error: ${package} doesn't have ${soname} and its license" >&2
+            exit 1
+        fi
+        install -m 0644 "${file}" "${APPDIR}/usr/lib/${soname}"
+        printf '\n%s\n%s\n\n' "${soname}" "$(printf '%*s' "${#soname}" '' | tr ' ' '-')" >> "${notices}"
+        cat "${license}" >> "${notices}"
+    done
+}
+if [[ ${#QT_NOTICES[@]} -gt 0 ]]; then
+    bundle_xcb_libs
+fi
+
 cat > "${APPDIR}/AppRun" <<'EOF'
 #!/usr/bin/env sh
 HERE="$(dirname "$(readlink -f "$0")")"

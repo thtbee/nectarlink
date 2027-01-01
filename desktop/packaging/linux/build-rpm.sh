@@ -101,6 +101,9 @@ Recommends:     xdg-utils
 Recommends:     wl-clipboard
 Recommends:     xclip
 Recommends:     libXtst
+Recommends:     libXi.so.6${LIB_SUFFIX}
+Recommends:     libXrandr.so.2${LIB_SUFFIX}
+Recommends:     libXss.so.1${LIB_SUFFIX}
 Recommends:     pulseaudio-utils
 Recommends:     pipewire-utils
 Recommends:     pipewire-gstreamer
@@ -137,13 +140,27 @@ cp -a "${TREE}/usr" "%{buildroot}/"
 /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
 /usr/share/icons/hicolor/*/apps/nectarlink.*
 /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg
+# Without Plasma the folders above the widget are only ours, and go with it.
+%dir /usr/share/plasma
+%dir /usr/share/plasma/plasmoids
+/usr/share/plasma/plasmoids/org.nectarlink.phone
+/usr/lib/udev/rules.d/70-nectarlink-uinput.rules
+/usr/lib/modules-load.d/nectarlink-uinput.conf
 ${CLI_FILES}
 
 %post
+if [ "\$1" -ge 2 ]; then sh /usr/lib/nectarlink/open-firewall.sh || :; fi
+# The rule for /dev/uinput counts now, not only after a restart.
+if [ -d /run/udev ]; then
+    modprobe -q uinput >/dev/null 2>&1 || :
+    udevadm control --reload-rules >/dev/null 2>&1 || :
+    udevadm trigger --sysname-match=uinput >/dev/null 2>&1 || :
+fi
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || :
 
 %postun
+if [ "\$1" -eq 0 ] && [ -d /run/udev ]; then udevadm control --reload-rules >/dev/null 2>&1 || :; fi
 update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || :
 EOF

@@ -114,6 +114,10 @@ pub mod qobject {
         /// Clears cached photo thumbnails and viewer files on disk (without touching phone photos).
         #[qinvokable]
         fn clear_photo_thumbnails(self: Pin<&mut Diagnostics>);
+        /// Gives back the space that opened files take in the phones' folders. They stay on
+        /// the phones.
+        #[qinvokable]
+        fn free_phone_copies(self: Pin<&mut Diagnostics>);
         /// Clears received file transfer history records (without deleting saved files in Downloads).
         #[qinvokable]
         fn clear_received_file_history(self: Pin<&mut Diagnostics>);
@@ -178,8 +182,8 @@ fn diagnose_in_background(mut object: Pin<&mut qobject::Diagnostics>, fix: Optio
     let spawned = std::thread::Builder::new().name("doctor".into()).spawn(move || {
         if let Some(fix) = fix {
             crate::doctor::fix(&fix);
-            // A reconnect needs a moment to show.
-            if fix == "reconnect" {
+            // A reconnect needs a moment to show, and so do the phones of an adb just started.
+            if fix == "reconnect" || fix == "start-adb" {
                 std::thread::sleep(std::time::Duration::from_secs(3));
             }
         }
@@ -256,18 +260,21 @@ fn compute_data_retention_json() -> String {
         transfer_records,
         crate::messages::cache_stats(),
         crate::photos::cache_stats(),
+        crate::storage::copies_here(),
     )
 }
 
 /// What Storage and privacy lists, as QML reads it: the core's counts, then
 /// notification history (count, on, image bytes), finished transfers, cached
-/// texts (threads, messages, attachment bytes) and photo thumbnails (files, bytes).
+/// texts (threads, messages, attachment bytes), photo thumbnails (files, bytes) and the
+/// phones' files that are downloaded in their folders (files, bytes).
 fn data_retention_json(
     counts: &nectarlink_core::DataRetentionCounts,
     (notification_history, notification_history_enabled, notification_image_bytes): (usize, bool, u64),
     transfer_records: usize,
     (cached_sms_threads, cached_sms_messages, message_attachment_bytes): (usize, usize, u64),
     (photo_thumb_files, photo_thumb_bytes): (usize, u64),
+    (phone_copies, phone_copy_bytes): (usize, u64),
 ) -> String {
     serde_json::json!({
         "clipboardItems": counts.clipboard_items,
@@ -284,6 +291,8 @@ fn data_retention_json(
         "messageAttachmentBytes": message_attachment_bytes,
         "photoThumbFiles": photo_thumb_files,
         "photoThumbBytes": photo_thumb_bytes,
+        "phoneCopies": phone_copies,
+        "phoneCopyBytes": phone_copy_bytes,
         "receivedFileRecords": counts.received_file_records as usize + transfer_records,
     })
     .to_string()
@@ -569,6 +578,17 @@ impl qobject::Diagnostics {
         self.clear_away(crate::photos::clear_cache);
     }
 
+    pub fn free_phone_copies(self: Pin<&mut Self>) {
+        self.clear_away(|| {
+            if !crate::storage::free_copies() {
+                show_message(tr!(
+                    "App",
+                    "Some files keep their copy here for now: the phone isn't connected, or a program has them open."
+                ));
+            }
+        });
+    }
+
     pub fn clear_received_file_history(self: Pin<&mut Self>) {
         self.clear_away(|| {
             if let Some(Err(e)) = core_host::node().map(|node| node.clear_received_file_history()) {
@@ -601,6 +621,9 @@ impl qobject::Diagnostics {
             crate::notification_store::clear_disk();
             crate::messages::clear_cache();
             crate::photos::clear_cache();
+            crate::calls::clear_photos();
+            crate::media::clear_art();
+            crate::chat_paste::sweep(std::time::Duration::ZERO);
             if failed {
                 show_message(tr!("App", "Some history couldn't be cleared. Try again."));
             } else {
@@ -690,7 +713,7 @@ mod tests {
             received_file_records: 5,
         };
         assert_eq!(
-            parse(&data_retention_json(&counts, (7, true, 4096), 3, (6, 120, 8192), (10, 65536))),
+            parse(&data_retention_json(&counts, (7, true, 4096), 3, (6, 120, 8192), (10, 65536), (3, 70))),
             serde_json::json!({
                 "clipboardItems": 4,
                 "clipboardBytes": 2048,
@@ -706,6 +729,8 @@ mod tests {
                 "messageAttachmentBytes": 8192,
                 "photoThumbFiles": 10,
                 "photoThumbBytes": 65536,
+                "phoneCopies": 3,
+                "phoneCopyBytes": 70,
                 // The core's received files and the finished transfers here.
                 "receivedFileRecords": 8,
             })

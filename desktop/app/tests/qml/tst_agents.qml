@@ -51,6 +51,8 @@ Item {
             Agents.confirmation = ""
             Agents.sendFolders = "[]"
             Preferences.agentAccessEnabled = true
+            Preferences.localApiEnabled = false
+            Agents.clients = "[]"
             folderAsked.clear()
             Agents.calls = []
             Agents.devices = JSON.stringify([{ id: "a", name: "Pixel 9" }, { id: "b", name: "Tablet" }])
@@ -73,6 +75,27 @@ Item {
             details.contentY = details.contentHeight - details.height
             tryVerify(() => !more.visible)
             verify(target.mapToItem(null, 0, 0).y < details.mapToItem(null, 0, 0).y)
+        }
+
+        function test_photos_are_shown_before_they_can_be_deleted() {
+            const request = {
+                id: "cf_1", client: "Helper", action: "photos.delete", title: "Delete photos", device: "Pixel 9",
+                target: [{ label: "photos", value: "2" }, { label: "does", value: "trash" }], details: [],
+                canRemember: false, photos: [], loading: true
+            }
+            Agents.confirmation = JSON.stringify(request)
+            tryVerify(() => sheet.opened)
+            const allow = findChild(root.Window.contentItem, "agentAllow")
+            const photos = findChild(root.Window.contentItem, "agentPhotos")
+            const unseen = findChild(root.Window.contentItem, "agentPhotosUnseen")
+            tryVerify(() => sheet.armed, 3000)
+            verify(!allow.enabled, "nothing to see yet")
+            request.loading = false
+            request.photos = ["", ""]
+            Agents.confirmation = JSON.stringify(request)
+            tryVerify(() => allow.enabled, 3000)
+            verify(photos.visible)
+            verify(unseen.visible && unseen.text.indexOf("2") >= 0)
         }
 
         function test_a_short_request_has_nothing_to_scroll() {
@@ -112,6 +135,58 @@ Item {
             askToSend(false)
             verify(sheetButton("Send once"))
             verify(!sheetButton("Always from this folder"))
+        }
+
+        function test_a_tool_of_the_local_api_is_named_as_one() {
+            Agents.confirmation = JSON.stringify({
+                id: "cf_3", client: "Local automation API", action: "phone.type", title: "Type on the phone",
+                device: "Pixel 9", target: [], details: [{ label: "text", value: "hi" }], canRemember: true, api: true
+            })
+            tryVerify(() => sheet.opened)
+            const whose = findChild(root.Window.contentItem, "agentWhose")
+            verify(whose.text.indexOf("local automation API") >= 0)
+            verify(sheetButton("Always allow for tools") && !sheetButton("Always allow for this agent"))
+        }
+
+        function test_the_local_api_shows_with_agent_access_off() {
+            const tool = { id: "local_api", label: "local api", name: "Local automation API", api: true, preset: "custom",
+                           grants: [], devices: null, remembered: ["link.open"], paused: false, lastUsed: 5 }
+            Agents.clients = JSON.stringify([tool])
+            Preferences.agentAccessEnabled = false
+            const card = findChild(section, "agentClients")
+            verify(!card.visible, "off, it isn't there")
+            Preferences.localApiEnabled = true
+            tryVerify(() => card.visible)
+            const button = text => root.find(card, i => i.text === text && i.clicked !== undefined && i.visible)
+            tryVerify(() => button("Pause") !== null)
+            verify(!button("Connect") && !button("Remove"), "it isn't connected or removed here")
+            verify(findChild(section, "agentSendFolders").visible)
+            button("Permissions").clicked()
+            tryVerify(() => button("Ask again") !== null)
+            verify(!root.find(card, i => i.text === "Only chosen devices" && i.visible))
+        }
+
+        function test_the_row_says_which_pause_it_is_and_resume_ends_either() {
+            const show = (paused, asksPaused) => {
+                Agents.clients = JSON.stringify([{ id: "local_api", label: "local api", name: "Local automation API",
+                    api: true, preset: "custom", grants: [], devices: null, remembered: [], paused: paused,
+                    asksPaused: asksPaused, lastUsed: 5 }])
+            }
+            const titled = text => root.find(findChild(section, "agentClients"), i => i.title === text) !== null
+            const button = text => root.find(findChild(section, "agentClients"),
+                                             i => i.text === text && i.clicked !== undefined && i.visible)
+            Preferences.localApiEnabled = true
+            for (const [paused, asks, title] of [
+                    [false, true, "Local automation API · requests that ask you are paused"],
+                    [true, false, "Local automation API · paused"]]) {
+                show(paused, asks)
+                tryVerify(() => titled(title), 3000, title)
+                button("Resume").clicked()
+                compare(Agents.calls[Agents.calls.length - 1], ["setPaused", "local_api", false])
+            }
+            show(false, false)
+            tryVerify(() => titled("Local automation API"))
+            verify(button("Pause") !== null)
         }
 
         function test_other_requests_say_nothing_about_folders() {

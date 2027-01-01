@@ -94,7 +94,7 @@ fn fit(square: &Bitmap) -> Result<Vec<u8>, String> {
             return Ok(png);
         }
     }
-    Err(tr!("Deck", "That picture has too much detail to send to a phone. Try a simpler one."))
+    Err(tr!("Deck", "That picture has too much detail. Try a simpler one."))
 }
 
 /// Keeps `png` as `deck-images/<id>.png` and returns its ID. Until a tile

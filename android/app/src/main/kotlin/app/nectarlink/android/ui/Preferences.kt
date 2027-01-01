@@ -5,6 +5,7 @@ package app.nectarlink.android.ui
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import app.nectarlink.android.core.StartEmptyKind
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.normalizeHomeCardHex
@@ -302,6 +303,10 @@ class Preferences(context: Context) {
         internal const val THEME = "theme"
         /** Set by Quit, cleared when NectarLink starts again. */
         private const val APP_QUIT = "app_quit"
+        /** With [APP_QUIT]: Android's own Stop button quit it, not Quit in the app. */
+        private const val ANDROID_STOPPED = "android_stopped"
+        /** When Android's Stop button was last used, so each use counts once. */
+        private const val ANDROID_STOP_AT = "android_stop_at"
         internal const val MODE = "mode"
         internal const val SEED = "seed"
         internal const val DYNAMIC = "dynamic_color"
@@ -336,7 +341,25 @@ class Preferences(context: Context) {
         internal const val BACKGROUND_SERVICE_ENABLED = "background_service_enabled"
         private const val SELECTED_HOME_DEVICE_ID = "selected_home_device_id"
         internal const val AWAY_MODE = "away_mode"
+        internal const val START_EMPTY = "start_empty"
         private const val OWN_NAME = "own_name"
+
+        /**
+         * Android's backup brings this file to a new or reset phone, but never the core's folder
+         * with the identity and the paired devices. So settings without that folder are a restored
+         * copy, and what was about the old install goes: first run done, the phone's own name, the
+         * device picked on Home, and having been quit. How the app looks and works stays. Before
+         * anything reads them.
+         */
+        fun forgetOldPhone(context: Context) {
+            if (context.noBackupFilesDir.resolve(CORE_FOLDER).exists()) return
+            val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            if (OF_ONE_PHONE.none(prefs::contains)) return
+            prefs.edit { for (key in OF_ONE_PHONE) remove(key) }
+        }
+
+        /** The core's data in [Context.getNoBackupFilesDir]: this phone's identity and pairings. */
+        internal const val CORE_FOLDER = "core"
 
         /** The name the user gave this phone, or "" for Android's (#648). */
         fun ownName(context: Context): String =
@@ -355,13 +378,18 @@ class Preferences(context: Context) {
         private const val WALKTHROUGH_STEP = "walkthrough_step"
         private const val WHATS_NEW_GUIDE_DISMISSED = "whats_new_guide_dismissed"
 
+        /** What [forgetOldPhone] doesn't take along to another phone. */
+        private val OF_ONE_PHONE = listOf(
+            WALKTHROUGH_COMPLETED, WALKTHROUGH_STEP, OWN_NAME, SELECTED_HOME_DEVICE_ID, APP_QUIT, ANDROID_STOPPED, ANDROID_STOP_AT,
+        )
+
         /**
          * The look of an app nobody chose one for: Bloom, as on the PC. The app started with
          * Graphite up to 0.1.7, so whoever used it then and never picked a look keeps that one.
          */
         internal fun firstTheme(usedBefore: Boolean): String = if (usedBefore) "graphite" else Appearance().theme
 
-        private fun wasUpdated(context: Context): Boolean = runCatching {
+        internal fun wasUpdated(context: Context): Boolean = runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             info.lastUpdateTime > info.firstInstallTime
         }.getOrDefault(false)
@@ -464,6 +492,19 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(HIDE_FROM_RECENTS, false)
 
+        /** What this phone deletes from itself each time NectarLink starts (#1810): nothing by default. */
+        fun startEmpty(context: Context): Set<StartEmptyKind> = StartEmptyKind.read(
+            context.applicationContext
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getString(START_EMPTY, null),
+        )
+
+        fun setStartEmpty(context: Context, kinds: Set<StartEmptyKind>) {
+            context.applicationContext
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .edit { putString(START_EMPTY, StartEmptyKind.write(kinds)) }
+        }
+
         fun isAwayModeEnabled(context: Context): Boolean =
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
@@ -514,9 +555,34 @@ class Preferences(context: Context) {
                 .getBoolean(APP_QUIT, false)
 
         fun setAppQuit(context: Context, quit: Boolean) {
-            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-                .edit { putBoolean(APP_QUIT, quit) }
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit {
+                putBoolean(APP_QUIT, quit)
+                remove(ANDROID_STOPPED)
+            }
         }
+
+        /**
+         * Android's Stop button ended NectarLink at [at] (`ApplicationExitInfo`'s time): it's quit
+         * from now on. Only once for each use, and Quit in the app stays that.
+         */
+        fun noteAndroidStop(context: Context, at: Long) {
+            val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            if (prefs.getLong(ANDROID_STOP_AT, 0) == at) return
+            val quit = prefs.getBoolean(APP_QUIT, false)
+            prefs.edit {
+                putLong(ANDROID_STOP_AT, at)
+                if (!quit) {
+                    putBoolean(APP_QUIT, true)
+                    putBoolean(ANDROID_STOPPED, true)
+                }
+            }
+        }
+
+        /** Whether it's quit because of Android's Stop button: a tap on a widget or tile starts it again. */
+        fun isStoppedByAndroid(context: Context): Boolean =
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE).let {
+                it.getBoolean(APP_QUIT, false) && it.getBoolean(ANDROID_STOPPED, false)
+            }
 
         /**
          * Calls [changed] on the main thread whenever Quit is chosen or undone, until the

@@ -50,10 +50,9 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zbus::{
-    blocking::{Connection, Proxy},
-    zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value},
-};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
+
+use super::dbus::{Connection, Proxy};
 
 /// The method id written into the key file for this protector. 0 is no
 /// protection, 1 Windows' and 2 macOS'.
@@ -97,6 +96,8 @@ pub enum Problem {
     /// The keyring has no wrapping key that opens the device key, though it was
     /// sealed with one.
     Missing,
+    /// A keyring runs, but nobody has made a wallet or keyring in it yet.
+    NoStore,
     /// The device key's file can't be read at the moment.
     Unreadable,
 }
@@ -549,7 +550,7 @@ fn run_prompt(conn: &Connection, prompt: &OwnedObjectPath, ask: bool) -> Result<
     let mut done = p.receive_signal("Completed").map_err(dbus)?;
     p.call_method("Prompt", &("",)).map_err(dbus)?;
     let Some(msg) = done.next() else { return Ok(false) };
-    let (dismissed, _result): (bool, OwnedValue) = msg.body().deserialize().map_err(dbus)?;
+    let (dismissed, _result): (bool, OwnedVariant) = msg.body().deserialize().map_err(dbus)?;
     Ok(!dismissed)
 }
 
@@ -585,7 +586,7 @@ fn open_collection(conn: &Connection, service: &Proxy<'_>) -> Result<OwnedObject
     let collection: OwnedObjectPath = service.call("ReadAlias", &("default",)).map_err(dbus)?;
     if collection.as_str() == "/" {
         tracing::info!("no default keyring");
-        return Err(Problem::Missing);
+        return Err(Problem::NoStore);
     }
     if is_locked(conn, &collection)? { Err(Problem::Locked) } else { Ok(collection) }
 }
@@ -599,11 +600,7 @@ impl SecretService {
     /// A connection of its own for each look: a kept one could answer for a
     /// keyring that was replaced meanwhile.
     fn connect(timeout: Duration) -> Result<Connection, Problem> {
-        zbus::blocking::connection::Builder::session()
-            .map_err(dbus)?
-            .method_timeout(timeout)
-            .build()
-            .map_err(dbus)
+        super::session_bus_within(timeout).map_err(dbus)
     }
 
     fn find_kind(kind: &str, look: Look) -> Result<Found, Problem> {
@@ -615,8 +612,8 @@ impl SecretService {
         if look == Look::IfOpen {
             open_collection(&conn, &service)?;
         }
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
 
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
         let search = || -> Result<(Vec<OwnedObjectPath>, Vec<OwnedObjectPath>), Problem> {
@@ -660,8 +657,8 @@ impl SecretService {
     fn remove_kind(kind: &str, key: &Key) -> Result<(), Problem> {
         let conn = Self::connect(CALL_TIMEOUT)?;
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
         let (unlocked, _): (Vec<OwnedObjectPath>, Vec<OwnedObjectPath>) =
             service.call("SearchItems", &(&attributes,)).map_err(dbus)?;
@@ -683,12 +680,12 @@ impl SecretService {
         let conn = Self::connect(CALL_TIMEOUT)?;
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
         let collection = open_collection(&conn, &service)?;
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
-        let properties: HashMap<&str, Value<'_>> = HashMap::from([
-            ("org.freedesktop.Secret.Item.Label", Value::from("NectarLink device key protection")),
-            ("org.freedesktop.Secret.Item.Attributes", Value::from(attributes)),
+        let properties: HashMap<&str, Variant<'_>> = HashMap::from([
+            ("org.freedesktop.Secret.Item.Label", Variant::from("NectarLink device key protection")),
+            ("org.freedesktop.Secret.Item.Attributes", Variant::from(attributes)),
         ]);
         let secret: Secret<'_> = (session.as_ref(), Vec::new(), key.to_vec(), "application/octet-stream");
         let collection = proxy(&conn, collection.as_str(), COLLECTION_IFACE)?;
@@ -765,6 +762,8 @@ mod tests {
         user_unlocks: std::cell::Cell<bool>,
         asked: std::cell::Cell<u32>,
         looked: std::cell::Cell<u32>,
+        /// It runs, with no wallet in it.
+        empty: std::cell::Cell<bool>,
         /// Takes an item, and forgets it.
         forgets: std::cell::Cell<bool>,
     }
@@ -785,6 +784,9 @@ mod tests {
             if self.gone.get() {
                 return Err(Problem::Unreachable);
             }
+            if self.empty.get() && look == Look::IfOpen {
+                return Err(Problem::NoStore);
+            }
             if self.locked.get() && look == Look::IfOpen {
                 return Err(Problem::Locked);
             }
@@ -798,6 +800,9 @@ mod tests {
             Ok(Found { keys: self.items.borrow().clone(), locked: false })
         }
         fn add(&self, key: &Key) -> Result<(), Problem> {
+            if self.empty.get() {
+                return Err(Problem::NoStore);
+            }
             if !self.forgets.get() {
                 self.items.borrow_mut().push(*key);
             }
@@ -818,6 +823,19 @@ mod tests {
         std::fs::write(dir.path().join(IDENTITY), &file).unwrap();
         std::fs::write(dir.path().join(CLIPBOARD), CLIPBOARD_KEY).unwrap();
         (dir, file)
+    }
+
+    #[test]
+    fn without_a_wallet_it_says_so_and_changes_nothing() {
+        let (dir, file) = plain_folder();
+        let keyring = TestKeyring::default();
+        keyring.empty.set(true);
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot")), Err(Problem::NoStore));
+        assert_eq!(read(dir.path(), IDENTITY), file);
+        assert_eq!(Wish::read(dir.path()), None);
+        // Once there's one, it works.
+        keyring.empty.set(false);
+        assert_eq!(turn_on_with(dir.path(), &keyring, Some("boot")), Ok(Place::AfterRestart));
     }
 
     const CLIPBOARD: &str = "clipboard_history.key";
@@ -1110,7 +1128,7 @@ mod tests {
         SecretService::remove_kind(kind, &[43; KEY_LEN]).unwrap();
         assert_eq!(find(Look::IfOpen).unwrap().keys, [key]);
 
-        let conn = Connection::session().unwrap();
+        let conn = Connection::open(zbus::connection::Builder::session()).unwrap();
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE).unwrap();
 
         // Locked: no prompt, no wait, and never taken for a missing entry.
@@ -1130,7 +1148,7 @@ mod tests {
             service.call("SearchItems", &(&attributes,)).unwrap();
         for item in unlocked.into_iter().chain(locked) {
             let item = proxy(&conn, item.as_str(), ITEM_IFACE).unwrap();
-            let _ = item.call::<_, _, OwnedObjectPath>("Delete", &());
+            let _ = item.call::<_, OwnedObjectPath>("Delete", &());
         }
     }
 }

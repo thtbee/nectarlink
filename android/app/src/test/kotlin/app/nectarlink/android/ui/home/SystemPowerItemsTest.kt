@@ -8,6 +8,7 @@ import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
 import app.nectarlink.core.Link
+import app.nectarlink.core.PcBacklight
 import app.nectarlink.core.Upgrade
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +59,7 @@ class SystemPowerItemsTest {
             "device.pc_restart" to updatePc,
             "device.pc_hibernate" to updatePc,
             "device.pc_screen_off" to updatePc,
+            "device.pc_brightness" to updatePc,
             "device.unlock_from_phone" to updatePc,
         ),
         deckState = radios(wifi = true, bluetooth = null),
@@ -69,6 +71,7 @@ class SystemPowerItemsTest {
         "device.pc_restart",
         "device.pc_hibernate",
         "device.pc_screen_off",
+        "device.pc_brightness",
         "device.unlock_from_phone",
     )
 
@@ -86,6 +89,7 @@ class SystemPowerItemsTest {
         // Linux unlocks only when its lock screen asks the phone.
         assertEquals(ItemBlock.NOT_ON_THIS_PC, block(HomeCardItemIds.UNLOCK))
         assertEquals(ItemBlock.NOT_ON_THIS_PC, block(HomeCardItemIds.SCREEN_OFF))
+        assertEquals(ItemBlock.NOT_ON_THIS_PC, block(HomeCardItemIds.BRIGHTNESS))
     }
 
     @Test
@@ -176,6 +180,44 @@ class SystemPowerItemsTest {
     }
 
     @Test
+    fun brightnessShowsOnceThePcSaysWhichScreensItCanSet() {
+        val brightness = HomeCardItemIds.BRIGHTNESS
+        val panel = listOf(PcBacklight(id = "panel", name = "", builtIn = true, brightness = 60u))
+        val laptop = pc(os = "windows", available = everything)
+        assertTrue(systemPowerItemReady(laptop, brightness, panel))
+        assertNull(systemPowerItemBlock(laptop, brightness, panel))
+        assertFalse(systemPowerItemReady(laptop, brightness))
+        assertNull(systemPowerItemBlock(laptop, brightness))
+        assertFalse(systemPowerItemReady(laptop, brightness, emptyList()))
+        assertEquals(ItemBlock.NOT_ON_THIS_PC, systemPowerItemBlock(laptop, brightness, emptyList()))
+        assertFalse(brightnessOffered(oldLinux))
+        assertFalse(systemPowerItemReady(oldLinux, brightness, panel))
+        val turnedOff = FeatureStatus.Locked(Upgrade("enableToggle", "pc_actions", 0u))
+        val off = pc(
+            os = "windows",
+            available = emptyList(),
+            locked = mapOf("device.pc_actions" to turnedOff, "device.pc_brightness" to turnedOff),
+        )
+        assertFalse(brightnessOffered(off))
+        assertEquals(ItemBlock.TURNED_OFF, systemPowerItemBlock(off, brightness))
+    }
+
+    @Test
+    fun switchesAndSlidersHaveARowOfTheirOwnBetweenTheTiles() {
+        val (radios, brightness) = HomeCardItemIds.RADIOS to HomeCardItemIds.BRIGHTNESS
+        val (lock, sleep) = HomeCardItemIds.LOCK to HomeCardItemIds.SLEEP
+        assertEquals(emptyList<List<String>>(), systemPowerRows(emptyList()))
+        assertEquals(
+            listOf(listOf(radios), listOf(brightness), listOf(lock, sleep)),
+            systemPowerRows(listOf(radios, brightness, lock, sleep)),
+        )
+        assertEquals(
+            listOf(listOf(lock), listOf(brightness), listOf(sleep), listOf(radios)),
+            systemPowerRows(listOf(lock, brightness, sleep, radios)),
+        )
+    }
+
+    @Test
     fun aPcThatHasntSaidYetBlocksNothingButShowsNothingItNeedsToSay() {
         val unknown = pc(os = "linux", available = emptyList(), deckState = null)
         for (id in spec.choosableItems) assertNull(id, systemPowerItemBlock(unknown, id))
@@ -200,7 +242,16 @@ class SystemPowerItemsTest {
             ids.take(6),
         )
         assertTrue(rows.take(6).all { it.checked && it.block == null })
-        assertEquals(listOf(HomeCardItemIds.UNLOCK, HomeCardItemIds.HIBERNATE, HomeCardItemIds.RESTART, HomeCardItemIds.SCREEN_OFF), ids.drop(6))
+        assertEquals(
+            listOf(
+                HomeCardItemIds.BRIGHTNESS,
+                HomeCardItemIds.UNLOCK,
+                HomeCardItemIds.HIBERNATE,
+                HomeCardItemIds.RESTART,
+                HomeCardItemIds.SCREEN_OFF,
+            ),
+            ids.drop(6),
+        )
         assertTrue(rows.drop(6).all { !it.checked && it.block != null && !it.canUp && !it.canDown })
         assertFalse(rows.first().canUp)
         assertFalse(rows[5].canDown)

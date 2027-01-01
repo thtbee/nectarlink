@@ -67,7 +67,7 @@ ColumnLayout {
 
                 Txt {
                     Layout.fillWidth: true
-                    text: qsTranslate("WalkthroughPage", "Scan this with the phone's camera to open the download page there, then open the .apk file it downloads.")
+                    text: qsTranslate("WalkthroughPage", "Scan this with the phone's camera, then download the .apk file and open it.")
                     role: "bodySmall"
                     color: Theme.surfaceContentVariant
                     wrapMode: Text.WordWrap
@@ -143,15 +143,6 @@ ColumnLayout {
                     role: "title"
                     wrapMode: Text.WordWrap
                 }
-            }
-
-            Txt {
-                Layout.fillWidth: true
-                visible: !usbPane.active
-                text: qsTranslate("WalkthroughPage", "NectarLink downloads what it needs and guides you step by step.")
-                role: "bodySmall"
-                color: Theme.surfaceContentVariant
-                wrapMode: Text.WordWrap
             }
 
             Button {

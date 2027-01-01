@@ -30,12 +30,16 @@ pub struct ConfirmRequest {
     pub target: Vec<(String, String)>,
     /// Everything else, as label and value pairs, shown in full.
     pub details: Vec<(String, String)>,
+    /// It comes from a tool that uses the local automation API, not from an agent.
+    pub api: bool,
     /// Whether "Always allow for this agent" may be offered; with `outside`,
     /// "Always from this folder", the one named in `target`.
     pub can_remember: bool,
     /// It sends files that aren't in a folder agents may send from
     /// ([`crate::folders`]), which is why it's asked about.
     pub outside: bool,
+    /// The photos and videos it's about: the phone and their IDs, for the window to show them.
+    pub photos: Option<(DeviceId, Vec<String>)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +58,11 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// Shows the request in NectarLink's own window and resolves with the
     /// user's answer, or `Expired` after `expires_s`.
     fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision>;
+
+    /// Whether the local automation API is on. Asked again once the user has answered.
+    fn api_on(&self) -> bool {
+        false
+    }
 
     /// The notifications currently on each paired device, as the app shows them.
     fn notifications(&self) -> Vec<(DeviceId, Notification)>;
@@ -100,6 +109,14 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// An agent called: its activity row and "last used" are saved, so the
     /// app can show them.
     fn agent_called(&self) {}
+
+    /// Takes confirmations off the screen, by their IDs, because the agent may no longer do what
+    /// it asked: each resolves as `Expired`.
+    fn withdraw(&self, _ids: &[String]) {}
+
+    /// The user allowed something `client` no longer waits for, so nothing was done: the agent
+    /// has to ask again.
+    fn allowed_late(&self, _client: &str) {}
 
     /// Locks, sleeps, hibernates or shuts down this PC.
     fn pc_power(&self, _action: PowerAction) -> Result<(), String> {

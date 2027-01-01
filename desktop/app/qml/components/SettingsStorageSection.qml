@@ -20,11 +20,31 @@ SettingsSection {
     prefetch: page.buildRest
     onToggled: page.toggleSection("storage")
 
+    // Empty at each start (#1810). Turning it on asks, as it deletes from then on; it
+    // begins with every kind, and with none left it's off again.
+    readonly property var startEmptyKinds: Preferences.startEmpty.split(",").filter((kind) => kind.length > 0)
+    function pickStartEmpty(on) {
+        if (!on) {
+            Preferences.startEmpty = ""
+            return
+        }
+        clearOneSheet.load().ask(
+            qsTranslate("SettingsPage", "Start empty each time?"),
+            qsTranslate("SettingsPage", "From the next start on, NectarLink deletes this PC's clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can't be undone. Pinned clips, files and what hasn't been sent yet stay, and your other devices keep their copies."),
+            () => Preferences.startEmpty = "clipboard,transfers,chats,notifications,timeline",
+            qsTranslate("SettingsPage", "Turn on"))
+    }
+    function flipStartEmpty(kind) {
+        Preferences.startEmpty = (startEmptyKinds.indexOf(kind) >= 0
+            ? startEmptyKinds.filter((k) => k !== kind) : startEmptyKinds.concat([kind])).join(",")
+    }
+
     Card {
         width: parent.width
         Column {
             width: parent.width
 
+            Glides {}
             ListRow {
                 width: parent.width
                 visible: Preferences.hideFromScreenCaptureSupported
@@ -47,7 +67,7 @@ SettingsSection {
                 iconPath: StrokeIcons.shield
                 title: qsTranslate("SettingsPage", "Send a daily count")
                 newKey: "daily-count"
-                description: qsTranslate("SettingsPage", "Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.")
+                description: qsTranslate("SettingsPage", "Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for this count. Nothing personal.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Send a daily count")
                     checked: Preferences.dailyCount
@@ -71,7 +91,7 @@ SettingsSection {
                     ? qsTranslate("SettingsPage", "Your keyring encrypts it after this PC restarts, once the keyring is unlocked.")
                     : Diagnostics.keyPlace === "leaving"
                     ? qsTranslate("SettingsPage", "It leaves your keyring the next time NectarLink starts.")
-                    : qsTranslate("SettingsPage", "Encrypt it with your keyring, which then has to be unlocked at each start, also if you sign in without a password. NectarLink 0.1.7 can't open it.")
+                    : qsTranslate("SettingsPage", "Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can't open it.")
                 Toggle {
                     objectName: "keyringSwitch"
                     label: qsTranslate("SettingsPage", "Encrypt this PC's key with your keyring")
@@ -173,7 +193,7 @@ SettingsSection {
                     description: {
                         const count = Number(page.retentionSummary.notificationHistory || 0)
                         const size = Format.bytes(page.retentionSummary.notificationImageBytes)
-                        return (count === 1 ? qsTranslate("SettingsPage", "1 alert") : qsTranslate("SettingsPage", "%n alerts", "", count)) + " · " + size
+                        return (count === 1 ? qsTranslate("SettingsPage", "1 notification") : qsTranslate("SettingsPage", "%n notifications", "", count)) + " · " + size
                     }
                     Row {
                         spacing: 8
@@ -210,7 +230,7 @@ SettingsSection {
                 iconPath: StrokeIcons.history
                 title: qsTranslate("SettingsPage", "Keep notification history for")
                 newKey: "notification-history"
-                description: qsTranslate("SettingsPage", "Notifications that went away stay in the feed's history this long.")
+                description: qsTranslate("SettingsPage", "For notifications that went away.")
                 Segmented {
                     options: [
                         { value: "1", label: qsTranslate("SettingsPage", "1 day") },
@@ -233,7 +253,7 @@ SettingsSection {
                 width: parent.width
                 stackBelow: true
                 iconPath: StrokeIcons.history
-                title: qsTranslate("SettingsPage", "Cross-device timeline")
+                title: qsTranslate("SettingsPage", "Timeline")
                 description: {
                     const count = Number(page.retentionSummary.timelineItems || 0)
                     return count === 1
@@ -284,7 +304,7 @@ SettingsSection {
                 objectName: "chatRetention"
                 iconPath: StrokeIcons.messages
                 title: qsTranslate("SettingsPage", "Delete chat notes after")
-                description: qsTranslate("SettingsPage", "Notes in chats on this PC. The Timeline's limit still applies, and your other devices keep their copies.")
+                description: qsTranslate("SettingsPage", "Only on this PC. The Timeline's limit still applies.")
                 Segmented {
                     options: [
                         { value: "0", label: qsTranslate("SettingsPage", "Off") },
@@ -406,16 +426,97 @@ SettingsSection {
                 }
             }
 
+            // What's opened in the phone's folder in File Explorer stays downloaded (#1866).
+            Divider {
+                width: parent.width
+                visible: phoneCopiesRow.visible
+            }
+            ListRow {
+                id: phoneCopiesRow
+                objectName: "phoneCopies"
+                readonly property int files: Number(page.retentionSummary.phoneCopies || 0)
+                width: parent.width
+                visible: Qt.platform.os === "windows"
+                iconPath: StrokeIcons.folder
+                title: qsTranslate("SettingsPage", "Phone files opened on this PC")
+                description: {
+                    const size = Format.bytes(page.retentionSummary.phoneCopyBytes)
+                    return files === 0 ? qsTranslate("SettingsPage", "Files you open in the phone's folder keep a copy here.")
+                        : files === 1 ? qsTranslate("SettingsPage", "1 file · %1 · also on the phone").arg(size)
+                        : qsTranslate("SettingsPage", "%n files · %1 · also on the phone", "", files).arg(size)
+                }
+                Button {
+                    objectName: "freePhoneCopies"
+                    variant: "text"
+                    size: "sm"
+                    visible: phoneCopiesRow.files > 0
+                    text: qsTranslate("SettingsPage", "Free up space")
+                    Accessible.description: qsTranslate("SettingsPage", "The files stay on the phone and download again when you open them.")
+                    onClicked: Diagnostics.freePhoneCopies()
+                }
+            }
+
             Divider { width: parent.width }
             ListRow {
                 width: parent.width
                 iconPath: Icons.photo
                 title: qsTranslate("SettingsPage", "Clear photo thumbnails when disconnected")
-                description: qsTranslate("SettingsPage", "Remove cached photo thumbnails from this PC as soon as a phone disconnects.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Clear photo thumbnails when disconnected")
                     checked: Preferences.clearPhotoThumbnailsOnDisconnect
                     onToggled: (on) => Preferences.clearPhotoThumbnailsOnDisconnect = on
+                }
+            }
+
+            Divider { width: parent.width }
+            ListRow {
+                width: parent.width
+                objectName: "startEmpty"
+                iconPath: StrokeIcons.trash
+                title: qsTranslate("SettingsPage", "Start empty")
+                newKey: "start-empty"
+                description: qsTranslate("SettingsPage", "Clear this PC's history each time NectarLink starts.")
+                Toggle {
+                    objectName: "startEmptySwitch"
+                    label: qsTranslate("SettingsPage", "Start empty")
+                    checked: Preferences.startEmpty.length > 0
+                    // It asks first.
+                    confirmTimeout: 0
+                    onToggled: (on) => pickStartEmpty(on)
+                }
+            }
+            ListRow {
+                id: startEmptyRow
+                objectName: "startEmptyKinds"
+                width: parent.width
+                visible: Preferences.startEmpty.length > 0
+                subRow: true
+                stackBelow: true
+                title: qsTranslate("SettingsPage", "What to clear")
+                description: qsTranslate("SettingsPage", "Pinned clips, files and what hasn't been sent yet stay.")
+                Flow {
+                    width: startEmptyRow.fullRoom
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            { key: "clipboard", label: qsTranslate("SettingsPage", "Clipboard history") },
+                            { key: "transfers", label: qsTranslate("SettingsPage", "Transfer history") },
+                            { key: "chats", label: qsTranslate("SettingsPage", "Chats") },
+                            { key: "notifications", label: qsTranslate("SettingsPage", "Notification history") },
+                            { key: "timeline", label: qsTranslate("SettingsPage", "Timeline") }
+                        ]
+                        delegate: Chip {
+                            required property var modelData
+                            objectName: "startEmpty:" + modelData.key
+                            interactive: true
+                            text: modelData.label
+                            selected: startEmptyKinds.indexOf(modelData.key) >= 0
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checkable: true
+                            Accessible.checked: selected
+                            onClicked: flipStartEmpty(modelData.key)
+                        }
+                    }
                 }
             }
 
@@ -425,7 +526,6 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.trash
                 title: qsTranslate("SettingsPage", "Clear all local history and caches")
-                description: qsTranslate("SettingsPage", "Wipes local history and caches; keeps paired devices and settings.")
                 Button {
                     variant: "outline"
                     size: "sm"

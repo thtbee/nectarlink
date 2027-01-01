@@ -17,6 +17,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import app.nectarlink.core.Contact
 import app.nectarlink.core.ContactNumber
+import app.nectarlink.core.ReadFailure
 import java.io.ByteArrayOutputStream
 
 /**
@@ -60,6 +61,7 @@ internal class PhoneContacts(context: Context, private val onChange: () -> Unit)
         val seenNumbers: HashSet<String> = HashSet(2),
     )
 
+    /** Throws [ReadFailure] when they can't be read: an empty list would say there are none. */
     fun list(query: String?, offset: Int, limit: Int): List<Contact> {
         if (!canRead(context)) return emptyList()
         return try {
@@ -84,7 +86,8 @@ internal class PhoneContacts(context: Context, private val onChange: () -> Unit)
                 Phone.LABEL,
             )
             val order = "${Phone.STARRED} DESC, ${Phone.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC, ${Phone.CONTACT_ID} ASC"
-            resolver.query(Phone.CONTENT_URI, columns, selection, selectionArgs, order)?.use { c ->
+            val found = resolver.query(Phone.CONTENT_URI, columns, selection, selectionArgs, order)
+            (found ?: throw ReadFailure.Failed("no answer")).use { c ->
                 while (c.moveToNext()) {
                     val contactId = c.getLong(0)
                     val name = c.getString(1)?.trim().orEmpty()
@@ -136,8 +139,8 @@ internal class PhoneContacts(context: Context, private val onChange: () -> Unit)
                 }
                 .toList()
         } catch (e: Exception) {
-            Log.w(TAG, "can't read contacts", e)
-            emptyList()
+            Log.w(TAG, "can't read contacts: ${e.javaClass.name}")
+            throw e as? ReadFailure ?: ReadFailure.Failed(e.javaClass.name)
         }
     }
 

@@ -21,6 +21,8 @@ fn screen_request() -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
+        continue_open: false,
     }
 }
 
@@ -852,6 +854,29 @@ fn an_encoder_finishes_its_work_before_it_is_shut_down() {
     assert_eq!(log.released_on, Some(std::thread::current().id()));
 }
 
+/// The same when its outputs fail: the frames after the one that failed are
+/// still worked on (#1449).
+#[cfg(windows)]
+#[test]
+fn an_encoder_whose_outputs_fail_finishes_its_work_too() {
+    use crate::platform::fake_encoder_mft::FakeConfig;
+    let (mut encoder, log) = fake_encoder(FakeConfig {
+        output_delay: Duration::from_millis(45),
+        fail_outputs: true,
+        ..FakeConfig::default()
+    });
+    let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+    let stop = AtomicBool::new(false);
+    let failed = (0..40).any(|tick| encoder.encode(&nv12, tick * 333_333, 333_333, &stop).is_err());
+    assert!(failed, "the first output fails");
+    assert!(encoder.pump.counts().inputs >= 2, "with another frame in hand");
+    drop(encoder);
+    let log = log.lock().unwrap();
+    assert!(log.violations.is_empty(), "{:?}", log.violations);
+    let at = |name: &str| log.calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
+    assert!(at("drain_complete") < at("shutdown"), "{:?}", log.calls);
+}
+
 /// An error the encoder reports as an event stops it, at that step.
 #[cfg(windows)]
 #[test]
@@ -919,7 +944,7 @@ fn hevc_is_never_encoded_in_software() {
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-    let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None };
+    let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None, made: false };
     let legacy = pipewire_target(source, false);
     assert_eq!(legacy, "path=57");
     let target = pipewire_target(source, true);
@@ -927,7 +952,7 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(check_pipewire_target(1, false).is_ok());
     assert!(check_pipewire_target(2, false).is_err());
     assert!(check_pipewire_target(2, true).is_ok());
-    let args = pipeline_args(&legacy, 1280, 720, WaylandCaptureMode::PipeWire, |_| false);
+    let args = pipeline_args(&legacy, 1280, 720, None, WaylandCaptureMode::PipeWire, |_| false);
     assert_eq!(args[1], "pipewiresrc");
     assert!(args.contains(&"fd=3".to_owned()), "the portal's PipeWire connection, as fd 3");
     assert!(args.contains(&"path=57".to_owned()));
@@ -939,7 +964,7 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(args.windows(3).any(|args| args == ["video/x-raw", "!", "videoconvert"]));
 
     // Through OpenGL: GPU buffers downloaded as RGBA, then the same tail.
-    let gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::OpenGl, |_| true);
+    let gl = pipeline_args(&target, 1280, 720, None, WaylandCaptureMode::OpenGl, |_| true);
     assert!(gl.contains(&target));
     assert!(gl.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
     assert!(gl.contains(&"on-disconnect=error".to_owned()));
@@ -958,17 +983,40 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
     assert!(!gl.iter().any(|arg| arg == "video/x-raw"));
     assert!(gl.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
 
-    let retry_gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::LastOpenGl, |_| true);
+    let retry_gl = pipeline_args(&target, 1280, 720, None, WaylandCaptureMode::LastOpenGl, |_| true);
     assert!(retry_gl.iter().any(|arg| arg == "glupload"));
     assert!(!retry_gl.iter().any(|arg| arg == "glcolorscale"));
+}
+
+/// GNOME makes a virtual screen the size its reader asks for. KDE's dialog sets the size, and
+/// a monitor the PC has keeps its own.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_new_screen_is_asked_for_at_the_viewers_size_only_where_that_works() {
+    let made = ScreenSource { id: 11, node_id: 57, serial: None, size: None, made: true };
+    let kde = ScreenSource { size: Some((1920, 1080)), ..made };
+    let size = (2560, 1600);
+    assert_eq!(size_to_ask(made, size, "ubuntu:GNOME"), Some(size));
+    assert_eq!(size_to_ask(ScreenSource { size: Some((1280, 720)), ..made }, size, "GNOME"), Some(size));
+    assert_eq!(size_to_ask(kde, size, "KDE"), None);
+    assert_eq!(size_to_ask(made, size, "KDE"), Some(size), "nobody said its size");
+    assert_eq!(size_to_ask(ScreenSource { made: false, ..made }, size, "GNOME"), None);
+
+    let asked = |mode| pipeline_args("path=57", 2560, 1600, Some(size), mode, |_| true).join(" ");
+    assert!(
+        asked(WaylandCaptureMode::PipeWire).contains(" ! video/x-raw,width=2560,height=1600 ! videoconvert ")
+    );
+    for mode in [WaylandCaptureMode::OpenGl, WaylandCaptureMode::LastOpenGl] {
+        assert!(asked(mode).contains(" ! video/x-raw(ANY),width=2560,height=1600 ! glupload "));
+    }
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_selects_only_current_approved_ids() {
-    let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
-    let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)) };
-    let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None };
+    let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
+    let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)), made: false };
+    let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None, made: false };
     assert!(wayland_displays(&[missing_size, a, b]).is_empty());
     assert_eq!(wayland_displays(&[a, missing_size]).len(), 1);
     let displays = wayland_displays(&[a, missing_size, b]);
@@ -994,6 +1042,13 @@ fn wayland_selects_only_current_approved_ids() {
     selection.replace_with(request(None)).unwrap();
     assert!(selection.finish_capture(true).is_none(), "don't reuse a failed portal");
     assert!(selection.closing && selection.displays.is_none(), "don't offer IDs from a closed grant");
+
+    // A monitor's sharing has one screen: an ID the viewer still has from before is no reason
+    // to turn it down when it asks for another size or quality.
+    let mut monitor =
+        WaylandSelection { monitor: true, displays: Some(Vec::new()), ..WaylandSelection::default() };
+    monitor.replace_with(request(Some(a.id))).unwrap();
+    assert_eq!(monitor.pending.unwrap().display, None);
 }
 
 #[cfg(target_os = "linux")]
@@ -1008,12 +1063,13 @@ fn only_the_current_viewer_lists_the_wayland_grant() {
         watching: false,
         window: None,
         camera: false,
+        monitor: false,
         video_ready: false,
         input_portal: None,
         wayland: Some(WaylandSelection::default()),
     };
     assert!(active.displays_for(&viewer).is_empty(), "not granted");
-    let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+    let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
     active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
     assert_eq!(active.displays_for(&viewer).len(), 1);
     assert!(active.displays_for(&other).is_empty());
@@ -1030,6 +1086,45 @@ fn wayland_capture_can_return_to_pipewire_without_looping() {
     assert_eq!(RetryPipeWire.fallback(), Some(LastOpenGl));
     assert!(LastOpenGl.uses_gl());
     assert_eq!(LastOpenGl.fallback(), None);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn gamescopes_screen_is_never_read_through_opengl() {
+    let mut tried = vec![WaylandCaptureMode::PipeWire];
+    while let Some(next) = tried.last().unwrap().gamescope_fallback() {
+        tried.push(next);
+    }
+    assert_eq!(tried, [WaylandCaptureMode::PipeWire, WaylandCaptureMode::RetryPipeWire]);
+}
+
+/// Gamescope's capture is asked to end first (#1890): one that doesn't is still gone in the end.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_capture_is_asked_to_end_before_it_is_killed() {
+    use std::io::Read;
+    // Up once it has written a byte: its `trap` is in place then.
+    let start = |script: &str| {
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdout.as_mut().unwrap().read_exact(&mut [0; 1]).unwrap();
+        child
+    };
+    let mut willing = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Asked);
+    assert!(willing.wait().unwrap().success(), "it ended by itself");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Already);
+
+    let mut stuck = start("trap '' INT; echo; exec sleep 30");
+    assert_eq!(end_pipeline(&mut stuck, true), PipelineEnd::Killed);
+    assert!(stuck.try_wait().unwrap().is_some());
+
+    let mut elsewhere = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut elsewhere, false), PipelineEnd::Killed, "a portal's, as before");
 }
 
 #[cfg(target_os = "linux")]
@@ -1054,6 +1149,29 @@ fn the_drawn_pointer_shows_while_it_moves() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn the_drawn_pointer_is_large_enough_for_a_phone() {
+    assert_eq!([(2560, 1440), (1920, 1080), (1280, 720), (854, 480)].map(pointer_scale), [4, 3, 2, 1]);
+    assert_eq!(pointer_scale((320, 200)), 1);
+    // The pixels drawn, as a box from the tip.
+    let drawn = |scale| {
+        let mut frame = vec![7u8; 100 * 80 * 4];
+        draw_cursor_pointer(&mut frame, 100, 80, (5, 6), scale);
+        let changed: Vec<_> =
+            (0..100 * 80).filter(|i| frame[i * 4] != 7).map(|i| (i % 100, i / 100)).collect();
+        let far = |side: fn(&(usize, usize)) -> usize| changed.iter().map(side).max().unwrap() + 1;
+        assert!(changed.contains(&(5, 6)), "the tip is where the pointer is");
+        (far(|p| p.0) - 5, far(|p| p.1) - 6)
+    };
+    assert_eq!(drawn(1), (10, 14));
+    assert_eq!(drawn(4), (40, 56));
+    // Half out of the picture: cut off, not wrapped or out of bounds.
+    let mut frame = vec![0u8; 100 * 80 * 4];
+    draw_cursor_pointer(&mut frame, 100, 80, (95, 75), 4);
+    draw_cursor_pointer(&mut frame, 100, 80, (-10, -10), 4);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn wayland_black_frame_probe_ignores_alpha_and_small_cursor() {
     let mut frame = [0u8; 320 * 240 * 4];
     for pixel in frame.as_chunks_mut::<4>().0 {
@@ -1069,17 +1187,104 @@ fn wayland_black_frame_probe_ignores_alpha_and_small_cursor() {
 #[test]
 fn computes_target_dimensions_and_nv12() {
     assert_eq!(target_dimensions(1080, 1920, 1280), (720, 1280));
-    assert_eq!(target_dimensions(2160, 3840, 1920), (1072, 1920));
+    assert_eq!(target_dimensions(2160, 3840, 1920), (1080, 1920));
     assert_eq!(target_dimensions(3840, 2160, 2560), (2560, 1440));
     assert_eq!(target_dimensions(2160, 3840, u32::MAX), (1440, 2560));
     assert_eq!(target_dimensions(1280, 720, 2560), (1280, 720));
     let (w, h) = target_dimensions(1920, 1080, 1280);
-    assert_eq!(w % 16, 0);
-    assert_eq!(h % 16, 0);
     let bgra = vec![128u8; (w as usize) * (h as usize) * 4];
     let mut nv12 = Vec::new();
     bgra_to_nv12(&bgra, w as usize, h as usize, &mut nv12);
     assert_eq!(nv12.len(), (w as usize) * (h as usize) * 3 / 2);
+}
+
+/// Text stays sharp only when each pixel of the screen is one of the video's.
+#[test]
+fn a_screen_within_the_limit_is_sent_pixel_for_pixel() {
+    for screen in [
+        (1920, 1080),
+        (1080, 1920),
+        (1366, 768),
+        (1680, 1050),
+        (1920, 1200),
+        (2256, 1504),
+        (2560, 1080),
+        (2560, 1440),
+        (2560, 1600),
+    ] {
+        assert_eq!(target_dimensions(screen.0, screen.1, 2560), screen);
+    }
+    // 4:2:0 video has even sides, so an odd one (a window, mostly) loses a line.
+    assert_eq!(target_dimensions(1281, 721, 2560), (1280, 720));
+    // Made smaller: in the same shape, never past the limit, odd or not.
+    for (w, h) in [(3840, 2160), (3440, 1440), (5120, 1440), (2736, 1824), (1440, 3440)] {
+        for max in [854, 960, 1280, 1281, 1920, 2560] {
+            let (tw, th) = target_dimensions(w, h, max);
+            assert!(tw % 2 == 0 && th % 2 == 0 && tw.max(th) <= max, "{w}x{h} within {max}: {tw}x{th}");
+            let (shape, sent) = (f64::from(w) / f64::from(h), f64::from(tw) / f64::from(th));
+            assert!((sent / shape - 1.0).abs() < 0.01, "{w}x{h} within {max}: {tw}x{th}");
+        }
+    }
+    // Nothing smaller than an encoder takes.
+    assert_eq!(target_dimensions(1, 1, 1280), (64, 64));
+    assert_eq!(target_dimensions(4000, 10, 1280), (1280, 64));
+}
+
+/// Only a viewer that uses the screen as a monitor gets more than 2560: 0.1.8 asks for 4096
+/// at its Sharper quality, for what it knows to be cut to 2560.
+#[test]
+fn only_a_monitor_gets_a_4k_screen_pixel_for_pixel() {
+    let monitor = Some(nectarlink_core::MirrorMonitor { width: 3840, height: 2160 });
+    let sharper = MirrorStart { max_size: 4096, ..screen_request() };
+    assert_eq!(monitor_edge(&sharper), 2560);
+    let asked = MirrorStart { max_size: 3840, monitor, ..screen_request() };
+    assert_eq!(monitor_edge(&asked), 3840);
+    assert_eq!(dimensions_within(3840, 2160, asked.max_size, monitor_edge(&asked)), (3840, 2160));
+    assert_eq!(dimensions_within(3840, 2160, sharper.max_size, monitor_edge(&sharper)), (2560, 1440));
+    // Shown on a smaller monitor than its own: made to fit that one, once, here.
+    assert_eq!(dimensions_within(3840, 2160, 1920, 3840), (1920, 1080));
+    assert_eq!(dimensions_within(5120, 2880, 5120, 3840), (3840, 2160));
+}
+
+/// 1080 lines aren't a whole number of the 16-line blocks video is made of: the encoder
+/// pads them, and a viewer that crops to the size in the stream's config gets each line back
+/// where it was.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn every_line_of_a_1080_line_screen_comes_out_where_it_was() {
+    let (w, h) = target_dimensions(1920, 1080, 1920);
+    assert_eq!((w, h), (1920, 1080));
+    let mut enc = new_pc_encoder("h264", w, h, 30, 20_000_000).expect("ScreenEncoder");
+    let mut dec = crate::platform::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");
+    // Bands of 2 lines, the pattern small text breaks up into first. A picture resampled by
+    // 1072/1080 has them out of step by half a band after 135 lines, and grey there.
+    let dark = |row: usize| row % 4 < 2;
+    let mut bgra = vec![255u8; (w as usize) * (h as usize) * 4];
+    for (row, line) in bgra.chunks_exact_mut(w as usize * 4).enumerate() {
+        for px in line.as_chunks_mut::<4>().0 {
+            px[..3].fill(if dark(row) { 20 } else { 235 });
+        }
+    }
+    let mut nv12 = Vec::new();
+    bgra_to_nv12(&bgra, w as usize, h as usize, &mut nv12);
+    let stop = AtomicBool::new(false);
+    let mut last = None;
+    for i in 0..12 {
+        for (_, data) in enc.encode(&nv12, i * 333_333, 333_333, &stop).expect("encode frame") {
+            if let Some(picture) = dec.decode(&data, i as u64 * 33_333).expect("decode packet").pop() {
+                last = Some(picture);
+            }
+        }
+    }
+    let picture = last.expect("a decoded picture");
+    // A decoder may say the padded size; never less than what was sent.
+    assert!(picture.width >= w && picture.height >= h, "{}x{}", picture.width, picture.height);
+    let shown = crate::platform::h264::to_bgrx(&picture, w, h);
+    assert_eq!(shown.len(), bgra.len());
+    for (row, line) in shown.chunks_exact(w as usize * 4).enumerate() {
+        let middle = line[w as usize / 2 * 4];
+        assert!(if dark(row) { middle < 90 } else { middle > 165 }, "line {row} came out at {middle}");
+    }
 }
 
 #[test]
@@ -1140,8 +1345,7 @@ fn hevc_encoder_round_trips_when_available() {
 #[test]
 fn encodes_nv12_frames_and_decodes_back() {
     let (w, h) = target_dimensions(1920, 1080, 1280);
-    assert_eq!(w % 16, 0);
-    assert_eq!(h % 16, 0);
+    assert_eq!((w, h), (1280, 720));
 
     let mut enc = new_pc_encoder("h264", w, h, 30, 4_000_000).expect("ScreenEncoder");
     let mut dec = crate::platform::h264::Decoder::new_for_codec("h264").expect("H264 Decoder");
@@ -1603,6 +1807,7 @@ fn says_why_a_phones_input_is_not_applied() {
             watching: false,
             window: None,
             camera: false,
+            monitor: false,
             video_ready: true,
             #[cfg(windows)]
             area: None,
@@ -1622,4 +1827,36 @@ fn says_why_a_phones_input_is_not_applied() {
     assert_eq!(input_refusal(Some(&session(|s| s.window = Some("w".into()))), &viewer), Some("window"));
     assert_eq!(input_refusal(Some(&session(|s| s.camera = true)), &viewer), Some("camera"));
     assert_eq!(input_refusal(Some(&session(|s| s.video_ready = false)), &viewer), Some("video_not_ready"));
+    #[cfg(target_os = "linux")]
+    {
+        let shared = |s: &mut ActiveSession| s.wayland = Some(WaylandSelection::default());
+        assert_eq!(input_refusal(Some(&session(shared)), &viewer), None);
+        // One window, or a viewer's monitor, from the portal: taps, keys and the pen.
+        let window = |s: &mut ActiveSession| {
+            s.wayland = Some(WaylandSelection { view_only: true, ..WaylandSelection::default() });
+        };
+        assert_eq!(input_refusal(Some(&session(window)), &viewer), Some("view_only"));
+    }
+}
+
+/// The laptop asks again every few seconds, and the phone turns meanwhile.
+#[test]
+fn a_monitor_has_its_turn_only_after_the_other_one_left() {
+    let (laptop, phone) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let start = Instant::now();
+    let at = |secs| start + Duration::from_secs(secs);
+    let mut viewers = Viewers { last: None, waiting: Vec::new() };
+    assert!(!viewers.is_anothers(&laptop, at(0)));
+    assert!(!viewers.has_it(laptop, at(0)));
+    assert!(!viewers.is_anothers(&laptop, at(1)), "it's its own");
+    viewers.waiting.push(laptop);
+    assert!(!viewers.has_it(phone, at(100)));
+    // Gone for a moment, and back.
+    assert!(viewers.is_anothers(&laptop, at(110)));
+    viewers.has_it(phone, at(111));
+    assert!(viewers.is_anothers(&laptop, at(125)));
+    assert!(!viewers.is_anothers(&laptop, at(111 + 15)));
+    assert!(viewers.has_it(laptop, at(130)), "it had waited");
+    assert!(viewers.waiting.is_empty());
+    assert!(viewers.is_anothers(&phone, at(131)));
 }

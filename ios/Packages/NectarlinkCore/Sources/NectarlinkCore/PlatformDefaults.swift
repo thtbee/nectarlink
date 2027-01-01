@@ -60,11 +60,11 @@ extension Platform {
 
     public func endCallIfIdle(id: String) -> Bool { false }
     public func callCommand(id: String, command: CallCommand) -> Bool { false }
-    public func callLog(before: Int64?, limit: UInt32) -> [CallLogEntry] { [] }
+    public func callLog(before: Int64?, limit: UInt32) throws -> [CallLogEntry] { throw ReadFailure.Failed(reason: "not on an iPhone") }
     public func callDial(number: String) -> Bool { false }
     public func callSims() -> [CallSim] { [] }
     public func callDialOn(number: String, sim: String) -> Bool { false }
-    public func contacts(query: String?, offset: UInt32, limit: UInt32) -> [Contact] { [] }
+    public func contacts(query: String?, offset: UInt32, limit: UInt32) throws -> [Contact] { throw ReadFailure.Failed(reason: "not on an iPhone") }
 
     // MARK: Reports
 
@@ -96,6 +96,13 @@ extension Platform {
     public func pointerWhere(pcId: String) -> PointerPosition? { nil }
     public func pointerLeave(pcId: String) {}
 
+    // MARK: This screen on another phone
+
+    public func phoneScreenLook() -> PhoneScreenLook { .noSign }
+    public func phoneScreenAsked(peerId: String, question: PhoneScreenQuestion) -> PhoneScreenAsk { .cantAsk }
+    public func phoneScreenOver(peerId: String, ask: UInt64, why: PhoneScreenEnd) {}
+    public func phoneScreenInput(peerId: String, input: MirrorInputEvent) {}
+
     // MARK: Camera, microphone, call sound
 
     public func webcamRequested(pcId: String, options: WebcamOptions) -> Bool { false }
@@ -115,6 +122,7 @@ extension Platform {
 
     public func phoneApps(withOff: Bool) -> [PhoneApp] { [] }
     public func allPhoneApps() -> [PhoneApp] { [] }
+    public func phoneAppIcons(apps: [AppIconKey]) -> [PhoneAppIcon] { [] }
 
     // MARK: Texts
 
@@ -176,6 +184,7 @@ extension Platform {
 
     // MARK: Storage
 
+    public func storageId(path: String) -> String? { nil }
     public func storageList(path: String) throws -> [StorageEntry] { throw StorageFailure.Unsupported }
     public func storageOpenRead(path: String) throws -> StorageReadFile { throw StorageFailure.Unsupported }
     public func storageStagingDir(path: String) -> String? { nil }
@@ -184,6 +193,7 @@ extension Platform {
     public func storageRename(from: String, to: String, replace: Bool) throws { throw StorageFailure.Unsupported }
     public func storageDelete(path: String, confirmed: Bool) throws { throw StorageFailure.Unsupported }
     public func storageRemoveEmptyFolder(path: String) throws { throw StorageFailure.Unsupported }
+    public func storageSpace(path: String) -> StorageSpace? { nil }
     public func storageThumb(path: String) throws -> Data { throw StorageFailure.Unsupported }
 
     // MARK: Input

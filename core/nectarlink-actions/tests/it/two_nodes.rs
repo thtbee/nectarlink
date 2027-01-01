@@ -126,6 +126,9 @@ impl Host {
 }
 
 impl ActionHost for Host {
+    fn api_on(&self) -> bool {
+        true
+    }
     fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
         self.asked.lock().unwrap().push(request);
         let delay = *self.confirm_delay.lock().unwrap();
@@ -286,7 +289,8 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
             .map(|s| Grant::new(s, Access::Write))
             .collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store);
+    let host = Arc::new(Host::new(save.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
@@ -306,6 +310,8 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     assert_eq!(thumbs["_images"][0]["data"], "/9j/wAALCAABAAEBAREA/9k=");
     let gone = call("photos.delete", json!({ "ids": ["p1"] })).await.unwrap();
     assert_eq!(gone["moved_to_trash"], 1);
+    let asked = host.asked.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(asked.photos, Some((phone.device_id(), vec!["p1".to_owned()])), "the window can show it");
     assert_eq!(*platform.deleted.lock().unwrap(), ["p1"]);
 
     // Phone storage.
@@ -432,6 +438,7 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -549,7 +556,7 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
             asked[1].target,
             lines(&[("notification", "Alice"), ("app", "com.visible"), ("button", "Reply")])
         );
-        assert_eq!(asked[1].details, lines(&[("message", &sent)]));
+        assert_eq!(asked[1].details, lines(&[("message", &sent), ("text", "hello")]));
         asked.clear();
     }
     // The key and the ID an agent kept from before still name the same ones.
@@ -768,6 +775,38 @@ async fn files_go_unasked_only_from_folders_the_user_chose() {
     let key = file("Reports", "server.pem");
     assert_eq!(send(&[&key]).await.unwrap_err().code, Code::Denied);
     assert_eq!(asked(), 6);
+
+    // The local automation API is held to the same folders and has its own row in the log.
+    let device = phone.device_id().to_string();
+    let api = |action: &'static str, more: Value| {
+        let (gw, mut args) = (&gw, more);
+        args["device"] = json!(device);
+        async move { gw.api(action, args).await.map(|permit| (permit.files.clone(), permit.done(true))) }
+    };
+    let (files, ()) = api("files.send", json!({ "paths": [report] })).await.unwrap();
+    assert_eq!(files, [PathBuf::from(&report).canonicalize().unwrap()]);
+    assert_eq!(asked(), 6, "from a chosen folder");
+    assert_eq!(api("files.send", json!({ "paths": [key] })).await.unwrap_err().code, Code::Denied);
+    assert_eq!(api("files.send", json!({ "paths": [draft] })).await.unwrap_err().code, Code::ConfirmDenied);
+    *host.answer.lock().unwrap() = Decision::AllowAlways;
+    api("files.send", json!({ "paths": [draft] })).await.unwrap();
+    api("files.send", json!({ "paths": [plan] })).await.unwrap();
+    assert_eq!(asked(), 8, "its folder is chosen now");
+    {
+        let request = host.asked.lock().unwrap()[7].clone();
+        assert!(request.api && request.outside && request.can_remember);
+    }
+    // A link can be allowed for good here, a text never.
+    for _ in 0..2 {
+        api("link.open", json!({ "url": "https://example.org" })).await.unwrap();
+        api("sms.send", json!({ "to": ["+15550100"], "body": "hi\u{E0041}" })).await.unwrap();
+    }
+    assert_eq!(asked(), 11);
+    assert_eq!(host.asked.lock().unwrap()[10].action, "sms.send");
+    let rows = store.activity(Some(nectarlink_actions::store::API_CLIENT), 20).unwrap();
+    assert_eq!((rows[0].action.as_str(), rows[0].channel.as_str()), ("sms.send", "api"));
+    assert_eq!(rows.iter().filter(|row| row.decision == "confirm_denied").count(), 1);
+    assert_eq!(rows.len(), 9);
 
     pc.shutdown().await;
     phone.shutdown().await;
@@ -1221,6 +1260,14 @@ struct PhoneThatFinishesLater {
 }
 
 impl Platform for PhoneThatFinishesLater {
+    fn storage_list(&self, path: &str) -> Result<Vec<StorageEntry>, StorageError> {
+        self.storage.list(path)
+    }
+
+    fn storage_open_read(&self, path: &str) -> Result<StorageReadFile, StorageError> {
+        self.storage.open_read(path)
+    }
+
     fn storage_write(
         &self,
         path: &str,
@@ -1247,6 +1294,7 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
         finish: Mutex::new(finished),
     });
     let mut phone_cfg = config(&phone_dir, "Test Phone", DeviceKind::Phone);
+    phone_cfg.capabilities.push(nectarlink_core::STORAGE_READ.into());
     phone_cfg.capabilities.push(nectarlink_core::STORAGE_WRITE.into());
     let phone = Node::start(phone_cfg, platform).await.unwrap();
     let pc =
@@ -1268,7 +1316,8 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let grants: BTreeSet<Grant> =
         [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
     let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let short_timeout = Duration::from_millis(500);
+    // Long enough for a question to the phone on a busy machine.
+    let short_timeout = Duration::from_secs(3);
     let host = Arc::new(Host::new(save.path().to_path_buf()));
     let gw = Gateway::new(host.clone(), store.clone()).with_run_timeout(short_timeout);
     gw.set_switches(Switches { enabled: true, read_only: false });
@@ -1312,7 +1361,23 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     }
     assert!(remembered().contains("storage.upload"), "that answer is kept, as before");
 
-    // 3. What can't start says so right away.
+    // 3. A name that's taken is refused, unless it's to be replaced: asked about each time.
+    let taken = gw.invoke(&caller, "storage.upload", upload("Download/VIDEO.bin")).await.unwrap_err();
+    assert_eq!(taken.code, Code::InvalidArguments);
+    let mut replace = upload("Download/video.bin");
+    replace["replace"] = json!(true);
+    for asked in [3, 4] {
+        std::fs::write(&source, vec![asked as u8; 2_000]).unwrap();
+        finish.send(()).unwrap();
+        let started = gw.invoke(&caller, "storage.upload", replace.clone()).await.unwrap();
+        wait_transfer(&gw, &caller, started["transfer_id"].as_str().unwrap(), "done").await;
+        let window = host.asked.lock().unwrap();
+        assert_eq!(window.len(), asked);
+        assert!(!window[asked - 1].can_remember);
+        assert!(window[asked - 1].target.iter().any(|(label, _)| label == "replaces"));
+    }
+
+    // 4. What can't start says so right away.
     let missing = json!({ "source": sources.path().to_string_lossy(), "path": "Download/x.bin" });
     let not_a_file = gw.invoke(&caller, "storage.upload", missing).await.unwrap_err();
     assert_eq!(not_a_file.code, Code::InvalidArguments);

@@ -120,6 +120,14 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         silenced: false,
     };
 
+    // A PC that didn't ask for a call's sound can't send its own.
+    let unasked = with_timeout("uplink unasked", pc.node.call_audio_open(phone_id, true)).await.unwrap();
+    let deadline = std::time::Instant::now() + WAIT;
+    while !unasked.is_closed() {
+        assert!(std::time::Instant::now() < deadline, "the phone took it");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
     // Only a call in progress: not a ringing one, not another.
     phone.node.call_changed(call.clone()).await.unwrap();
     let ringing = pc.node.call_audio_start(phone_id, "c1".into()).await;
@@ -579,4 +587,48 @@ async fn pc_audio_pcm_arrives_intact() {
         assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
         assert_eq!(got, pcm, "{len} bytes");
     }
+}
+
+/// The connection stands still while the sound goes on (#1803): what waited too long is left
+/// out, and the newest arrives. One thread, and no await that gives it up, so nothing is sent
+/// before all of it is queued.
+#[tokio::test]
+async fn pc_audio_that_waited_too_long_is_not_sent() {
+    // Three seconds of sound, 5 ms each, numbered.
+    const FRAMES: u32 = 600;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    for n in 0..FRAMES {
+        let mut pcm = vec![0u8; 960];
+        pcm[..4].copy_from_slice(&n.to_le_bytes());
+        pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm).await.expect("send PCM");
+    }
+
+    let mut got = Vec::new();
+    while let Ok(event) = tokio::time::timeout(Duration::from_secs(2), phone.events.recv()).await {
+        if let Ok(NodeEvent::PcAudioFrame { pcm, .. }) = event {
+            got.push(u32::from_le_bytes(pcm[..4].try_into().unwrap()));
+        }
+    }
+    let oldest = got.iter().min().copied().expect("some sound arrives");
+    assert!(oldest >= FRAMES - 80, "sound from {} ms before the end was sent", (FRAMES - oldest) * 5);
+    assert!(got.iter().any(|n| *n >= FRAMES - 20), "the newest sound arrives: {got:?}");
+}
+
+/// The phone's Elevated helper may take its time to say which apps are in a voice chat:
+/// everything else goes on meanwhile.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_list_of_voice_chats_holds_nothing_up() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_APP]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, phone_id) = (pc.node.clone(), phone.node.device_id());
+    let ask = async move { node.call_audio_apps(phone_id).await };
+    let (answers, chats) =
+        with_timeout("the voice chats", answers_during(&pc, &phone, "call_audio_apps", ask)).await;
+    assert!(answers, "the phone answered nothing while it looked for voice chats");
+    assert_eq!(chats.unwrap().apps[0].package, "com.example.party");
 }

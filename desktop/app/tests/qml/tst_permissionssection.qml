@@ -95,6 +95,21 @@ Item {
             tryCompare(findChild(section, "changedThere"), "visible", false)
         }
 
+        function test_a_mac_says_whether_others_may_control_it() {
+            const card = findChild(section, "pcCard")
+            const row = findChild(section, "macControlRow")
+            const allow = findChild(section, "macControlAllow")
+            verify(!row.visible || Qt.platform.os === "osx")
+            card.onMac = true
+            card.controlAllowed = false
+            tryCompare(row, "visible", true)
+            verify(allow.visible)
+            compare(row.description, "")
+            card.controlAllowed = true
+            verify(!allow.visible)
+            compare(row.description, "Allowed. Other devices can move this Mac's pointer and type here.")
+        }
+
         function test_the_header_counts_what_is_left_to_allow() {
             compare(logic.missingPermissions(), 1)
         }

@@ -22,9 +22,13 @@ use std::{
     collections::HashSet,
     path::{Path, PathBuf},
     sync::Mutex,
+    time::Duration,
 };
 
-use nectarlink_core::{DeviceId, Error, LinkState, Node, NodeEvent, PhotoItem, StorageEntry};
+use nectarlink_core::{
+    CancellationToken, DeviceId, Error, LinkState, Node, NodeEvent, PhotoItem, StorageEntry,
+    StorageFetchOptions,
+};
 use serde_json::{Value, json};
 
 use crate::{
@@ -54,7 +58,8 @@ fn largest_to_fetch(name: &str) -> u64 {
         u64::try_from(messages::MAX_ATTACHMENT_BYTES).unwrap_or(u64::MAX)
     }
 }
-const STREAM_CHUNK: usize = 64 * 1024;
+/// How long a file on its way here waits for a phone that went away.
+const PHONE_BACK_WITHIN: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Default)]
 struct Gallery {
@@ -89,6 +94,8 @@ struct State {
     /// The photo or file being brought over (its photo ID or path), and a
     /// number telling its answer from an older one's.
     picking: Option<(u64, String)>,
+    /// Stops it.
+    cancel: CancellationToken,
     last_pick: u64,
     /// Counts the files staged, so the sheet can close on one.
     picked: u64,
@@ -107,6 +114,7 @@ impl State {
         }
         self.last_pick += 1;
         self.picking = Some((self.last_pick, key));
+        self.cancel = CancellationToken::new();
         self.problem.clear();
         Some(self.last_pick)
     }
@@ -117,6 +125,7 @@ impl State {
         self.device = None;
         self.generation = self.generation.wrapping_add(1);
         self.picking = None;
+        self.cancel.cancel();
     }
 
     fn wants(&self, token: u64) -> bool {
@@ -243,6 +252,7 @@ fn folder_rows(folder: &str, entries: &[StorageEntry]) -> Value {
 /// when it's first shown).
 pub fn open(device: DeviceId) {
     state(|s| {
+        s.cancel.cancel();
         *s = State {
             device: Some(device),
             generation: s.generation.wrapping_add(1),
@@ -284,13 +294,14 @@ fn why(error: &Error) -> String {
     match error {
         Error::Denied => tr!(
             "PhonePicker",
-            "The phone doesn't share that with this PC. Allow it in the NectarLink app on the phone."
+            "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."
         ),
         Error::Offline | Error::NotPaired | Error::Timeout => {
             tr!("PhonePicker", "The phone isn't connected.")
         }
         Error::NotFound => tr!("PhonePicker", "That file is gone from the phone."),
         Error::TooLarge => tr!("PhonePicker", "That file is too large to attach."),
+        Error::NoSpace => tr!("Setup", "Not enough space on the disk."),
         _ => tr!("PhonePicker", "The phone couldn't send that file."),
     }
 }
@@ -532,6 +543,7 @@ pub fn pick_file(path: String) {
         return;
     }
     let Some((device, token)) = begin(path.clone()) else { return };
+    let cancel = state(|s| s.cancel.clone());
     let Some(node) = core_host::node() else {
         failed(token, &Error::Offline);
         return;
@@ -539,8 +551,7 @@ pub fn pick_file(path: String) {
     core_host::spawn(async move {
         let dir = pick_dir().join(format!("{token}"));
         let dest = dir.join(photos::sanitize_drag_filename(&name, ""));
-        let wanted = || state(|s| s.wants(token));
-        match read_to_file(&node, device, path, &dest, wanted).await {
+        match read_to_file(&node, device, path, &dest, cancel).await {
             Ok(()) => downloaded(token, dest),
             Err(e) => {
                 tracing::debug!(error = %e, "can't read the file to attach");
@@ -551,39 +562,20 @@ pub fn pick_file(path: String) {
     });
 }
 
-/// Writes the phone's file `remote` to `dest`, for as long as it's `wanted`.
+/// Writes the phone's file `remote` to `dest`, until it's cancelled.
 async fn read_to_file(
     node: &Node,
     device: DeviceId,
     remote: String,
     dest: &Path,
-    wanted: impl Fn() -> bool,
+    cancel: CancellationToken,
 ) -> Result<(), Error> {
-    use tokio::io::AsyncWriteExt;
-
-    let (meta, mut recv) = node.storage_read_stream(device, remote, 0, None).await?;
-    if meta.length > LARGEST_FILE {
-        return Err(Error::TooLarge);
-    }
     if let Some(parent) = dest.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    let mut file = tokio::fs::File::create(dest).await?;
-    let mut written = 0u64;
-    while let Some(chunk) = recv.read_chunk(STREAM_CHUNK).await.map_err(|e| Error::Network(e.to_string()))? {
-        if !wanted() {
-            return Err(Error::Network("the picker was closed".into()));
-        }
-        written += chunk.len() as u64;
-        if written > meta.length {
-            return Err(Error::Protocol("more bytes than announced".into()));
-        }
-        file.write_all(&chunk).await?;
-    }
-    if written != meta.length {
-        return Err(Error::Network("the file came in part".into()));
-    }
-    file.flush().await?;
+    let file = tokio::fs::File::create(dest).await?;
+    let options = StorageFetchOptions::new(PHONE_BACK_WITHIN).max_size(LARGEST_FILE).cancel(cancel);
+    node.storage_fetch(device, remote, file, dest.to_path_buf(), options).await?;
     Ok(())
 }
 
@@ -662,8 +654,10 @@ mod tests {
         let mut s = State { device: Some(DeviceId([7; 32])), ..State::default() };
         let token = s.begin("a.jpg".into()).unwrap();
         assert!(s.wants(token));
-        let generation = s.generation;
+        let (generation, cancel) = (s.generation, s.cancel.clone());
+        assert!(!cancel.is_cancelled());
         s.close();
+        assert!(cancel.is_cancelled(), "nothing goes on for it, nor waits for the phone");
         assert_eq!(s.device, None, "a phone that comes back isn't asked again");
         assert!(!s.wants(token));
         assert_ne!(s.generation, generation, "what was on its way is dropped");

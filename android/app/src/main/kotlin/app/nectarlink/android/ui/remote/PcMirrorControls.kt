@@ -3,6 +3,7 @@
 package app.nectarlink.android.ui.remote
 
 import android.view.Surface
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,15 +46,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
-import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -73,7 +75,11 @@ import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.UNAVAILABLE_ALPHA
 import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.remote.pages.ButtonHold
+import app.nectarlink.android.ui.remote.pages.ButtonTouch
+import app.nectarlink.android.ui.remote.pages.rememberTouchable
 
 /** What a video stands on where it doesn't reach: a shade off black, in every theme. */
 internal val VIDEO_BACKDROP = Color(0xFF101216)
@@ -88,6 +94,9 @@ private val RAIL_TILE_MIN = 40.dp
 
 internal val RAIL_TILE_MAX_WIDTH = 132.dp
 
+/** From this width a side has room for two buttons beside each other. */
+internal val RAIL_PAIR_WIDTH = 112.dp
+
 private val RAIL_GAP = 6.dp
 
 private val RAIL_SHAPE = RoundedCornerShape(12.dp)
@@ -98,6 +107,12 @@ internal data class ViewerButton(
     @DrawableRes val icon: Int? = null,
     val selected: Boolean? = null,
     val enabled: Boolean = true,
+    /** For a button that's held or repeats. */
+    val onHold: ButtonHold? = null,
+    /** The PC can't do it: faint, and a tap says why. */
+    val faint: Boolean = false,
+    /** Tells buttons apart as they're drawn; one of a page has its own. */
+    val id: String = "",
     val onClick: () -> Unit,
 )
 
@@ -145,11 +160,13 @@ internal fun RailButton(
     floating: Boolean = false,
     onClick: () -> Unit = button.onClick,
 ) {
+    val touch = rememberTouchable(ButtonTouch(onClick, button.onHold))
     RailTile(
         height = height,
         selected = button.selected == true,
         description = button.description,
-        onClick = onClick,
+        onClick = touch.onClick,
+        modifier = touch.modifier.alpha(if (button.faint) UNAVAILABLE_ALPHA else 1f),
         floating = floating,
         enabled = button.enabled,
     ) {
@@ -286,7 +303,8 @@ internal fun IconBar(
         horizontalArrangement = Arrangement.spacedBy(ICON_BAR_GAP, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(ICON_BAR_GAP),
     ) {
-        for (button in buttons) IconBarButton(button, dark)
+        // By name, not by place: when one before it comes or goes, a finger stays on the button it holds.
+        for (button in buttons) key(button.id.ifEmpty { button.label }) { IconBarButton(button, dark) }
         if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON, inCard = !dark)
     }
 }
@@ -309,20 +327,24 @@ internal fun moreButtonColors(scheme: ColorScheme, inCard: Boolean): IconBarColo
     if (inCard) iconBarColors(scheme, selected = false, dark = false) else IconBarColors(Color.Black.copy(alpha = 0.58f), Color.White)
 
 @Composable
-private fun IconBarButton(button: ViewerButton, dark: Boolean) {
+internal fun IconBarButton(button: ViewerButton, dark: Boolean) {
     val colors = iconBarColors(MaterialTheme.colorScheme, button.selected == true, dark)
+    val touch = rememberTouchable(ButtonTouch(button.onClick, button.onHold))
+    // A word that's longer than Esc or the stream quality gets the room it needs.
+    val size = if (button.icon != null || button.label.length <= 5) Modifier.size(ICON_BAR_BUTTON)
+        else Modifier.height(ICON_BAR_BUTTON).widthIn(min = ICON_BAR_BUTTON, max = 132.dp)
     Surface(
-        onClick = button.onClick,
+        onClick = touch.onClick,
         enabled = button.enabled,
         shape = ICON_BAR_SHAPE,
         color = colors.container,
-        contentColor = colors.content.copy(alpha = if (button.enabled) 1f else 0.38f),
-        modifier = Modifier.size(ICON_BAR_BUTTON).semantics {
+        contentColor = colors.content.copy(alpha = if (button.enabled && !button.faint) 1f else 0.38f),
+        modifier = size.then(touch.modifier).semantics {
             contentDescription = button.description
             button.selected?.let { this.selected = it }
         },
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = if (button.label.length <= 5) 4.dp else 8.dp)) {
             if (button.icon != null) {
                 Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
             } else {
@@ -352,6 +374,7 @@ internal fun RailTile(
     selected: Boolean,
     description: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     emphasizeSelection: Boolean = false,
     floating: Boolean = false,
     enabled: Boolean = true,
@@ -373,7 +396,7 @@ internal fun RailTile(
             emphasizeSelection -> Color.Black
             else -> MaterialTheme.colorScheme.onSecondaryContainer
         },
-        modifier = Modifier
+        modifier = modifier
             // A wide black margin (a tablet, a narrow PC screen) doesn't stretch them into slabs.
             .widthIn(max = RAIL_TILE_MAX_WIDTH)
             .fillMaxWidth()

@@ -147,27 +147,22 @@ impl QueueKind {
         self.is_file_based() || matches!(self, QueueKind::Link)
     }
 
-    /// [`Self::expiry_error_message`] for an item that waited for a device that sleeps
-    /// or doesn't.
+    /// [`Self::expired`] for an item that waited for a device that sleeps or doesn't.
     #[must_use]
-    pub(crate) const fn expiry_error_message_for(self, sleeps: bool) -> &'static str {
-        if sleeps && self.waits_longer() {
-            "Expired (waited more than 14 days)"
-        } else {
-            self.expiry_error_message()
-        }
+    pub(crate) const fn expired_for(self, sleeps: bool) -> NotSent {
+        if sleeps && self.waits_longer() { NotSent::ExpiredTwoWeeks } else { self.expired() }
     }
 
-    /// Human-readable expiry message when an item exceeds its TTL.
+    /// Why an item that waited too long wasn't sent.
     #[must_use]
-    pub const fn expiry_error_message(self) -> &'static str {
+    pub const fn expired(self) -> NotSent {
         match self {
-            QueueKind::CameraRequest => "Expired (camera requests expire after 2 minutes)",
+            QueueKind::CameraRequest => NotSent::ExpiredRequest,
             QueueKind::Link | QueueKind::Clipboard | QueueKind::ClipboardImage | QueueKind::TaskNotify => {
-                "Expired (waited more than 24 hours)"
+                NotSent::ExpiredDay
             }
             QueueKind::Files | QueueKind::Folder | QueueKind::HandoffDocument | QueueKind::Recording => {
-                "Expired (waited more than 7 days)"
+                NotSent::ExpiredWeek
             }
         }
     }
@@ -203,7 +198,7 @@ impl QueueKind {
 }
 
 /// A device's queue drains in two lanes, each in the order it was queued:
-/// files one after another, and the small things (clipboard, links, alerts,
+/// files one after another (a paused one lets the others go), and the small things (clipboard, links, alerts,
 /// camera requests) alongside them, so a copied text never waits behind a
 /// large file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -246,6 +241,10 @@ pub struct QueuedFileSpec {
     /// `true` if the file was copied into `<data_dir>/queue_staging/<id>/` from an ephemeral FD/URI.
     #[serde(default)]
     pub staged: bool,
+    /// Only the file at `path` itself goes, not one a link there leads to
+    /// ([`crate::FileSource::Resolved`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub resolved: bool,
     /// BLAKE3 digest (hex): of a staged copy, taken while it was made; of a file read
     /// from where it is, once a first try at sending it worked it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -255,42 +254,58 @@ pub struct QueuedFileSpec {
 impl QueuedFileSpec {
     /// Verifies that the file still exists on disk and has the exact same `size` and `mtime_ms`
     /// recorded when it was enqueued.
-    pub fn verify_integrity(&self) -> std::result::Result<(), String> {
+    pub fn verify_integrity(&self) -> std::result::Result<(), NotSent> {
         let meta = std::fs::metadata(&self.path).map_err(|_| {
             if self.staged {
                 // Sent straight from what another app opened, and this app ended before
                 // that or a copy was done: there's nothing left to read.
-                crate::transfer::SHARE_AGAIN.to_owned()
+                NotSent::ShareAgain
             } else {
-                format!("File was deleted before sending: {}", self.name)
+                NotSent::FileGone { name: self.name.clone() }
             }
         })?;
         if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
-            return Err(format!("File was modified before sending: {}", self.name));
+            return Err(NotSent::FileChanged { name: self.name.clone() });
         }
         Ok(())
+    }
+
+    /// This file as it is now, if it changed since it was queued. `None` when it's the
+    /// same, or a copy NectarLink made, which nobody else changes. An error when it's gone.
+    pub(crate) fn if_changed(
+        &self,
+        platform: &dyn crate::Platform,
+    ) -> std::result::Result<Option<Self>, NotSent> {
+        if self.staged {
+            return self.verify_integrity().map(|()| None);
+        }
+        let gone = || NotSent::FileGone { name: self.name.clone() };
+        let meta = match self.uri.as_deref() {
+            Some(uri) => platform
+                .open_uri(uri)
+                .map_err(|_| gone())?
+                .metadata()
+                .map_err(|_| NotSent::FileUnreadable { name: self.name.clone() })?,
+            // Only the file itself, not what a link there leads to by now.
+            None if self.resolved => crate::transfer::own_file::open_resolved(&self.path)
+                .and_then(|file| file.metadata())
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::NotFound => gone(),
+                    _ => NotSent::FileChanged { name: self.name.clone() },
+                })?,
+            None => std::fs::metadata(&self.path).ok().filter(std::fs::Metadata::is_file).ok_or_else(gone)?,
+        };
+        let (size, mtime_ms) = (meta.len(), file_mtime_ms(&meta));
+        if (size, mtime_ms) == (self.size, self.mtime_ms) {
+            return Ok(None);
+        }
+        Ok(Some(Self { size, mtime_ms, blake3: None, ..self.clone() }))
     }
 
     /// Whether [`blake3`](Self::blake3) can stand in for reading the file again, once
     /// its size and time were checked. One whose time isn't known could be another.
     pub(crate) fn has_lasting_digest(&self) -> bool {
         self.blake3.is_some() && (self.staged || self.mtime_ms > 0)
-    }
-
-    /// Like [`verify_integrity`](Self::verify_integrity), also supporting
-    /// by-reference platform URIs (`self.uri`) opened through `platform`.
-    pub fn verify_integrity_with(&self, platform: &dyn crate::Platform) -> std::result::Result<(), String> {
-        if let Some(uri) = self.uri.as_deref() {
-            let file = platform
-                .open_uri(uri)
-                .map_err(|_| format!("File was deleted before sending: {}", self.name))?;
-            let meta = file.metadata().map_err(|_| format!("Cannot read source file: {}", self.name))?;
-            if meta.len() != self.size || file_mtime_ms(&meta) != self.mtime_ms {
-                return Err(format!("File was modified before sending: {}", self.name));
-            }
-            return Ok(());
-        }
-        self.verify_integrity()
     }
 }
 
@@ -328,6 +343,9 @@ pub enum QueuePayload {
         skip_history: bool,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         no_history: bool,
+        /// The user sent it, instead of only copying it: a newer clip doesn't take its place.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        asked: bool,
     },
     Link {
         url: String,
@@ -404,7 +422,7 @@ impl QueuePayload {
         }
     }
 
-    fn files_mut(&mut self) -> &mut [QueuedFileSpec] {
+    pub(crate) fn files_mut(&mut self) -> &mut [QueuedFileSpec] {
         match self {
             QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => files,
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
@@ -546,8 +564,8 @@ impl QueuePayload {
 pub enum QueueStatus {
     Waiting,
     Sending,
-    Failed { error: String },
-    Expired { error: String },
+    Failed { why: NotSent },
+    Expired { why: NotSent },
 }
 
 /// An item in the persistent outgoing send queue.
@@ -594,7 +612,7 @@ pub const MAX_CHAT_MESSAGES_PER_THREAD: usize = 200;
 
 /// Thread ID of an app's first conversation called `title`. Another one of the same
 /// name gets a number after it, so an ID says nothing about which chat it is.
-pub fn chat_thread_id(app: &str, title: &str) -> String {
+pub(crate) fn chat_thread_id(app: &str, title: &str) -> String {
     format!("chat:{}:{}", app.trim(), title.trim().to_lowercase())
 }
 

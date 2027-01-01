@@ -86,7 +86,7 @@ FocusScope {
         scale: tap.pressed && tile.available ? Theme.pressScale : 1
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         // Hover and press: a light wash of the ink.
         Rectangle {

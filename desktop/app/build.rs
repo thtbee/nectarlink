@@ -33,12 +33,16 @@ const QML: &[&str] = &[
     "qml/MirrorWindow.qml",
     "qml/PcScreenWindow.qml",
     "qml/ShelfWindow.qml",
+    "qml/components/AdbConnectPanel.qml",
+    "qml/components/AdbListSheet.qml",
     "qml/components/AgentConfirmSheet.qml",
     "qml/components/AgentLimits.qml",
     "qml/components/AgentRequestLine.qml",
     "qml/components/AgentWords.qml",
     "qml/components/AskSheet.qml",
     "qml/components/AgentsSection.qml",
+    "qml/components/AppGroupSheet.qml",
+    "qml/components/AppIcon.qml",
     "qml/components/AppsSheet.qml",
     "qml/components/AutomationRuleEditor.qml",
     "qml/components/AutomationRulePhone.qml",
@@ -52,6 +56,7 @@ const QML: &[&str] = &[
     "qml/components/ChargeTargetPicker.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
+    "qml/components/ChatPasteSheet.qml",
     "qml/components/PictureViewer.qml",
     "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
@@ -69,11 +74,13 @@ const QML: &[&str] = &[
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/GoBackSheet.qml",
     "qml/components/HdcControl.qml",
     "qml/components/PageColumn.qml",
     "qml/components/HeldValue.qml",
     "qml/components/HotkeyField.qml",
     "qml/components/ShortcutRow.qml",
+    "qml/components/AdbShortcutRows.qml",
     "qml/components/PageHost.qml",
     "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
@@ -96,6 +103,7 @@ const QML: &[&str] = &[
     "qml/components/Icon.qml",
     "qml/components/PathIcon.qml",
     "qml/components/PcScreenBar.qml",
+    "qml/components/PcScreenCopyHint.qml",
     "qml/components/PcScreenMenu.qml",
     "qml/components/PcScreenStatus.qml",
     "qml/components/StrokeIcon.qml",
@@ -110,6 +118,7 @@ const QML: &[&str] = &[
     "qml/components/KeymapOverlay.qml",
     "qml/components/LanguageSheet.qml",
     "qml/components/LayerGate.qml",
+    "qml/components/ListGlides.qml",
     "qml/components/ListRow.qml",
     "qml/components/LoopClock.qml",
     "qml/components/MediaTrayRows.qml",
@@ -127,6 +136,9 @@ const QML: &[&str] = &[
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
     "qml/components/OpenLinkSheet.qml",
+    "qml/components/OwnPopupAppsSheet.qml",
+    "qml/components/OwnPopupCard.qml",
+    "qml/components/OwnPopupsWindow.qml",
     "qml/components/PhoneFilesPane.qml",
     "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
@@ -155,10 +167,12 @@ const QML: &[&str] = &[
     "qml/components/DeviceMenu.qml",
     "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/ShownDevice.qml",
     "qml/components/RailDevice.qml",
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",
     "qml/components/RailPagesSheet.qml",
+    "qml/components/RailPlace.qml",
     "qml/components/RailTip.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
@@ -167,7 +181,9 @@ const QML: &[&str] = &[
     "qml/components/Sheet.qml",
     "qml/components/ShelfDevicePicker.qml",
     "qml/components/ShelfEdgeIndicator.qml",
+    "qml/components/BesideZoneParts.qml",
     "qml/components/BesideZonePreview.qml",
+    "qml/components/MonitorsSheet.qml",
     "qml/components/Spinner.qml",
     "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
@@ -178,6 +194,18 @@ const QML: &[&str] = &[
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
     "qml/components/MotionSpring.qml",
+    "qml/components/ChangingText.qml",
+    "qml/components/Glide.qml",
+    "qml/components/GlideRun.qml",
+    "qml/components/Glides.qml",
+    "qml/components/Grow.qml",
+    "qml/components/HeightEdge.qml",
+    "qml/components/Lively.qml",
+    "qml/components/Marker.qml",
+    "qml/components/Opener.qml",
+    "qml/components/Picture.qml",
+    "qml/components/PopOut.qml",
+    "qml/components/RowLeaves.qml",
     "qml/components/TransferItem.qml",
     "qml/components/ValueSlider.qml",
     "qml/components/WheelScroll.qml",
@@ -188,6 +216,7 @@ const QML: &[&str] = &[
     "qml/components/EmptyState.qml",
     "qml/components/FirstPhoneSharing.qml",
     "qml/components/Field.qml",
+    "qml/components/FittedImage.qml",
     "qml/components/FieldArea.qml",
     "qml/components/FilePicker.qml",
     "qml/components/FolderPicker.qml",
@@ -201,6 +230,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsSection.qml",
     "qml/components/SettingsBody.qml",
     "qml/components/OnDemand.qml",
+    "qml/components/SecureDesktopControlRow.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/components/DeckEditorSheet.qml",
@@ -214,9 +244,13 @@ const QML: &[&str] = &[
     "qml/components/MainContinuityPasteSheet.qml",
     "qml/components/MainPcAudioPromptSheet.qml",
     "qml/components/MainPcMirrorPromptSheet.qml",
+    "qml/components/WifiOfferSheet.qml",
+    "qml/components/WifiShareSheet.qml",
     "qml/components/MainRemotePromptSheet.qml",
     "qml/components/MainRingingSheet.qml",
     "qml/components/MainTopBar.qml",
+    "qml/components/MainTopBarActions.qml",
+    "qml/components/UpdateButton.qml",
     "qml/components/NowPlayingChips.qml",
     "qml/components/NowPlayingExpandedControls.qml",
     "qml/components/NowPlayingHeader.qml",
@@ -241,6 +275,7 @@ const QML: &[&str] = &[
     "qml/components/IslandExpandedView.qml",
     "qml/components/MessagesAttachMenu.qml",
     "qml/components/MessagesBubble.qml",
+    "qml/components/MessagesKeptRow.qml",
     "qml/components/MessagesChatHeader.qml",
     "qml/components/MessagesComposer.qml",
     "qml/components/MessagesContactSuggestions.qml",
@@ -248,6 +283,7 @@ const QML: &[&str] = &[
     "qml/components/MessagesImagePreviewSheet.qml",
     "qml/components/MessagesThreadRow.qml",
     "qml/components/MirrorHintBanner.qml",
+    "qml/components/MirrorEnterQuestion.qml",
     "qml/components/MirrorKeymapWarning.qml",
     "qml/components/MirrorNavPill.qml",
     "qml/components/MirrorNoticePill.qml",
@@ -265,6 +301,8 @@ const QML: &[&str] = &[
     "qml/components/ProgressBar.qml",
     "qml/components/PhotosViewerStage.qml",
     "qml/components/ShelfClearSheet.qml",
+    "qml/components/ShelfClipRows.qml",
+    "qml/components/Shield.qml",
     "qml/components/ShelfClipText.qml",
     "qml/components/ShelfDropBanner.qml",
     "qml/components/ShelfHost.qml",
@@ -338,6 +376,7 @@ const QML: &[&str] = &[
     "qml/setup/SadBee.qml",
     "qml/setup/SetupButton.qml",
     "qml/setup/SetupWindow.qml",
+    "qml/setup/WhoChoices.qml",
 ];
 
 /// QML singletons.
@@ -360,6 +399,7 @@ const FONTS: &[&str] = &[
     "fonts/InstrumentSerif-Regular.ttf",
     "fonts/SpaceMono-Regular.ttf",
     "fonts/SpaceMono-Bold.ttf",
+    "fonts/VazirmatnNL.ttf",
     ICON_FONT,
 ];
 const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
@@ -546,7 +586,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "The NectarLink contributors"
+      VALUE "CompanyName", "The NectarLink Authors"
       VALUE "FileDescription", "NectarLink"
       VALUE "FileVersion", "{version}"
       VALUE "InternalName", "nectarlink-desktop"
@@ -889,12 +929,16 @@ fn main() {
             "cpp/linux_media_tray.cpp",
             "cpp/quit_watch.cpp",
             "cpp/closing_click.cpp",
+            "cpp/drawing.cpp",
+            "cpp/trial.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
             "cpp/native_window.h",
             "cpp/native_window.cpp",
             "cpp/video_view.h",
             "cpp/video_view.cpp",
+            "cpp/window_tiling.h",
+            "cpp/window_tiling.cpp",
         ])
         .qrc(fonts_qrc())
         .qrc(shaders_qrc())
@@ -923,6 +967,7 @@ fn main() {
             "src/bridge/mirror.rs",
             "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
+            "src/bridge/own_popups.rs",
             "src/bridge/palette_results.rs",
             "src/bridge/pairing.rs",
             "src/bridge/phone_files.rs",
@@ -943,6 +988,7 @@ fn main() {
             "src/bridge/web_share.rs",
             "src/bridge/video_player.rs",
             "src/bridge/webcam.rs",
+            "src/bridge/wifi_share.rs",
         ])
         .build();
 
@@ -983,6 +1029,7 @@ fn main() {
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_macos_audio_loopback();
+        build_macos_clipboard();
         build_macos_contacts();
         build_macos_share();
         build_macos_trash();
@@ -1004,6 +1051,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
         println!("cargo:rustc-link-lib=framework=AudioToolbox");
+        println!("cargo:rustc-link-lib=framework=ImageIO");
         println!("cargo:rustc-link-lib=framework=IOKit");
         println!("cargo:rustc-link-lib=framework=ScreenCaptureKit");
         println!("cargo:rustc-link-lib=framework=CoreMedia");
@@ -1032,6 +1080,8 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/linux_media_tray.cpp");
     println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/closing_click.cpp");
+    println!("cargo:rerun-if-changed=cpp/drawing.cpp");
+    println!("cargo:rerun-if-changed=cpp/trial.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");
@@ -1040,6 +1090,8 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
     println!("cargo:rerun-if-changed=cpp/video_view.cpp");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.h");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.cpp");
 }
 
 fn build_linux_video_codec() {
@@ -1063,6 +1115,15 @@ fn build_linux_video_codec() {
     build.compile("nectarlink_linux_video_codec");
     println!("cargo::rustc-link-lib=dl");
     println!("cargo::rustc-cfg=linux_ffmpeg_video");
+}
+
+fn build_macos_clipboard() {
+    println!("cargo::rerun-if-changed=cpp/mac_clipboard.mm");
+    cc::Build::new()
+        .file("cpp/mac_clipboard.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_clipboard");
 }
 
 fn build_macos_share() {

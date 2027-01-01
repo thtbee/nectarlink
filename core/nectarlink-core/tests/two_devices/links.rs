@@ -51,6 +51,96 @@ async fn a_network_change_keeps_a_session_whose_packets_still_arrive() {
     with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
 }
 
+/// A phone just woken can take a few seconds to answer. When the PC is told to look but its
+/// network is the same as before, it waits as long as it always does, and keeps the session.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_look_with_the_network_unchanged_keeps_a_phone_that_wakes_slowly() {
+    // One thread for all of the phone: while that sleeps, nothing of it answers, not even
+    // its connection.
+    let phone_runtime =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = phone_runtime.handle().spawn(device("Pixel", DeviceKind::Phone)).await.unwrap();
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let link = pc.node.pairing_start_qr().await.unwrap().to_uri();
+    let node = phone.node.clone();
+    let joined = phone_runtime.handle().spawn(async move { node.pairing_join(&link).await.map(|_| ()) });
+    with_timeout("join", joined).await.unwrap().expect("pairing succeeds");
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    let session = pc.node.session_epoch(&phone_id).expect("connected");
+
+    phone_runtime.handle().spawn(async { std::thread::sleep(Duration::from_millis(2700)) });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    pc.node.network_changed().await;
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "the session was kept");
+    with_timeout("ring the phone", pc.node.ring(phone_id, true)).await.expect("still connected");
+
+    // Gone for good, it's still noticed.
+    phone_runtime.shutdown_background();
+    let gone = tokio::time::Instant::now();
+    pc.node.network_changed().await;
+    while pc.node.session_epoch(&phone_id).is_some() {
+        assert!(gone.elapsed() < Duration::from_secs(6), "the PC still shows it online");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    pc.node.shutdown().await;
+}
+
+/// A PC whose app hangs keeps its connection alive, but reads no messages any more. The phone
+/// closes that session after a while, and what it has for its other PC still arrives.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_stops_reading_doesnt_hold_up_the_others() {
+    let mut stuck = pc_with_small_window("Stuck", 64 * 1024).await;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    grant_notification_access(&phone).await;
+    pair_qr(&mut stuck, &mut phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (stuck_id, phone_id) = (stuck.node.device_id(), phone.node.device_id());
+    let epoch = phone.node.session_epoch(&stuck_id).expect("connected");
+
+    // Its reader stops at the phone's answer.
+    let mut hold = stuck.node.hold_at("reply:ok");
+    let ring = tokio::spawn({
+        let node = stuck.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("the PC to stop reading", hold.reached()).await;
+
+    // More than its window and the phone's outbox take together.
+    let node = phone.node.clone();
+    let posting = tokio::spawn(async move {
+        for i in 0..500 {
+            let mut n = note(&format!("0|com.chat|{i}|null|1"), "com.chat", &format!("Message {i}"), false);
+            n.text = Some(format!("{i} ").repeat(200));
+            node.notification_posted(n).await;
+        }
+    });
+    wait_for_within(&mut pc, "the last notification", Duration::from_secs(60), |e| match e {
+        NodeEvent::NotificationPosted { notification, .. }
+            if notification.title.as_deref() == Some("Message 499") =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    with_timeout("every notification to be handed over", posting).await.unwrap();
+    assert_ne!(phone.node.session_epoch(&stuck_id), Some(epoch), "the session that stood still is over");
+
+    // It reads again, and is back by itself.
+    hold.release();
+    let _ = with_timeout("the ring", ring).await;
+    with_timeout("the stuck PC to be back", async {
+        while stuck.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await;
+}
+
 /// A quiet healthy link pings once, to check the new session end to end,
 /// and then lives on QUIC's own keepalives: no ping of its own every 15 s.
 /// It stays online, and its round-trip time is known.
@@ -464,6 +554,8 @@ async fn a_bluetooth_link_isnt_wanted_while_only_the_cable_is() {
 struct SlowLink {
     addr: SocketAddr,
     delay_ms: Arc<std::sync::atomic::AtomicU64>,
+    /// Drops both sockets when it's cancelled: the cable is pulled.
+    pulled: tokio_util::sync::CancellationToken,
 }
 
 impl SlowLink {
@@ -472,16 +564,20 @@ impl SlowLink {
         let addr = listener.local_addr().unwrap();
         let delay_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
         let delay = delay_ms.clone();
-        tokio::spawn(async move {
+        let pulled = tokio_util::sync::CancellationToken::new();
+        let pull = pulled.clone();
+        tokio::spawn(pull.run_until_cancelled_owned(async move {
             let Ok((inbound, _)) = listener.accept().await else { return };
             let Ok(outbound) = tokio::net::TcpStream::connect(target).await else { return };
             let _ = (inbound.set_nodelay(true), outbound.set_nodelay(true));
             let (in_read, in_write) = inbound.into_split();
             let (out_read, out_write) = outbound.into_split();
-            tokio::spawn(Self::carry(in_read, out_write, delay.clone()));
-            Self::carry(out_read, in_write, delay).await;
-        });
-        SlowLink { addr, delay_ms }
+            tokio::join!(
+                Self::carry(in_read, out_write, delay.clone()),
+                Self::carry(out_read, in_write, delay)
+            );
+        }));
+        SlowLink { addr, delay_ms, pulled }
     }
 
     fn set_delay(&self, delay: Duration) {
@@ -496,26 +592,28 @@ impl SlowLink {
     ) {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(tokio::time::Instant, Vec<u8>)>();
-        let writer = tokio::spawn(async move {
+        let writer = async move {
             while let Some((due, bytes)) = rx.recv().await {
                 tokio::time::sleep_until(due).await;
                 if to.write_all(&bytes).await.is_err() {
                     return;
                 }
             }
-        });
-        let mut buf = vec![0u8; 64 * 1024];
-        while let Ok(n) = from.read(&mut buf).await {
-            if n == 0 {
-                break;
+        };
+        let reader = async move {
+            let mut buf = vec![0u8; 64 * 1024];
+            while let Ok(n) = from.read(&mut buf).await {
+                if n == 0 {
+                    break;
+                }
+                let held = Duration::from_millis(delay_ms.load(std::sync::atomic::Ordering::Relaxed));
+                if tx.send((tokio::time::Instant::now() + held, buf[..n].to_vec())).is_err() {
+                    break;
+                }
             }
-            let held = Duration::from_millis(delay_ms.load(std::sync::atomic::Ordering::Relaxed));
-            if tx.send((tokio::time::Instant::now() + held, buf[..n].to_vec())).is_err() {
-                break;
-            }
-        }
-        drop(tx);
-        let _ = writer.await;
+            drop(tx);
+        };
+        tokio::join!(writer, reader);
     }
 }
 
@@ -614,9 +712,11 @@ async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan
 async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     use nectarlink_core::ConnectionPath;
     // The session runs only over a Bluetooth link, then a USB tunnel opens.
-    // The Bluetooth link closes for the cable, so the session on it is closed
-    // at once and reconnects over the cable; it used to stay on the dead link,
-    // reported online over USB, until the heartbeat gave up.
+    // The Bluetooth link closes for the cable, so the session goes on over the
+    // cable at once; it used to stay on the dead link, reported online over USB,
+    // until the heartbeat gave up. How it gets there isn't asked: closed and
+    // dialed again, replaced by a new one without a word of being offline, or
+    // moved as it is.
     let mut pc = start_usb_device("Desktop BT USB", DeviceKind::Desktop, None, &[]).await;
     let mut phone = start_usb_device("Pixel BT USB", DeviceKind::Phone, None, &[]).await;
     pair_qr(&mut pc, &mut phone).await;
@@ -648,30 +748,25 @@ async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
 
     assert_eq!(usb_tunnel_from_adb(&pc, &phone).await, phone_id);
-    // Well under the heartbeat's timeout, so only closing the session gets here.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        match tokio::time::timeout(remaining, pc.events.recv()).await {
-            Err(_) => panic!("the session on the replaced Bluetooth link stayed up"),
-            Ok(Ok(NodeEvent::LinkChanged {
-                device,
-                link: LinkState::Offline { .. } | LinkState::Connecting,
-            })) if device == phone_id => {
-                break;
-            }
-            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
-            Ok(Err(e)) => panic!("event stream ended: {e}"),
-        }
-    }
-    let path = wait_for(&mut pc, "the phone back online", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
-            Some(*path)
+    // The tunnel is checked first, which can take a busy machine a while. The Bluetooth link
+    // still carries the session then, and closes only once this is said.
+    wait_for(&mut pc, "the phone online over USB", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
         }
         _ => None,
     })
     .await;
-    assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+    // Under the heartbeat's timeout. Over the dead link there'd be no answer until then.
+    let answered = async {
+        while pc.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    let answered = tokio::time::timeout(Duration::from_secs(10), answered).await;
+    assert!(answered.is_ok(), "the session on the replaced Bluetooth link stayed up");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
@@ -1041,6 +1136,559 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
 }
 
+/// A paired phone and PC, connected over "Wi-Fi", where the PC most likely dialed (the lower
+/// ID's dial is the one that stays) or the phone did.
+async fn wifi_pair(pc_dials: bool) -> (TestDevice, TestDevice) {
+    let (mut pc, mut phone) = loop {
+        let phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+        let pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+        if (pc.node.device_id() < phone.node.device_id()) == pc_dials {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
+    pair_qr(&mut pc, &mut phone).await;
+    // Two dials that crossed settle on one session.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    (pc, phone)
+}
+
+/// The number of the session on each side.
+fn sessions(pc: &TestDevice, phone: &TestDevice) -> (Option<u64>, Option<u64>) {
+    (pc.node.session_epoch(&phone.node.device_id()), phone.node.session_epoch(&pc.node.device_id()))
+}
+
+/// The path `dev` shows for its one paired device, `None` while it's offline.
+fn shown_path(dev: &TestDevice) -> Option<nectarlink_core::ConnectionPath> {
+    match dev.node.paired_devices().unwrap()[0].link {
+        LinkState::Online { path, .. } => Some(path),
+        _ => None,
+    }
+}
+
+/// Plugs a cable in that's far slower than the "Wi-Fi".
+async fn plug_in(pc: &TestDevice, phone: &TestDevice) -> SlowLink {
+    let port = phone.node.usb_port().expect("phone bound its USB listener");
+    let cable = SlowLink::to(SocketAddr::from(([127, 0, 0, 1], port))).await;
+    with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, None)).await.unwrap();
+    cable.set_delay(Duration::from_millis(30));
+    cable
+}
+
+fn both_on_cable(pc: &TestDevice, phone: &TestDevice) -> bool {
+    pc.node.link_on_cable(&phone.node.device_id()) == Some(true)
+        && phone.node.link_on_cable(&pc.node.device_id()) == Some(true)
+}
+
+/// Waits until the session really runs over the cable on both sides, and has carried something.
+async fn runs_over_the_cable(pc: &TestDevice, phone: &TestDevice) {
+    let phone_id = phone.node.device_id();
+    until("the session on the cable", || both_on_cable(pc, phone)).await;
+    with_timeout("a ring over the cable", pc.node.ring(phone_id, true)).await.expect("ring works");
+}
+
+/// A cable plugged in under a session over Wi-Fi: its data moves onto the cable, on the same
+/// session, whichever device dialed it. It said USB, and files went on over Wi-Fi until
+/// somebody disconnected and connected again (#1868). Pulled again, it goes back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cable_plugged_in_and_pulled_moves_a_wifi_session_there_and_back() {
+    use nectarlink_core::ConnectionPath;
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        let cable = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        assert_eq!(sessions(&pc, &phone), before, "onto the cable (the PC dials: {pc_dials})");
+
+        cable.pulled.cancel();
+        until("both on the network", || {
+            shown_path(&pc) == Some(ConnectionPath::Lan) && shown_path(&phone) == Some(ConnectionPath::Lan)
+        })
+        .await;
+        with_timeout("a ring over Wi-Fi", pc.node.ring(phone.node.device_id(), true))
+            .await
+            .expect("ring works");
+        assert_eq!(sessions(&pc, &phone), before, "back to Wi-Fi (the PC dials: {pc_dials})");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// A cable goes in, but the session stays on Wi-Fi, as with an older app on the other side: it
+/// says USB only for the moment the cable has to take over, which the phone starts Elevated by,
+/// and then Wi-Fi. It said USB for as long as the cable was in (#1876).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_stays_on_wifi_beside_a_cable_says_so() {
+    use nectarlink_core::ConnectionPath;
+    // Pinned: each keeps the session on the path it began on.
+    let start =
+        |name, kind, usb_port| start_usb_node(tempfile::tempdir().unwrap(), name, kind, usb_port, &[], true);
+    let mut phone = start("Pixel", DeviceKind::Phone, Some(0)).await;
+    let mut pc = start("Desktop", DeviceKind::Desktop, None).await;
+    pair_qr(&mut pc, &mut phone).await;
+    // Two dials that crossed settle on one session.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let before = sessions(&pc, &phone);
+    let shows = |path: ConnectionPath| shown_path(&pc) == Some(path) && shown_path(&phone) == Some(path);
+    assert!(shows(ConnectionPath::Lan));
+
+    let cable = plug_in(&pc, &phone).await;
+    until("the cable to be noticed", || shows(ConnectionPath::Usb)).await;
+    until("what carries it", || shows(ConnectionPath::Lan)).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(pc.node.link_on_cable(&phone_id), Some(false));
+    assert_eq!(phone.node.link_on_cable(&pc_id), Some(false));
+    // Past the next heartbeat.
+    for _ in 0..160 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(shows(ConnectionPath::Lan), "and it stays with that");
+    }
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("it runs");
+    assert_eq!(test.path, ConnectionPath::Lan, "what it measured");
+
+    cable.pulled.cancel();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(shows(ConnectionPath::Lan));
+    assert_eq!(sessions(&pc, &phone), before);
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A session that began on the cable goes on over the network too once the cable is pulled.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_began_on_the_cable_goes_on_without_it() {
+    use nectarlink_core::ConnectionPath;
+    let (pc, phone) = wifi_pair(true).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let first = sessions(&pc, &phone);
+    let cable = plug_in(&pc, &phone).await;
+    pc.node.set_reconnect(phone_id, false).unwrap();
+    until("disconnected", || sessions(&pc, &phone) == (None, None)).await;
+    pc.node.set_reconnect(phone_id, true).unwrap();
+    until("connected again", || {
+        let now = sessions(&pc, &phone);
+        now.0.is_some() && now.1.is_some()
+    })
+    .await;
+    runs_over_the_cable(&pc, &phone).await;
+    let before = sessions(&pc, &phone);
+    assert_ne!(before, first);
+    cable.pulled.cancel();
+    until("both on the network", || {
+        shown_path(&pc) == Some(ConnectionPath::Lan) && shown_path(&phone) == Some(ConnectionPath::Lan)
+    })
+    .await;
+    with_timeout("a ring over Wi-Fi", phone.node.ring(pc_id, true)).await.expect("ring works");
+    assert_eq!(sessions(&pc, &phone), before);
+}
+
+/// The cable is pulled while a file goes over it: the file arrives whole, on the same session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_arrives_whole_when_the_cable_is_pulled_under_it() {
+    for pc_dials in [true, false] {
+        let (mut pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        let cable = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+
+        let contents = data(64 * 1024 * 1024, 7);
+        let file = outgoing(phone.dir.path(), "video.mp4", &contents);
+        let id = phone.node.send_files(pc.node.device_id(), vec![file]).await.unwrap();
+        wait_transfer(&mut pc, &id, "a part of the file", |t| {
+            assert!(!matches!(t.state, TransferState::Done { .. }), "too fast to pull the cable under it");
+            (t.done > 1024 * 1024).then_some(())
+        })
+        .await;
+        cable.pulled.cancel();
+        let saved = wait_transfer(&mut pc, &id, "the whole file", saved).await;
+        assert!(std::fs::read(&saved[0]).unwrap() == contents, "every byte of it");
+        assert_eq!(sessions(&pc, &phone), before, "on the same session (the PC dials: {pc_dials})");
+        phone.node.shutdown().await;
+        pc.node.shutdown().await;
+    }
+}
+
+/// The cable is pulled and put back at once, or a new one takes its place while the old one
+/// is still up: the session stays the same, and is on the cable in the end.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cable_put_back_at_once_keeps_the_session() {
+    for (pc_dials, gone_for) in [(true, Some(700)), (false, Some(700)), (true, None), (false, None)] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        let old = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        if let Some(gone_for) = gone_for {
+            old.pulled.cancel();
+            tokio::time::sleep(Duration::from_millis(gone_for)).await;
+        }
+        let _new = plug_in(&pc, &phone).await;
+        // Past the first move onto it.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        runs_over_the_cable(&pc, &phone).await;
+        assert_eq!(sessions(&pc, &phone), before, "(the PC dials: {pc_dials}, gone for {gone_for:?} ms)");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// In and out again and again, faster than an address that doesn't answer is given up: the
+/// session stays the same, and answers in the end. A second apart: what a new path needs is
+/// handed out ahead of time, and must not always be on the cable that's just being pulled.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn many_replugs_keep_the_session() {
+    use nectarlink_core::ConnectionPath;
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        for round in 0..8 {
+            let cable = plug_in(&pc, &phone).await;
+            until("on the cable", || both_on_cable(&pc, &phone)).await;
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            cable.pulled.cancel();
+            until("both on the network", || {
+                shown_path(&pc) == Some(ConnectionPath::Lan)
+                    && shown_path(&phone) == Some(ConnectionPath::Lan)
+            })
+            .await;
+            assert_eq!(sessions(&pc, &phone), before, "round {round} (the PC dials: {pc_dials})");
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+        with_timeout("a ring", pc.node.ring(phone.node.device_id(), true)).await.expect("it answers");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// The session was trying another address, where nobody is, as its cable was pulled, three
+/// times. That's no path it could go on over, and the pulled one must not be given up for it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_address_nobody_answers_at_does_not_hold_a_session_up() {
+    use nectarlink_core::ConnectionPath;
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        let mut nobody = Vec::new();
+        for round in 0..3 {
+            let cable = plug_in(&pc, &phone).await;
+            until("on the cable", || both_on_cable(&pc, &phone)).await;
+            nobody.push(std::net::UdpSocket::bind("127.0.0.1:0").unwrap());
+            let there = nobody[round].local_addr().unwrap();
+            pc.node.link_tries(&phone.node.device_id(), there).await;
+            phone.node.link_tries(&pc.node.device_id(), there).await;
+            let pulled = std::time::Instant::now();
+            cable.pulled.cancel();
+            until("both on the network", || {
+                shown_path(&pc) == Some(ConnectionPath::Lan)
+                    && shown_path(&phone) == Some(ConnectionPath::Lan)
+            })
+            .await;
+            assert!(pulled.elapsed() < Duration::from_secs(1), "round {round} took {:?}", pulled.elapsed());
+            assert_eq!(sessions(&pc, &phone), before, "round {round} (the PC dials: {pc_dials})");
+        }
+        with_timeout("a ring", pc.node.ring(phone.node.device_id(), true)).await.expect("it answers");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// A session that ends and comes back while the cable has long been in goes onto it again,
+/// at once and for good, wherever its first answer came from.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_comes_back_long_after_plugging_in_goes_onto_the_cable() {
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let _cable = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        // Past the tries that come with plugging it in.
+        tokio::time::sleep(Duration::from_secs(8)).await;
+        let phone_id = phone.node.device_id();
+        pc.node.set_reconnect(phone_id, false).unwrap();
+        until("disconnected", || sessions(&pc, &phone) == (None, None)).await;
+        pc.node.set_reconnect(phone_id, true).unwrap();
+        until("connected again", || {
+            let now = sessions(&pc, &phone);
+            now.0.is_some() && now.1.is_some()
+        })
+        .await;
+        runs_over_the_cable(&pc, &phone).await;
+        let settled = sessions(&pc, &phone);
+        for _ in 0..200 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            assert_eq!(pc.node.link_on_cable(&phone_id), Some(true), "it stays there");
+        }
+        assert_eq!(sessions(&pc, &phone), settled);
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// A cable whose two ends don't notice at once that it's gone: nothing gets through any more,
+/// and each end closes when told.
+struct HalfCable {
+    addr: SocketAddr,
+    dead: Arc<std::sync::atomic::AtomicBool>,
+    pc_end: tokio_util::sync::CancellationToken,
+    phone_end: tokio_util::sync::CancellationToken,
+}
+
+impl HalfCable {
+    async fn to(target: SocketAddr) -> HalfCable {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let cable = HalfCable {
+            addr: listener.local_addr().unwrap(),
+            dead: Arc::default(),
+            pc_end: Default::default(),
+            phone_end: Default::default(),
+        };
+        let (dead, pc_end, phone_end) = (cable.dead.clone(), cable.pc_end.clone(), cable.phone_end.clone());
+        tokio::spawn(async move {
+            let (pc, _) = listener.accept().await.unwrap();
+            let phone = tokio::net::TcpStream::connect(target).await.unwrap();
+            let (pc, phone) = (Arc::new(pc), Arc::new(phone));
+            for (from, to, end) in [(pc.clone(), phone.clone(), pc_end), (phone, pc, phone_end)] {
+                let dead = dead.clone();
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 64 * 1024];
+                    loop {
+                        tokio::select! {
+                            () = end.cancelled() => {
+                                let _ = socket2::SockRef::from(&*from).shutdown(std::net::Shutdown::Both);
+                                return;
+                            }
+                            ready = from.readable() => if ready.is_err() { return },
+                        }
+                        let Ok(n) = from.try_read(&mut buf) else { continue };
+                        if n == 0 {
+                            return;
+                        }
+                        if dead.load(std::sync::atomic::Ordering::Relaxed) {
+                            continue;
+                        }
+                        let mut rest = &buf[..n];
+                        while !rest.is_empty() && to.writable().await.is_ok() {
+                            if let Ok(n) = to.try_write(rest) {
+                                rest = &rest[n..];
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        cable
+    }
+}
+
+/// USB only is turned on as the cable goes, so the other device hears of it only once it took
+/// the session to the network: it ends there at once. It used to go on, and a whole file went.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_said_too_late_still_ends_the_session() {
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let port = phone.node.usb_port().expect("phone bound its USB listener");
+        let cable = HalfCable::to(SocketAddr::from(([127, 0, 0, 1], port))).await;
+        with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, None)).await.unwrap();
+        runs_over_the_cable(&pc, &phone).await;
+        // The dialing side takes the session away, so it's the other that says it.
+        let (only, other, end) =
+            if pc_dials { (&phone, &pc, &cable.pc_end) } else { (&pc, &phone, &cable.phone_end) };
+        cable.dead.store(true, std::sync::atomic::Ordering::Relaxed);
+        only.node.set_usb_only(true);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        end.cancel();
+        let file = outgoing(other.dir.path(), "video.mp4", &data(32 * 1024 * 1024, 3));
+        other.node.send_files(only.node.device_id(), vec![file]).await.unwrap();
+        let from = std::time::Instant::now();
+        while sessions(&pc, &phone) != (None, None) {
+            assert!(from.elapsed() < Duration::from_secs(3), "it goes on (the PC dials: {pc_dials})");
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        for _ in 0..40 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_eq!(sessions(&pc, &phone), (None, None), "no session off the cable");
+        }
+        let got = only.node.latest_state().iter().fold(0, |most, e| match e {
+            NodeEvent::Transfer(t) => most.max(t.done),
+            _ => most,
+        });
+        println!("{got} bytes went in between (the PC dials: {pc_dials})");
+        assert!(got < 32 * 1024 * 1024, "the whole file went");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// Each time a cable goes in, the phone learns that its tunnel is good. The PC used to hang up
+/// on its check as soon as it was up, often before the last of the greeting was out, and a
+/// session the phone had dialed then stayed on Wi-Fi. One thread, as on a busy computer, where
+/// that went wrong most.
+#[tokio::test]
+async fn the_phone_learns_each_time_that_its_cable_is_good() {
+    use nectarlink_core::ConnectionPath;
+    let (pc, phone) = wifi_pair(false).await;
+    for _ in 0..12 {
+        let cable = plug_in(&pc, &phone).await;
+        until("the phone to know its cable", || shown_path(&phone) == Some(ConnectionPath::Usb)).await;
+        cable.pulled.cancel();
+        until("the phone without it", || shown_path(&phone) == Some(ConnectionPath::Lan)).await;
+    }
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// USB only on the phone, connected by USB tethering, which the PC takes for another network
+/// (a Mac can't tell): the session stays, as only the phone knows that this is a cable.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_over_tethering_stays_though_only_the_phone_can_tell() {
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let before = sessions(&pc, &phone);
+        phone.node.take_for_usb_network(pc.node.direct_addrs().await[0].port());
+        phone.node.set_usb_only(true);
+        // Past the next look at the path (every 7 s).
+        for _ in 0..900 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            assert_eq!(sessions(&pc, &phone), before, "(the PC dials: {pc_dials})");
+        }
+        with_timeout("a ring", pc.node.ring(phone.node.device_id(), true)).await.expect("ring works");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// USB only is turned on by the device that dialed, just as the cable goes, and only the other
+/// one notices that: nothing comes over the network. The one that dialed used to open the way
+/// there itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_opens_no_way_over_the_network_as_the_cable_goes() {
+    for on_phone in [true, false] {
+        let (pc, phone) = wifi_pair(!on_phone).await;
+        let port = phone.node.usb_port().expect("phone bound its USB listener");
+        let cable = HalfCable::to(SocketAddr::from(([127, 0, 0, 1], port))).await;
+        with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, None)).await.unwrap();
+        runs_over_the_cable(&pc, &phone).await;
+        // The one that dialed looks for other ways again 5 s after it did.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let (only, other, end) =
+            if on_phone { (&phone, &pc, &cable.pc_end) } else { (&pc, &phone, &cable.phone_end) };
+        let got = || only.node.link_packets(&other.node.device_id()).map(|(_, got)| got);
+        cable.dead.store(true, std::sync::atomic::Ordering::Relaxed);
+        only.node.set_usb_only(true);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let before = got().expect("connected");
+        end.cancel();
+        let from = std::time::Instant::now();
+        while from.elapsed() < Duration::from_secs(4) {
+            // `None` once it noticed as well.
+            assert!(
+                got().is_none_or(|now| now == before),
+                "the network carried something (on the phone: {on_phone})"
+            );
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// USB only on, and a new tunnel takes the old one's place: the session goes over to it on
+/// both sides, though one of them has only just begun to check it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_goes_from_one_cable_to_the_next() {
+    for (pc_dials, on_phone) in [(true, true), (false, true), (true, false), (false, false)] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let _old = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        (if on_phone { &phone } else { &pc }).node.set_usb_only(true);
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let before = sessions(&pc, &phone);
+        let _new = plug_in(&pc, &phone).await;
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let case = format!("(the PC dials: {pc_dials}, on the phone: {on_phone})");
+        assert_eq!(sessions(&pc, &phone), before, "{case}");
+        assert!(both_on_cable(&pc, &phone), "{case}");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// How long until `dev` shows its device offline, watching that it never shows the network.
+async fn goes_offline(dev: &TestDevice) -> Duration {
+    let from = std::time::Instant::now();
+    while let Some(path) = shown_path(dev) {
+        assert_ne!(path, nectarlink_core::ConnectionPath::Lan, "{} went to the network", dev.name);
+        assert!(from.elapsed() < Duration::from_secs(5), "{} still shows it connected", dev.name);
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    from.elapsed()
+}
+
+/// With USB only on, on either side, a pulled cable ends the session at once, and it's never
+/// taken to the network, nor is there a new one there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_ends_the_session_when_the_cable_is_pulled() {
+    for (pc_dials, on_phone) in [(true, true), (false, true), (true, false), (false, false)] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let cable = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        let only = if on_phone { &phone } else { &pc };
+        only.node.set_usb_only(true);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        cable.pulled.cancel();
+        let (here, there) = if on_phone { (&phone, &pc) } else { (&pc, &phone) };
+        let (here_in, there_in) = tokio::join!(goes_offline(here), goes_offline(there));
+        assert!(here_in < Duration::from_secs(1), "the side with the switch took {here_in:?}");
+        assert!(there_in < Duration::from_secs(3), "the other took {there_in:?}");
+        for _ in 0..60 {
+            assert_eq!((shown_path(&pc), shown_path(&phone)), (None, None), "no session off the cable");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// Without a network a pulled cable ends the session at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn without_a_network_a_pulled_cable_ends_the_session_at_once() {
+    for pc_dials in [true, false] {
+        let (pc, phone) = wifi_pair(pc_dials).await;
+        let cable = plug_in(&pc, &phone).await;
+        runs_over_the_cable(&pc, &phone).await;
+        phone.node.set_local_network(false);
+        pc.node.set_local_network(false);
+        cable.pulled.cancel();
+        let (pc_in, phone_in) = tokio::join!(goes_offline(&pc), goes_offline(&phone));
+        assert!(phone_in < Duration::from_secs(1), "the phone took {phone_in:?}");
+        assert!(pc_in < Duration::from_secs(1), "the PC took {pc_in:?}");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+/// The phone is gone from the network too when its cable is pulled, which the PC can't know:
+/// it tries for two seconds, never shows the network meanwhile, and gives up.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phone_thats_gone_with_its_cable_goes_offline_within_two_seconds() {
+    // A runtime of its own, which takes its sockets along without a word.
+    let elsewhere =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let mut phone =
+        elsewhere.spawn(start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[])).await.unwrap();
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let _cable = plug_in(&pc, &phone).await;
+    runs_over_the_cable(&pc, &phone).await;
+    elsewhere.shutdown_background();
+    let took = goes_offline(&pc).await;
+    assert!(took < Duration::from_millis(2500), "it took {took:?}");
+    pc.node.shutdown().await;
+}
+
 /// A cable in, but the session goes over Wi-Fi: turning USB only on moves it to the
 /// cable, and it stays there although the two could reach each other faster directly.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1085,14 +1733,23 @@ async fn usb_only_on_the_phone_alone_keeps_the_pc_on_a_cable_slower_than_wifi() 
     with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, Some(&nonce))).await.unwrap();
     cable.set_delay(Duration::from_millis(30));
 
-    let before = pc.node.session_epoch(&phone_id);
     phone.node.set_usb_only(true);
-    until("a new session", || {
-        let now = pc.node.session_epoch(&phone_id);
-        now.is_some() && now != before && phone.node.session_epoch(&pc_id).is_some()
+    // The one there is, moved onto the cable by then, or a new one.
+    until("a session", || {
+        pc.node.session_epoch(&phone_id).is_some() && phone.node.session_epoch(&pc_id).is_some()
     })
     .await;
-    let settled = pc.node.session_epoch(&phone_id);
+    // Both may have dialled: where the two cross, one side's session is replaced just after.
+    let both = || (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id));
+    let mut now = both();
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let before = std::mem::replace(&mut now, both());
+        if before == now {
+            break;
+        }
+    }
+    let settled = now.0;
     // Past the phone's next look at the path (every 7 s).
     tokio::time::sleep(Duration::from_secs(9)).await;
     assert_eq!(pc.node.session_epoch(&phone_id), settled, "still the same session");
@@ -1178,7 +1835,24 @@ async fn an_idle_link_rests_while_the_phones_screen_is_off() {
     assert_eq!(pc.node.session_epoch(&phone_id), Some(session), "still the same connection");
 }
 
+/// Sends the format of a mirrored screen and nothing after it: a picture that stands still.
+async fn show_still_screen(stream: &Arc<nectarlink_core::MirrorStream>) {
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: nectarlink_core::MIRROR_SCREEN,
+        display: None,
+    };
+    let sender = stream.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        sender.send(nectarlink_core::PacketKind::Config, 0, config.to_cbor())
+    });
+    assert_eq!(sent.await.unwrap(), nectarlink_core::MirrorSend::Queued);
+}
+
 /// A screen being shown keeps the phone's end lively, also while its picture stands still.
+/// One that was only asked for doesn't: its stream may never open.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -1202,16 +1876,68 @@ async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
+        continue_open: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, screen)).await.unwrap();
     phone.node.set_screen_interactive(false);
+    eventually("the phone's end rests while no stream is open", || phone.node.link_rests(&pc_id)).await;
+
+    let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
+    show_still_screen(&stream).await;
+    eventually("the phone's end is lively", || !phone.node.link_rests(&pc_id)).await;
     // Past two looks, 7 s apart.
     tokio::time::sleep(Duration::from_secs(16)).await;
     assert!(!phone.node.link_rests(&pc_id), "the phone's screen is still shown");
 
     // Its user ends it there, as from the notification.
+    stream.close();
     phone.node.mirror_stop(pc_id, nectarlink_core::MIRROR_SCREEN).await;
     eventually("the phone's end rests", || phone.node.link_rests(&pc_id)).await;
+}
+
+/// The PC's end rests again once the stream of its webcam ends, also when screen sharing was
+/// turned off for the phone while it ran and the phone never said it stopped.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_rests_after_a_webcam_view_that_outlived_screen_sharing() {
+    use nectarlink_core::{MIRROR_CAMERA, MIRROR_CAPTURE, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAMERA]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    pc.node.set_device_toggle(phone_id, PC_CAMERA_TOGGLE, true).unwrap();
+    let webcam = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: nectarlink_core::MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: true,
+        monitor: None,
+        continue_open: false,
+    };
+    with_timeout("view the webcam", phone.node.mirror_start(pc_id, webcam)).await.unwrap();
+    let stream = Arc::new(with_timeout("open", pc.node.mirror_open(phone_id)).await.unwrap());
+    show_still_screen(&stream).await;
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, false).unwrap();
+    phone.node.set_screen_interactive(false);
+    // Past two looks, 7 s apart.
+    tokio::time::sleep(Duration::from_secs(16)).await;
+    assert!(!pc.node.link_rests(&phone_id), "the webcam is still shown");
+
+    stream.close();
+    eventually("the PC's end rests", || pc.node.link_rests(&phone_id)).await;
 }
 
 /// A PC where something waits for the phone to disconnect keeps its own side lively, whatever

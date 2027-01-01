@@ -136,8 +136,8 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 role: "body"
-                text: browser.status === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
-                    : browser.status === "unsupported" ? qsTr("Allow access to files in the NectarLink app on the phone, then try again.")
+                text: browser.status === "off" ? qsTr("Allow this PC to browse files in NectarLink on the phone.")
+                    : browser.status === "unsupported" ? qsTr("Allow access to files in NectarLink on the phone.")
                     : browser.status === "offline" ? qsTr("The phone isn't connected.")
                     : qsTr("Couldn't open this folder.")
             }
@@ -163,6 +163,7 @@ Item {
         }
 
         WheelScroll { flick: folderList }
+        Glide { id: turn; item: folderList }
         ListView {
             id: folderList
             objectName: "phoneFolderList"
@@ -171,8 +172,18 @@ Item {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: browser.folders
-            // A new folder starts at its top.
-            onModelChanged: positionViewAtBeginning()
+            // A new folder starts at its top, and comes from ahead; the one
+            // it's in from behind.
+            property string turnedFrom: ""
+            onModelChanged: {
+                positionViewAtBeginning()
+                if (browser.status !== "ready" || turnedFrom === browser.current)
+                    return
+                const out = browser.current.length === 0 || turnedFrom.indexOf(browser.current + "/") === 0
+                const way = out === (Qt.application.layoutDirection === Qt.RightToLeft) ? 1 : -1
+                turnedFrom = browser.current
+                turn.come(way * Theme.pageTravel, 0)
+            }
 
             delegate: Item {
                 id: row

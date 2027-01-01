@@ -93,7 +93,7 @@ fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
     assert_eq!(entries[0].size, 16);
 
     // Integrity verification, hashing, and resumed `read_ahead` all read via `open_uri`.
-    assert!(specs[0].verify_integrity_with(platform.as_ref()).is_ok());
+    assert_eq!(specs[0].if_changed(platform.as_ref()), Ok(None));
     let hashed = hash_queued(&specs, platform.as_ref()).unwrap();
     assert_eq!(hashed[0], (16, blake3::hash(b"0123456789abcdef").to_hex().to_string()));
 

@@ -65,8 +65,8 @@ PhotoItem = {
   height:    uint,       // Pixels (0 when unknown)
   duration?: uint,       // Video duration in milliseconds (absent for photos)
   album?:    text,       // Album bucket ID
-  edited?:   int,        // When it was last edited (Unix ms), since 0.1.8
-  live?:     bool,       // A Live Photo, with a short video of its own, since 0.1.8
+  edited?:   int,        // When it was last edited (Unix ms), since 0.1.9
+  live?:     bool,       // A Live Photo, with a short video of its own, since 0.1.9
 }
 
 PhotoThumb = {
@@ -99,7 +99,7 @@ older than `before` come. `limit` is capped at 200, and the phone trims the
 page if needed so the frame fits within `MAX_FRAME_LEN`; fewer items than
 `limit` means there are no more.
 
-`limited` (since 0.1.8, left out when false) says the phone's user chose which
+`limited` (since 0.1.9, left out when false) says the phone's user chose which
 photos the app may see (iOS's "Limit Access", Android 14's "Select photos"), so
 there are more on the phone than it lists. A PC says so instead of looking
 incomplete. Reading a large library, or photos kept in the cloud, can take a
@@ -135,17 +135,17 @@ Without `shows`, files always come as they are. A phone from before 0.1.6
 ignores it, so a PC can't count on a JPEG: it tells one by the file name's
 extension.
 
-`jpeg` (since 0.1.8, left out when false) says the PC keeps the photos and wants
+`jpeg` (since 0.1.9, left out when false) says the PC keeps the photos and wants
 them as JPEG: a HEIC or HEIF photo comes as a JPEG of the same size, with its
 date and place, named after it with `.jpg`. Everything else, and a photo the
-phone can't convert, comes as it is. Android phones and apps before 0.1.8 send
+phone can't convert, comes as it is. Android phones and apps before 0.1.9 send
 the files as they are, so here too the PC goes by the file name's extension.
 
-`backup` (since 0.1.8, left out when false) says the PC's photo backup asks, not
+`backup` (since 0.1.9, left out when false) says the PC's photo backup asks, not
 its user. A phone that offers `photos.backup` then keeps the transfer out of its
 own transfers and Timeline.
 
-`live` (since 0.1.8, left out when false) asks for the video of each Live Photo too.
+`live` (since 0.1.9, left out when false) asks for the video of each Live Photo too.
 It comes as a file of its own right after the photo's.
 
 A phone whose photos may have to come from a cloud first **MAY** answer before
@@ -175,6 +175,13 @@ on the phone instead and answers 0 at once; once the user confirms, the items go
 `photos.changed` follows. The PC then says to confirm on the phone, and Move saves the
 copies before the phone asks.
 
+Android 10 and later blanks the place in photos and videos an app reads without the media
+location permission, and gives no error. A phone that sends them whole offers
+`photos.place` (since 0.1.8). One that can't offers neither `photos.trash` nor
+`photos.delete.ask`, so a PC from 0.1.7 on doesn't Move: that would trash the only whole
+original. A PC from 0.1.8 on also doesn't Move from a phone without `photos.place`, which an
+older phone app never offers. `photos.delete` by itself works as before.
+
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 
 ### 2.8 Reading a part of a file
@@ -200,13 +207,15 @@ resets the stream.
 Every read goes through the same checks as `photos.get`: the photos and files
 switches for the PC, and whether the phone is near it
 ([proximity](proximity.md)). The phone serves 4 reads for one PC at once. Up to
-12 more wait their turn, and any beyond that is answered `BUSY`. A PC that no
-longer needs a read stops its stream, and the phone stops reading.
+12 more wait their turn, and any beyond that is answered `BUSY`: the PC asks
+again a moment later, a few times. A PC that no longer needs a read stops its
+stream, and the phone stops reading. As the phone may ask its user first, for up
+to 60 seconds, a PC waits 80 seconds for the answer before it gives up.
 
 Errors: `NOT_FOUND` when the phone has no such photo or video, `BAD_MESSAGE`
 for an ID that breaks the rules above, `UNSUPPORTED` when the phone doesn't
 offer `photos.stream`, `DENIED` when photos or files are off for the PC,
-`PHONE_AWAY`, `INTERNAL` when it's there but can't be read now.
+`PHONE_AWAY`, `BUSY`, `INTERNAL` when it's there but can't be read now.
 
 The file is the one `photos.get` sends without `jpeg` and `shows`: an edited
 video with its edits, a slow-motion one as it was filmed. A video that's only in
@@ -215,7 +224,7 @@ minutes: the PC waits without a limit, and stopping its reads ends the fetch.
 
 ### 2.9 `photos.backup.now` and `photos.backup.state`
 
-Since 0.1.8. A PC can keep copying a phone's new photos into a folder of its own.
+Since 0.1.9. A PC can keep copying a phone's new photos into a folder of its own.
 It does that with the requests above, it alone knows what it has already, and
 its user turns it on there. A phone whose system stops the app soon after it's
 left shows its user how far that is, and stays awake for it.

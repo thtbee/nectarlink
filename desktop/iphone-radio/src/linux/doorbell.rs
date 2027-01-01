@@ -15,14 +15,11 @@ use std::{
     },
 };
 
-use zbus::{
-    blocking::{Connection, MessageIterator},
-    zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value},
-};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 use super::{
     ADAPTER, ADVERTISER, ANSWER_WITHIN, BLUEZ, Bus, CHARACTERISTIC, DEVICE, LOW_ENERGY, Objects, PROPERTIES,
-    Properties, SystemRadio, flag, kind, objects, powered,
+    Properties, SystemRadio, bus::Connection, flag, kind, objects, powered,
 };
 use crate::doorbell::{Bell, CantServe, Desk, Ids, SERVICE_DATA};
 
@@ -48,16 +45,15 @@ pub(super) fn serve_on(bus: &Bus, ids: Ids, desk: Arc<dyn Desk>) -> Result<Linux
     let mut last = CantServe::Missing;
     let before = Before::default();
     for ring_flag in ["encrypt-notify", "notify"] {
-        let conn = bus()
-            .map(|b| b.method_timeout(ANSWER_WITHIN))
-            .and_then(|b| b.serve_at(APP_PATH, zbus::fdo::ObjectManager))
-            .and_then(|b| b.serve_at(SERVICE_PATH, GattService(ids.service)))
-            .and_then(|b| b.serve_at(RING_PATH, Ring { id: ids.ring, flag: ring_flag }))
-            .and_then(|b| b.serve_at(HELLO_PATH, Hello { id: ids.hello, desk: desk.clone() }))
-            .and_then(|b| b.serve_at(AD_PATH, Advertisement(shown.clone())))
-            .and_then(|b| b.serve_at(AGENT_PATH, PairAgent { desk: desk.clone(), before: before.clone() }))
-            .and_then(|b| b.build())
-            .map_err(failed)?;
+        let builder = bus()
+            .method_timeout(ANSWER_WITHIN)
+            .serve_at(APP_PATH, zbus::fdo::ObjectManager)
+            .serve_at(SERVICE_PATH, GattService(ids.service))
+            .serve_at(RING_PATH, Ring { id: ids.ring, flag: ring_flag })
+            .serve_at(HELLO_PATH, Hello { id: ids.hello, desk: desk.clone() })
+            .serve_at(AD_PATH, Advertisement(shown.clone()))
+            .serve_at(AGENT_PATH, PairAgent { desk: desk.clone(), before: before.clone() });
+        let conn = Connection::open(builder).map_err(failed)?;
         let all = objects(&conn).ok_or(CantServe::Missing)?;
         let adapters = able(&all)?;
         match LinuxBell::new(conn, adapters, shown.clone(), desk.clone(), before.clone()) {
@@ -164,7 +160,7 @@ impl Hello {
     async fn write_value(
         &self,
         value: Vec<u8>,
-        options: HashMap<String, OwnedValue>,
+        options: HashMap<String, OwnedVariant>,
     ) -> Result<(), HelloError> {
         if options.get("offset").and_then(|v| u16::try_from(v).ok()).unwrap_or(0) != 0 {
             return Err(HelloError::InvalidOffset("in one piece".into()));
@@ -208,9 +204,9 @@ impl Advertisement {
     }
 
     #[zbus(property)]
-    fn service_data(&self) -> HashMap<String, Value<'static>> {
+    fn service_data(&self) -> HashMap<String, Variant<'static>> {
         let data = self.0.data.load(Ordering::SeqCst) && self.0.on.load(Ordering::SeqCst);
-        let entry = (self.0.ids.service.to_owned(), Value::from(SERVICE_DATA.to_vec()));
+        let entry = (self.0.ids.service.to_owned(), Variant::from(SERVICE_DATA.to_vec()));
         data.then_some(entry).into_iter().collect()
     }
 
@@ -313,7 +309,7 @@ impl LinuxBell {
         let failed = |e: zbus::Error| CantServe::Failed(kind(&e));
         let dead = Arc::new(AtomicBool::new(false));
         let rule = zbus::MatchRule::builder().msg_type(zbus::message::Type::Signal).sender(BLUEZ);
-        let signals = rule.and_then(|r| MessageIterator::for_match_rule(r.build(), &conn, Some(1024)));
+        let signals = rule.build().and_then(|rule| conn.matching(rule, 1024));
         let signals = signals.map_err(failed)?;
         let ended = dead.clone();
         // Ends with the connection, which the bell closes.
@@ -328,7 +324,7 @@ impl LinuxBell {
             .map_err(|e| CantServe::Failed(e.to_string()))?;
         let mut bell =
             LinuxBell { bluez: owner(&conn), conn, adapters, shown, dead, opened: Mutex::default(), before };
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         let mut last = None;
         // On every adapter that can: which one the iPhone knows, nobody says.
         bell.adapters.retain(|adapter| {
@@ -353,7 +349,7 @@ impl LinuxBell {
 
     /// Advertises as [`Shown`] says, on one adapter at least.
     fn advertise(&self) -> Result<(), String> {
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         let ad = (path(AD_PATH), &options);
         let start = |adapter| {
             self.conn.call_method(Some(BLUEZ), adapter, Some(ADVERTISER), "RegisterAdvertisement", &ad)
@@ -404,7 +400,7 @@ impl LinuxBell {
     }
 
     fn set_pairable(&self, adapter: &OwnedObjectPath, on: bool) {
-        let what = (ADAPTER, "Pairable", Value::from(on));
+        let what = (ADAPTER, "Pairable", Variant::from(on));
         if let Err(e) = self.conn.call_method(Some(BLUEZ), adapter, Some(PROPERTIES), "Set", &what) {
             tracing::debug!(error = %kind(&e), on, "can't change whether devices can pair");
         }
@@ -447,7 +443,7 @@ fn signal(message: &zbus::Message, desk: &dyn Desk, dead: &AtomicBool) {
             }
         }
         "InterfacesRemoved" => {
-            if let Ok(object) = body.deserialize_unchecked::<ObjectPath<'_>>() {
+            if let Ok(object) = body.deserialize_ignore_signature::<ObjectPath<'_>>() {
                 desk.gone(object.as_str());
             }
         }
@@ -474,7 +470,7 @@ impl Bell for LinuxBell {
     }
 
     fn ring(&self, _to: &str, ring: &[u8]) -> bool {
-        let changed = HashMap::from([("Value", Value::from(ring.to_vec()))]);
+        let changed = HashMap::from([("Value", Variant::from(ring.to_vec()))]);
         let gone: [&str; 0] = [];
         let body = (CHARACTERISTIC, changed, gone.as_slice());
         self.conn.emit_signal(None::<&str>, RING_PATH, PROPERTIES, "PropertiesChanged", &body).is_ok()

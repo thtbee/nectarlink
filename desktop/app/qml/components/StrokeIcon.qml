@@ -16,6 +16,8 @@ Item {
 
     implicitWidth: 20
     implicitHeight: 20
+    layer.enabled: Theme.shapeLayers
+    layer.smooth: true
 
     Shape {
         anchors.centerIn: parent

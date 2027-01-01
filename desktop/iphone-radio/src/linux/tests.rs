@@ -107,7 +107,7 @@ struct FakeAdvertiser(Arc<Core>);
 
 #[zbus::interface(name = "org.bluez.LEAdvertisingManager1")]
 impl FakeAdvertiser {
-    fn register_advertisement(&self, _path: OwnedObjectPath, _options: HashMap<String, OwnedValue>) {
+    fn register_advertisement(&self, _path: OwnedObjectPath, _options: HashMap<String, OwnedVariant>) {
         self.0.advertised.store(true, Ordering::SeqCst);
     }
 
@@ -254,12 +254,12 @@ impl FakeCharacteristic {
         self.run(Op::Unsubscribe(self.channel)).map(drop)
     }
 
-    fn write_value(&self, value: Vec<u8>, options: HashMap<String, OwnedValue>) -> Result<(), AgentError> {
+    fn write_value(&self, value: Vec<u8>, options: HashMap<String, OwnedVariant>) -> Result<(), AgentError> {
         assert_eq!(string(&options, "type"), "request", "the iPhone must say that it took it");
         self.run(Op::Write(self.channel, value)).map(drop)
     }
 
-    fn read_value(&self, _options: HashMap<String, OwnedValue>) -> Result<Vec<u8>, AgentError> {
+    fn read_value(&self, _options: HashMap<String, OwnedVariant>) -> Result<Vec<u8>, AgentError> {
         self.run(Op::Read(self.channel))
     }
 }
@@ -290,30 +290,22 @@ fn bluez(bus: &TestBus, phone: &Iphone, paired: bool) -> (Connection, Arc<Core>)
     });
     core.open();
     let mut builder = Builder::address(bus.address.as_str())
-        .unwrap()
         .serve_at("/", zbus::fdo::ObjectManager)
-        .unwrap()
         .serve_at("/org/bluez", FakeAgents)
-        .unwrap()
         .serve_at(ADAPTER_PATH, FakeAdapter(core.clone()))
-        .unwrap()
         .serve_at(ADAPTER_PATH, FakeAdvertiser(core.clone()))
-        .unwrap()
         .serve_at(DEVICE_PATH, FakeDevice { core: core.clone(), trusted: false })
-        .unwrap()
         .serve_at(DEVICE_PATH, FakeLowEnergy(core.clone()))
-        .unwrap()
-        .serve_at(DEVICE_PATH, FakeBattery)
-        .unwrap();
+        .serve_at(DEVICE_PATH, FakeBattery);
     for service in [Service::Notifications, Service::Media] {
         let path = format!("{DEVICE_PATH}/service{:04x}", service as u8);
-        builder = builder.serve_at(path, FakeService(service.uuid())).unwrap();
+        builder = builder.serve_at(path, FakeService(service.uuid()));
     }
     for channel in Channel::ALL.into_iter().filter(|c| *c != Channel::BatteryLevel) {
         let object = FakeCharacteristic { core: core.clone(), channel };
-        builder = builder.serve_at(channel_path(channel), object).unwrap();
+        builder = builder.serve_at(channel_path(channel), object);
     }
-    let conn = builder.name(BLUEZ).unwrap().build().unwrap();
+    let conn = Connection::open(builder.name(BLUEZ)).unwrap();
     let on = conn.clone();
     std::thread::spawn(move || pass_on(&on, &heard));
     (conn, core)
@@ -323,9 +315,9 @@ fn pass_on(conn: &Connection, heard: &Receiver<Heard>) {
     while let Ok(heard) = heard.recv() {
         let (path, interface, name, value) = match heard {
             Heard::Value(channel, value) => {
-                (channel_path(channel), CHARACTERISTIC, "Value", Value::from(value))
+                (channel_path(channel), CHARACTERISTIC, "Value", Variant::from(value))
             }
-            Heard::Connected(on) => (DEVICE_PATH.to_owned(), LOW_ENERGY, "Connected", Value::from(on)),
+            Heard::Connected(on) => (DEVICE_PATH.to_owned(), LOW_ENERGY, "Connected", Variant::from(on)),
             Heard::ServicesChanged => continue,
         };
         let changed = HashMap::from([(name, value)]);

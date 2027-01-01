@@ -80,7 +80,8 @@ pub(super) fn run_clipboard_cmd(program: &str, args: &[&str], timeout: Duration)
 /// window can use it through Qt, which still reports success for a write from
 /// the background that goes nowhere. wl-clipboard works from the background
 /// where the compositor has the older data-control protocol; GNOME has none,
-/// and `wl-paste` there maps a surface that steals focus.
+/// and `wl-paste` there maps a surface that steals focus. It goes through
+/// XWayland there (`x11_clipboard.rs`).
 pub(super) fn wayland_helpers() -> bool {
     static INSTALLED: OnceLock<bool> = OnceLock::new();
     is_wayland()
@@ -118,6 +119,13 @@ fn query_os_targets() -> Option<(bool, String)> {
     None
 }
 
+/// Whether Klipper only put the last copy back so the clipboard isn't empty, after the app
+/// it's from closed. It says so with a type of its own.
+pub(super) fn kept_by_klipper() -> bool {
+    query_os_targets()
+        .is_some_and(|(_, targets)| has_mime_target(&targets, "application/x-kde-onlyReplaceEmpty"))
+}
+
 pub(super) fn read_os_mime(wayland: bool, mime: &str) -> Option<Vec<u8>> {
     if super::data_control::active() {
         let res = super::data_control::read(mime);
@@ -126,6 +134,10 @@ pub(super) fn read_os_mime(wayland: bool, mime: &str) -> Option<Vec<u8>> {
         }
     }
     if wayland {
+        // On GNOME it would take the focus (see `query_os_targets`).
+        if is_gnome_wayland() {
+            return None;
+        }
         run_clipboard_cmd("wl-paste", &["--no-newline", "--type", mime], CLIPBOARD_READ_TIMEOUT)
     } else {
         run_clipboard_cmd("xclip", &["-selection", "clipboard", "-t", mime, "-o"], CLIPBOARD_READ_TIMEOUT)

@@ -402,6 +402,7 @@ fun HomeScreen(
                     live = live,
                     proximityAsks = proximityAsks,
                     mirrorSession = mirrorSession,
+                    shownTo = sessions.shownTo,
                     webcamSession = sessions.webcam,
                     recorderActive = sessions.recorderActive,
                     micStreamingTo = sessions.micStreamingTo,
@@ -411,6 +412,7 @@ fun HomeScreen(
                     onPairNew = actions.open.onPairNew,
                     onStopRinging = actions.devices.onStopRinging,
                     onStopMirror = actions.sessions.onStopMirror,
+                    onStopShowing = actions.sessions.onStopShowing,
                     onOpenWebcam = actions.sessions.onOpenWebcam,
                     onStopWebcam = actions.sessions.onStopWebcam,
                     onOpenRecorder = actions.sessions.onOpenRecorder,
@@ -539,6 +541,7 @@ fun HomeScreen(
                     onStopSound = actions.sessions.onStopMirror,
                     onToggleMic = { on -> if (on) actions.sessions.onStartMic(activeDevice.id) else actions.sessions.onStopMic() },
                     onSetPcRadio = actions.devices.onSetPcRadio,
+                    onSetPcBrightness = actions.devices.onSetPcBrightness,
                     onRefreshLocalSend = actions.files.onRefreshLocalSend,
                     onAllowUnencryptedLocalSend = actions.files.onAllowUnencryptedLocalSend,
                     onOpenClipboardHistory = actions.open.onOpenClipboardHistory,
@@ -677,6 +680,12 @@ fun HomeScreen(
         val chooseSpec = HomeLayoutRules.specFor(activeKind, chooseId)
         val chooseEntry = activeLayout.cards.firstOrNull { it.id == chooseId }
         if (chooseSpec != null && chooseSpec.defaultItems.isNotEmpty() && chooseEntry != null) {
+            // Asked for while the sheet is open too: a PC can offer it and have no screen to set.
+            val displays = if (chooseId == HomeCardIds.SYSTEM_POWER && brightnessOffered(activeDevice)) {
+                rememberPcBacklights(activeDevice.id)
+            } else {
+                null
+            }
             HomeChooseSheet(
                 cardId = chooseId,
                 spec = chooseSpec,
@@ -687,7 +696,7 @@ fun HomeScreen(
                 },
                 onDismiss = { editState.chooseCardId = null },
                 blockOf = if (chooseId == HomeCardIds.SYSTEM_POWER) {
-                    { itemId: String -> systemPowerItemBlock(activeDevice, itemId) }
+                    { itemId: String -> systemPowerItemBlock(activeDevice, itemId, displays) }
                 } else {
                     { _: String -> null }
                 },

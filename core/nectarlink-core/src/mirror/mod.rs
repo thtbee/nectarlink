@@ -25,13 +25,14 @@ use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
-        AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorMouse, MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate,
-        MirrorSession, MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows,
-        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
-        app_manage, mirror, types,
+        AppIconKey, AppIconsGet, AppIconsList, AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig,
+        MirrorDisplay, MirrorDisplays, MirrorInput, MirrorMouse, MirrorNotice, MirrorOpenNotification,
+        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorStop,
+        MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneAppIcon, PhoneApps, PointerAt, PointerEdge,
+        PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, is_icon_rev, is_valid_hd_icon,
+        mirror, types,
     },
-    read_video_packet, video_packet_header, write_frame,
+    read_sound_packet, read_video_packet, video_packet_header, write_frame,
 };
 use tokio::sync::mpsc;
 
@@ -92,6 +93,12 @@ pub enum PcViewAnswer {
     Asking,
     /// It views this PC's screen itself, and only one of the two can.
     ViewsThisPc,
+    /// Its user stopped the view while the connection was gone: a monitor doesn't
+    /// come back by itself to that ([`MirrorStart::no_prompt`]).
+    Stopped,
+    /// Another device sees its screen now: a monitor doesn't come back by itself to that
+    /// either, until that one is done.
+    InUse,
 }
 
 /// Packets waiting to go out, at most. Beyond this the network is behind:
@@ -200,11 +207,13 @@ impl std::fmt::Debug for dyn MirrorSink {
 }
 
 mod audio;
+mod monitor;
 mod pc;
 mod phone;
 mod stream;
 
 use audio::*;
+pub(crate) use monitor::MonitorViews;
 pub(crate) use pc::*;
 pub use phone::*;
 pub use stream::*;

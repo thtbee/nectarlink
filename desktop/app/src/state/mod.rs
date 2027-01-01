@@ -5,7 +5,7 @@
 //! changed so they can refresh. Nothing here touches Qt, so it is unit-tested.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
     time::{Instant, SystemTime},
@@ -102,8 +102,12 @@ impl Changes {
     pub const ADB_COMMANDS: Changes = Changes(1 << 40);
     /// The video playing in the Photos viewer (kept by crate::video_player).
     pub const VIDEO: Changes = Changes(1 << 41);
+    /// A Wi-Fi network on its way to or from a phone (kept by crate::wifi_share).
+    pub const WIFI_SHARE: Changes = Changes(1 << 42);
+    /// NectarLink's own pop-ups for phone notifications (kept by crate::own_popups).
+    pub const OWN_POPUPS: Changes = Changes(1 << 43);
     /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
-    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 42);
+    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 44);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

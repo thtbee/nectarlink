@@ -116,94 +116,170 @@ enum ActionFailure {
     WorkerFailed,
 }
 
-/// The phone's call in progress (ringing or active), for PCs that connect
-/// while it's going on, with when it started ringing.
+/// The phone's calls ringing or in progress, for PCs that connect while they
+/// go on, each with when it started ringing: its own call and those in apps,
+/// which go on beside it. The latest is last, and the one it's on.
 #[derive(Debug, Default)]
-pub(crate) struct Current(Mutex<Option<(CallState, Instant)>>);
+pub(crate) struct Current(Mutex<Vec<(CallState, Instant)>>);
 
 impl Current {
+    /// The call the phone is on: the one that came last.
     pub(crate) fn get(&self) -> Option<CallState> {
-        self.get_at(Instant::now())
+        self.all_at(Instant::now()).pop()
     }
 
-    async fn for_replay(&self, end_if_idle: impl FnOnce(&str) -> bool + Send + 'static) -> Option<CallState> {
-        let call = self.get()?;
-        if call.state != calls::ACTIVE || call.app.is_some() {
-            return Some(call);
-        }
-        let id = call.id;
-        let checked = id.clone();
-        let ended = tokio::task::spawn_blocking(move || end_if_idle(&checked)).await.unwrap_or(false);
-        // The platform reports the end asynchronously. Don't replay the old
-        // snapshot or discard a different call that arrived during the check.
-        if ended {
-            self.0.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(c, _)| c.id == id);
-        }
-        self.get()
+    /// The call `id`, also with another one ringing over it.
+    pub(crate) fn find(&self, id: &str) -> Option<CallState> {
+        self.all_at(Instant::now()).into_iter().find(|c| c.id == id)
     }
 
-    fn get_at(&self, now: Instant) -> Option<CallState> {
+    /// The phone's own call, not one in an app.
+    pub(crate) fn phone_call(&self) -> Option<CallState> {
+        self.all_at(Instant::now()).into_iter().rfind(|c| c.app.is_none())
+    }
+
+    /// Every call going on, for a PC that connects, the one the phone is on last.
+    async fn for_replay(&self, end_if_idle: impl FnOnce(&str) -> bool + Send + 'static) -> Vec<CallState> {
+        if let Some(call) = self.phone_call().filter(|c| c.state == calls::ACTIVE) {
+            let id = call.id;
+            let checked = id.clone();
+            let ended = tokio::task::spawn_blocking(move || end_if_idle(&checked)).await.unwrap_or(false);
+            // The platform reports the end asynchronously. Don't replay the old
+            // snapshot or discard a different call that arrived during the check.
+            if ended {
+                self.0.lock().unwrap_or_else(|e| e.into_inner()).retain(|(c, _)| c.id != id);
+            }
+        }
+        self.all_at(Instant::now())
+    }
+
+    fn all_at(&self, now: Instant) -> Vec<CallState> {
         let current = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let (call, since) = current.as_ref()?;
-        let stale = call.state == calls::RINGING && now.saturating_duration_since(*since) > RINGING_AT_MOST;
-        (!stale).then(|| call.clone())
+        let stale = |call: &CallState, since: Instant| {
+            call.state == calls::RINGING && now.saturating_duration_since(since) > RINGING_AT_MOST
+        };
+        current.iter().filter(|(call, since)| !stale(call, *since)).map(|(call, _)| call.clone()).collect()
     }
 
-    fn set(&self, call: &CallState) {
-        let mut current = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        // The same call ringing again (an update) keeps when it started.
-        let since = current
-            .as_ref()
-            .filter(|(c, _)| c.id == call.id && c.state == call.state)
-            .map_or_else(Instant::now, |(_, since)| *since);
-        if call.state == calls::ENDED {
-            current.take_if(|(c, _)| c.id == call.id);
-        } else {
-            *current = Some((call.clone(), since));
-        }
+    /// Notes what became of `call`. When the one the phone was on ended, the
+    /// one it's back on, if any.
+    fn set(&self, call: &CallState) -> Option<CallState> {
+        let was_on = {
+            let mut current = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            if call.state == calls::ENDED {
+                let last = current.last().is_some_and(|(c, _)| c.id == call.id);
+                current.retain(|(c, _)| c.id != call.id);
+                last
+            } else if let Some((known, since)) = current.iter_mut().find(|(c, _)| c.id == call.id) {
+                // The same call ringing again (an update) keeps when it started.
+                if known.state != call.state {
+                    *since = Instant::now();
+                }
+                *known = call.clone();
+                false
+            } else {
+                // The phone reports one call of its own at a time, and one in each app: an
+                // earlier one is over, even if its end wasn't reported.
+                current.retain(|(c, _)| c.app != call.app);
+                current.push((call.clone(), Instant::now()));
+                false
+            }
+        };
+        was_on.then(|| self.get()).flatten()
     }
 }
 
-/// On a PC: the call each phone last said was ringing or going on, as the
-/// PC showed it. Its end can be lost with the link: the phone reconnects
-/// before this PC noticed the old session drop, so no "offline" ends it
-/// here (#1348). It ends when the phone says it has no call, or answers a
-/// hang-up with "no such call".
+/// On a PC: the calls each phone said were ringing or going on, as the PC
+/// showed them, with the session it last said so on. A call's end can be lost
+/// with the link: the phone reconnects before this PC noticed the old session
+/// drop, so no "offline" ends it here (#1348). It ends when the phone says it
+/// has no call, answers a hang-up with "no such call", or goes on to other
+/// calls without naming it again.
 #[derive(Debug, Default)]
-pub(crate) struct Shown(Mutex<HashMap<DeviceId, CallState>>);
+pub(crate) struct Shown(Mutex<HashMap<DeviceId, Vec<(u64, CallState)>>>);
 
 impl Shown {
-    /// Notes a call the PC is told about.
-    fn note(&self, device: DeviceId, call: &CallState) {
+    /// Notes a call the PC is told about on session `epoch`. Gives the `ended`
+    /// of calls from an earlier session that must be over by now: a phone has
+    /// one call of its own, and one from before 0.1.8 only names its latest
+    /// call when it reconnects. For another that rang, see [`Self::unnamed`].
+    fn note(&self, device: DeviceId, epoch: u64, call: &CallState) -> Vec<CallState> {
         let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if call.state == calls::ENDED {
-            shown.remove(&device);
-        } else {
-            shown.insert(device, call.clone());
+        let calls = shown.entry(device).or_default();
+        calls.retain(|(_, c)| c.id != call.id);
+        let over = calls
+            .extract_if(.., |(noted, c)| {
+                *noted != epoch
+                    && (call.state == calls::ENDED
+                        || (c.state == calls::RINGING && c.app == call.app)
+                        || (c.app.is_none() && call.app.is_none()))
+            })
+            .map(|(_, c)| ended(c))
+            .collect();
+        if call.state != calls::ENDED {
+            calls.push((epoch, call.clone()));
         }
+        if calls.is_empty() {
+            shown.remove(&device);
+        }
+        over
     }
 
-    /// The call shown for `device` is over, if there's one (and it's `id`,
-    /// when given): its `ended`, to tell the app.
-    fn end(&self, device: DeviceId, id: Option<&str>) -> Option<CallState> {
+    /// Whether a call that rang in an earlier session than `epoch` hasn't been named in it.
+    fn has_unnamed(&self, device: DeviceId, epoch: u64) -> bool {
+        let shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        shown.get(&device).is_some_and(|calls| calls.iter().any(|(at, c)| rang_before(*at, c, epoch)))
+    }
+
+    /// The `ended` of those: a phone names all its calls at once when it reconnects, and
+    /// doesn't ring for long.
+    fn unnamed(&self, device: DeviceId, epoch: u64) -> Vec<CallState> {
         let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if id.is_some_and(|id| shown.get(&device).is_none_or(|c| c.id != id)) {
-            return None;
+        let Some(calls) = shown.get_mut(&device) else { return Vec::new() };
+        let over =
+            calls.extract_if(.., |(at, c)| rang_before(*at, c, epoch)).map(|(_, c)| ended(c)).collect();
+        if calls.is_empty() {
+            shown.remove(&device);
         }
-        let call = shown.remove(&device)?;
-        Some(CallState {
-            state: calls::ENDED.into(),
-            photo: None,
-            missed: false,
-            since: None,
-            controls: None,
-            quiet: None,
-            ..call
-        })
+        over
+    }
+
+    /// The calls shown for `device` are over (or only `id`, when given):
+    /// their `ended`, to tell the app.
+    fn end(&self, device: DeviceId, id: Option<&str>) -> Vec<CallState> {
+        let mut shown = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(calls) = shown.get_mut(&device) else { return Vec::new() };
+        let over =
+            calls.extract_if(.., |(_, c)| id.is_none_or(|id| c.id == id)).map(|(_, c)| ended(c)).collect();
+        if calls.is_empty() {
+            shown.remove(&device);
+        }
+        over
     }
 
     pub(crate) fn forget(&self, device: &DeviceId) {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(device);
+    }
+}
+
+/// Whether `call`, last named in session `at`, rang before session `epoch`.
+fn rang_before(at: u64, call: &CallState, epoch: u64) -> bool {
+    at < epoch && call.state == calls::RINGING
+}
+
+/// How long after a phone reconnected its calls are all named.
+const NAMES_ITS_CALLS_WITHIN: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The end of `call`, which the phone never told.
+fn ended(call: CallState) -> CallState {
+    CallState {
+        state: calls::ENDED.into(),
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        quiet: None,
+        ..call
     }
 }
 
@@ -236,8 +312,16 @@ impl Shared {
                 Error::Protocol("invalid call".into())
             });
         }
-        self.calls.set(&call);
-        if call.state != calls::ENDED {
+        // The call another one rang over goes on. PCs from before 0.1.8 took it as over
+        // with that one, so they all hear of it again.
+        let back = self.calls.set(&call);
+        let back = match &back {
+            Some(call) => Some((call, Envelope::new(types::CALL_STATE, call)?)),
+            None => None,
+        };
+        if call.state == calls::ENDED {
+            self.sound_ended_with(&call.id);
+        } else {
             // A real call rings or is under way: a sound test would cut into it.
             self.stop_call_audio_tests();
         }
@@ -254,6 +338,11 @@ impl Shared {
                 continue;
             }
             if self.can_send_state(&session, &call) {
+                let _ = session.send(env.clone()).await;
+            }
+            if let Some((call, env)) = &back
+                && self.can_send_state(&session, call)
+            {
                 let _ = session.send(env.clone()).await;
             }
         }
@@ -276,7 +365,7 @@ impl Shared {
         }
     }
 
-    /// Tells a PC that just connected about the call going on, or that
+    /// Tells a PC that just connected about the calls going on, or that
     /// there's none: one it still shows from before the link dropped ended
     /// meanwhile, and its end never reached it (#1348).
     pub(crate) async fn send_call_state(&self, session: &Arc<Session>) {
@@ -285,15 +374,16 @@ impl Shared {
         }
         // From a phone only: calls in apps come without `call.state` (#434).
         let platform = self.platform.clone();
-        let call = match self.calls.for_replay(move |id| platform.end_call_if_idle(id)).await {
-            Some(call) => call,
-            None if self.reports_calls() => CallState::no_call(),
-            None => return,
-        };
-        if self.can_send_state(session, &call)
-            && let Ok(env) = Envelope::new(types::CALL_STATE, &call)
-        {
-            let _ = session.send(env).await;
+        let mut calls = self.calls.for_replay(move |id| platform.end_call_if_idle(id)).await;
+        if calls.is_empty() && self.reports_calls() {
+            calls.push(CallState::no_call());
+        }
+        for call in calls {
+            if self.can_send_state(session, &call)
+                && let Ok(env) = Envelope::new(types::CALL_STATE, &call)
+            {
+                let _ = session.send(env).await;
+            }
         }
     }
 
@@ -305,14 +395,14 @@ impl Shared {
         )
     }
 
-    /// Tells the app the call shown for `device` is over (and that it's
-    /// `id`, when given), if there's one.
+    /// Tells the app the calls shown for `device` are over (only `id`, when
+    /// given), if there are any.
     fn end_shown_call(&self, device: DeviceId, id: Option<&str>) {
-        if let Some(call) = self.shown_calls.end(device, id)
-            && self.we_offer(calls::SHOW)
-            && self.toggle_on(&device, TOGGLE)
-        {
-            self.emit(NodeEvent::Call { device, call });
+        let over = self.shown_calls.end(device, id);
+        if self.we_offer(calls::SHOW) && self.toggle_on(&device, TOGGLE) {
+            for call in over {
+                self.emit(NodeEvent::Call { device, call });
+            }
         }
     }
 }
@@ -362,8 +452,8 @@ pub(crate) async fn log(
     }
     let limit = limit.clamp(1, calls::MAX_LOG_PAGE);
     let env = Envelope::new(types::CALL_LOG, &CallLogGet { before, limit })?;
-    let CallLog { mut entries } =
-        session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_LOG)?;
+    let answer = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
+    let CallLog { mut entries } = answer.expect_body(types::CALL_LOG).map_err(Error::of_answer)?;
     entries.truncate(limit as usize);
     for e in &mut entries {
         if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES || is_oversized_picture(p)) {
@@ -434,8 +524,26 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             let shows = shared.we_offer(calls::SHOW);
             if shows && call.is_valid() && shared.toggle_on(&peer, TOGGLE) {
-                shared.shown_calls.note(peer, &call);
+                let over = shared.shown_calls.note(peer, session.epoch, &call);
+                // The one there is first: an app that hears of the end alone would take the
+                // phone as free, and a call that only got another ID as a new one.
                 shared.emit(NodeEvent::Call { device: peer, call });
+                for over in over {
+                    shared.emit(NodeEvent::Call { device: peer, call: over });
+                }
+                if shared.shown_calls.has_unnamed(peer, session.epoch) {
+                    let (node, epoch) = (shared.clone(), session.epoch);
+                    shared.runtime.spawn(async move {
+                        tokio::time::sleep(NAMES_ITS_CALLS_WITHIN).await;
+                        // Gone again before it named them all: the next session tells.
+                        if node.session(&peer).is_none_or(|now| now.epoch != epoch) {
+                            return;
+                        }
+                        for over in node.shown_calls.unnamed(peer, epoch) {
+                            node.emit(NodeEvent::Call { device: peer, call: over });
+                        }
+                    });
+                }
             }
             Ok(true)
         }
@@ -449,13 +557,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::CALL_ACTION => {
             let CallAction { id, action, digit } = env.body()?;
-            let current = shared.calls.get();
+            let current = shared.calls.find(&id);
             let offers = |cap: &str| shared.we_offer(cap);
             let command = CallCommand::parse(&action, digit.as_deref());
             // A call in an app (#434) is answered, declined and ended through the app's own
             // buttons, which the phone reports only when it has them: no call control needed,
             // and none of the phone call's mute, speaker, hold, keypad or silence.
-            let app_call = current.as_ref().is_some_and(|c| c.id == id && c.app.is_some());
+            let app_call = current.as_ref().is_some_and(|c| c.app.is_some());
             let reply = if !shared.toggle_on(&peer, TOGGLE) {
                 Envelope::error(ErrorCode::Denied, "calls are off for this device")
             } else if app_call && command.is_some_and(|c| c.needs_in_call() || c == CallCommand::Silence) {
@@ -468,7 +576,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 match (command, current) {
                     (None, _) => Envelope::error(ErrorCode::Unsupported, "unknown action"),
-                    (Some(command), Some(call)) if call.id == id && command.fits(&call.state) => {
+                    (Some(command), Some(call)) if command.fits(&call.state) => {
                         let platform = shared.platform.clone();
                         match tokio::task::spawn_blocking(move || {
                             platform.call_command(&id, command).map_err(|_| ActionFailure::PlatformRefused)
@@ -478,7 +586,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         {
                             Ok(()) => Envelope::empty(types::OK),
                             // The call ended meanwhile (a second Hang up, say): it's not there to act on.
-                            Err(_) if shared.calls.get().is_none_or(|c| c.id != call.id) => {
+                            Err(_) if shared.calls.find(&call.id).is_none() => {
                                 Envelope::error(ErrorCode::NotFound, "no such call")
                             }
                             Err(reason) => {
@@ -546,7 +654,11 @@ async fn answer_log_or_dial(shared: &Arc<Shared>, session: &Session, env: &Envel
                         e.photo = None;
                     }
                 }
-                crate::sms::fit(entries, |entries| Envelope::new(types::CALL_LOG, &CallLog { entries }))
+                crate::sms::fit_without_photos(
+                    entries,
+                    |e| e.photo = None,
+                    |entries| Envelope::new(types::CALL_LOG, &CallLog { entries }),
+                )
             })
             .await
             .unwrap_or_else(|e| Err(e.to_string()))
@@ -598,13 +710,17 @@ mod tests {
     #[tokio::test]
     async fn reconnect_checks_active_cellular_calls_and_preserves_replacements() {
         let current = Arc::new(Current::default());
+        let ids = |calls: Vec<CallState>| calls.into_iter().map(|c| c.id).collect::<Vec<_>>();
         current.set(&call("1", calls::RINGING));
-        assert!(current.for_replay(|_| true).await.is_some());
-        current.set(&CallState { app: Some("Chat".into()), ..call("app:1", calls::ACTIVE) });
-        assert!(current.for_replay(|_| true).await.is_some());
+        assert_eq!(ids(current.for_replay(|_| true).await), ["1"]);
+        let app = CallState { app: Some("Chat".into()), ..call("app:1", calls::ACTIVE) };
+        current.set(&app);
+        assert_eq!(ids(current.for_replay(|_| true).await), ["1", "app:1"]);
         current.set(&call("1", calls::ACTIVE));
-        assert!(current.for_replay(|_| false).await.is_some());
-        assert!(current.for_replay(|id| id == "1").await.is_none());
+        assert_eq!(ids(current.for_replay(|_| false).await), ["1", "app:1"]);
+        // Only the phone's own call is checked: the app's goes on.
+        assert_eq!(ids(current.for_replay(|id| id == "1").await), ["app:1"]);
+        current.set(&CallState { state: calls::ENDED.into(), ..app });
         assert!(current.get().is_none());
 
         current.set(&call("2", calls::ACTIVE));
@@ -615,7 +731,7 @@ mod tests {
                 true
             })
             .await;
-        assert_eq!(replay.unwrap().id, "3");
+        assert_eq!(ids(replay), ["3"]);
         current.set(&call("2", calls::ENDED));
         assert_eq!(current.get().unwrap().id, "3");
     }
@@ -689,31 +805,106 @@ mod tests {
         let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
         let shown = Shown::default();
         // Nothing shown, nothing to end.
-        assert!(shown.end(phone, None).is_none());
+        assert!(shown.end(phone, None).is_empty());
 
-        shown.note(phone, &call("7", calls::RINGING));
-        shown.note(phone, &call("7", calls::ACTIVE));
-        shown.note(other, &call("9", calls::ACTIVE));
-        let ended = shown.end(phone, None).expect("the call shown ends");
+        shown.note(phone, 1, &call("7", calls::RINGING));
+        shown.note(phone, 1, &call("7", calls::ACTIVE));
+        shown.note(other, 1, &call("9", calls::ACTIVE));
+        let ended = shown.end(phone, None).pop().expect("the call shown ends");
         assert_eq!((ended.id.as_str(), ended.state.as_str()), ("7", calls::ENDED));
         // Not a missed call, and nothing of the call in progress.
         assert!(!ended.missed && ended.photo.is_none() && ended.since.is_none() && ended.quiet.is_none());
         assert_eq!(ended.name.as_deref(), Some("Sam"));
         // Once: a second "no call" has nothing more to end.
-        assert!(shown.end(phone, None).is_none());
+        assert!(shown.end(phone, None).is_empty());
         // Another phone's call goes on.
-        assert!(shown.end(other, Some("8")).is_none(), "a hang-up of another call");
-        assert_eq!(shown.end(other, Some("9")).map(|c| c.id), Some("9".into()));
+        assert!(shown.end(other, Some("8")).is_empty(), "a hang-up of another call");
+        assert_eq!(shown.end(other, Some("9")).len(), 1);
 
         // An end the phone did send leaves nothing to end.
-        shown.note(phone, &call("10", calls::ACTIVE));
-        shown.note(phone, &call("10", calls::ENDED));
-        assert!(shown.end(phone, None).is_none());
+        shown.note(phone, 1, &call("10", calls::ACTIVE));
+        shown.note(phone, 1, &call("10", calls::ENDED));
+        assert!(shown.end(phone, None).is_empty());
 
         // An unpaired phone's call is forgotten.
-        shown.note(phone, &call("11", calls::ACTIVE));
+        shown.note(phone, 1, &call("11", calls::ACTIVE));
         shown.forget(&phone);
-        assert!(shown.end(phone, None).is_none());
+        assert!(shown.end(phone, None).is_empty());
+    }
+
+    fn app_call(id: &str, state: &str) -> CallState {
+        CallState { app: Some("Chat".into()), number: None, ..call(id, state) }
+    }
+
+    /// A phone call that rings during an app's call, and ends: the app's goes on.
+    #[test]
+    fn a_call_that_ends_leaves_the_one_it_rang_over() {
+        let current = Current::default();
+        current.set(&app_call("app:1", calls::ACTIVE));
+        assert_eq!(current.set(&call("1", calls::RINGING)), None);
+        assert_eq!(current.get().unwrap().id, "1");
+        assert!(current.find("app:1").is_some(), "it can still be ended");
+        assert_eq!(current.phone_call().unwrap().id, "1");
+        // The app updates its call: the ringing one is still the one the phone is on.
+        current.set(&app_call("app:1", calls::ACTIVE));
+        assert_eq!(current.get().unwrap().id, "1");
+        assert_eq!(current.set(&call("1", calls::ENDED)).unwrap().id, "app:1");
+        assert_eq!(current.set(&call("1", calls::ENDED)), None, "said once");
+        assert_eq!(current.set(&app_call("app:1", calls::ENDED)), None);
+        assert!(current.get().is_none());
+
+        // The other way round, and the app's call ending under the phone's.
+        current.set(&call("2", calls::ACTIVE));
+        current.set(&app_call("app:2", calls::RINGING));
+        assert_eq!(current.set(&call("2", calls::ENDED)), None, "still on the app's");
+        assert_eq!(current.get().unwrap().id, "app:2");
+        // One whose end was never reported doesn't stay behind the next.
+        current.set(&app_call("app:3", calls::ACTIVE));
+        assert!(current.find("app:2").is_none());
+    }
+
+    /// On the PC an end is for its own call, and a call whose end was lost with the link
+    /// still goes, also with a phone that only names its latest call when it reconnects.
+    #[test]
+    fn an_end_is_for_its_own_call_and_a_lost_one_still_goes() {
+        let phone = DeviceId([1; 32]);
+        let ids = |calls: Vec<CallState>| calls.into_iter().map(|c| c.id).collect::<Vec<_>>();
+        let shown = Shown::default();
+        shown.note(phone, 1, &app_call("app:1", calls::ACTIVE));
+        shown.note(phone, 1, &call("1", calls::RINGING));
+        assert!(shown.note(phone, 1, &call("1", calls::ENDED)).is_empty());
+        // The phone has no such call: the PC's is taken away.
+        assert_eq!(ids(shown.end(phone, Some("app:1"))), ["app:1"]);
+
+        // Reconnected, and the phone rings with another call: its own from before is over.
+        shown.note(phone, 1, &call("2", calls::ACTIVE));
+        assert_eq!(ids(shown.note(phone, 2, &call("3", calls::RINGING))), ["2"]);
+        shown.note(phone, 2, &call("3", calls::ENDED));
+
+        // An app's call the phone didn't name again: over at the latest with the next end.
+        shown.note(phone, 2, &app_call("app:4", calls::ACTIVE));
+        assert!(shown.note(phone, 3, &call("5", calls::RINGING)).is_empty());
+        assert_eq!(ids(shown.note(phone, 3, &call("5", calls::ENDED))), ["app:4"]);
+
+        // It rang during an app's call as the phone reconnected, which names the app's first.
+        shown.note(phone, 2, &call("20", calls::RINGING));
+        assert!(shown.note(phone, 3, &app_call("app:21", calls::ACTIVE)).is_empty());
+        assert!(shown.has_unnamed(phone, 3));
+        shown.note(phone, 3, &call("20", calls::RINGING));
+        assert!(!shown.has_unnamed(phone, 3) && shown.unnamed(phone, 3).is_empty());
+        // Not named by then: it's over, and the app's call goes on.
+        shown.note(phone, 4, &app_call("app:21", calls::ACTIVE));
+        assert_eq!(ids(shown.unnamed(phone, 4)), ["20"]);
+        assert_eq!(ids(shown.end(phone, None)), ["app:21"]);
+
+        // Named again, it goes on.
+        shown.note(phone, 3, &app_call("app:6", calls::ACTIVE));
+        shown.note(phone, 4, &app_call("app:6", calls::ACTIVE));
+        shown.note(phone, 4, &call("7", calls::RINGING));
+        assert!(shown.note(phone, 4, &call("7", calls::ENDED)).is_empty());
+        // A phone with no call at all ends everything.
+        shown.note(phone, 4, &call("8", calls::RINGING));
+        assert_eq!(ids(shown.end(phone, None)), ["app:6", "8"]);
     }
 
     #[test]
@@ -744,12 +935,12 @@ mod tests {
         current.set(&ringing);
         // Still ringing a minute in, and after an update for the same call.
         current.set(&ringing);
-        assert!(current.get_at(start + Duration::from_secs(60)).is_some());
+        assert_eq!(current.all_at(start + Duration::from_secs(60)).len(), 1);
         // Its end never reported: a PC connecting later isn't told it rings.
-        assert!(current.get_at(start + Duration::from_secs(120)).is_none());
+        assert!(current.all_at(start + Duration::from_secs(120)).is_empty());
 
         // A call in progress stays, however long it lasts.
         current.set(&CallState { state: calls::ACTIVE.into(), ..ringing });
-        assert!(current.get_at(start + Duration::from_secs(3600)).is_some());
+        assert_eq!(current.all_at(start + Duration::from_secs(3600)).len(), 1);
     }
 }

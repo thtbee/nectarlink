@@ -20,18 +20,18 @@ ColumnLayout {
                     ? qsTranslate("WalkthroughPage", "Paired with %1").arg(walkthrough.activeDeviceName || qsTranslate("WalkthroughPage", "your phone"))
                     : qsTranslate("WalkthroughPage", "Pair a phone anytime from Home"),
                 body: walkthrough.hasPairedDevice
-                    ? qsTranslate("WalkthroughPage", "Your phone is linked and ready on your local network.")
-                    : qsTranslate("WalkthroughPage", "Open the NectarLink Android app whenever you are ready to scan the QR code.")
+                    ? qsTranslate("WalkthroughPage", "Your phone is ready.")
+                    : qsTranslate("WalkthroughPage", "You need the NectarLink app on your phone.")
             },
             {
                 icon: Icons.search,
-                title: qsTranslate("WalkthroughPage", "Command Palette (Ctrl+K)"),
-                body: qsTranslate("WalkthroughPage", "Press Ctrl+K from anywhere in the app to jump to features, send files, or run actions.")
+                title: Format.withKeys(qsTranslate("WalkthroughPage", "Command palette (Ctrl+K)")),
+                body: qsTranslate("WalkthroughPage", "Finds features, sends files and runs actions.")
             },
             {
                 icon: Icons.book,
                 title: qsTranslate("WalkthroughPage", "Features guide"),
-                body: qsTranslate("WalkthroughPage", "Browse every feature in NectarLink, see what permissions it needs, and jump straight to it.")
+                body: qsTranslate("WalkthroughPage", "What each feature needs and where to find it.")
             }
         ]
 

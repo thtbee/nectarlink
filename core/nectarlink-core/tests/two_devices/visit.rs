@@ -516,8 +516,15 @@ async fn asked(r: &Rung) -> (iroh::Endpoint, Connection, iroh::endpoint::SendStr
     let mut ask = Envelope::empty(types::DOORBELL_VISIT);
     ask.id = Some(1);
     write_frame(&mut send, &ask.to_cbor()).await.unwrap();
-    let answer = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
-    Envelope::from_cbor(&answer).unwrap().expect(types::DOORBELL_WAITING).unwrap();
+    // A PC that takes a moment asks first whether this one is still there.
+    let answer = loop {
+        let came = with_timeout("an answer", read_frame(&mut recv)).await.unwrap().unwrap();
+        let came = Envelope::from_cbor(&came).unwrap();
+        if came.t != types::PING {
+            break came;
+        }
+    };
+    answer.expect(types::DOORBELL_WAITING).unwrap();
     // What comes on it from here on isn't read.
     tokio::spawn(async move { while let Ok(Some(_)) = read_frame(&mut recv).await {} });
     (endpoint, conn, send)

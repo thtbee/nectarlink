@@ -200,6 +200,7 @@ fn migrates_from_every_historical_schema_version_v1_through_v6_to_v7() {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -328,6 +329,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
             size: 4096,
             mtime_ms: now_ms - 5000,
             staged: false,
+            resolved: false,
             blake3: None,
         };
         let files_json = serde_json::to_string(&QueuePayload::Files {
@@ -680,7 +682,7 @@ fn failed_peer_cleanup_rolls_back_without_deleting_stale_peer() {
     assert_eq!(page.entries[0].device_id, old);
 
     // Standalone cleanup_peers (used on startup after migrations) also rolls back completely.
-    store.upsert_peer_skipping(&new, &phone, None, 200, &[old]).unwrap();
+    store.upsert_peer_skipping(&new, &phone, &Place::default(), 200, &[old]).unwrap();
     store
         .with(|c| {
             assert!(cleanup_peers(c, None, &[]).is_err());

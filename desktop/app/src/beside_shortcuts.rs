@@ -6,8 +6,8 @@
 //! rules.
 //!
 //! The platform's tray registers them with the app's other shortcuts and
-//! hands them to [`run`]. Only Windows moves its mouse to a phone
-//! (`win::pointer_hooks`), so Linux has only the one that locks the phone,
+//! hands them to [`run`]. Linux doesn't move its mouse to a phone
+//! (`pointer_out`), so it has only the one that locks the phone,
 //! and macOS has no global shortcuts yet.
 
 use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, MirrorInput};
@@ -27,6 +27,8 @@ pub enum Action {
     Right,
     /// The same at the top (#1450).
     Top,
+    /// Keeps the mouse on this PC, or lets it go over again.
+    Stay,
 }
 
 /// The keys of each, as Settings writes them (`"Ctrl+Alt+P"`); empty for none.
@@ -37,6 +39,7 @@ pub struct Keys {
     pub left: String,
     pub right: String,
     pub top: String,
+    pub stay: String,
 }
 
 impl Keys {
@@ -47,6 +50,7 @@ impl Keys {
             left: settings.beside_left_hotkey.clone(),
             right: settings.beside_right_hotkey.clone(),
             top: settings.beside_top_hotkey.clone(),
+            stay: settings.mouse_stays_hotkey.clone(),
         }
     }
 }
@@ -56,15 +60,17 @@ pub fn run(action: Action) {
     match action {
         Action::Lock => lock_phone(),
         #[cfg(windows)]
-        Action::Switch => crate::platform::pointer_hooks::switch(),
+        Action::Switch => crate::pointer_out::switch(),
         #[cfg(windows)]
         Action::Left => crate::bridge::prefs::toggle_beside("left"),
         #[cfg(windows)]
         Action::Right => crate::bridge::prefs::toggle_beside("right"),
         #[cfg(windows)]
         Action::Top => crate::bridge::prefs::toggle_beside("top"),
+        #[cfg(windows)]
+        Action::Stay => crate::bridge::prefs::toggle_mouse_stays(),
         #[cfg(not(windows))]
-        Action::Switch | Action::Left | Action::Right | Action::Top => {}
+        Action::Switch | Action::Left | Action::Right | Action::Top | Action::Stay => {}
     }
 }
 
@@ -72,6 +78,12 @@ pub fn run(action: Action) {
 fn selected() -> Option<DeviceId> {
     let row = usize::try_from(crate::bridge::app::current_device()).ok()?;
     core_host::try_host()?.hub.read(|s| s.devices.get(row).map(|d| d.id))
+}
+
+/// The phone the main window shows, or the one there is.
+pub fn phone_shown() -> Option<DeviceId> {
+    let selected = selected();
+    core_host::try_host()?.hub.read(|s| s.the_phone(selected.as_ref()).map(|d| d.id))
 }
 
 /// Which device a shortcut puts beside the PC: the last one that was, while
@@ -93,21 +105,26 @@ pub fn device_to_put_beside() -> Option<DeviceId> {
 /// Locks the phone the mouse is on, or the one beside the PC, or else the one
 /// the app shows.
 fn lock_phone() {
-    #[cfg(windows)]
-    if crate::platform::pointer_hooks::lock_phone_there() {
+    #[cfg(any(windows, target_os = "macos"))]
+    if crate::pointer_out::lock_phone_there() {
         return;
     }
-    #[cfg(windows)]
-    let beside = crate::platform::pointer_hooks::beside();
-    #[cfg(not(windows))]
-    let beside = None;
+    #[cfg(any(windows, target_os = "macos"))]
+    let beside = crate::pointer_out::beside();
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let beside: Vec<DeviceId> = Vec::new();
     let selected = selected();
     let phone = core_host::try_host().and_then(|host| {
         host.hub.read(|s| {
+            // The one the mouse was on last first.
+            let last = crate::settings::phone_beside_last();
             let beside = s
                 .devices
                 .iter()
-                .find(|d| Some(d.id) == beside && !d.is_pc() && matches!(d.link, LinkState::Online { .. }));
+                .filter(|d| {
+                    beside.contains(&d.id) && !d.is_pc() && matches!(d.link, LinkState::Online { .. })
+                })
+                .min_by_key(|d| d.id.to_string() != last);
             beside.or_else(|| s.the_phone(selected.as_ref())).map(|d| d.id)
         })
     });
@@ -164,22 +181,43 @@ pub fn lock(phone: DeviceId) {
     }
 }
 
-/// Beside this PC is off, so there's nowhere for the mouse to go.
+/// No device is around the monitors, or none on that side, so there's nowhere
+/// for the mouse to go.
 pub fn say_beside_is_off() {
-    say(tr!("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."));
+    say(tr!("Shortcuts", "No device is beside this PC. Put one there in Settings › Control."));
+}
+
+/// Whether the mouse stays on this PC now. A notification: the window is seldom open when
+/// the shortcut is pressed, and one takes the place of the last.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn tell_whether_it_stays(stays: bool) {
+    crate::platform::toast::show(whether_it_stays_toast(stays, &crate::settings::mouse_stays_keys()));
+}
+
+fn whether_it_stays_toast(stays: bool, keys: &str) -> crate::platform::toast::Toast {
+    let (title, body) = if !stays {
+        (tr!("Shortcuts", "The mouse can go over again"), String::new())
+    } else if keys.is_empty() {
+        let body = tr!(
+            "Shortcuts",
+            "Turn off Keep the mouse on this PC in Settings › Control to let it go over again."
+        );
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    } else {
+        let body = tr!("Shortcuts", "To let it go over again, press %1.", keys);
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    };
+    toast("stays".into(), title, body)
 }
 
 /// The device beside the PC couldn't take the mouse. `too_old`: it takes it at
 /// its sides, but is from before it did at its bottom edge.
-pub fn say_cant_go_over(error: &Error, too_old: bool) {
+pub fn say_cant_go_over(error: &Error, too_old: bool, pc: bool) {
     say(match error {
         Error::Unsupported if too_old => {
-            tr!(
-                "Shortcuts",
-                "Update NectarLink on the other device to use the mouse there from the top edge."
-            )
+            tr!("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge.")
         }
-        Error::Unsupported => {
+        Error::Unsupported if !pc => {
             tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")
         }
         other => crate::bridge::app::describe(other),
@@ -197,16 +235,73 @@ pub fn tell_asks_first(device: DeviceId) {
     crate::platform::toast::show(asks_first_toast(device, name));
 }
 
-fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {
+/// Another mouse is on the device already, or its own is somewhere else.
+pub fn tell_busy(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    let body = tr!("Shortcuts", "Another mouse is there right now. Bring that one back first.");
+    crate::platform::toast::show(cant_go_over_toast(device, name, body));
+}
+
+/// The device the shortcut takes the mouse to can't have it now: it's offline,
+/// or it's `connected` and its monitor is away, say.
+pub fn say_not_there(connected: bool) {
+    say(if connected {
+        tr!(
+            "Shortcuts",
+            "That device has no place at the monitors connected now. Put it at one in Settings › Control."
+        )
+    } else {
+        crate::bridge::app::describe(&Error::Offline)
+    });
+}
+
+/// The device shows this PC's screen, as one more monitor or in a window.
+pub fn say_it_shows_this_pc(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
     let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    say(tr!("Shortcuts", "%1 shows this PC's screen now, so the mouse can't go over to it.", name));
+}
+
+/// Another computer's mouse is on this one.
+pub fn say_another_mouse_is_here() {
+    say(another_mouse_is_here());
+}
+
+/// The same for a push at the edge of `device`, when the window is seldom open.
+pub fn tell_another_mouse_is_here(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    crate::platform::toast::show(cant_go_over_toast(device, name, another_mouse_is_here()));
+}
+
+/// A push at the edge of `device` while macOS keeps the keyboard for one app.
+pub fn tell_keys_are_kept(device: DeviceId) {
+    let name = core_host::try_host().and_then(|host| host.hub.read(|s| s.name_of(&device)));
+    let body = tr!(
+        "Shortcuts",
+        "A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal."
+    );
+    crate::platform::toast::show(cant_go_over_toast(device, name, body));
+}
+
+fn another_mouse_is_here() -> String {
+    tr!("Shortcuts", "Another PC's mouse is on this PC. Bring it back first.")
+}
+
+fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::toast::Toast {
+    cant_go_over_toast(device, name, crate::bridge::app::describe(&Error::AsksFirst))
+}
+
+fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> crate::platform::toast::Toast {
+    let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    toast(device.to_string(), tr!("Shortcuts", "The mouse can't go over to %1 yet", name), body)
+}
+
+fn toast(key: String, title: String, body: String) -> crate::platform::toast::Toast {
     crate::platform::toast::Toast {
         device: TOAST_GROUP.into(),
-        key: device.to_string(),
-        title: tr!("Shortcuts", "The mouse can't go over to %1 yet", name),
-        body: tr!(
-            "Shortcuts",
-            "The phone asks before it shares its screen. Mirror it first, then try again."
-        ),
+        key,
+        title,
+        body,
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
@@ -234,6 +329,17 @@ mod tests {
         assert_eq!(can_lock(false, true, false, false), Err(CantLock::TooOld));
         assert_eq!(can_lock(false, false, true, true), Err(CantLock::NoControl));
         assert_eq!(can_lock(true, false, false, false), Ok(()), "a HarmonyOS phone through HDC");
+    }
+
+    /// The way back is always said.
+    #[test]
+    fn a_mouse_that_stays_says_how_it_goes_over_again() {
+        let toast = whether_it_stays_toast(true, "Ctrl+Alt+L");
+        assert!(toast.body.contains("Ctrl+Alt+L"), "{}", toast.body);
+        assert!(!whether_it_stays_toast(true, "").body.is_empty());
+        let over = whether_it_stays_toast(false, "Ctrl+Alt+L");
+        assert_ne!(over.title, toast.title);
+        assert_eq!((over.device, over.key), (toast.device, toast.key), "one takes the other's place");
     }
 
     #[test]

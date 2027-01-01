@@ -73,17 +73,43 @@ Item {
     // place, so a refresh keeps the list where it was scrolled to.
     property var rows: []
     property string listedFolder: ""
-    ListModel { id: rowModel }
+    property string listedQuery: ""
+    SyncModel { id: rowModel }
+    // The folder whose files are in the list, to know which way another is.
+    property string turnedFrom: ""
+    // Whether the files that stayed are in the same order: another sort, or
+    // another folder, is a new list.
+    function sameOrder(next) {
+        const at = {}
+        next.forEach((row, i) => { at[row.path] = i })
+        let last = -1
+        for (const row of rows) {
+            const i = at[row.path]
+            if (i === undefined)
+                continue
+            if (i < last)
+                return false
+            last = i
+        }
+        return true
+    }
     function syncRows() {
-        const next = parse(PhoneFiles.rows)
+        // One that comes twice shows once, as the list has it: a file that arrives while a
+        // long folder loads moves the last one of a part into the next.
+        const seen = {}
+        const next = parse(PhoneFiles.rows).filter(row => seen[row.path] !== true && (seen[row.path] = true))
         const sameFolder = listedFolder === PhoneFiles.folder
         const y = listArea.fileList.contentY
         const cursorPath = listArea.fileList.currentIndex >= 0 && listArea.fileList.currentIndex < rows.length
             ? rows[listArea.fileList.currentIndex].path : ""
+        const keeps = sameFolder && toolbar.searchField.text === listedQuery && sameOrder(next)
+        // What's typed: PhoneFiles says its query after the rows.
+        listedQuery = toolbar.searchField.text
+        listArea.fileList.livens = keeps && rowModel.count > 0
         rows = next
-        rowModel.clear()
-        if (next.length > 0)
-            rowModel.append(next)
+        if (!keeps)
+            rowModel.clear()
+        rowModel.sync(next.map(row => Object.assign({ id: row.path }, row)))
         listedFolder = PhoneFiles.folder
         pruneSelection()
         if (sameFolder) {
@@ -99,6 +125,12 @@ Item {
         } else {
             listArea.fileList.currentIndex = -1
             listArea.fileList.positionViewAtBeginning()
+        }
+        if (ready && turnedFrom !== listedFolder) {
+            // Into a folder it comes from ahead, out of one from behind.
+            const out = listedFolder.length === 0 || turnedFrom.indexOf(listedFolder + "/") === 0
+            listArea.turnTo(out ? -1 : 1)
+            turnedFrom = listedFolder
         }
     }
     function urlStrings(list) {
@@ -460,6 +492,9 @@ Item {
         clearSelection()
         cancelMove()
         if (editingPath) leavePath()
+        // What was being named, or picked to send, was for the device before.
+        nameSheet.close()
+        filesPickedFor = ""
         load()
     }
     onAvailableChanged: load()
@@ -511,7 +546,16 @@ Item {
         id: addFilesPicker
         title: qsTr("Send files to the phone")
         fileMode: FileDialog.OpenFiles
-        onAccepted: PhoneFiles.upload(pane.urlStrings(selectedFiles))
+        onAccepted: pane.sendPicked(selectedFiles)
+    }
+    // The device the picker was opened for: "" once another one shows.
+    property string filesPickedFor: ""
+    function chooseFiles() {
+        filesPickedFor = deviceId
+        addFilesPicker.open()
+    }
+    function sendPicked(files) {
+        if (filesPickedFor.length > 0) PhoneFiles.upload(urlStrings(files))
     }
 
     component PlaceRow: Item {
@@ -537,13 +581,12 @@ Item {
             anchors.topMargin: 2
             anchors.bottomMargin: 2
             radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
-            color: placeRow.selected
-                ? Theme.pageFill(Theme.secondaryContainer)
-                : placeHover.hovered
+            // The picked one's fill is the list's Marker.
+            color: placeHover.hovered && !placeRow.selected
                   ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                   : "transparent"
-            border.width: Theme.focusVisible(placeRow) ? 2 : (Theme.graphite && placeRow.selected ? 1 : 0)
-            border.color: Theme.focusVisible(placeRow) ? Theme.primary : Theme.surfaceContent
+            border.width: Theme.focusVisible(placeRow) ? 2 : 0
+            border.color: Theme.primary
             Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : Theme.fadeFast } }
 
             Icon {
@@ -625,11 +668,23 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             visible: pane.available
+            Marker {
+                objectName: "placeMarker"
+                readonly property Item picked: placeRows.count > 0
+                    ? placeRows.itemAt(pane.places.findIndex(p => p.path === pane.currentPlace)) : null
+                at: picked ? { key: picked.path, x: 10, y: picked.y + 2,
+                               width: placesColumn.width - 20, height: picked.height - 4 } : null
+                radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
+                color: Theme.pageFill(Theme.secondaryContainer)
+                border.width: Theme.graphite ? 1 : 0
+                border.color: Theme.surfaceContent
+            }
             Column {
                 id: placesColumn
                 width: parent.width
                 spacing: 2
                 Repeater {
+                    id: placeRows
                     model: pane.places
                     delegate: PlaceRow {
                         required property var modelData
@@ -661,7 +716,6 @@ Item {
             folderPane: folderPane
             fileList: listArea.fileList
             menu: menu
-            addFilesPicker: addFilesPicker
         }
 
         // The phone went away: what's shown is the folder as it was.
@@ -872,7 +926,7 @@ Item {
         const out = []
         if (PhoneFiles.canWrite)
             out.push({ key: "newFolder", label: qsTr("New folder"), icon: Icons.plus })
-        out.push({ key: "goToPath", label: qsTr("Go to path"), icon: Icons.edit, hint: "Ctrl+L" })
+        out.push({ key: "goToPath", label: qsTr("Go to path"), icon: Icons.edit, hint: Format.keys("Ctrl+L") })
         out.push({ key: "copyPath", label: qsTr("Copy path"), icon: Icons.copy })
         out.push({ separator: true })
         out.push({ key: "hidden", label: qsTr("Show hidden files"), icon: PhoneFiles.showHidden ? Icons.check : Icons.eyeOff })

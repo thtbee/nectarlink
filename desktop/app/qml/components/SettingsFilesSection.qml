@@ -9,6 +9,7 @@ SettingsSection {
     required property SettingsLogic settingsLogic
     required property OnDemand receivedFolderPicker
     required property OnDemand recordingsFolderPicker
+    required property OnDemand phonesFolderPicker
     required property OnDemand folderSyncSheet
 
     settingsSection: "files"
@@ -37,6 +38,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -62,7 +64,7 @@ SettingsSection {
                     iconPath: Icons.file
                     title: qsTranslate("SettingsPage", "Screen-edge file drop")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "Slide out a drop pill when you drag files to the screen edge.")
+                        ? qsTranslate("SettingsPage", "Drag files to the edge of the screen and drop them there.")
                         : qsTranslate("SettingsPage", "Windows only.")
                     opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
                     Toggle {
@@ -81,7 +83,6 @@ SettingsSection {
                     readonly property bool platformExcluded: Qt.platform.os !== "windows"
                     visible: !platformExcluded && Preferences.screenEdgeDrop
                     title: qsTranslate("SettingsPage", "Drop edge")
-                    description: qsTranslate("SettingsPage", "Which screen edge catches dragged files.")
                     Segmented {
                         options: [
                             { value: "left", label: qsTranslate("SettingsPage", "Left edge") },
@@ -122,12 +123,51 @@ SettingsSection {
                         }
                     }
                 }
+                // Out of the home folder, search tools don't go through the phone (#1835).
+                Divider {
+                    width: parent.width
+                    visible: phonesFolderRow.visible
+                }
+                ListRow {
+                    id: phonesFolderRow
+                    objectName: "phonesFolderRow"
+                    width: parent.width
+                    visible: Qt.platform.os === "linux"
+                    stackBelow: true
+                    iconPath: StrokeIcons.folder
+                    title: qsTranslate("SettingsPage", "Show the phones' folders in")
+                    description: Preferences.phonesFolderNeeds !== "" ? Preferences.phonesFolderNeeds
+                        : Preferences.phonesFolderUnavailable
+                        ? qsTranslate("SettingsPage", "The folder you chose isn't available, so the phones' folders are in %1 for now.").arg(Preferences.phonesFolder)
+                        : Preferences.phonesFolderIsDefault
+                        ? qsTranslate("SettingsPage", "%1. If search tools keep reading the phone, choose a folder outside your home folder.").arg(Preferences.phonesFolder)
+                        : Preferences.phonesFolder
+                    Row {
+                        spacing: 8
+                        Button {
+                            objectName: "resetPhonesFolder"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Preferences.phonesFolderIsDefault
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Reset to default")
+                            onClicked: Preferences.resetPhonesFolder()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Choose folder")
+                            Accessible.name: qsTranslate("SettingsPage", "Choose where the phones' folders are shown")
+                            onClicked: phonesFolderPicker.open()
+                        }
+                    }
+                }
                 Divider { width: parent.width }
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.openExternal
                     title: qsTranslate("SettingsPage", "Open files shared from the phone")
-                    description: qsTranslate("SettingsPage", "Opens a shared photo or document as soon as it arrives.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Open files shared from the phone")
                         checked: Preferences.openSharedFiles
@@ -139,7 +179,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.copy
                     title: qsTranslate("SettingsPage", "Copy received files")
-                    description: Format.withKeys(qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere."))
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Paste them anywhere with Ctrl+V."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Copy received files")
                         checked: Preferences.clipboardAutoCopyReceivedFiles
@@ -208,11 +248,12 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.folder
                     title: qsTranslate("SettingsPage", "Synced folders")
-                    description: qsTranslate("SettingsPage", "One-way or two-way folder sync between phone and PC.")
+                    description: qsTranslate("SettingsPage", "Keeps folders on the phone and this PC the same, one way or both ways.")
                     Row {
                         spacing: 8
                         Button {
@@ -237,11 +278,11 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.folderSyncRuleCount
+                    model: SyncModel { rows: page.folderSyncRules.map(r => r.id) }
                     delegate: Column {
                         id: syncRuleDelegate
-                        required property int index
-                        readonly property var rule: page.folderSyncRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.folderSyncRules.find(r => r.id === rid) || ({})
                         // What its last sync left undone, or why it's paused.
                         readonly property var note: page.folderSyncNotes[rule.id] || ({})
                         width: parent.width
@@ -297,7 +338,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Check synced folders every")
-                    description: qsTranslate("SettingsPage", "How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone's battery.")
+                    description: qsTranslate("SettingsPage", "Shorter uses more of the phone's battery.")
                     Segmented {
                         objectName: "folderSyncIntervalSegmented"
                         options: [
@@ -321,7 +362,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.wifi
                 title: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
-                description: qsTranslate("SettingsPage", "Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
+                description: qsTranslate("SettingsPage", "Folder sync and photo backup don't use the phone's mobile data.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
                     checked: Preferences.syncWifiOnly

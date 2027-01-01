@@ -12,6 +12,7 @@ mod pairing;
 mod remote_deck;
 mod sleep;
 mod storage;
+mod wifi_share;
 
 // ---- The node ----
 
@@ -34,6 +35,10 @@ pub struct NodeOptions {
     /// Where the app copies received files on from, once they're complete:
     /// `downloads_dir` when the user doesn't find them there.
     pub copied_on_from: String,
+    /// `downloads_dir` is a folder the user picked: when it's gone it isn't made
+    /// again, and files go to `copied_on_from`.
+    #[uniffi(default = false)]
+    pub downloads_dir_picked: bool,
     /// Loopback TCP port (`127.0.0.1:<port>`) for the USB tunnel on Android.
     #[uniffi(default = Some(53319))]
     pub usb_port: Option<u16>,
@@ -49,6 +54,9 @@ pub struct NodeOptions {
     /// first `resume` wakes it.
     #[uniffi(default = false)]
     pub asleep: bool,
+    /// What to delete first, before anything can read it.
+    #[uniffi(default = None)]
+    pub start_empty: Option<StartEmpty>,
 }
 
 /// What a phone offers without its app saying so. An iPhone offers only what its
@@ -58,6 +66,23 @@ fn with_built_in(mut capabilities: Vec<String>) -> Vec<String> {
         capabilities.push(core::MIRROR_VIEW.into());
     }
     capabilities
+}
+
+/// What's deleted from this phone as the node starts (#1810). Pinned clips, files and what
+/// still waits to be sent stay.
+#[derive(Debug, Clone, Copy, uniffi::Record)]
+pub struct StartEmpty {
+    pub clipboard: bool,
+    pub transfers: bool,
+    pub chats: bool,
+    pub timeline: bool,
+}
+
+impl From<StartEmpty> for core::StartEmpty {
+    fn from(what: StartEmpty) -> Self {
+        let StartEmpty { clipboard, transfers, chats, timeline } = what;
+        core::StartEmpty { clipboard, transfers, chats, timeline }
+    }
 }
 
 #[derive(Debug, uniffi::Enum)]
@@ -247,7 +272,9 @@ impl NectarlinkNode {
         config.downloads_dir = Some(PathBuf::from(options.downloads_dir));
         config.asleep = options.asleep;
         config.copied_on_from = Some(PathBuf::from(options.copied_on_from));
+        config.downloads_dir_picked = options.downloads_dir_picked;
         config.usb_port = options.usb_port;
+        config.start_empty = options.start_empty.map(Into::into).unwrap_or_default();
         // Except in Apple's simulator, a build of its own that no phone runs: there the
         // "PC" the tests pair with is on the same Mac, at the same address.
         config.pair_other_devices_only = !cfg!(all(target_os = "ios", target_abi = "sim"));
@@ -375,6 +402,14 @@ impl NectarlinkNode {
         self.node.set_local_network(available);
     }
 
+    /// Where received files go from now on, as [`NodeOptions::downloads_dir`] and
+    /// [`NodeOptions::downloads_dir_picked`]. Transfers already under way keep the
+    /// folder they started with.
+    pub fn set_downloads_dir(&self, dir: String, picked: bool) {
+        let dir = PathBuf::from(dir);
+        if picked { self.node.set_picked_downloads_dir(dir) } else { self.node.set_downloads_dir(dir) }
+    }
+
     /// The IPv4 addresses mDNS should run on: the phone's hotspot or
     /// tethering links and its Wi-Fi or Ethernet while it shares mobile data,
     /// or none for the interface the system picks. Anything that isn't an
@@ -467,6 +502,13 @@ impl NectarlinkNode {
         self.run(async move { node.refresh().await }).await;
     }
 
+    /// Call when the app is opened with nothing connected: dials every PC that's away now,
+    /// without asking one on the cable to pair.
+    pub async fn dial_now(&self) {
+        let node = self.node.clone();
+        self.run(async move { node.dial_now().await }).await;
+    }
+
     /// Call when connectivity changes (Android doesn't tell native code).
     pub async fn network_changed(&self) {
         let node = self.node.clone();
@@ -479,9 +521,11 @@ impl NectarlinkNode {
 impl NectarlinkNode {
     /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
     /// opens next may pair without pairing mode, and returns this phone's device
-    /// ID. Call it only for the shell or root (the adb probe provider checks the
-    /// caller's UID). `None` when either isn't one.
-    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
-        self.node.allow_usb_pairing(&pc, &nonce)
+    /// ID with its signature on the two, which shows the PC who answered. Call it
+    /// only for the shell or root (the adb probe provider checks the caller's UID).
+    /// `None` when either isn't one.
+    pub fn answer_adb_probe(&self, pc: String, nonce: String) -> Option<AdbProbeAnswer> {
+        let core::AdbProbeAnswer { phone, signature } = self.node.answer_adb_probe(&pc, &nonce)?;
+        Some(AdbProbeAnswer { phone, signature })
     }
 }

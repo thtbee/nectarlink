@@ -45,6 +45,8 @@ pub fn notification(alert: Alert) -> Notification {
         image: None,
         live: None,
         conversation: None,
+        // The iPhone doesn't say over Bluetooth.
+        lock_screen: Default::default(),
     }
 }
 

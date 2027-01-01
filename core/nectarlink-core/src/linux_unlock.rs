@@ -92,6 +92,8 @@ struct ActivityState {
 #[derive(Default)]
 pub(crate) struct Activity {
     state: Mutex<ActivityState>,
+    /// Phone side: each PC's declined or unanswered prompts. Kept when it's unpaired: a PC
+    /// can end the pairing by itself, and paired again it would ask anew at once.
     failures: Mutex<HashMap<DeviceId, Requests>>,
 }
 
@@ -138,10 +140,6 @@ impl Activity {
         state.cleanup.insert(peer, Arc::downgrade(&cleanup));
         cleanup
     }
-
-    pub(crate) fn clear_failures(&self, peer: &DeviceId) {
-        self.failures.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
-    }
 }
 
 fn has_local_path(shared: &Shared, session: &Session) -> bool {
@@ -159,7 +157,12 @@ async fn ended_within(session: &Session, max: Duration) -> bool {
 async fn wait_for_local_path(shared: &Shared, session: &Session, max: Duration) {
     let mut paths = session.path_events();
     let settled = async {
-        while !has_local_path(shared, session) {
+        loop {
+            // A reading from before a network change counts for nothing here.
+            shared.local_nets.settled_for_unlock().await;
+            if has_local_path(shared, session) {
+                return;
+            }
             // A path can also become local without an event of its own, once this
             // device's own networks or the other one's announcement are known.
             tokio::select! {
@@ -175,13 +178,19 @@ async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEve
     while let Some(event) = events.next().await {
         match event {
             PathEvent::Selected { remote_addr, .. } => {
+                shared.local_nets.settled_for_unlock().await;
                 if !matches!(remote_addr, TransportAddr::Ip(addr)
                     if session.is_usb_addr(&addr) || shared.is_unlock_local_ip(&session.peer, addr.ip()))
                 {
                     return;
                 }
             }
-            PathEvent::Closed { .. } if !has_local_path(shared, session) => return,
+            PathEvent::Closed { .. } => {
+                shared.local_nets.settled_for_unlock().await;
+                if !has_local_path(shared, session) {
+                    return;
+                }
+            }
             PathEvent::Lagged { .. } => return,
             _ => {}
         }
@@ -258,6 +267,7 @@ async fn prompt(
 ) -> Result<Vec<u8>, Envelope> {
     let prompts = &shared.linux_unlock_activity;
     let cancel_on_exit = current.cancellation.clone().drop_guard();
+    shared.local_nets.settled_for_unlock().await;
     check_asked(shared, session)?;
     if prompts
         .failures
@@ -309,6 +319,7 @@ async fn prompt(
         // Its path or its PC went away, or the PC took it back: not the owner's answer.
         return Err(Envelope::error(ErrorCode::Denied, NOT_LOCAL));
     }
+    shared.local_nets.settled_for_unlock().await;
     check_asked(shared, session)?;
 
     let mut failures = prompts.failures.lock().unwrap_or_else(|e| e.into_inner());
@@ -401,6 +412,7 @@ async fn respond(
         // From here on: what the path was on the way there isn't a path that was lost.
         paths = session.path_events();
     }
+    shared.local_nets.settled_for_unlock().await;
     check_asked(shared, session)?;
     let invalid = || Envelope::error(ErrorCode::BadMessage, "invalid Linux phone unlock request");
     let encode_error = |_| Envelope::error(ErrorCode::Internal, "failed to encode Linux phone unlock reply");
@@ -599,6 +611,7 @@ async fn request(
     let current =
         shared.linux_unlock_activity.try_begin(session.peer, None).ok_or(Unsigned::Final(Error::Denied))?;
     let paths = session.path_events();
+    shared.local_nets.settled_for_unlock().await;
     check_asking(shared, session)?;
     let reply = tokio::select! {
         biased;
@@ -609,6 +622,7 @@ async fn request(
     if current.cancellation.is_cancelled() {
         return Err(Unsigned::Final(Error::Denied));
     }
+    shared.local_nets.settled_for_unlock().await;
     check_asking(shared, session)?;
     Ok(reply)
 }

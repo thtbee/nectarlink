@@ -2,6 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.service
 
+import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.DialingPause
 import app.nectarlink.android.service.ConnectionService.OngoingLook
 import app.nectarlink.android.service.ConnectionService.OngoingLook.Line
@@ -33,6 +35,19 @@ class OngoingNotificationTest {
         assertEquals(OngoingLook(Line.STOPPED_LOOKING), OngoingLook.of(status(pause = DialingPause.GaveUp)))
         assertEquals(OngoingLook(Line.UNKNOWN_NETWORK), OngoingLook.of(status(pause = DialingPause.UnknownNetwork)))
         assertEquals(OngoingLook(Line.WAITING), OngoingLook.of(status()))
+    }
+
+    /** The first start after an update can take a while; the service has to be running by then. */
+    @Test
+    fun `while the core starts, a PC may be paired`() {
+        val starting = CoreState(status = CoreStatus.Starting)
+        assertTrue(StartupReceiver.wantsConnection(starting))
+        assertEquals(OngoingLook(Line.WAITING), OngoingLook.of(Status.of(starting)))
+
+        val unpaired = starting.copy(status = CoreStatus.Ready("id"))
+        assertFalse(StartupReceiver.wantsConnection(unpaired))
+        assertEquals(OngoingLook(Line.NOT_PAIRED), OngoingLook.of(Status.of(unpaired)))
+        assertFalse(StartupReceiver.wantsConnection(starting.copy(status = CoreStatus.Failed("no"))))
     }
 
     @Test

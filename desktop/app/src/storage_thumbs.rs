@@ -672,6 +672,8 @@ fn spawn_fetch(key: ThumbKey, mut cancel_rx: oneshot::Receiver<()>) {
             res = node.storage_thumb(key.device, key.path.clone()) => res,
         };
         let saved = match fetched {
+            // Not one the app shows.
+            Ok(bytes) if !crate::icons::is_picture(&bytes) => Fetched::NoneThere,
             Ok(bytes) => {
                 let skip_write = crate::settings::clear_photo_thumbnails_on_disconnect()
                     && core_host::try_host().is_some_and(|host| {

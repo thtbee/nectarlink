@@ -47,7 +47,7 @@ Rectangle {
             id: backBtn
             iconPath: Icons.back
             iconColor: "white"
-            label: !Preferences.rightClickLongPress ? qsTranslate("MirrorWindow", "Back (right-click)")
+            label: !Preferences.rightClickLongPress && !win.realMouse ? qsTranslate("MirrorWindow", "Back (right-click)")
                 : win.fullscreen ? qsTranslate("MirrorWindow", "Back") : qsTranslate("MirrorWindow", "Back (Esc)")
             onClicked: Mirror.press(win.mirrorKey, "back")
         }
@@ -55,14 +55,14 @@ Rectangle {
             id: homeBtn
             iconPath: Icons.home
             iconColor: "white"
-            label: qsTranslate("MirrorWindow", "Home (middle-click)")
+            label: win.realMouse ? qsTranslate("MainWindow", "Home") : qsTranslate("MirrorWindow", "Home (middle-click)")
             onClicked: Mirror.press(win.mirrorKey, "home")
         }
         IconButton {
             id: recentsBtn
             // HDC has no key for it (#541).
             visible: win.info.hdc !== true
-            iconPath: Icons.apps
+            iconPath: Icons.squares
             iconColor: "white"
             label: qsTranslate("MirrorWindow", "Recent apps")
             onClicked: Mirror.press(win.mirrorKey, "recents")

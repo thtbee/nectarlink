@@ -128,7 +128,7 @@ Item {
         function openToUse() {
             const window = openShelf()
             tryVerify(() => window.wasActive)
-            tryVerify(() => window.trackingGeometry)
+            tryVerify(() => window.trackingGeometry && !window.placing)
             verify(!window.keepOpen && !window.closing)
             // So that focus moving about in the tests doesn't close it.
             window.keepOpen = true

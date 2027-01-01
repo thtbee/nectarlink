@@ -19,6 +19,10 @@ Sheet {
 
     cardWidth: 460
 
+    // The rows, which stay as they change places.
+    SyncModel { id: listed }
+    onOrderChanged: listed.sync(order.map(item => ({ id: item })))
+
     function openFor(ctl, id) {
         controller = ctl
         cardId = id
@@ -63,22 +67,17 @@ Sheet {
             wrapMode: Text.WordWrap
             text: choose.controller ? qsTr("What %1 shows").arg(choose.controller.title(choose.cardId)) : ""
         }
-        Txt {
-            width: parent.width
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTr("Check what the card shows and put it in the order you want. At least one stays on.")
-        }
 
         Column {
             width: parent.width
+            Glides {}
             Repeater {
-                model: choose.opened ? choose.order : []
+                model: listed
                 delegate: Item {
                     id: itemRow
-                    required property string modelData
+                    required property string rid
                     required property int index
+                    readonly property string modelData: rid
                     readonly property bool checked: choose.chosen.indexOf(itemRow.modelData) >= 0
                     readonly property bool locked: checked && choose.chosen.length <= 1
                     readonly property string name: choose.controller ? choose.controller.itemName(choose.cardId, itemRow.modelData) : ""

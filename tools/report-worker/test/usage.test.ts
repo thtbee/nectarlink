@@ -8,7 +8,7 @@ import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
 import healthSource from "../../../core/nectarlink-core/src/diag/health.rs?raw";
 import { type Count, type Devices, compareVersions, crashesByRelease, failed, gotWorse, makerRates, shiftDay, trend, versionRates } from "../src/glance";
-import { CODES, FEATURES, featureCounts, installHash, makerOf, pairingPeople, parsePing, senderNetwork, sweepUsage } from "../src/usage";
+import { CODES, FEATURES, connectedPhones, featureCounts, installHash, makerOf, pairingPeople, parsePing, senderNetwork, sweepUsage, wasConnected, widerNetwork } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -205,6 +205,15 @@ describe("the daily count", () => {
     expect(senderNetwork("64:ff9b::198.51.100.7")).toBe("64:ff9b:0:0::/64");
   });
 
+  it("knows the wider network around an address", () => {
+    expect(widerNetwork("198.51.100.7")).toBe("198.51.100.0/24");
+    expect(widerNetwork("::ffff:198.51.100.7")).toBe("198.51.100.0/24");
+    for (const ip of ["2001:db8:0:7::1", "2001:0DB8:0000:0008:1:2:3:4", "2001:db8::"]) {
+      expect(widerNetwork(ip), ip).toBe("2001:db8:0::/48");
+    }
+    expect(widerNetwork("")).toBe("");
+  });
+
   it("checks the proof and the schema", async () => {
     const text = JSON.stringify(ping());
     const res = await handle(
@@ -306,8 +315,31 @@ describe("the daily count", () => {
 
   it("counts at most 50 a day from one address", async () => {
     for (let i = 0; i < 55; i++) await send(ping());
-    const row = await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>();
-    expect(row?.count).toBe(50);
+    const row = await env.DB.prepare("SELECT SUM(count) AS n FROM usage").first<{ n: number }>();
+    expect(row?.n).toBe(50);
+  });
+
+  it("counts 20 of them under their version and maker, and the rest only in the totals", async () => {
+    for (let i = 0; i < 55; i++) await send(ping({ features: { mirror: { ok: 1 } } }));
+    const usage = await env.DB.prepare("SELECT app, count FROM usage ORDER BY app").all();
+    expect(usage.results).toEqual([
+      { app: "0.1.6", count: 20 },
+      { app: "other", count: 30 },
+    ]);
+    const versions = (await env.DB.prepare("SELECT app, counts FROM version_counts ORDER BY app").all<{ app: string; counts: string }>()).results;
+    expect(versions.map((r) => [r.app, JSON.parse(r.counts)])).toEqual([
+      ["0.1.6", { "mirror/ok": 20 }],
+      ["other", { "mirror/ok": 30 }],
+    ]);
+    const makers = await env.DB.prepare("SELECT maker, devices FROM maker_counts").all();
+    expect(makers.results).toEqual([{ maker: "google", devices: 20 }]);
+  });
+
+  it("counts a very high number as the most a device adds", () => {
+    const features = { clipboard: { ok: 250_000 }, crash: { ok: 900 }, unclean_exit: { shutdown: 3 }, files: { ok: 1_000 } };
+    expect(parsePing(ping({ features }))).toMatchObject({
+      features: { clipboard: { ok: 1_000 }, crash: { ok: 20 }, unclean_exit: { shutdown: 3 }, files: { ok: 1_000 } },
+    });
   });
 
   it("forgets senders the next day", async () => {
@@ -337,9 +369,9 @@ describe("distinct installs", () => {
     expect((await env.DB.prepare("SELECT SUM(count) AS n FROM usage").first<{ n: number }>())?.n).toBe(3);
   });
 
-  it("keep nothing but the day, platform, channel and hash", async () => {
+  it("keep nothing but the day, platform, channel, hash and whether a phone connected", async () => {
     const columns = (await env.DB.prepare("PRAGMA table_info(day_installs)").all<{ name: string }>()).results.map((c) => c.name);
-    expect(columns.sort()).toEqual(["channel", "day", "hash", "platform"]);
+    expect(columns.sort()).toEqual(["channel", "connected", "day", "hash", "platform"]);
   });
 
   it("aren't told apart for apps without an ID or a service without the key", async () => {
@@ -366,6 +398,151 @@ describe("distinct installs", () => {
     await sweep(env, github, NOW);
     const days = (await installs()).map((r) => r.day);
     expect(days).toEqual([new Date((NOW - 29 * DAY) * 1000).toISOString().slice(0, 10), new Date(NOW * 1000).toISOString().slice(0, 10)]);
+  });
+});
+
+describe("phones that connected", () => {
+  const counting = Object.create(env, { COUNT_CONNECTED: { value: "1" } }) as Env;
+  const date = (ago: number) => new Date((NOW - ago * DAY) * 1000).toISOString().slice(0, 10);
+  const id = (n: number) => n.toString(16).padStart(32, "0");
+  const connected = { connect: { lan: 1 } };
+  let address = 0;
+  /** A phone's report that came `ago` days ago, from an address of its own. */
+  const phone = (n: number, ago: number, features: Record<string, unknown> = connected, over: Record<string, unknown> = {}, to = counting) =>
+    send(ping({ app: "0.1.7", id: id(n), features, ...over }), `phone-${address++}`, NOW - ago * DAY, to);
+  const kept = async () => (await installs()).map((r) => r.connected);
+
+  it("are the ones that say they connected, or had a connection that ended", () => {
+    for (const path of ["lan", "usb", "relay", "bluetooth", "usbnet"]) expect(wasConnected({ connect: { [path]: 1 } }), path).toBe(true);
+    // Connected since the day before, and it ended.
+    expect(wasConnected({ drop: { ok: 1 } })).toBe(true);
+    expect(wasConnected({ drop: { cut: 1 } })).toBe(true);
+    const nones: Record<string, Record<string, number>>[] = [{}, { connect: { lan: 0 } }, { connect: { unreachable: 4 } }, { pairing: { no_answer: 2 } }, { crash: { ok: 1 } }, { files: { ok: 1 } }];
+    for (const none of nones) {
+      expect(wasConnected(none), JSON.stringify(none)).toBe(false);
+    }
+    // Every way the core connects is one of them.
+    const paths = healthSource.match(/fn path_code[^]*?\n\}/)![0];
+    const names = [...paths.matchAll(/Code::(\w+)/g)].map((m) => healthSource.match(new RegExp(`\\b${m[1]} => "([a-z_]+)"`))![1]);
+    expect(names).toHaveLength(5);
+    for (const name of names) expect(wasConnected({ connect: { [name]: 1 } }), name).toBe(true);
+  });
+
+  it("count once, however many days they connected", async () => {
+    for (const ago of [1, 2, 3, 7]) await phone(1, ago);
+    await phone(2, 4);
+    // Another update channel is still the same phone.
+    await phone(2, 3, connected, { channel: "nightly", app: "0.1.8-nightly.1" });
+    expect(await connectedPhones(env, NOW)).toMatchObject({ day: 1, week: 2, before: 0, month: 2 });
+  });
+
+  it("don't include a phone that only sent its count, or a PC", async () => {
+    await phone(1, 1, {});
+    await phone(2, 1, { connect: { unreachable: 3 }, pairing: { no_answer: 1 } });
+    await phone(3, 1, connected, { platform: "windows", os: "Windows 11", hardware: "" });
+    expect(await connectedPhones(env, NOW)).toMatchObject({ day: 0, week: 0, month: 0, unseen: 0 });
+    // Nothing is kept about the PC.
+    expect(await kept()).toEqual([0, 0, null]);
+  });
+
+  it("count again after a reinstall, which can't be told from a new phone", async () => {
+    await phone(1, 3);
+    await phone(2, 1);
+    expect((await connectedPhones(env, NOW)).week).toBe(2);
+  });
+
+  it("leave out versions without an ID, and say how many", async () => {
+    await phone(1, 1);
+    for (let i = 0; i < 3; i++) await phone(0, 1, connected, { app: "0.1.6", id: undefined });
+    await phone(0, 1, connected, { app: "0.1.6", id: undefined, platform: "windows", os: "Windows 11", hardware: "" });
+    expect(await connectedPhones(env, NOW)).toMatchObject({ week: 1, reports: 4, unseen: 3 });
+  });
+
+  it("are by whole UTC days, and by when the report came, not the phone's clock", async () => {
+    const midnight = Date.parse(`${date(0)}T00:00:00Z`) / 1000;
+    const at = (n: number, when: number) => send(ping({ app: "0.1.7", id: id(n), features: connected }), `at-${n}`, when, counting);
+    await at(1, midnight - 7 * DAY);
+    await at(2, midnight - 7 * DAY - 1);
+    await at(3, midnight - 1);
+    // Today's aren't all in yet.
+    await at(4, midnight);
+    for (const now of [midnight, midnight + DAY - 1]) {
+      expect(await connectedPhones(env, now)).toMatchObject({ from: date(8), to: date(2), day: 1, week: 2, before: 1, month: 3 });
+    }
+    // The next day, the week has moved on by one.
+    expect(await connectedPhones(env, midnight + DAY)).toMatchObject({ from: date(7), to: date(1), day: 1, week: 2, before: 2 });
+  });
+
+  it("are a yes once either of a day's two reports says so", async () => {
+    await phone(1, 1, {});
+    await phone(1, 1);
+    await phone(1, 1, {});
+    expect(await kept()).toEqual([1]);
+    expect((await connectedPhones(env, NOW)).day).toBe(1);
+  });
+
+  it("aren't kept until the counting is switched on", async () => {
+    await phone(1, 3, connected, {}, env);
+    for (const off of ["", "0", " Off "]) await phone(2, 2, connected, {}, Object.create(env, { COUNT_CONNECTED: { value: off } }) as Env);
+    expect(await kept()).toEqual([null, null]);
+    expect(await connectedPhones(env, NOW)).toMatchObject({ week: 0, counted: { day: 0, week: 0, month: 0 } });
+    // The day it's switched on has both, and isn't a whole day.
+    await phone(1, 1, connected, {}, env);
+    await phone(2, 1);
+    expect(await connectedPhones(env, NOW)).toMatchObject({ week: 1, counted: { day: 0, week: 0 } });
+  });
+
+  it("don't depend on the version before, which says nothing about it", async () => {
+    await env.DB.prepare("INSERT OR IGNORE INTO day_installs (day, platform, channel, hash) VALUES (?1, 'android', 'stable', 'x')").bind(date(1)).run();
+    await phone(1, 1);
+    expect(await connectedPhones(env, NOW)).toMatchObject({ day: 1, counted: { day: 0 } });
+  });
+
+  it("are forgotten with the install's hash after 30 days", async () => {
+    await phone(1, 30);
+    await phone(2, 28);
+    await sweep(counting, github, NOW);
+    expect((await installs()).map((r) => [r.day, r.connected])).toEqual([[date(28), 1]]);
+    expect(await connectedPhones(env, NOW)).toMatchObject({ week: 0, month: 1 });
+    await sweep(counting, github, NOW + 2 * DAY);
+    expect(await installs()).toEqual([]);
+  });
+
+  it("cost no row written that a report didn't already", async () => {
+    const written = async (to: Env, n: number, features: Record<string, unknown>) => {
+      let rows = 0;
+      const batch = async (statements: D1PreparedStatement[]) => {
+        const results = await env.DB.batch(statements);
+        rows += results.reduce((sum, r) => sum + r.meta.rows_written, 0);
+        return results;
+      };
+      const db = { prepare: (sql: string) => env.DB.prepare(sql), batch };
+      await phone(n, 1, features, {}, Object.create(to, { DB: { value: db } }) as Env);
+      return rows;
+    };
+    // Makes the day's row in `usage`, so the ones below only add to it.
+    await phone(9, 1);
+    const without = await written(env, 1, connected);
+    expect(without).toBeGreaterThan(0);
+    expect(await written(counting, 2, connected)).toBe(without);
+    expect(await written(counting, 3, {})).toBe(without);
+    // The same report again: only the day's total.
+    expect(await written(counting, 2, connected)).toBe(without - 1);
+  });
+
+  it("are the stats page's first number, with what it means and leaves out", async () => {
+    const first = async () => (await (await stats("test-stats-key")).text()).match(/<table class="glance"><tbody><tr>.*?<\/tr>/)![0];
+    expect(await first()).toContain("Nothing counted yet");
+    await phone(1, 1);
+    expect(await first()).toContain("<b>1</b> (only 1 of 7 days counted in full)<br>The week before wasn't counted");
+    for (let ago = 2; ago <= 14; ago++) await phone(1, ago);
+    for (const n of [2, 3]) await phone(n, 5);
+    await phone(0, 1, connected, { app: "0.1.6", id: undefined });
+    const line = await first();
+    expect(line).toContain(`Phones that connected, ${date(8)} to ${date(2)}`);
+    expect(line).toContain("<b>3</b> <em>▲ 200% in a week</em><br>1 the week before<br>");
+    expect(line).toContain(`1 on ${date(2)}, 3 in the 28 days to it (only 14 of 28 days counted in full)`);
+    expect(line).toContain(`1 of the 2 that sent a count about ${date(2)}`);
   });
 });
 

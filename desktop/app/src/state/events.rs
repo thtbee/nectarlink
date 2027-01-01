@@ -6,8 +6,12 @@ use super::*;
 impl AppState {
     /// Folds one core event into the state.
     pub fn apply(&mut self, event: &NodeEvent) -> Changes {
-        let changes = self.apply_event(event);
+        let mut changes = self.apply_event(event);
+        if let NodeEvent::NotificationsReset { device, items } = event {
+            changes |= self.note_list(*device, items);
+        }
         if changes.intersects(Changes::NOTIFICATIONS) {
+            self.note_alerted(event);
             self.prune_replies();
         }
         changes
@@ -67,6 +71,10 @@ impl AppState {
                 }
                 // Nothing of an unpaired phone's stays, nor comes back with Undo.
                 let kept = (self.history.len(), self.last_dismissed.len(), self.cleared.len());
+                // Before its history goes: an empty one says nothing about older apps.
+                if self.devices.len() != before {
+                    changes |= self.forget_apps_of(*id);
+                }
                 self.history.retain(|h| h.device != *id);
                 self.last_dismissed.retain(|n| n.device != *id);
                 self.notification_images.retain(|(device, _), _| device != id);
@@ -306,12 +314,17 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::PhoneScreenOver { .. }
+            | NodeEvent::PhoneScreenTouchBlocked { .. }
             | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }
             // Another PC's outputs: only a phone looks at them.
             | NodeEvent::PcOutputs { .. }
+            // Only a phone gets it.
+            | NodeEvent::PadRumble { .. }
+            | NodeEvent::PcBacklights { .. }
             | NodeEvent::StorageRequested { .. }
             | NodeEvent::StorageChanged { .. }
             | NodeEvent::Webcam { .. }
@@ -337,13 +350,23 @@ impl AppState {
             | NodeEvent::TooOldChanged { .. }
             | NodeEvent::NetworkStuck
             | NodeEvent::LanAnnouncementChanged
+            | NodeEvent::SecureDesktopActive { .. }
+            | NodeEvent::SecureDesktopFrame { .. }
+            | NodeEvent::SecureDesktopLive { .. }
+            | NodeEvent::SecureDesktopEnded { .. }
+            | NodeEvent::SecureDesktopEnrollAsk { .. }
+            | NodeEvent::SecureDesktopEnrollEnded { .. }
+            // crate::wifi_share
+            | NodeEvent::WifiOffered { .. }
+            | NodeEvent::WifiOfferEnded { .. }
+            | NodeEvent::WifiShareEnded { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
             // The note is on the timeline already (TimelineChanged).
-            NodeEvent::ChatReceived { .. } => Changes::NONE,
+            NodeEvent::ChatReceived { .. } | NodeEvent::ChatChanged { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
             NodeEvent::QueueChanged | NodeEvent::QueueDropped { .. } | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS

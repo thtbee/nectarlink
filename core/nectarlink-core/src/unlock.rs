@@ -371,6 +371,9 @@ pub enum FromPhoneRefusal {
     /// A request from a phone is already waiting on the lock screen.
     #[error("busy")]
     Busy,
+    /// Phones asked too often: none is taken for some minutes.
+    #[error("too often")]
+    TooOften,
 }
 
 /// Phone side: why a PC won't start an unlock this phone asked for, or why
@@ -398,6 +401,9 @@ pub enum PcUnlockRefusal {
     /// The PC is already waiting on an unlock from a phone.
     #[error("the PC is already unlocking")]
     Busy,
+    /// The PC was asked too often, and takes no more for some minutes.
+    #[error("asked to unlock too often")]
+    TooOften,
 }
 
 impl PcUnlockRefusal {
@@ -411,6 +417,7 @@ impl PcUnlockRefusal {
             PcUnlockRefusal::NotEnrolled => unlock::FROM_PHONE_NOT_ENROLLED,
             PcUnlockRefusal::NotReady => unlock::FROM_PHONE_NOT_READY,
             PcUnlockRefusal::Busy => unlock::FROM_PHONE_BUSY,
+            PcUnlockRefusal::TooOften => unlock::FROM_PHONE_TOO_OFTEN,
         }
     }
 
@@ -425,6 +432,7 @@ impl PcUnlockRefusal {
             PcUnlockRefusal::NotEnrolled,
             PcUnlockRefusal::NotReady,
             PcUnlockRefusal::Busy,
+            PcUnlockRefusal::TooOften,
         ]
         .into_iter()
         .find(|r| r.wire() == msg)
@@ -439,6 +447,7 @@ impl From<FromPhoneRefusal> for PcUnlockRefusal {
             FromPhoneRefusal::PasswordFirst => PcUnlockRefusal::PasswordFirst,
             FromPhoneRefusal::NotEnrolled => PcUnlockRefusal::NotEnrolled,
             FromPhoneRefusal::Busy => PcUnlockRefusal::Busy,
+            FromPhoneRefusal::TooOften => PcUnlockRefusal::TooOften,
         }
     }
 }
@@ -494,6 +503,15 @@ pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
         return true;
     }
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
+}
+
+/// [`on_local_network`] by the networks as last read, for judging how near the other
+/// device is: a network change doesn't make it look away until they're read again.
+pub(crate) fn seems_on_local_network(shared: &Shared, session: &Session) -> bool {
+    if session.path().is_cable() {
+        return true;
+    }
+    session.selected_direct_addr().is_some_and(|addr| shared.seems_local_ip(&session.peer, addr.ip()))
 }
 
 fn binding(pc: DeviceId, phone: DeviceId, user: &str) -> Binding {
@@ -1105,7 +1123,7 @@ mod tests {
         assert!(matches!(refusal(error), Error::Denied));
     }
 
-    const PC_REFUSALS: [PcUnlockRefusal; 7] = [
+    const PC_REFUSALS: [PcUnlockRefusal; 8] = [
         PcUnlockRefusal::Off,
         PcUnlockRefusal::Away,
         PcUnlockRefusal::NotLocked,
@@ -1113,6 +1131,7 @@ mod tests {
         PcUnlockRefusal::NotEnrolled,
         PcUnlockRefusal::NotReady,
         PcUnlockRefusal::Busy,
+        PcUnlockRefusal::TooOften,
     ];
 
     #[test]
@@ -1137,6 +1156,7 @@ mod tests {
         assert_eq!(PcUnlockRefusal::NotEnrolled.wire(), "from-phone: not enrolled");
         assert_eq!(PcUnlockRefusal::NotReady.wire(), "from-phone: not ready");
         assert_eq!(PcUnlockRefusal::Busy.wire(), "from-phone: busy");
+        assert_eq!(PcUnlockRefusal::TooOften.wire(), "from-phone: too often");
     }
 
     #[test]
@@ -1169,6 +1189,7 @@ mod tests {
             (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
             (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
             (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+            (FromPhoneRefusal::TooOften, PcUnlockRefusal::TooOften),
         ];
         for (platform, phone) in pairs {
             assert_eq!(PcUnlockRefusal::from(platform), phone);

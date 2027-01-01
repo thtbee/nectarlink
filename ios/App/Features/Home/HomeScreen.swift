@@ -426,8 +426,8 @@ private struct ActivityRow: View {
         let id = item.id
         let problem: String? = switch item.status {
         case .waiting, .sending: nil
-        case let .failed(error): QueueWords.reason(error, pc: pc)
-        case let .expired(error): QueueWords.reason(error, pc: pc)
+        case let .failed(why): QueueWords.reason(why, pc: pc)
+        case let .expired(why): QueueWords.reason(why, pc: pc)
         }
         let title = QueueWords.title(item)
         let dismiss = String(localized: "transfer.dismiss", defaultValue: "Take off the list")
@@ -478,22 +478,23 @@ enum QueueWords {
         }
     }
 
-    /// Why it wasn't sent. The queue keeps that in English, for the log.
-    static func reason(_ text: String, pc: String) -> String {
-        let word = switch text {
-        case "Refused by receiving device": "denied"
-        case "Device unreachable": "unreachable"
-        case "Not enough storage space on receiving device": "noSpace"
-        case "Interrupted by shutdown": "interrupted"
-        case "BLAKE3 integrity check failed": "integrity"
-        case "File sharing is disabled for this device": "off"
-        case "Sent, but the device didn't answer": "silent"
-        default: "other"
-        }
-        return switch word {
-        case "off": String(localized: "transfer.failed_off_here", defaultValue: "Files are turned off for \(pc).")
-        case "silent": String(localized: "queue.no_answer", defaultValue: "Sent, but \(pc) didn't answer.")
-        default: TransferWords.failure(word, detail: text, incoming: false, pc: pc)
+    /// Why it wasn't sent.
+    static func reason(_ why: FfiNotSent, pc: String) -> String {
+        switch why {
+        case .refused: TransferWords.failure("denied", incoming: false, pc: pc)
+        case .sharingOff: String(localized: "transfer.failed_off_here", defaultValue: "Files are turned off for \(pc).")
+        case .unreachable: TransferWords.failure("unreachable", incoming: false, pc: pc)
+        case .peerFull: TransferWords.failure("noSpace", incoming: false, pc: pc)
+        case .interrupted: TransferWords.failure("interrupted", incoming: false, pc: pc)
+        case .damaged: TransferWords.failure("integrity", incoming: false, pc: pc)
+        case .fileChanged: String(localized: "transfer.failed_changed", defaultValue: "The file changed before it was sent. Send it again.")
+        case .fileGone, .fileUnreadable, .filesUnreadable, .shareAgain:
+            String(localized: "transfer.failed_gone", defaultValue: "The file can't be opened any more.")
+        case .noRoomToKeep: String(localized: "send.no_space", defaultValue: "Not enough space on this iPhone to get them ready.")
+        case .noAnswer: String(localized: "queue.no_answer", defaultValue: "Sent, but \(pc) didn't answer.")
+        case .expiredRequest, .expiredDay, .expiredWeek, .expiredTwoWeeks:
+            String(localized: "transfer.failed_expired", defaultValue: "It waited too long for \(pc) and was dropped.")
+        case .gaveUp, .pausedOlder, .failed: TransferWords.failure("other", incoming: false, pc: pc)
         }
     }
 }

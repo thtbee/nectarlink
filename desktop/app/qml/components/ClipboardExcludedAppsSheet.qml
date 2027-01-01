@@ -85,8 +85,17 @@ Sheet {
         onAccepted: sheet.addApp(selectedFile.toString())
     }
 
+    // The other view comes from its side.
+    Glide { id: turn; item: views }
+    onPickingChanged: {
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (opened && entrance === 1)
+            turn.come((picking ? way : -way) * Theme.pageTravel, 0)
+    }
+
     // Single wrapper so Sheet's body.childrenRect.height follows the active view.
     Item {
+        id: views
         width: parent.width
         height: sheet.picking ? pickerView.implicitHeight : listView.implicitHeight
 
@@ -106,7 +115,7 @@ Sheet {
 
         Txt {
             width: parent.width
-            text: qsTr("Excluded: not saved to history and not sent to your other devices. History only: not saved to history on either device, but the latest copy still syncs.")
+            text: qsTr("Excluded: not saved and not sent to your other devices. History only: not saved on either device, but the latest copy still syncs.")
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
@@ -125,13 +134,18 @@ Sheet {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 4
-                model: sheet.excludedApps
+                model: SyncModel { rows: sheet.excludedApps.map(a => Object.assign({ id: a.exe }, a)) }
+                // Not for what changed while the sheet was closed.
+                remove: RowLeaves { on: sheet.entrance === 1 }
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Apps kept out of clipboard history")
 
                 delegate: Rectangle {
                     id: entryRow
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
+                    readonly property Glide glide: Glide { item: entryRow }
+                    ListView.onAdd: if (sheet.entrance === 1) glide.come(0, Theme.rowTravel)
                     required property int index
                     readonly property string exeName: String(modelData.exe || "")
                     readonly property string displayName: String(modelData.name || "").length > 0 ? String(modelData.name) : exeName
@@ -243,7 +257,7 @@ Sheet {
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("No apps added yet. Password managers that mark copies private are already skipped.")
+            text: qsTr("None yet. Password managers that mark copies private are already skipped.")
         }
 
         Row {
@@ -275,14 +289,6 @@ Sheet {
             width: parent.width
             text: qsTr("Add an app")
             role: "headline"
-            wrapMode: Text.WordWrap
-        }
-
-        Txt {
-            width: parent.width
-            text: qsTr("Pick a running app, or browse for its program file (.exe).")
-            role: "bodySmall"
-            muted: true
             wrapMode: Text.WordWrap
         }
 
@@ -403,7 +409,7 @@ Sheet {
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("No other running apps with windows were found.")
+            text: qsTr("No other apps with a window are running.")
         }
 
         Row {

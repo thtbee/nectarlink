@@ -87,6 +87,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
                 height: 80,
                 skip_history: false,
                 no_history: false,
+                asked: false,
             },
             Some(&[1, 2, 3, 4]),
             now_ms + 40,
@@ -158,6 +159,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
                     size: 1024,
                     mtime_ms: now_ms,
                     staged: false,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -171,10 +173,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert_eq!(expired_2m, 1);
     let cam_item =
         store.list_send_queue(Some(&peer_a)).unwrap().into_iter().find(|i| i.id == "cam-a1").unwrap();
-    assert_eq!(
-        cam_item.status,
-        QueueStatus::Expired { error: "Expired (camera requests expire after 2 minutes)".into() }
-    );
+    assert_eq!(cam_item.status, QueueStatus::Expired { why: NotSent::ExpiredRequest });
 
     // Advance 25 hours: Link and Clipboard items expire and are removed, while Files (7d) stays Waiting.
     let expired_24h = store.expire_stale_queue_items(now_ms + 25 * 3600 * 1000).unwrap();
@@ -188,7 +187,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
     assert_eq!(expired_7d, 1);
     let file_item =
         store.list_send_queue(Some(&peer_a)).unwrap().into_iter().find(|i| i.id == "file-a1").unwrap();
-    assert_eq!(file_item.status, QueueStatus::Expired { error: "Expired (waited more than 7 days)".into() });
+    assert_eq!(file_item.status, QueueStatus::Expired { why: NotSent::ExpiredWeek });
 
     // 4. Re-pairing peer ID reassignment moves queued items to the new peer ID:
     // the camera request and the file, as expired clips and links are gone.
@@ -212,6 +211,7 @@ fn send_queue_fifo_clipboard_replacement_capacity_ttl_recovery_and_reassign() {
             size: MAX_QUEUE_ACTIVE_BYTES + 1,
             mtime_ms: now_ms,
             staged,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -264,6 +264,7 @@ fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
             size: meta.len(),
             mtime_ms: file_mtime_ms(&meta),
             staged: true,
+            resolved: false,
             blake3: None,
         };
         store
@@ -279,7 +280,7 @@ fn a_staged_copy_goes_even_when_its_queue_row_cant_be_read() {
     // Damaged, or sealed with a key this install no longer has.
     store.with(|c| c.execute("UPDATE send_queue SET payload_json = 'not a payload'", [])).unwrap();
 
-    store.mark_queue_failed("q-unreadable", "Denied").unwrap();
+    store.mark_queue_failed("q-unreadable", &NotSent::Refused).unwrap();
     assert!(store.clear_finished_queue_items(Some(&peer)).unwrap().is_empty());
     assert!(!dir.path().join("queue_staging").join("q-unreadable").exists());
 
@@ -310,6 +311,7 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
             size: meta.len(),
             mtime_ms: file_mtime_ms(&meta),
             staged: true,
+            resolved: false,
             blake3: None,
         }
     };
@@ -372,7 +374,7 @@ fn send_queue_preserved_on_clear_history_and_staged_files_deleted_on_all_termina
     assert!(!dir.path().join("queue_staging").join("q-cancel").exists());
 
     // Terminal path 3: Fail followed by clear_finished_queue_items
-    store.mark_queue_failed("q-fail-clear", "Denied").unwrap();
+    store.mark_queue_failed("q-fail-clear", &NotSent::Refused).unwrap();
     assert!(
         dir.path().join("queue_staging").join("q-fail-clear").exists(),
         "staged file remains while failed so user can retry before clearing"
@@ -417,6 +419,7 @@ fn staging_cleanup_never_deletes_outside_the_items_staging_folder() {
         size: 1,
         mtime_ms: 0,
         staged: true,
+        resolved: false,
         blake3: None,
     };
     // A damaged row: a staged file outside staging, and a path escaping it.
@@ -442,12 +445,63 @@ fn a_finished_queue_item_isnt_moved_back_to_sending_or_waiting() {
     let id = "q-guard";
     let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
     store.enqueue_send_item(id, &peer, &link, None, 1_000).unwrap();
-    store.mark_queue_failed(id, "Denied").unwrap();
+    store.mark_queue_failed(id, &NotSent::Refused).unwrap();
     assert!(!store.mark_queue_sending(id).unwrap(), "a failed item stays failed");
     assert!(!store.mark_queue_retry_or_wait(id, 1, 0, None).unwrap());
     assert!(store.retry_queue_item(id, 2_000).unwrap(), "Retry is the way back");
     assert!(store.mark_queue_sending(id).unwrap());
     assert!(store.mark_queue_retry_or_wait(id, 1, 0, None).unwrap());
+}
+
+#[test]
+fn a_send_whose_files_changed_goes_on_as_they_are_now() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x57; 32]);
+    store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+    let path = dir.path().join("report.docx");
+    std::fs::write(&path, b"first").unwrap();
+    let queued = QueuedFileSpec {
+        path: path.clone(),
+        uri: None,
+        name: "report.docx".into(),
+        folder: None,
+        size: 5,
+        mtime_ms: file_mtime_ms(&std::fs::metadata(&path).unwrap()),
+        staged: false,
+        resolved: false,
+        blake3: Some("0".repeat(64)),
+    };
+    let platform = crate::NoopPlatform;
+    assert_eq!(queued.if_changed(&platform), Ok(None));
+    std::fs::write(&path, b"saved once more").unwrap();
+    let now = queued.if_changed(&platform).unwrap().unwrap();
+    assert_eq!((now.size, &now.blake3), (15, &None));
+    assert!(QueuedFileSpec { staged: true, ..queued.clone() }.if_changed(&platform).is_err());
+    std::fs::remove_file(&path).unwrap();
+    assert!(matches!(queued.if_changed(&platform), Err(NotSent::FileGone { .. })));
+
+    let payload =
+        |file: &QueuedFileSpec| QueuePayload::Files { files: vec![file.clone()], share_on_arrival: false };
+    store.enqueue_send_item("q", &peer, &payload(&queued), None, 1_000).unwrap();
+    assert!(store.note_changed_files("q", &payload(&now), false).unwrap());
+    let (item, noted, _, _) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.bytes_total, item.started, noted), (15, false, payload(&now)));
+
+    // Begun already: it begins once more, and nothing of it is over there.
+    assert!(store.mark_files_sending("q", 1).unwrap());
+    store.update_queue_progress("q", 7, 0).unwrap();
+    assert_eq!(store.begun_anew("q").unwrap(), 0);
+    for times in [1, 2] {
+        assert!(store.note_changed_files("q", &payload(&now), true).unwrap());
+        assert!(store.mark_files_sending("q", 1).unwrap());
+        assert_eq!(store.begun_anew("q").unwrap(), times);
+    }
+    let (item, ..) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.bytes_done, item.started), (0, true));
+    assert_eq!(store.begun_anew("none").unwrap(), 0);
+    let two = QueuePayload::Files { files: vec![now.clone(), now], share_on_arrival: false };
+    assert!(!store.note_changed_files("q", &two, false).unwrap(), "one was taken out since");
 }
 
 #[test]
@@ -479,6 +533,7 @@ fn files_and_messages_wait_in_lanes_of_their_own() {
         size: 1 << 30,
         mtime_ms: 1,
         staged: false,
+        resolved: false,
         blake3: None,
     };
     store
@@ -503,15 +558,31 @@ fn files_and_messages_wait_in_lanes_of_their_own() {
     store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
     assert!(store.has_active_messages_for_peer(&peer).unwrap());
 
-    let mut lanes = store.lanes_with_waiting_items(0).unwrap();
+    let mut lanes = store.lanes_with_waiting_items(0, &std::collections::HashSet::new()).unwrap();
     lanes.sort_by_key(|(_, lane)| *lane == QueueLane::Messages);
     assert_eq!(lanes, [(peer, QueueLane::Files), (peer, QueueLane::Messages)]);
-    let head = |lane| match store.head_waiting_item_for_peer(&peer, lane, 0).unwrap()? {
+    let head = |lane| match store
+        .head_waiting_item_for_peer(&peer, lane, 0, &std::collections::HashSet::new())
+        .unwrap()?
+    {
         QueueHead::Item(row) => Some(row.0.id),
         QueueHead::Unreadable { id, .. } => panic!("{id} can't be read"),
     };
     assert_eq!(head(QueueLane::Files).as_deref(), Some("q-file"));
     assert_eq!(head(QueueLane::Messages).as_deref(), Some("q-clip"), "oldest first within a lane");
+
+    // One that's paused is passed over, by itself and as the lane's only one.
+    let paused = std::collections::HashSet::from(["q-file".to_owned()]);
+    let file = store.head_waiting_item_for_peer(&peer, QueueLane::Files, 0, &paused).unwrap();
+    assert!(file.is_none());
+    assert_eq!(store.lanes_with_waiting_items(0, &paused).unwrap(), [(peer, QueueLane::Messages)]);
+    assert!(store.mark_queue_retry_or_wait("q-file", 1, 500, None).unwrap());
+    let none = std::collections::HashSet::new();
+    let wakes =
+        |aside: &std::collections::HashSet<String>| store.next_queue_wake_ms(&[peer], &none, aside).unwrap();
+    assert_eq!(wakes(&std::collections::HashSet::new()), Some(500));
+    assert_ne!(wakes(&paused), Some(500), "or it would be looked for all the time");
+    assert!(store.mark_queue_retry_or_wait("q-file", 0, 0, None).unwrap());
 
     // The file on its way doesn't stop the next message.
     assert!(store.mark_queue_sending("q-file").unwrap());
@@ -537,6 +608,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
             height: 100,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&oversized),
         now_ms,
@@ -559,6 +631,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
                     mtime_ms: now_ms,
                     // A copy NectarLink holds: only copies count toward the cap.
                     staged: true,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -575,6 +648,7 @@ fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
             height: 10,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&[0u8; 20]),
         now_ms + 1,
@@ -607,18 +681,31 @@ fn send_queue_wake_ms_ignores_offline_peer_retries_and_clears_retry_delays() {
 
     // When offline_peer is not in online_peers, next_queue_wake_ms ignores its next_retry_ms
     // and returns only min(expires_at).
-    let wake_no_online = store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap();
+    let wake_no_online = store
+        .next_queue_wake_ms(&[], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+        .unwrap();
     assert_eq!(wake_no_online, Some(item_off.expires_at));
 
     // When offline_peer IS in online_peers, its next_retry_ms is returned.
-    let wake_with_online =
-        store.next_queue_wake_ms(&[offline_peer], &std::collections::HashSet::new()).unwrap();
+    let wake_with_online = store
+        .next_queue_wake_ms(
+            &[offline_peer],
+            &std::collections::HashSet::new(),
+            &std::collections::HashSet::new(),
+        )
+        .unwrap();
     assert_eq!(wake_with_online, Some(now_ms + 1_000));
 
     // clear_send_queue_retry_delays resets next_retry_ms to 0 for the disconnected peer.
     assert_eq!(store.clear_send_queue_retry_delays(&offline_peer).unwrap(), 1);
     assert_eq!(
-        store.next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new()).unwrap(),
+        store
+            .next_queue_wake_ms(
+                &[offline_peer, online_peer],
+                &std::collections::HashSet::new(),
+                &std::collections::HashSet::new()
+            )
+            .unwrap(),
         Some(item_off.expires_at)
     );
 }
@@ -689,6 +776,7 @@ fn queued_images_are_sealed_and_files_are_left_alone() {
         height: 1,
         skip_history: false,
         no_history: false,
+        asked: false,
     };
     store.enqueue_send_item("i1", &peer, &image, Some(&bytes), 1000).unwrap();
     assert_ne!(raw_queue_columns(&store)[0].3.as_deref(), Some(bytes.as_slice()));
@@ -795,7 +883,7 @@ fn retry_queue_item_enforces_limits_and_deduplicates_clipboard() {
             now_ms,
         )
         .unwrap();
-    store.mark_queue_failed("clip-failed", "offline").unwrap();
+    store.mark_queue_failed("clip-failed", &NotSent::Unreachable).unwrap();
 
     store
         .enqueue_send_item(
@@ -834,17 +922,29 @@ fn a_busy_lanes_retries_dont_wake_the_queue_coordinator() {
     let item = store.enqueue_send_item("l1", &peer, &link, None, now_ms).unwrap();
     store.mark_queue_retry_or_wait("l1", 1, now_ms + 500, Some("retry")).unwrap();
     let none = std::collections::HashSet::new();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &none).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &none, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
 
     // The messages lane has a worker: its retry is the worker's, only the expiry is left.
     let messages_busy: std::collections::HashSet<_> = [(peer, QueueLane::Messages)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &messages_busy).unwrap(), Some(item.expires_at));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &messages_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(item.expires_at)
+    );
     // A worker in the other lane changes nothing.
     let files_busy: std::collections::HashSet<_> = [(peer, QueueLane::Files)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &files_busy).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &files_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
     // Another device's busy lane neither.
     let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
-    assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &other_busy, &std::collections::HashSet::new()).unwrap(),
+        Some(now_ms + 500)
+    );
 }
 
 #[test]
@@ -865,6 +965,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
             size: 32 * 1024 * 1024 * 1024,
             mtime_ms: now_ms,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -894,6 +995,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
                     size: four_gb,
                     mtime_ms: now_ms,
                     staged: true,
+                    resolved: false,
                     blake3: None,
                 }],
             },
@@ -933,6 +1035,7 @@ fn structured_queue_full_errors_report_kind_and_numbers_and_uri_items_bypass_cop
             height: 10,
             skip_history: false,
             no_history: false,
+            asked: false,
         },
         Some(&oversized),
         now_ms + 1,
@@ -977,7 +1080,12 @@ fn offline_clipboard_expiry_reapplies_and_drops_expired_items() {
             OfflineClipboardExpiry::UntilSent.expires_at(t0),
         )
         .unwrap();
-    assert_eq!(store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap(), None);
+    assert_eq!(
+        store
+            .next_queue_wake_ms(&[], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+            .unwrap(),
+        None
+    );
     assert_eq!(store.expire_stale_queue_items(t0 + 365 * 24 * hour).unwrap(), 0);
     assert_eq!(store.list_send_queue(Some(&peer)).unwrap().len(), 1);
 
@@ -1085,6 +1193,7 @@ fn remove_queue_item_for_peer_enforces_peer_isolation() {
             size: 5,
             mtime_ms: 0,
             staged: true,
+            resolved: false,
             blake3: Some("11".repeat(32)),
         }],
     };
@@ -1120,6 +1229,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size,
             mtime_ms: 10,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -1171,7 +1281,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
     assert_eq!(edited_item.id, "tx-5b");
 
     // Once failed (or completed/cancelled), sending the same file starts a fresh transfer.
-    assert!(store.mark_queue_failed("tx-1", "interrupted").unwrap());
+    assert!(store.mark_queue_failed("tx-1", &NotSent::Interrupted).unwrap());
     let (after_fail, inserted) = store
         .enqueue_send_item_or_existing("tx-6", &peer_a, &uri_payload(uri, 30_000), None, now_ms + 5)
         .unwrap();
@@ -1189,6 +1299,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size: 1234,
             mtime_ms: 20,
             staged: false,
+            resolved: false,
             blake3: None,
         }],
     };
@@ -1208,6 +1319,7 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
             size: 999,
             mtime_ms: 30,
             staged: true,
+            resolved: false,
             blake3: Some("ab".repeat(32)),
         }],
     };
@@ -1258,7 +1370,8 @@ fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
     write(r#"{"type":"from_a_newer_version"}"#);
 
     let lane = QueueLane::Messages;
-    let head = |now| store.head_waiting_item_for_peer(&peer, lane, now).unwrap();
+    let head =
+        |now| store.head_waiting_item_for_peer(&peer, lane, now, &std::collections::HashSet::new()).unwrap();
     let Some(QueueHead::Unreadable { id, attempts: 0 }) = head(now) else { panic!("it's first") };
     assert_eq!(id, "newer");
     store.put_off_unreadable(&id, 0, now).unwrap();
@@ -1266,9 +1379,11 @@ fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
     assert!(matches!(head(now), Some(QueueHead::Item(row)) if row.0.id == "fine"));
     store.complete_queue_item("fine").unwrap();
     assert!(head(now).is_none());
-    assert!(store.lanes_with_waiting_items(now).unwrap().is_empty());
+    assert!(store.lanes_with_waiting_items(now, &std::collections::HashSet::new()).unwrap().is_empty());
     assert_eq!(
-        store.next_queue_wake_ms(&[peer], &std::collections::HashSet::new()).unwrap(),
+        store
+            .next_queue_wake_ms(&[peer], &std::collections::HashSet::new(), &std::collections::HashSet::new())
+            .unwrap(),
         Some(now + 60_000)
     );
     // A connection that comes and goes doesn't use up its tries.
@@ -1315,6 +1430,7 @@ fn a_file_is_taken_out_of_a_send_only_before_it_begins() {
             size: name.len() as u64,
             mtime_ms: 1,
             staged: true,
+            resolved: false,
             blake3: None,
         }
     };
@@ -1359,6 +1475,7 @@ fn the_last_file_left_is_the_send_itself() {
         size: 1,
         mtime_ms: 1,
         staged: false,
+        resolved: false,
         blake3: None,
     };
     let payload = QueuePayload::Files { share_on_arrival: false, files: vec![file] };

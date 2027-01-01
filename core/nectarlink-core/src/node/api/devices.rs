@@ -98,23 +98,36 @@ impl Node {
     /// `request.send` (a request has its session and is about to go out on it),
     /// `reply:<type>` (a reply of that type arrived and is about to reach the
     /// request waiting for it), `write:<type>` (the control stream's writer
-    /// is about to take a request of that type to write it), `dial.connected`
+    /// is about to take a request of that type to write it), `dial.start` (a dial is
+    /// about to begin), `dial.connected`
     /// (a dial's connection is up and its hello not yet sent), `dial.greeted`
     /// (a dial has the peer's hello and its session isn't registered yet), `dial.deferred`
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
     /// `supervisor.session_ended` (the reconnect loop saw its session end and
     /// has done nothing about it yet), `files.saved` (a received transfer is saved
-    /// and its sender not told yet), `photos.read` (photos a PC asked for are about to
+    /// and its sender not told yet), `files.saved_before` (one that was saved earlier is
+    /// offered again, and about to be confirmed), `photos.read` (photos a PC asked for are about to
     /// be read, the PC answered already), `usb.verified` (a connection proved
     /// who a USB tunnel's peer is, and the tunnel doesn't count as up yet),
     /// `register.usb_read` (a new session's connection was read as over the
-    /// cable or not, and is about to be settled against the session there is)
-    /// and `shutdown.sessions_closed`
+    /// cable or not, and is about to be settled against the session there is),
+    /// `register.store` (a new session was settled against the one there is, and what the
+    /// device said is about to be stored),
+    /// `fetch.read` (a part of a file from another device is here, [`Node::storage_fetch`]
+    /// and [`Node::storage_save`]), `fetch.longer` (all of it is, the file there got longer
+    /// meanwhile, and its first part is about to be compared), and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]
     pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
         self.shared.holds.hold(place)
+    }
+
+    /// Tests only (`test-support`): opens every link a device sends at once. Otherwise
+    /// it's 30, then one a second, which a load test is far above.
+    #[cfg(feature = "test-support")]
+    pub fn lift_link_limit(&self) {
+        self.shared.remote.lock().unwrap_or_else(|e| e.into_inner()).any_number_of_links = true;
     }
 
     /// Tests only (`test-support`): how this node's last session with `peer`
@@ -138,18 +151,20 @@ impl Node {
     }
 
     /// Tells the core the network may have changed (Wi-Fi switched, resumed
-    /// from sleep). Paths are re-checked and offline devices are dialed right
-    /// away instead of after their backoff. Harmless when nothing changed.
+    /// from sleep, the screen came on). Paths are re-checked and offline devices
+    /// are dialed right away instead of after their backoff. Harmless when
+    /// nothing changed: a connected device then has as long to answer as ever.
     pub async fn network_changed(&self) {
         self.shared.forget_own_networks();
-        let networks = self.shared.own_networks();
+        // Can take seconds on Windows; everything else goes on meanwhile (#1803).
+        let networks = self.shared.local_nets.settled().await.ips.clone();
         let seen = lock(&self.shared.networks_seen).replace(networks.clone());
         // An interface that only came up (the PC's own hotspot, a VPN) leaves
         // every working path as it was. Pinging each session with a 2 s
         // deadline then only risked closing healthy links, such as the phone
         // whose Wi-Fi the PC is on when the PC's own hotspot comes up (#1418).
-        let check_sessions = !only_added(seen.as_deref(), &networks);
-        if !check_sessions {
+        let change = network_change(seen.as_deref(), &networks);
+        if change == NetworkChange::Added {
             tracing::info!(
                 "the network change only added addresses; sessions kept without a reachability check"
             );
@@ -187,7 +202,7 @@ impl Node {
         for session in self.shared.live_sessions() {
             let shared = self.shared.clone();
             tokio::spawn(async move {
-                crate::session::probe_after_network_change(&shared, &session, check_sessions).await;
+                crate::session::probe_after_network_change(&shared, &session, change).await;
             });
         }
         self.shared.nudge_reconnect();
@@ -212,7 +227,38 @@ impl Node {
         proved: Option<&crate::ProvedAdb>,
         may_connect: bool,
     ) -> crate::AdbPhone {
-        crate::usb::find_phone(&self.shared, phone, proved, may_connect).await
+        let look = crate::AdbLook { proved: proved.cloned(), may_connect, ..Default::default() };
+        self.adb_phone_by(phone, look).await
+    }
+
+    /// [`Self::adb_phone`], by `look`: also at an address the user typed, or over the kind of
+    /// connection they picked. Wherever it's found, the phone proves itself the same way.
+    #[cfg(feature = "adb")]
+    pub async fn adb_phone_by(&self, phone: DeviceId, look: crate::AdbLook) -> crate::AdbPhone {
+        crate::usb::find_phone(&self.shared, phone, &look).await
+    }
+
+    /// The other way adb reaches the phone that `proved` is: by Wi-Fi beside a cable, or by a
+    /// cable beside Wi-Fi.
+    #[cfg(feature = "adb")]
+    pub async fn adb_other_way(
+        &self,
+        phone: DeviceId,
+        proved: &crate::ProvedAdb,
+    ) -> Option<crate::ProvedAdb> {
+        crate::usb::other_way(&self.shared, phone, proved).await
+    }
+
+    /// Pairs this PC's adb with `phone`'s Wireless debugging, by the code it shows: at `addr`,
+    /// or where adb finds it. Only when the user asks: this PC may use its debugging then.
+    #[cfg(feature = "adb")]
+    pub async fn adb_pair(
+        &self,
+        phone: DeviceId,
+        code: &str,
+        addr: Option<std::net::SocketAddr>,
+    ) -> crate::AdbPairing {
+        crate::usb::pair_phone(&self.shared, phone, code, addr).await
     }
 
     /// Whose forward `adb forward` on `local` (`tcp:5000`) would replace or remove, when it
@@ -226,6 +272,13 @@ impl Node {
         crate::usb::forward_owner(&self.shared, phone, local).await
     }
 
+    /// The app was opened with nothing connected: dials every device that's away now, whatever
+    /// the wait. Unlike [`Self::refresh`], it asks no device on the cable to pair.
+    pub async fn dial_now(&self) {
+        self.network_changed().await;
+        self.shared.reconnect_now();
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
@@ -236,7 +289,7 @@ impl Node {
         for refused in lock(&self.shared.removed_by_peer).values_mut() {
             *refused = (*refused).min(REMOVED_AFTER - 1);
         }
-        self.network_changed().await;
+        self.dial_now().await;
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
         let local_device = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone();
@@ -345,7 +398,6 @@ impl Node {
                 session.look_at_rest();
             }
             if interactive {
-                self.shared.screen_on.notify_waiters();
                 // Dials were spaced further apart with the screen off: look again now.
                 self.shared.nudge_reconnect();
             }

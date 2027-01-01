@@ -13,6 +13,12 @@ Item {
     width: parent.width
     height: 38
 
+    SyncModel { id: tabModel }
+    function syncTabs() {
+        tabModel.sync(page.pagesList.map(p => ({ id: p.id, name: p.name, count: (p.tiles || []).length })))
+    }
+    Component.onCompleted: syncTabs()
+
     function newPage() {
         pageNameSheet.isNew = true
         pageNameSheet.pageNameInput.text = qsTranslate("DeckPage", "Page %1").arg(page.pagesList.length + 1)
@@ -74,24 +80,41 @@ Item {
             }
         }
 
+        // The chips' own fills, under the marker.
+        Item { id: under; x: tabsRow.x; y: tabsRow.y }
+        Marker {
+            id: mark
+            objectName: "deckTabMarker"
+            readonly property Item chosen: tabRepeater.count > 0 ? tabRepeater.itemAt(tabs.page.currentPageIndex) : null
+            at: chosen ? { key: chosen.pageId, x: tabsRow.x + chosen.x, y: tabsRow.y + chosen.y,
+                           width: chosen.width, height: chosen.height } : null
+            radius: chosen ? chosen.radius : 0
+            color: chosen ? chosen.selectedFill : "transparent"
+            border.width: Theme.glass ? 0 : 1
+            border.color: chosen ? chosen.selectedEdge : "transparent"
+        }
         Row {
             id: tabsRow
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
+            Glides {}
 
             Repeater {
                 id: tabRepeater
-                model: page.pagesList
+                model: tabModel
                 delegate: Chip {
-                    required property var modelData
+                    required property string json
+                    readonly property var entry: JSON.parse(json)
+                    readonly property string pageId: entry.id
+                    plates: under
                     required property int index
                     interactive: true
                     raised: true
                     verbatim: true
                     selected: index === page.currentPageIndex
                     width: Math.min(implicitWidth, 160)
-                    text: "%1 (%2)".arg(modelData.name).arg((modelData.tiles || []).length)
+                    text: "%1 (%2)".arg(entry.name).arg(entry.count)
                     onClicked: page.currentPageIndex = index
                     onActiveFocusChanged: if (activeFocus) strip.reveal(index)
                 }
@@ -109,6 +132,7 @@ Item {
     }
     Connections {
         target: tabs.page
+        function onPagesListChanged() { tabs.syncTabs() }
         function onCurrentPageIndexChanged() { Qt.callLater(strip.reveal, tabs.page.currentPageIndex) }
     }
 

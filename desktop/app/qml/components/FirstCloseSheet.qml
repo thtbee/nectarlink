@@ -46,7 +46,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.Wrap
             color: Theme.surfaceContentVariant
-            text: qsTr("It keeps bringing your phone's calls, messages and notifications to this PC. You can change this in Settings › General.")
+            text: qsTr("Calls, messages and notifications keep coming to this PC. Change this in Settings › General.")
         }
         Row {
             anchors.right: parent.right

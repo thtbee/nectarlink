@@ -13,10 +13,13 @@ Item {
     readonly property bool stopped: status === "stopped" || status === "reopening"
     readonly property bool waitsForKeyring: status === "keyring" || status === "keyringGone"
 
+    Glide { item: column }
     Column {
+        id: column
         anchors.centerIn: parent
         width: Math.min(460, parent.width - 48)
         spacing: 22
+        Glides {}
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -51,7 +54,7 @@ Item {
                       ? qsTr("NectarLink couldn't start.")
                       : page.waitsForKeyring
                       ? qsTr("NectarLink is waiting for your keyring.")
-                      : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
+                      : qsTr("Pair your phone once, and the two find each other from then on.")
             }
         }
 
@@ -108,6 +111,27 @@ Item {
                 text: qsTr("Open the logs folder")
                 onClicked: Qt.openUrlExternally(Diagnostics.logsUrl())
             }
+            // It may be this version after all, and Settings can't be reached from here.
+            Button {
+                objectName: "welcomeGoBack"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: page.status === "failed" && Updater.goBackTo.length > 0
+                variant: "text"
+                text: visible ? qsTranslate("SettingsPage", "Go back to %1").arg(Updater.goBackTo) : ""
+                onClicked: Updater.askAboutGoingBack()
+            }
         }
+    }
+
+    Connections {
+        target: page.status === "failed" ? Updater : null
+        function onGoBackAsked(keeps) {
+            goBackSheet.load().keeps = keeps
+            goBackSheet.open()
+        }
+    }
+    OnDemand {
+        id: goBackSheet
+        GoBackSheet {}
     }
 }

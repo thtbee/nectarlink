@@ -32,7 +32,10 @@ SettingsSection {
             onOpenPermissions: page.showSection("permissions")
         }
 
+        // Phones aren't offered to wake a Mac.
         Card {
+            readonly property bool platformExcluded: page.onMac
+            visible: !platformExcluded
             width: parent.width
             Column {
                 width: parent.width

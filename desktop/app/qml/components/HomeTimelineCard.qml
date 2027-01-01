@@ -16,6 +16,13 @@ HomeCardFrame {
             return []
         }
     }
+    readonly property var shownItems: previewItems.slice(0, arrange.countFor("timeline", size))
+    SyncModel { id: listed }
+    function syncItems() {
+        listed.sync(shownItems.map((item, i) => item.id ? item : Object.assign({ id: "row" + i }, item)))
+    }
+    onShownItemsChanged: syncItems()
+    Component.onCompleted: syncItems()
     headerActions: [
         Button {
             anchors.verticalCenter: parent.verticalCenter
@@ -29,6 +36,7 @@ HomeCardFrame {
     Column {
         width: parent.width
         spacing: 8
+        Glides {}
         Txt {
             width: parent.width
             visible: timelineHomeCard.previewItems.length === 0
@@ -38,10 +46,11 @@ HomeCardFrame {
             text: qsTranslate("HomePage", "No recent activity")
         }
         Repeater {
-            model: timelineHomeCard.previewItems.slice(0, arrange.countFor("timeline", timelineHomeCard.size))
+            model: listed
             delegate: Item {
                 id: previewRow
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 height: 36
                 activeFocusOnTab: true
@@ -70,12 +79,12 @@ HomeCardFrame {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     size: 18
-                    name: modelData.kind === "file" ? Icons.folder
-                        : modelData.kind === "clip" ? Icons.clipboard
-                        : modelData.kind === "link" ? Icons.globe
-                        : modelData.kind === "photo" ? Icons.photo
-                        : modelData.kind === "recording" ? Icons.mic
-                        : modelData.kind === "message" ? Icons.messages
+                    name: previewRow.modelData.kind === "file" ? Icons.folder
+                        : previewRow.modelData.kind === "clip" ? Icons.clipboard
+                        : previewRow.modelData.kind === "link" ? Icons.globe
+                        : previewRow.modelData.kind === "photo" ? Icons.photo
+                        : previewRow.modelData.kind === "recording" ? Icons.mic
+                        : previewRow.modelData.kind === "message" ? Icons.messages
                         : Icons.mirror
                     color: Theme.primary
                 }

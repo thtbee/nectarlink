@@ -43,7 +43,7 @@ import java.net.HttpURLConnection
 import java.security.MessageDigest
 
 /**
- * Updates from GitHub releases: checks the channel's signed feed (a small JSON
+ * Updates from the project's releases: checks the channel's signed feed (a small JSON
  * file per channel, see the PC app's `feed.rs`), and installs a newer signed APK
  * after checking it against the SHA-256 the feed lists. A feed only counts once
  * its signatures hold against the keys built into the app. It also says when it
@@ -58,6 +58,12 @@ import java.security.MessageDigest
  *
  * Downloads resume where they stopped: across a dropped or changed network
  * (it waits for one to come back), and across restarts of the app.
+ *
+ * Feeds and APKs come from the project's own address ([OWN_PLACE]), and from GitHub
+ * when that doesn't give one. Both are asked for a feed when somebody waits for the
+ * answer or a PC heard of a new version, and once a day: the feed signed last counts.
+ * The signatures and the hash in the signed feed decide, never the address, so neither
+ * can bring anything the other couldn't.
  */
 @androidx.compose.runtime.Stable
 class AppUpdater internal constructor(context: Context, private val system: UpdateSystem) {
@@ -162,7 +168,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     private val _autoCheck = MutableStateFlow(prefs.getBoolean(AUTO_CHECK, true))
 
     /**
-     * Whether this phone checks GitHub for updates by itself: on its schedule, and when a
+     * Whether this phone checks for updates by itself: on its schedule, and when a
      * paired PC hears of one (Settings). The "Check for updates" button checks either way.
      */
     val autoCheck: StateFlow<Boolean> = _autoCheck.asStateFlow()
@@ -188,7 +194,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (_channel.value == channel) return
         prefs.edit { putString(UPDATE_CHANNEL, channel.key) }
         _channel.value = channel
-        scope.launch { check() }
+        scope.launch { check(both = true) }
     }
 
     /** Another phone's settings were imported: takes the update choices saved with them. */
@@ -216,7 +222,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (lastHintCheck != 0L && now - lastHintCheck < HINT_EVERY_MS) return
         lastHintCheck = now
         Log.i(TAG, "heard of $version on $channel")
-        scope.launch { update() }
+        scope.launch { updateNow() }
     }
 
     /**
@@ -230,6 +236,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     suspend fun updateIfDue() {
         if (!enabled) return
         followUpIfDue()
+        endUnansweredInstall()
         scope.launch {
             if (!_autoCheck.value || isBusy()) return@launch
             checkIfDue()
@@ -238,9 +245,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     }
 
     /** Checks now and, with automatic updates on, installs what it finds. */
-    private suspend fun update() {
+    private suspend fun updateNow() {
         if (!enabled || isBusy()) return
-        check()
+        check(both = true)
         installIfAutomatic()
     }
 
@@ -254,12 +261,24 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         // Found for another channel than the one picked now: not this one's to install.
         if (availableFor != _channel.value) return
         if (!_autoInstall.value || !system.canInstall()) return
-        // Android asked about this build already, and the user hasn't said yes: it's theirs to start.
+        // Android asked about this build already and the user hasn't said yes, or didn't install it: it's theirs to start.
         if (prefs.getString(LEFT_TO_USER, null) == available.version) return
         val downloaded = isDownloaded(available)
         if (!downloaded && system.network() != UpdateNetwork.Unmetered) return notifyAvailable(available)
         if (downloaded && system.inUse()) return installWhenUnused()
         install(available, automatic = true)
+    }
+
+    /** When the last APK went to Android's installer. */
+    private var handedOverAt = 0L
+
+    /**
+     * Android doesn't answer when its prompt is left open or swiped away. After a while that
+     * counts as not installed, or no update would be looked for until the app is closed.
+     */
+    private fun endUnansweredInstall() {
+        if (_state.value !is State.Installing || installRuns) return
+        if (system.now() - handedOverAt !in 0 until ANSWER_WITHIN_MS) installFailed()
     }
 
     private var waitingForQuiet: Job? = null
@@ -287,7 +306,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
     /**
      * Checks when due: daily on Stable, hourly on Nightly (call when the
-     * app comes to the front), and an hour after a check that failed. A paired PC's
+     * app comes to the front), and an hour after a check or a download that failed. A paired PC's
      * hints ([onHint]) come sooner. Never with automatic checks off.
      */
     private suspend fun checkIfDue() {
@@ -298,15 +317,18 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (due || waiting) check()
     }
 
-    /** Checks now; returns whether an update is available. Leaves an install in progress alone. */
-    private suspend fun check(): Boolean {
+    /**
+     * Checks now, at [both] places when it has to know of the newest build there is; returns whether
+     * an update is available. Leaves an install in progress alone.
+     */
+    private suspend fun check(both: Boolean = false): Boolean {
         if (!enabled || isBusy()) return _state.value is State.Available
         try {
             while (true) {
                 val channel = _channel.value
                 _state.value = State.Checking
                 val found = withContext(Dispatchers.IO) {
-                    runCatching { latest(channel) }.onFailure { Log.i(TAG, "couldn't check for updates", it) }
+                    runCatching { latest(channel, both) }.onFailure { Log.i(TAG, "couldn't check for updates", it) }
                 }
                 // The channel changed while this ran (its own check found this one
                 // busy): what was found is for the old one, so check the new one.
@@ -353,7 +375,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     /** Checks now, from a button. */
     fun checkNow() {
         scope.launch {
-            check()
+            check(both = true)
             if (enabled) followUp(system.now())
         }
     }
@@ -367,14 +389,15 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
      * Stable reads the stable one, Nightly both, since a release newer than the
      * last nightly is for nightly installs too.
      */
-    private fun latest(channel: Channel): Latest {
+    private fun latest(channel: Channel, both: Boolean = false): Latest {
         val feeds = if (channel == Channel.Nightly) listOf(Channel.Stable, Channel.Nightly) else listOf(Channel.Stable)
         var newest: Update? = null
         var failure: Exception? = null
         var outdated = false
+        val again = Again(both)
         for (feedChannel in feeds) {
             val feed = try {
-                fetchFeed(feedChannel) ?: continue
+                fetchFeed(feedChannel, again) ?: continue
             } catch (_: OutdatedFeed) {
                 outdated = true
                 continue
@@ -403,21 +426,94 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
      */
     internal data class Latest(val update: Update?, val outdated: Boolean)
 
+    /** What one check that reads more than one feed knows about the places. [both]: GitHub is asked whatever ours says. */
+    private class Again(val both: Boolean) {
+        /** Ours couldn't be reached a moment ago: the next feed doesn't wait for it too. */
+        var ownOutOfReach = false
+    }
+
     /**
-     * The channel's feed, checked for what it must be, or null when none is
-     * published. Read signed (`<channel>.sig.json`) and only kept once its
+     * The channel's feed from the project's own address and GitHub, which is asked when ours gives
+     * no usable one, for a check of both, and once a day, so a copy at ours that isn't renewed any
+     * more never keeps an update from anyone. Null when the newest was signed too long ago, or none
+     * is published. When neither gives one, GitHub's failure is what's said.
+     */
+    private fun fetchFeed(channel: Channel, again: Again): JSONObject? {
+        var ownFailure: Exception? = null
+        val own = if (again.ownOutOfReach) {
+            null
+        } else {
+            try {
+                ownFeed(channel, again)
+            } catch (e: IOException) {
+                ownFailure = e
+                null
+            } catch (e: org.json.JSONException) {
+                ownFailure = e
+                null
+            }
+        }
+        if (own != null && !again.both && !githubIsDue(channel)) return own
+        val failure: Exception = try {
+            // Judged after ours: it's only news when it was signed at the same time or later.
+            return githubFeed(channel) ?: own
+        } catch (e: IOException) {
+            e
+        } catch (e: org.json.JSONException) {
+            e
+        }
+        if (own != null) {
+            Log.i(TAG, "GitHub has no newer ${channel.key} feed: $failure")
+            return own
+        }
+        // Neither has one: none is published.
+        if (listOf(failure, ownFailure).all { it is HttpStatus && it.code == HttpURLConnection.HTTP_NOT_FOUND }) return null
+        Log.i(TAG, "nectarlink.org has no ${channel.key} feed either: $ownFailure")
+        throw failure
+    }
+
+    /** Whether GitHub wasn't asked for the channel's feed for a day. */
+    private fun githubIsDue(channel: Channel): Boolean =
+        system.now() - prefs.getLong("$GITHUB_ASKED${channel.key}", 0) !in 0 until CHECK_EVERY_MS
+
+    /**
+     * The feed at the project's own address, held to all that GitHub's is. It isn't kept, and its
+     * ETag isn't either: those are GitHub's.
+     */
+    private fun ownFeed(channel: Channel, again: Again): JSONObject? {
+        val connection = try {
+            system.connect("${OWN_PLACE}channels/${channel.key}.sig.json", direct = true).also { it.responseCode }
+        } catch (e: IOException) {
+            again.ownOutOfReach = true
+            throw e
+        }
+        val envelope = try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw HttpStatus(connection.responseCode)
+            readLimited(connection, MAX_FEED)
+        } finally {
+            connection.disconnect()
+        }
+        val text = system.openFeed(envelope) ?: throw UnverifiedFeed()
+        return takeFeed(channel, checkedFeed(JSONObject(text), channel))
+    }
+
+    /**
+     * GitHub's feed, checked for what it must be, or null when it was signed too
+     * long ago. Read signed (`<channel>.sig.json`) and only kept once its
      * signatures hold against the keys built into the app. A conditional
      * request: while the feed is unchanged GitHub answers 304, and the signed
      * copy kept from last time is opened again, so a key this build no longer
      * trusts can't live on in it.
      */
-    private fun fetchFeed(channel: Channel): JSONObject? {
+    private fun githubFeed(channel: Channel): JSONObject? {
         val etagKey = "signedFeedEtag.${channel.key}"
         val envelopeKey = "signedFeedEnvelope.${channel.key}"
         // Earlier builds kept the opened feed, not what was signed.
         val legacyKey = "signedFeedBody.${channel.key}"
         if (prefs.contains(legacyKey)) prefs.edit { remove(legacyKey) }
         val etag = prefs.getString(etagKey, null)
+        // Also when it doesn't answer: where it's blocked, one check a day waits for it.
+        prefs.edit { putLong("$GITHUB_ASKED${channel.key}", system.now()) }
         val connection = system.connect("$FEEDS${channel.key}.sig.json", etag = etag?.takeIf { prefs.contains(envelopeKey) })
         val feed = try {
             when (val code = connection.responseCode) {
@@ -443,7 +539,6 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                     }
                     checked
                 }
-                HttpURLConnection.HTTP_NOT_FOUND -> return null
                 else -> throw HttpStatus(code)
             }
         } finally {
@@ -566,6 +661,8 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                     return
                 }
                 Log.w(TAG, "update download failed", it)
+                // Goes on where it stopped at the next check: in an hour, as after one that failed.
+                if (it !is DamagedException) prefs.edit { remove(LAST_CHECK).putLong(LAST_TRY, system.now()) }
                 _state.value = State.Failed(target, if (it is DamagedException) Reason.Damaged else Reason.Offline)
                 return
             }
@@ -577,8 +674,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             _state.value = State.Installing(target)
             withContext(Dispatchers.IO) { runCatching { system.commit(apk) } }.onFailure {
                 Log.w(TAG, "couldn't start the install", it)
-                _state.value = State.Failed(target, Reason.Install)
+                installFailed()
             }
+            handedOverAt = system.now()
         } finally {
             // However it ended, the next one can run.
             _state.update { if (it is State.Downloading) State.Available(it.update) else it }
@@ -601,6 +699,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     /** A feed older than one already taken for its channel. */
     private class OutdatedFeed : IOException("the feed is older than one already seen")
 
+    /** Nothing at all came from a place, so it was left before it had all its tries. */
+    private class SilentPlace(cause: IOException) : IOException(cause)
+
     /** An automatic download's network went away, and no other that isn't metered came. */
     private class NoFreeNetwork : Exception("no network that isn't metered")
 
@@ -618,11 +719,52 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (apk.isFile && sha256(apk) == expected) return apk
         apk.delete()
 
-        retrying(update, automatic) { fetchInto(update, part) }
-        if (sha256(part) != expected) {
-            part.delete()
-            throw DamagedException()
+        val own = ownUrl(update.version, update.apkName)
+        val had = part.length()
+        var ownFailure: Exception? = null
+        if (own != null) {
+            ownFailure = load(part, expected) {
+                retrying(update, automatic, silentTries = 1, direct = true) { fetchInto(update, own, part, direct = true) }
+            } ?: return keep(part, apk)
+            Log.i(TAG, "nectarlink.org didn't give ${update.apkName} ($ownFailure); asking GitHub")
         }
+        val before = part.length()
+        // What gave something works. Where GitHub is blocked, nothing ever comes from there.
+        val silentTries = SILENT_TRIES.takeIf { before > had }
+        val failure = load(part, expected) {
+            retrying(update, automatic, silentTries, waits = own == null) { fetchInto(update, update.apkUrl, part) }
+        } ?: return keep(part, apk)
+        if (failure is DamagedException || ownFailure is DamagedException) throw DamagedException()
+        // GitHub gave nothing either. The phone may just have found a network, and GitHub is blocked
+        // in some. An error from ours is an answer, and stays the same a moment later.
+        val answered = ownFailure is HttpStatus || ownFailure?.cause is HttpStatus
+        if (own == null || answered || part.length() != before) throw failure
+        val again = load(part, expected) {
+            retrying(update, automatic, silentTries = 1, direct = true, waits = false) { fetchInto(update, own, part, direct = true) }
+        } ?: return keep(part, apk)
+        throw if (again is DamagedException) again else failure
+    }
+
+    /** Has [fetch] fill [part], going on with what's there. Null once it has the hash [expected], or why not. */
+    private suspend fun load(part: File, expected: String, fetch: suspend () -> Unit): Exception? {
+        while (true) {
+            // What's there already may be what's wrong, so then it's loaded whole, once.
+            val goesOn = part.length() > 0
+            try {
+                fetch()
+            } catch (e: DamagedException) {
+                part.delete()
+                return e
+            } catch (e: IOException) {
+                return e
+            }
+            if (sha256(part) == expected) return null
+            part.delete()
+            if (!goesOn) return DamagedException()
+        }
+    }
+
+    private fun keep(part: File, apk: File): File {
         if (!part.renameTo(apk)) throw IOException("can't keep the download")
         return apk
     }
@@ -631,27 +773,46 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
      * Runs [block], and after a network error waits for a connection and
      * tries again. Gives up after [MAX_ATTEMPTS] tries in a row that got
      * nowhere; any progress resets the count. An [automatic] download goes on only over
-     * a network that isn't metered.
+     * a network that isn't metered. [silentTries]: how often it's tried on a network while
+     * nothing has come at all, for a file that's at another place too. [direct]: from the
+     * project's own address. Without [waits], no network is waited for before something came:
+     * that was done for the place before.
      */
-    private suspend fun <T> retrying(update: Update, automatic: Boolean, block: suspend () -> T): T {
+    private suspend fun retrying(
+        update: Update,
+        automatic: Boolean,
+        silentTries: Int?,
+        direct: Boolean = false,
+        waits: Boolean = true,
+        block: suspend () -> Unit,
+    ) {
         var failures = 0
         var lastDone = downloaded()
+        var arrived = false
+        // How long the tries took, without the waits between them.
+        var tried = 0L
         while (true) {
             if (automatic && system.network() == UpdateNetwork.Metered) throw NoFreeNetwork()
+            val since = SystemClock.elapsedRealtime()
             try {
                 return block()
             } catch (e: DamagedException) {
                 throw e
-            } catch (e: HttpStatus) {
-                if (e.code in 400..499 && e.code != 408 && e.code != 429) throw e
-                failures = nextFailure(failures, lastDone).also { lastDone = downloaded() }
-                if (failures > MAX_ATTEMPTS) throw e
             } catch (e: IOException) {
+                if (e is HttpStatus && e.code in 300..499 && e.code != 408 && e.code != 429) throw e
+                tried += SystemClock.elapsedRealtime() - since
+                if (downloaded() > lastDone) arrived = true
                 failures = nextFailure(failures, lastDone).also { lastDone = downloaded() }
-                if (failures > MAX_ATTEMPTS) throw e
+                val network = system.network()
+                val offline = network == UpdateNetwork.None || network == UpdateNetwork.Unchecked && automatic
+                if (failures > MAX_ATTEMPTS || !waits && !arrived && offline) throw e
+                // An error is an answer: the place is there, and may only be busy.
+                val silent = !arrived && !offline && (silentTries == 1 || e !is HttpStatus)
+                if (silentTries != null && silent && (failures >= silentTries || tried >= SILENT_FOR_MS)) throw SilentPlace(e)
             }
             setWaiting(update, true)
-            awaitNetwork(automatic)
+            // While there's another place to ask, Android's check of the network isn't waited for.
+            awaitNetwork(automatic, checked = !direct && (arrived || silentTries == null))
             system.pause(BACKOFF_MS[(failures - 1).coerceIn(0, BACKOFF_MS.lastIndex)])
             setWaiting(update, false)
         }
@@ -669,20 +830,22 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
     /**
      * Waits (up to two minutes) for a network that reaches the internet, for an
-     * [automatic] download one that isn't metered.
+     * [automatic] download one that isn't metered. Without [checked], one Android
+     * couldn't reach the internet through will do when the user asked for the update.
      */
-    private suspend fun awaitNetwork(automatic: Boolean) {
+    private suspend fun awaitNetwork(automatic: Boolean, checked: Boolean) {
         repeat((NETWORK_WAIT_MS / NETWORK_LOOK_MS).toInt()) {
             val network = system.network()
             if (network == UpdateNetwork.Unmetered || network == UpdateNetwork.Metered && !automatic) return
+            if (network == UpdateNetwork.Unchecked && !automatic && !checked) return
             system.pause(NETWORK_LOOK_MS)
         }
     }
 
     /** Downloads into `part`, continuing from what it already holds. */
-    private fun fetchInto(update: Update, part: File) {
+    private fun fetchInto(update: Update, url: String, part: File, direct: Boolean = false) {
         val have = part.length()
-        val connection = system.connect(update.apkUrl, from = have)
+        val connection = system.connect(url, from = have, direct = direct)
         try {
             val append = when (val code = connection.responseCode) {
                 HttpURLConnection.HTTP_PARTIAL -> true
@@ -881,9 +1044,18 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         manager.notify(UPDATED_ID, notification)
     }
 
-    /** Android didn't install it. */
+    /**
+     * Android didn't install it. An automatic one would fail the same way at every check, with the
+     * whole APK copied each time: it's the user's to start now, and a notification says it's there.
+     */
     internal fun installFailed() {
-        _state.update { s -> State.Failed((s as? State.Installing)?.update, Reason.Install) }
+        val update = (_state.value as? State.Installing)?.update
+        _state.value = State.Failed(update, Reason.Install)
+        if (update == null || !prefs.getBoolean(LAST_AUTOMATIC, false)) return
+        leaveToUser(update)
+        // Also when it was said before: installing took that notification away.
+        cancelAvailableNotification(clearRemembered = true)
+        notifyAvailable(update)
     }
 
     internal fun installCancelled() {
@@ -910,12 +1082,23 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         /** The channels' signed feeds: `<FEEDS><channel>.sig.json`. */
         private const val FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/"
 
-        /** The only place an update is downloaded from. */
-        private const val RELEASE_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
+        /**
+         * Asked first for a feed or an APK: `channels/<channel>.sig.json` and
+         * `v<version>/<file name>`, filled by the release workflows. No feed names it.
+         */
+        private const val OWN_PLACE = "https://downloads.nectarlink.org/"
+
+        /**
+         * The project's files and pages on GitHub: a feed may name nothing else. When the
+         * repository moves, GitHub sends this address on.
+         */
         private const val NOTES = "https://github.com/thtbee/nectarlink/"
+        private const val RELEASE_DOWNLOADS = "${NOTES}releases/download/"
         private const val FEED_SCHEMA = 1
         /** The highest `seq` taken per channel: `feedSeq.<channel>`. */
         private const val FEED_SEQ = "feedSeq."
+        /** When GitHub was last asked per channel: `githubAsked.<channel>`. */
+        private const val GITHUB_ASKED = "githubAsked."
         private const val DAY_SECONDS = 24L * 3600
         /** How long a stable feed stays news: releases can be months apart. */
         internal const val STABLE_MAX_AGE = 180 * DAY_SECONDS
@@ -928,7 +1111,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         private const val LAST_TRY = "lastTry"
         private const val LAST_FOLLOW_UP = "lastFollowUp"
 
-        /** The version Android asked the user about, or that they said no to. */
+        /** The version Android asked the user about, that they said no to, or that Android didn't install by itself. */
         private const val LEFT_TO_USER = "leftToUser"
         private const val AUTO_INSTALL = "autoInstall"
         private const val AUTO_CHECK = "autoCheck"
@@ -947,6 +1130,10 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         private const val HINT_EVERY_MS = 10L * 60 * 1000
         private const val MAX_APK = 300L * 1024 * 1024
         private const val MAX_ATTEMPTS = 6
+
+        /** Tries at GitHub while nothing comes at all, when ours works, and how long they may take before there's no other one. */
+        private const val SILENT_TRIES = 2
+        private const val SILENT_FOR_MS = 25_000L
         private const val NETWORK_WAIT_MS = 2L * 60 * 1000
         private const val NETWORK_LOOK_MS = 1_000L
 
@@ -956,6 +1143,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
         /** A check that failed is tried again after this long. */
         private const val RETRY_CHECK_MS = 1L * 3600 * 1000
+
+        /** How long Android may take to install, or to say that it didn't. */
+        private const val ANSWER_WITHIN_MS = 5L * 60 * 1000
         private const val PROGRESS_EVERY_MS = 150L
         private val BACKOFF_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000)
 
@@ -1032,13 +1222,22 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             InstallChoice.Install(remembered, refreshed = false)
         }
 
+        /**
+         * Where the project's own address has the file [name] of [version]: only for a published version
+         * (`1.2.3` or `1.2.3-nightly.4`) and a plain file name, null for anything else.
+         */
+        internal fun ownUrl(version: String, name: String): String? =
+            "${OWN_PLACE}v$version/$name".takeIf { PUBLISHED.matches(version) && isPlainName(name) }
+
+        private val PUBLISHED = Regex("[0-9]+\\.[0-9]+\\.[0-9]+(-nightly\\.[0-9]+)?")
+
         /** A file name to save under: plain characters only, never a path. */
         internal fun isPlainName(name: String): Boolean =
             name.isNotEmpty() && name.length <= 128 && ".." !in name && name.all { it.isLetterOrDigit() && it.code < 128 || it in "-._" }
 
         /**
          * The feed if it's one for `channel`: its schema, channel and version match,
-         * and its files only point at this repository's release downloads with a
+         * and its files only point at the project's release downloads with a
          * SHA-256 each; files that don't are dropped. Throws otherwise.
          */
         internal fun checkedFeed(feed: JSONObject, channel: Channel): JSONObject {
@@ -1055,14 +1254,16 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                 val file = files.optJSONObject(i) ?: continue
                 val url = file.optString("url")
                 val hash = file.optString("sha256").lowercase()
-                if (isPlainName(file.optString("name")) && url.startsWith(RELEASE_DOWNLOADS) &&
-                    ".." !in url.removePrefix(RELEASE_DOWNLOADS) && hash.length == 64 && hash.all { it in "0123456789abcdef" }
+                if (isPlainName(file.optString("name")) && isReleaseDownload(url) && hash.length == 64 && hash.all { it in "0123456789abcdef" }
                 ) {
                     kept.put(file.put("sha256", hash))
                 }
             }
             return feed.put("files", kept)
         }
+
+        private fun isReleaseDownload(url: String): Boolean =
+            url.startsWith(RELEASE_DOWNLOADS) && ".." !in url.removePrefix(RELEASE_DOWNLOADS)
 
         /** The stamp in a feed: whole, non-negative seconds only, anything else counts as missing. */
         internal fun stampOf(feed: JSONObject): Stamp {

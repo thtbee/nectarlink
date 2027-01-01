@@ -47,16 +47,19 @@ of new features I wanted that I think you'll enjoy having too.
 
 | | Download | Needs |
 |---|---|---|
-| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD |
-| **Windows (ARM64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-arm64-setup.exe) | Windows 11 on ARM (Snapdragon) |
-| **Mac (preview)** | [Disk image (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg) | macOS 14.4 or newer, Apple silicon or Intel. Not signed by Apple yet: see [Getting started](docs/guide/getting-started.md) to open it the first time |
-| **Linux (x86_64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_amd64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.x86_64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
-| **Linux (ARM64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_arm64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.aarch64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit ARM |
-| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk) | Android 8.0 or newer |
+| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD |
+| **Windows (ARM64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-arm64-setup.exe) | Windows 11 on ARM (Snapdragon) |
+| **Mac (preview)** | [Disk image (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-macos-universal.dmg) | macOS 14.4 or newer, Apple silicon or Intel. Not signed by Apple yet: see [Getting started](docs/guide/getting-started.md) to open it the first time |
+| **Linux (x86_64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_amd64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.x86_64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x86_64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-x86_64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
+| **Linux (ARM64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_arm64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.aarch64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-aarch64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-aarch64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit ARM |
+| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk) | Android 8.0 or newer |
 
 The apps update themselves from GitHub Releases and check every download
 against its SHA-256 sums. The Mac app doesn't yet: install a new release over
 the old one.
+
+GitHub is slow or doesn't open for you? [nectarlink.org/download](https://nectarlink.org/download#mirror)
+has the same files from the project's own address, `downloads.nectarlink.org`.
 
 ### On Linux
 
@@ -74,6 +77,30 @@ phone as a keyboard and mouse, and the firewall for your local network only.
 To remove it all again, end the same command with `sh -s -- --uninstall`
 instead of `sh`. See [Installing on Linux](docs/guide/getting-started.md#on-linux)
 for the details.
+
+If you prefer Flatpak, the community repository
+[FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) packages the
+release for 64-bit Intel and AMD PCs:
+
+```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark org.nectarlink.desktop
+```
+
+A few features need an extra permission there or don't work: see
+[Flatpak, from FlatPark](docs/guide/getting-started.md#flatpak-from-flatpark).
+
+Others package NectarLink too. On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink-bin)
+in the AUR, by nagar and crux. On Debian and Ubuntu, `deb-get install nectarlink`
+works with [deb-get](https://github.com/wimpysworld/deb-get), by Martin Wimpress and
+its contributors, on 64-bit Intel and AMD PCs. The Nix flake is our own: see [With Nix](#with-nix).
+
+### On Android with Obtainium
+
+If you keep your apps up to date with [Obtainium](https://github.com/ImranR98/Obtainium),
+[add NectarLink to it](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.nectarlink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fthtbee%2Fnectarlink%22%2C%22author%22%3A%22thtbee%22%2C%22name%22%3A%22NectarLink%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ENectarlink-%5B0-9.%5D%2B-android%5B.%5Dapk%24%5C%22%7D%22%7D)
+from your phone. It takes the same APK from GitHub Releases, without the Nightlies.
 
 > [!NOTE]
 > SmartScreen may warn about the Windows installer the first time, because it
@@ -136,6 +163,8 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 **Use your phone from the PC**
 - **Screen mirroring** at up to 120 frames a second with the phone's sound,
   screenshots and recording.
+- **See screen**: one of your phones or tablets shows and uses the screen of
+  another one, after a tap on Allow there each time.
 - **Apps**: open any phone app in a window of its own on the PC, with its own
   taskbar icon, running beside whatever the phone shows.
 - **Type on the phone** with the PC keyboard, without mirroring.
@@ -180,7 +209,7 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
 | Take photo and Scan document | Yes | Yes | Yes |
 | Calls & SMS viewer | Yes | Yes | Yes |
 | Phone quick toggles & volume | Yes | Yes | Yes |
-| Clipboard text & image sync | Yes | Yes | Yes (two-way text, incoming photo) |
+| Clipboard text & image sync | Yes | Yes | Yes |
 | System notifications | Yes | Yes | Yes (system banners) |
 | Phone screen mirroring | Yes | Yes | Yes (H.264) |
 | Screen recording (MP4) | Yes | Yes | Yes (H.264) |
@@ -194,22 +223,26 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
   Tailscale. Nothing goes through a server, and there's no account.
 - **End-to-end encrypted.** Every connection is QUIC with TLS 1.3, authenticated
   with device keys exchanged when you pair. Keys are protected by Windows DPAPI,
-  the macOS Keychain and the Android Keystore. On Linux, for now, only by file permissions.
+  the macOS Keychain and the Android Keystore. On Linux by file permissions, or
+  by your keyring if you turn that on.
 - **You decide what's shared.** Each paired device has its own feature
   switches, and on the phone you choose what each PC can use: texts, calls,
   photos, the screen, the camera and more. Remote control of the PC, shell
   commands, the PC's folders and phone storage are off until you allow them.
-- **The only internet traffic** is the update check against GitHub (which you
-  can turn off), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
+- **The only internet traffic** is the update check, which you can turn off (against
+  GitHub, or the project's own `downloads.nectarlink.org` when GitHub fails), a daily count you can turn off, problem reports you choose to send, and, if you turn it on,
   **Connect over mobile data**, which relays encrypted traffic it can't read.
   Voice typing uses your phone's own speech recognizer, which may use its
   provider's servers.
 
 The daily count sends the app version and channel, platform, OS version,
 phone make and model on Android, and yesterday's feature outcome counts.
-It includes a random 128-bit ID used only to count installs. It starts on for
-PC and GitHub builds and off for F-Droid. The Google Play build asks once when
-you first open it and stays off unless you say yes. Debug builds send nothing.
+It includes a random 128-bit ID made only for this count. To count how many
+different phones connected to a paired device in a week, the report service also
+keeps, with a keyed hash of a phone's ID, whether it connected the day before:
+yes or no, deleted after 30 days. The daily count starts on for
+PC and GitHub builds, and off for F-Droid and Google Play, where you can switch
+it on at the end of setup or in Settings. Debug builds send nothing.
 Android waits a day after installing, or after you turn it on, before the first
 count. Turn off **Send a daily count** in **Settings > Storage and privacy** to
 delete the ID.
@@ -298,6 +331,7 @@ desktop/
   shellmenu/             Windows Explorer context-menu send handler        (GPL)
   thumbprov/             Windows Explorer thumbnail provider for phone files (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
+  plasma/                Widget for KDE Plasma 6                           (GPL)
   packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
@@ -376,7 +410,7 @@ nix develop                       # enter development environment
 Stable releases and recent nightlies are built for x86_64 Linux and kept in the
 [`nectarlink` Cachix cache](https://nectarlink.cachix.org), so Nix downloads them instead of
 building for about twenty minutes. Run a release by its tag, such as
-`nix run github:thtbee/nectarlink/v0.1.7`, and use the cache one of two ways:
+`nix run github:thtbee/nectarlink/v0.1.8`, and use the cache one of two ways:
 
 - **Answer yes when Nix asks.** The flake names the cache in its `nixConfig`, and Nix asks once
   whether to trust it. Your user has to be in `trusted-users` for that, or pass
@@ -418,6 +452,12 @@ To translate NectarLink into your language, see
 
 To report a security issue, follow [SECURITY.md](.github/SECURITY.md). Please don't
 open a public issue.
+
+## Sponsors
+
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_84fd7b65418fadcfd776e826f78ed1f6>)
 
 ## License
 

@@ -80,7 +80,7 @@ Card {
                 width: parent.width
                 role: "bodySmall"
                 muted: true
-                text: qsTranslate("HomePage", "Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.")
+                text: qsTranslate("HomePage", "You can switch back in Settings › Appearance.")
                 wrapMode: Text.WordWrap
             }
         }
@@ -93,7 +93,7 @@ Card {
                 variant: "text"
                 size: "sm"
                 text: qsTranslate("HomePage", "Not now")
-                onClicked: Preferences.hiveInviteDismissed = true
+                onClicked: page.leaveCard(hiveInvite, () => { Preferences.hiveInviteDismissed = true })
             }
             Button {
                 variant: "tonal"

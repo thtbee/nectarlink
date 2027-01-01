@@ -97,6 +97,7 @@ internal class SettingsEnv(
     val onSetStartWithoutAsking: (String, Boolean) -> Unit,
     val onAddSafFolder: (Uri) -> Unit,
     val onRemoveSafFolder: (String) -> Unit,
+    val onSetReceiveFolder: (Uri?) -> Unit,
     val onSetClipboardHistoryEnabled: (Boolean) -> Unit,
     val onClearClipboardHistory: () -> Unit,
     val suggestClipboardActions: Boolean,
@@ -190,6 +191,7 @@ internal fun SettingsScreen(
     onSetStartWithoutAsking: (pcId: String, on: Boolean) -> Unit = { _, _ -> },
     onAddSafFolder: (Uri) -> Unit = {},
     onRemoveSafFolder: (String) -> Unit = {},
+    onSetReceiveFolder: (Uri?) -> Unit = {},
     onSetClipboardHistoryEnabled: (Boolean) -> Unit = {},
     onClearClipboardHistory: () -> Unit = {},
     suggestClipboardActions: Boolean = true,
@@ -322,6 +324,7 @@ internal fun SettingsScreen(
             onSetStartWithoutAsking = onSetStartWithoutAsking,
             onAddSafFolder = onAddSafFolder,
             onRemoveSafFolder = onRemoveSafFolder,
+            onSetReceiveFolder = onSetReceiveFolder,
             onSetClipboardHistoryEnabled = onSetClipboardHistoryEnabled,
             onClearClipboardHistory = onClearClipboardHistory,
             suggestClipboardActions = suggestClipboardActions,
@@ -577,7 +580,7 @@ private fun searchContext(rows: RowContext, appearance: Appearance, state: CoreS
             if (!startup) add(SettingRow.CLIP_STARTUP)
             if (allFiles) add(SettingRow.FOLDERS)
             if (!offersOnDemand) add(SettingRow.ON_DEMAND)
-            if (!offersWireless) add(SettingRow.AUTO_WIRELESS)
+            if (!offersWireless) addAll(listOf(SettingRow.AUTO_WIRELESS, SettingRow.STAY_WITHOUT_WIFI))
             if (!offersWatchdog) add(SettingRow.WATCHDOG)
             if (!awayOn) addAll(listOf(SettingRow.AWAY_LEVEL, SettingRow.AWAY_MEASURE))
             if (!limits.enabled) addAll(listOf(SettingRow.LIMIT_UPPER, SettingRow.LIMIT_LOWER, SettingRow.LIMIT_SILENT, SettingRow.LIMIT_PC))

@@ -21,23 +21,22 @@ pub fn is_portal_appearance_setting(namespace: &str, key: &str) -> bool {
 pub(super) fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {
     let _ = std::thread::Builder::new().name("tray-login1-monitor".into()).spawn(move || {
         let Ok(conn) = crate::platform::system_bus() else { return };
-        let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn) else { return };
         for member in ["PrepareForSleep", "PrepareForShutdown"] {
             let Ok(rule) = zbus::MatchRule::builder()
                 .msg_type(zbus::message::Type::Signal)
                 .sender("org.freedesktop.login1")
-                .and_then(|b| b.interface("org.freedesktop.login1.Manager"))
-                .and_then(|b| b.member(member))
-                .map(|b| b.build())
+                .interface("org.freedesktop.login1.Manager")
+                .member(member)
+                .build()
             else {
                 return;
             };
-            if dbus.add_match_rule(rule).is_err() {
+            if conn.add_match_rule(rule).is_err() {
                 return;
             }
         }
         let mut login1 = super::DbusNameOwner::new("org.freedesktop.login1");
-        for msg in zbus::blocking::MessageIterator::from(&conn) {
+        for msg in conn.messages() {
             if stop.load(Ordering::Acquire) {
                 break;
             }
@@ -67,18 +66,17 @@ pub(super) fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: A
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .sender("org.freedesktop.portal.Desktop")
-            .and_then(|b| b.interface("org.freedesktop.portal.Settings"))
-            .and_then(|b| b.member("SettingChanged"))
-            .map(|b| b.build())
+            .interface("org.freedesktop.portal.Settings")
+            .member("SettingChanged")
+            .build()
         else {
             return;
         };
-        let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn) else { return };
-        if dbus.add_match_rule(rule).is_err() {
+        if conn.add_match_rule(rule).is_err() {
             return;
         }
         let mut portal = super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
-        for msg in zbus::blocking::MessageIterator::from(&conn) {
+        for msg in conn.messages() {
             if stop.load(Ordering::Acquire) {
                 break;
             }
@@ -88,7 +86,7 @@ pub(super) fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: A
                 && hdr.member().map(|m| m.as_str()) == Some("SettingChanged")
                 && portal.sent(&conn, &msg)
                 && let Ok((namespace, key, _val)) =
-                    msg.body().deserialize::<(String, String, zbus::zvariant::OwnedValue)>()
+                    msg.body().deserialize::<(String, String, zbus::OwnedVariant)>()
                 && is_portal_appearance_setting(&namespace, &key)
             {
                 crate::platform::forget_gsettings();

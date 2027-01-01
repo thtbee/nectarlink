@@ -154,6 +154,7 @@ class PhoneStorageTest {
         ) { it == "SanDiskUSB" }
         assertEquals(listOf("SD card", "SD card (2)", "SanDiskUSB (2)", "SD card (3)"), names.map { it.name })
         assertEquals(listOf(sd, other, usb, File("/storage/X")), names.map { it.dir })
+        assertEquals("not known yet", listOf(null, null, null, null), names.map { it.id })
     }
 
     @Test
@@ -167,6 +168,33 @@ class PhoneStorageTest {
         assertEquals(sd to "DCIM/IMG_1.jpg", PhoneStorage.locate(volumes, "SD card/DCIM/IMG_1.jpg", internal))
         // Only a whole first segment names a volume.
         assertEquals(internal to "SD cards/x", PhoneStorage.locate(volumes, "SD cards/x", internal))
+    }
+
+    @Test
+    fun aCardThatWasTakenOutIsGoneAndNotAFolderToMake() {
+        val internal = Files.createTempDirectory("nectarlink-storage-card-test").toFile()
+        try {
+            val sd = File("/storage/1A2B-3C4D")
+            val seen = setOf("SD card")
+            assertEquals(
+                sd to "Music/a.mp3",
+                PhoneStorage.locate(listOf(Volume("SD card", sd)), "SD card/Music/a.mp3", internal, seen),
+            )
+            for (path in listOf("SD card", "SD card/Music/a.mp3")) {
+                try {
+                    PhoneStorage.locate(emptyList(), path, internal, seen)
+                    fail("$path isn't there")
+                } catch (_: StorageFailure.NotFound) {
+                    // As expected.
+                }
+            }
+            // Any other name, and a folder of the user's own by that name, are where they were.
+            assertEquals(internal to "Music/a.mp3", PhoneStorage.locate(emptyList(), "Music/a.mp3", internal, seen))
+            assertTrue(File(internal, "SD card").mkdir())
+            assertEquals(internal to "SD card/b", PhoneStorage.locate(emptyList(), "SD card/b", internal, seen))
+        } finally {
+            internal.deleteRecursively()
+        }
     }
 
     @Test
@@ -524,5 +552,12 @@ class PhoneStorageTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun aDiskThatSaysNothingHasNoNumbers() {
+        val here = PhoneStorage.spaceOn(File(System.getProperty("java.io.tmpdir")!!))!!
+        assertTrue(here.total > 0uL && here.free <= here.total)
+        assertEquals(null, PhoneStorage.spaceOn(File("/nectarlink/isnt/there")))
     }
 }

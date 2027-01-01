@@ -33,6 +33,8 @@ final class PcScreenModel {
     enum Trouble: Equatable, Sendable {
         /// The PC asks its user whether this iPhone may look.
         case notAllowed
+        /// Its user said no, or nobody answered.
+        case declined
         case failed
         /// The PC stopped it.
         case ended
@@ -104,6 +106,9 @@ final class PcScreenModel {
     var index: Int {
         (display.map { id in displays.firstIndex { $0.id == id } } ?? displays.firstIndex(where: \.primary)) ?? 0
     }
+
+    /// What to call it, as the PC's own settings do.
+    var number: Int { displays.indices.contains(index) ? Int(displays[index].number) : index + 1 }
 
     var aspect: Double {
         if let size, size.width > 0, size.height > 0 { return size.width / size.height }
@@ -280,7 +285,8 @@ final class PcScreenModel {
     private func failed(_ error: any Error, _ asked: Int) {
         guard asked == round, !isShowing else { return }
         trouble = switch error {
-        case NectarlinkError.Denied: .notAllowed
+        // The no can be here before the answer to the request is.
+        case NectarlinkError.Denied: trouble == .declined ? .declined : .notAllowed
         case NectarlinkError.Unsupported: .tooOld
         // The screen says itself that the PC is away.
         case NectarlinkError.Offline: nil
@@ -313,6 +319,10 @@ final class PcScreenModel {
             isShowing = false
             coveredByLock = nil
             trouble = .failed
+        case .declined:
+            isShowing = false
+            coveredByLock = nil
+            trouble = .declined
         case let .covered(isLocked): coveredByLock = isLocked
         case .uncovered: coveredByLock = nil
         case .ended:

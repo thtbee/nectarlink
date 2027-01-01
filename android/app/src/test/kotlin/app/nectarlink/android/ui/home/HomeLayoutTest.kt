@@ -637,6 +637,21 @@ class HomeLayoutTest {
         )
     }
 
+    /** See screen comes to a phone's card its owner arranged, once: taken off again, it stays off. */
+    @Test
+    fun seeScreenComesToAnArrangedPhoneCardOnce() {
+        val saved = HomeLayout(v = 4, cards = listOf(HomeCardEntry(HomeCardIds.PEER, items = listOf("chat", "ring"))))
+        val (now, _) = HomeLayoutRules.normalizeLoaded(saved, HomeDeviceKind.PEER)
+        assertEquals(listOf("seeScreen", "chat", "ring"), now.cards.first { it.id == HomeCardIds.PEER }.items)
+        val without = HomeLayoutRules.setItems(now, HomeCardIds.PEER, listOf("chat", "ring"), HomeDeviceKind.PEER)
+        val (later, _) = HomeLayoutRules.normalizeLoaded(without, HomeDeviceKind.PEER)
+        assertEquals(listOf("chat", "ring"), later.cards.first { it.id == HomeCardIds.PEER }.items)
+        assertEquals(
+            listOf("seeScreen", "control", "sendFiles", "sendClipboard", "ring", "chat"),
+            HomeLayoutRules.specFor(HomeDeviceKind.PEER, HomeCardIds.PEER)?.defaultItems,
+        )
+    }
+
     /** A version 2 PC layout as 0.1.7 saved it, with [change] made by its owner. */
     private fun savedByVersionTwo(change: (HomeCardEntry) -> HomeCardEntry = { it }): HomeLayout {
         val items = mapOf(
@@ -691,7 +706,25 @@ class HomeLayoutTest {
         assertEquals(arranged.cards, load(arranged).cards)
 
         val hidden = savedByVersionTwo { if (it.id == HomeCardIds.CONTROL || it.id == HomeCardIds.SEND) it.copy(hidden = true) else it }
-        assertEquals(hidden.cards, load(hidden).cards)
+        assertEquals(hidden.cards.map { withBrightness(it) }, load(hidden).cards)
+    }
+
+    private fun withBrightness(card: HomeCardEntry): HomeCardEntry = if (card.id == HomeCardIds.SYSTEM_POWER) {
+        card.copy(items = listOf("radios", "brightness") + card.items.orEmpty().drop(1))
+    } else {
+        card
+    }
+
+    @Test
+    fun aHomeFromBeforeThePcsBrightnessGetsItUnlessItsItemsWerePicked() {
+        fun items(layout: HomeLayout) = layout.cards.single { it.id == HomeCardIds.SYSTEM_POWER }.items
+        val defaults = HomeLayoutRules.specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)!!.defaultItems
+        assertEquals(defaults, items(load(savedByVersionTwo().copy(v = 4))))
+        assertEquals("0.1.8 saved version 5", defaults, items(load(savedByVersionTwo().copy(v = 5))))
+        val picked = listOf("lock", "radios")
+        val own = savedByVersionTwo { if (it.id == HomeCardIds.SYSTEM_POWER) it.copy(items = picked) else it }
+        assertEquals(picked, items(load(own.copy(v = 4))))
+        assertEquals(defaults - "brightness", items(load(savedByVersionTwo().copy(v = 6))))
     }
 
     @Test

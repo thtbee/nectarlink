@@ -14,6 +14,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -22,6 +23,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.service.AwakeRenewal
 import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.android.ui.MainActivity
@@ -86,6 +88,7 @@ internal data class WebcamNotificationFields(
  */
 class WebcamService : LifecycleService() {
     private val main = Handler(Looper.getMainLooper())
+    private val awakeRenewal = AwakeRenewal()
     private var encoder: CameraEncoder? = null
     private var pcId: String? = null
     private var sessionSeq = 0
@@ -172,6 +175,7 @@ class WebcamService : LifecycleService() {
         lastNotification = fgFields
         // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
         NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
+        awakeRenewal.taken(SystemClock.elapsedRealtime())
 
         val prevMaxZoom = prevSession.maxZoomRatio.coerceAtLeast(prevSession.minZoomRatio)
         _session.value = WebcamSession(
@@ -248,6 +252,11 @@ class WebcamService : LifecycleService() {
                     initialCamera = probedCamera,
                     preferredCodec = preferredCodec,
                     initialZoomRatio = initialZoom,
+                    onSent = {
+                        if (awakeRenewal.due(SystemClock.elapsedRealtime())) {
+                            NetworkAwake.renew(this@WebcamService, AWAKE, AWAKE_MAX_MS)
+                        }
+                    },
                     onStateChanged = { live ->
                         var applied = false
                         _session.update { s ->

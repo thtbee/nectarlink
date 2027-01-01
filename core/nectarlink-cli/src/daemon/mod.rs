@@ -73,6 +73,9 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
     let mut node_config = NodeConfig::new(config.data_dir.clone(), device, env!("CARGO_PKG_VERSION"));
     node_config.downloads_dir = Some(config.folder.clone());
     node_config.port = config.port;
+    if cfg!(target_os = "linux") {
+        node_config.first_port = Some(nectarlink_core::DEFAULT_PORT);
+    }
     node_config.lan_discovery = config.lan;
     node_config.away_mode = config.away;
     // Only what it does: the core adds files and ringing for a server.

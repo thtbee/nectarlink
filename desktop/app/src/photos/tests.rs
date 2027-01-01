@@ -32,7 +32,7 @@ fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
     let mut s = GalleryState::default();
     s.full_files.insert("media:1".into(), photo.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&photo));
-    std::fs::write(&shown, b"\xff\xd8\xff\xe0").unwrap();
+    std::fs::write(&shown, b"\xff\xd8\xff\xc0\0\x11\x08\0\x08\0\x08").unwrap();
     s.shown_files.insert("media:1".into(), shown.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&shown));
     assert_eq!(s.full_files["media:1"], photo);
@@ -835,4 +835,20 @@ fn thumbnails_dont_push_each_other_out_with_full_photos() {
     let newest_first: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
     let over = over_the_limit(&newest_first, 2, 1);
     assert_eq!(over, ["thumb-3.jpg", "full-2.jpg", "shown-3.jpg"].map(PathBuf::from));
+}
+
+#[test]
+fn move_is_refused_before_copying_unless_the_phone_sends_whole_photos() {
+    let why = |caps: &[&str]| super::actions::why_not_move(|cap| caps.contains(&cap));
+    let all_files = why(&["photos.trash-check", "photos.place"]).expect("nothing can be trashed");
+    // 0.1.7 and a phone that can't read the place: with or without a way to the trash.
+    let place = why(&["photos.trash-check", "photos.trash"]).expect("the place would be lost");
+    assert_ne!(place, all_files);
+    assert_eq!(why(&["photos.trash-check", "photos.delete.ask"]).as_ref(), Some(&place));
+    assert_eq!(why(&["photos.trash-check"]).as_ref(), Some(&place));
+    // Older than that.
+    let old = why(&[]).expect("too old to say");
+    assert!(old != place && old != all_files);
+    assert_eq!(why(&["photos.trash-check", "photos.place", "photos.trash"]), None);
+    assert_eq!(why(&["photos.trash-check", "photos.place", "photos.delete.ask"]), None);
 }

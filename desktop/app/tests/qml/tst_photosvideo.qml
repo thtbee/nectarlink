@@ -99,6 +99,25 @@ Item {
             verify(!page.videoStarted, "it doesn't start by itself")
         }
 
+        // As the buttons beside the photo, which are mirrored.
+        function test_the_arrow_keys_follow_the_photos_right_to_left() {
+            root.LayoutMirroring.enabled = true
+            root.LayoutMirroring.childrenInherit = true
+            try {
+                page.openViewer(0)
+                page.forceActiveFocus()
+                const first = page.viewerId
+                keyClick(Qt.Key_Right)
+                compare(page.viewerId, first, "none before the first")
+                keyClick(Qt.Key_Left)
+                verify(page.viewerId !== first, "the next one is on the left")
+                keyClick(Qt.Key_Right)
+                compare(page.viewerId, first)
+            } finally {
+                root.LayoutMirroring.enabled = false
+            }
+        }
+
         function test_time_runs_left_to_right_in_every_language() {
             const video = play()
             const bar = findChild(video, "videoControls")
@@ -168,13 +187,14 @@ Item {
             const text = findChild(video, "videoProblemText")
             const retry = findChild(video, "videoRetry"), other = findChild(video, "videoElsewhere")
             const seen = {}
-            for (const problem of ["offline", "away", "denied", "missing", "changed", "unread", "decoder", "hevc", "format"]) {
+            for (const problem of ["offline", "network", "away", "denied", "busy", "missing", "changed", "unread", "card", "decoder", "hevc", "format"]) {
                 VideoPlayer.phase = "failed"
                 VideoPlayer.problem = problem
                 verify(text.text.length > 0 && !seen[text.text], problem)
                 seen[text.text] = true
                 verify(!(retry.visible && other.visible))
                 compare(problem === "missing", !retry.visible && !other.visible, problem)
+                compare(["offline", "network", "away", "denied", "busy", "changed", "unread", "card"].indexOf(problem) >= 0, retry.visible, problem)
             }
             VideoPlayer.problem = "offline"
             VideoPlayer.asked = []
@@ -219,7 +239,10 @@ Item {
             page.videoFullscreen = false
             verify(findChild(page, "stageVideo").item !== null)
             verify(page.videoStarted)
+            // That window takes the keys until it's really gone.
+            wait(50)
             tryCompare(root.Window.window, "active", true)
+            tryCompare(findChild(page, "stageVideo").item, "activeFocus", true)
             keyClick(Qt.Key_Right)
             compare(VideoPlayer.position, 5000, "the keys work here again")
             // Closed while in full screen: that window goes too.

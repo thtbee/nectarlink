@@ -165,6 +165,19 @@ final class MicCenter {
         }
     }
 
+    /// The PC keeps the phone that's its microphone already. Its stop can come before this.
+    func otherPhoneIsOn(_ pc: String) {
+        let why = String(localized: "mic.other_phone", defaultValue: "Another phone is the microphone on \(name(pc)). You can switch there.")
+        switch phase {
+        case .starting(let now) where now == pc, .live(let now) where now == pc, .interrupted(let now) where now == pc:
+            finish(.stoppedByViewer)
+            end(pc, why)
+        case .idle: phase = .ended(pc: pc, why)
+        case .ended(let now, _) where now == pc: phase = .ended(pc: pc, why)
+        default: break
+        }
+    }
+
     // MARK: Inside
 
     private func question(_ pc: String) {

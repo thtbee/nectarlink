@@ -6,10 +6,10 @@
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, NodeEvent};
+use nectarlink_core::{CallState, DeviceId, NodeEvent};
 use serde::{Deserialize, Serialize};
 
 use crate::{deck, link_change::LinkChange, media_interruptions::RulePause, platform, settings};
@@ -285,7 +285,7 @@ pub fn set_calibrating(phone: Option<DeviceId>) {
 pub fn sync_watch() {
     // Settings shows whether the desktop can tell; asked here, off the UI thread.
     #[cfg(target_os = "linux")]
-    std::thread::spawn(someone_active);
+    nectarlink_core::threads::spawn("desk-check", someone_active);
     let Some(node) = crate::core_host::node() else { return };
     let walk_away = wants_walk_away(&settings::automation_rules());
     let calibrating = *CALIBRATING.lock().unwrap_or_else(|e| e.into_inner());
@@ -381,20 +381,38 @@ fn execute_rule(rule: &AutomationRule, phone: &DeviceId) {
         ACTION_LOCK_PC => platform::shell::lock(),
         ACTION_RUN_COMMAND => platform::shell::run_command(&rule.action_arg),
         ACTION_DECK_TILE => deck::execute_tile(&rule.action_arg),
-        ACTION_ADB_COMMAND => crate::adb_commands::run_saved(phone, &rule.action_arg),
+        // Said once the command runs: the phone may not be there for adb.
+        ACTION_ADB_COMMAND => {
+            let (action, trigger) = (rule.action_kind.clone(), rule.trigger.clone());
+            crate::adb_commands::run_saved(
+                phone,
+                &rule.action_arg,
+                Box::new(move || say_it_ran(&action, &trigger)),
+            )
+        }
         other => Err(format!("unknown automation action_kind: {other}")),
     };
     if let Err(e) = res {
         tracing::warn!(rule = %rule.name, trigger = %rule.trigger, error = %e, "automation action failed");
-    } else {
-        // What ran and why, in the words Settings uses; only a confirmation, so brief.
-        crate::pc_notifications::forward_briefly(
-            "NectarLink",
-            &action_label(&rule.action_kind),
-            &trigger_label(&rule.trigger),
-            Duration::from_secs(10),
-        );
+    } else if done_at_once(&rule.action_kind) {
+        say_it_ran(&rule.action_kind, &rule.trigger);
     }
+}
+
+/// Whether an action that gave no error is done: an adb command only starts to look for its
+/// phone then, and says so itself.
+fn done_at_once(action: &str) -> bool {
+    action != ACTION_ADB_COMMAND
+}
+
+/// Tells the phones what ran and why, in the words Settings uses; only a confirmation, so brief.
+fn say_it_ran(action: &str, trigger: &str) {
+    crate::pc_notifications::forward_briefly(
+        "NectarLink",
+        &action_label(action),
+        &trigger_label(trigger),
+        Duration::from_secs(10),
+    );
 }
 
 /// How long "Pause PC media" pauses for a rule run by `trigger`: for the
@@ -435,6 +453,58 @@ fn action_label(action: &str) -> String {
     crate::i18n::translate("SettingsPage", text)
 }
 
+/// The least time between two runs of one rule for one phone.
+const RUN_AGAIN_AFTER: Duration = Duration::from_secs(5);
+/// The least time between two words about a rule held back.
+const TELL_AGAIN_AFTER: Duration = Duration::from_secs(60);
+
+/// When the rules last ran, so that nothing a phone reports makes one run over and over: each
+/// run can start a program.
+#[derive(Default)]
+struct LastRuns {
+    ran: HashMap<(String, DeviceId), Instant>,
+    told: Option<Instant>,
+}
+
+impl LastRuns {
+    /// Whether rule `id` may run for `phone` now; then it counts as run.
+    fn may_run(&mut self, id: &str, phone: &DeviceId, now: Instant) -> bool {
+        let key = (id.to_owned(), *phone);
+        if self.ran.get(&key).is_some_and(|at| now.duration_since(*at) < RUN_AGAIN_AFTER) {
+            return false;
+        }
+        self.ran.insert(key, now);
+        true
+    }
+
+    /// Whether to tell the user now that one was held back.
+    fn tells(&mut self, now: Instant) -> bool {
+        let tells = self.told.is_none_or(|at| now.duration_since(at) >= TELL_AGAIN_AFTER);
+        if tells {
+            self.told = Some(now);
+        }
+        tells
+    }
+}
+
+static LAST_RUNS: Mutex<Option<LastRuns>> = Mutex::new(None);
+
+fn last_runs<T>(f: impl FnOnce(&mut LastRuns) -> T) -> T {
+    f(LAST_RUNS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+/// `rule` was due again too soon and didn't run: the log says so each time, the app now and then.
+fn held_back(rule: &AutomationRule) {
+    tracing::info!(rule = %rule.name, trigger = %rule.trigger, "a rule was due again too soon; held back");
+    if last_runs(|l| l.tells(Instant::now())) {
+        crate::bridge::app::show_message(crate::i18n::tr!(
+            "Automations",
+            "The rule \"%1\" ran a moment ago, so it didn't run again.",
+            rule.name
+        ));
+    }
+}
+
 /// Evaluates all enabled rules in `settings::automation_rules()` for `trigger`
 /// on `phone` and runs their configured actions.
 fn fire_trigger(trigger: &str, phone: &DeviceId) {
@@ -446,9 +516,12 @@ fn fire_trigger(trigger: &str, phone: &DeviceId) {
     let rules = settings::automation_rules();
     for rule in matching_rules(&rules, trigger, phone) {
         if rule.action_kind == ACTION_LOCK_PC {
+            // Never held back: a PC that's locked stays locked, and one that isn't may be alone.
             lock_when_free(rule, phone);
-        } else {
+        } else if last_runs(|l| l.may_run(&rule.id, phone, Instant::now())) {
             execute_rule(rule, phone);
+        } else {
+            held_back(rule);
         }
     }
 }
@@ -462,7 +535,8 @@ fn settle(phone: &DeviceId, mark: u64) {
 
 /// Fires the phone triggers on a real connect or disconnect only; a phone back
 /// within [`GONE_FOR`] was never gone. A new
-/// round-trip time is neither, and nor is a move to another path: leaving
+/// round-trip time is neither, nor is a new session that replaced the last
+/// one while it was online, and nor is a move to another path: leaving
 /// home moves the phone to the internet without it disconnecting, and a
 /// "When phone connects: Lock PC" rule mustn't lock the PC then. For an iPhone,
 /// which is only connected while its app is open, neither ever runs.
@@ -490,10 +564,119 @@ pub fn on_link_change(device: &DeviceId, change: LinkChange) {
                 });
             }
         }
-        LinkChange::Moved => {
+        LinkChange::Moved | LinkChange::Replaced => {
             waiting(|w| w.returned(device));
         }
         LinkChange::RoundTrip | LinkChange::StillOffline => {}
+    }
+}
+
+/// A phone never rings longer than this for one call.
+const RINGS_AT_MOST: Duration = Duration::from_secs(90);
+
+/// The most calls kept as going on.
+const MOST_CALLS: usize = 32;
+
+/// The calls the phones reported and didn't end yet, so "When phone rings" and "When call
+/// ended" run once for each:
+/// a phone says a call rings again when it learns the number, when its ringer is silenced and
+/// when it reconnects.
+struct Rung(Vec<RungCall>);
+
+struct RungCall {
+    phone: DeviceId,
+    call: CallState,
+    since: Instant,
+}
+
+impl Rung {
+    const fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// `phone` says `call` rings: whether that's news.
+    fn rings(&mut self, phone: &DeviceId, call: &CallState, now: Instant) -> bool {
+        let known = self.0.iter_mut().filter(|r| r.phone == *phone).find(|r| {
+            r.call.id == call.id
+                || r.call.state == "ringing" && now < r.since + RINGS_AT_MOST && same_ring(&r.call, call)
+        });
+        match known {
+            Some(known) => {
+                // An answered call that's said to ring again (never by a phone today) is no news.
+                known.call = CallState { photo: None, state: known.call.state.clone(), ..call.clone() };
+                false
+            }
+            None => {
+                self.0.push(RungCall {
+                    phone: *phone,
+                    call: CallState { photo: None, ..call.clone() },
+                    since: now,
+                });
+                true
+            }
+        }
+    }
+
+    /// `call` goes on: another one that rings now is a new one, also from the same number. One
+    /// that was dialed, or was going on before this PC heard of it, is known from here on.
+    fn answered(&mut self, phone: &DeviceId, call: &CallState, now: Instant) {
+        let same = |r: &RungCall| {
+            r.phone == *phone
+                && (r.call.id == call.id || r.call.state == "ringing" && same_ring(&r.call, call))
+        };
+        let place = self.0.iter().position(same);
+        for known in self.0.iter_mut().filter(|r| r.phone == *phone && r.call.app == call.app) {
+            known.call.state.clone_from(&call.state);
+        }
+        let going_on = CallState { photo: None, ..call.clone() };
+        match place {
+            Some(place) => self.0[place].call = going_on,
+            None => {
+                // An end can get lost, so not without a limit.
+                if self.0.len() >= MOST_CALLS {
+                    self.0.remove(0);
+                }
+                self.0.push(RungCall { phone: *phone, call: going_on, since: now });
+            }
+        }
+    }
+
+    /// `phone` says call `id` is over: whether a call ended with it. Not one that's over
+    /// already, nor one that rings on under another ID.
+    fn ended(&mut self, phone: &DeviceId, id: &str) -> bool {
+        let Some(place) = self.0.iter().position(|r| r.phone == *phone && r.call.id == id) else {
+            return false;
+        };
+        let over = self.0.remove(place).call;
+        over.state != "ringing"
+            || !self.0.iter().any(|r| {
+                r.phone == *phone && r.call.state == "ringing" && over.app.is_none() && r.call.app.is_none()
+            })
+    }
+
+    fn forget(&mut self, phone: &DeviceId) {
+        self.0.retain(|r| r.phone != *phone);
+    }
+}
+
+/// Whether two calls a phone reports as ringing under two IDs are one: its app restarted while
+/// it rang, say. A phone has one call of its own ringing at a time.
+fn same_ring(a: &CallState, b: &CallState) -> bool {
+    a.app.is_none() && b.app.is_none() && a.number.is_some() && a.number == b.number
+}
+
+#[cfg(not(test))]
+static RUNG: Mutex<Rung> = Mutex::new(Rung::new());
+
+fn rung<T>(f: impl FnOnce(&mut Rung) -> T) -> T {
+    // Tests run side by side: each has its own.
+    #[cfg(test)]
+    {
+        RUNG.with(|r| f(&mut r.borrow_mut()))
+    }
+    #[cfg(not(test))]
+    {
+        f(&mut RUNG.lock().unwrap_or_else(|e| e.into_inner()))
     }
 }
 
@@ -502,11 +685,18 @@ pub fn on_link_change(device: &DeviceId, change: LinkChange) {
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Call { device, call } => match call.state.as_str() {
-            "ringing" => fire_trigger(TRIGGER_CALL_RINGING, device),
-            "ended" => fire_trigger(TRIGGER_CALL_ENDED, device),
+            // Not forgotten when the phone disconnects: it may come back while it still rings.
+            "ringing" if rung(|r| r.rings(device, call, Instant::now())) => {
+                fire_trigger(TRIGGER_CALL_RINGING, device);
+            }
+            "active" => rung(|r| r.answered(device, call, Instant::now())),
+            "ended" if rung(|r| r.ended(device, &call.id)) => fire_trigger(TRIGGER_CALL_ENDED, device),
             _ => {}
         },
-        NodeEvent::DeviceRemoved(device) => waiting(|w| w.forget(device)),
+        NodeEvent::DeviceRemoved(device) => {
+            waiting(|w| w.forget(device));
+            rung(|r| r.forget(device));
+        }
         NodeEvent::PhoneWalked { device, away } => on_phone_walked(device, *away),
         NodeEvent::Battery { device, battery } => {
             let prev = battery_history()
@@ -532,6 +722,7 @@ pub fn on_event(event: &NodeEvent) {
 #[cfg(test)]
 thread_local! {
     static WAITING: std::cell::RefCell<Waiting> = const { std::cell::RefCell::new(Waiting::new()) };
+    static RUNG: std::cell::RefCell<Rung> = const { std::cell::RefCell::new(Rung::new()) };
     static PCS: std::cell::RefCell<Vec<DeviceId>> = const { std::cell::RefCell::new(Vec::new()) };
     static FIRED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -616,6 +807,12 @@ mod tests {
     }
 
     #[test]
+    fn an_adb_command_is_said_to_run_only_once_it_does() {
+        assert!(!done_at_once(ACTION_ADB_COMMAND));
+        assert!([ACTION_LOCK_PC, ACTION_RUN_COMMAND, ACTION_DECK_TILE].into_iter().all(done_at_once));
+    }
+
+    #[test]
     fn deck_tile_uses_the_settings_label() {
         assert_eq!(action_label(ACTION_DECK_TILE), crate::i18n::translate("SettingsPage", "Run Deck tile"));
     }
@@ -660,6 +857,135 @@ mod tests {
         on_event(&NodeEvent::PhoneWalked { device, away: true });
         on_event(&NodeEvent::PhoneWalked { device, away: false });
         assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_MOVED_AWAY, TRIGGER_PHONE_CAME_BACK]);
+    }
+
+    fn call(id: &str, state: &str, number: Option<&str>) -> CallState {
+        CallState {
+            id: id.into(),
+            state: state.into(),
+            incoming: true,
+            number: number.map(Into::into),
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: None,
+            silenced: false,
+        }
+    }
+
+    /// How many times "When phone rings" runs for these reports.
+    fn rings(calls: &[CallState]) -> usize {
+        rung(|r| *r = Rung::new());
+        FIRED.with(|f| f.borrow_mut().clear());
+        for call in calls {
+            on_event(&NodeEvent::Call { device: PHONE, call: call.clone() });
+        }
+        FIRED.with(|f| f.borrow().iter().filter(|t| *t == TRIGGER_CALL_RINGING).count())
+    }
+
+    #[test]
+    fn a_rule_runs_at_most_once_in_a_few_seconds_for_a_phone() {
+        let mut runs = LastRuns::default();
+        let now = Instant::now();
+        assert!(runs.may_run("a", &PHONE, now));
+        assert!(!runs.may_run("a", &PHONE, now + Duration::from_secs(4)));
+        assert!(runs.may_run("b", &PHONE, now), "another rule");
+        assert!(runs.may_run("a", &OTHER, now), "another phone");
+        // Held back again and again, it still gets its turn: counted from the last run.
+        assert!(runs.may_run("a", &PHONE, now + Duration::from_secs(5)));
+        assert!(runs.tells(now) && !runs.tells(now + Duration::from_secs(59)));
+        assert!(runs.tells(now + Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn a_ringing_call_runs_its_rules_once() {
+        let sam = Some("+12125550100");
+        let ada = Some("+13125550100");
+        // Without its number, with it, and with the ringer silenced.
+        let silenced = CallState { silenced: true, ..call("1", "ringing", sam) };
+        let first = [call("1", "ringing", None), call("1", "ringing", sam), silenced];
+        assert_eq!(rings(&first), 1);
+
+        // The next call is another one, also with an ID used before.
+        let ended = call("1", "ended", sam);
+        assert_eq!(rings(&[first[1].clone(), ended.clone(), call("2", "ringing", sam)]), 2);
+        assert_eq!(rings(&[first[1].clone(), ended, call("1", "ringing", sam)]), 2);
+
+        // A second call while the first goes on, and an app's beside a phone call.
+        let app = CallState { app: Some("Chat".into()), ..call("app:1", "ringing", None) };
+        let answered = call("1", "active", sam);
+        assert_eq!(rings(&[first[1].clone(), answered.clone(), call("2", "ringing", ada)]), 2);
+        assert_eq!(rings(&[first[1].clone(), answered, call("2", "ringing", sam)]), 2);
+        let both = [first[1].clone(), app.clone(), first[1].clone(), app];
+        assert_eq!(rings(&both), 2);
+
+        // A phone whose app restarted while it rang gives the call another ID.
+        assert_eq!(rings(&[first[1].clone(), call("9", "ringing", sam)]), 1);
+        assert_eq!(rings(&[first[1].clone(), call("9", "ringing", ada)]), 2);
+    }
+
+    /// The triggers these reports fire.
+    fn fired(calls: &[CallState]) -> Vec<String> {
+        rings(calls);
+        FIRED.with(|f| f.borrow().clone())
+    }
+
+    #[test]
+    fn a_call_that_ended_runs_its_rules_once() {
+        let sam = Some("+12125550100");
+        let (rang, on, over) = (TRIGGER_CALL_RINGING, TRIGGER_CALL_ENDED, call("1", "ended", sam));
+        assert_eq!(fired(&[call("1", "ringing", sam), over.clone(), over.clone()]), [rang, on]);
+        // Dialed, or going on before this PC heard of it.
+        assert_eq!(fired(&[call("1", "active", sam), over.clone(), over.clone()]), [on]);
+        assert!(fired(std::slice::from_ref(&over)).is_empty(), "nobody knew of it");
+        // Beside another that rings.
+        let app = CallState { app: Some("Chat".into()), ..call("app:1", "ringing", None) };
+        assert_eq!(fired(&[call("1", "active", sam), app, over]), [rang, on]);
+    }
+
+    /// As the core tells of it: the call that's there, then the end of the one with the old ID.
+    #[test]
+    fn a_phone_whose_app_restarted_in_a_call_still_has_one_call() {
+        let sam = Some("+12125550100");
+        let (rang, ended) = (TRIGGER_CALL_RINGING, TRIGGER_CALL_ENDED);
+        let start = [call("1", "ringing", sam), call("9", "ringing", sam), call("1", "ended", sam)];
+        assert_eq!(fired(&start), [rang]);
+        let then = [&start[..], &[call("9", "active", sam), call("9", "ended", sam)]].concat();
+        assert_eq!(fired(&then), [rang, ended]);
+        // Answered meanwhile.
+        let answered = [
+            call("1", "ringing", sam),
+            call("9", "active", sam),
+            call("1", "ended", sam),
+            call("9", "ended", sam),
+        ];
+        assert_eq!(fired(&answered), [rang, ended]);
+    }
+
+    #[test]
+    fn a_reconnect_while_it_rings_is_the_same_call_and_another_phone_isnt() {
+        let ringing = call("1", "ringing", Some("+12125550100"));
+        assert_eq!(rings(std::slice::from_ref(&ringing)), 1);
+        on_link_change(&PHONE, LinkChange::Disconnected);
+        on_event(&NodeEvent::Call { device: PHONE, call: ringing.clone() });
+        let count = || FIRED.with(|f| f.borrow().iter().filter(|t| *t == TRIGGER_CALL_RINGING).count());
+        assert_eq!(count(), 1);
+        on_event(&NodeEvent::Call { device: OTHER, call: ringing.clone() });
+        assert_eq!(count(), 2);
+        // An end that never came doesn't hold back that number's next call.
+        let mut rung = Rung::new();
+        let now = Instant::now();
+        assert!(rung.rings(&PHONE, &ringing, now));
+        let next = CallState { id: "2".into(), ..ringing };
+        assert!(!rung.rings(&PHONE, &next, now + Duration::from_secs(5)));
+        let mut rung = Rung::new();
+        assert!(rung.rings(&PHONE, &call("1", "ringing", next.number.as_deref()), now));
+        assert!(rung.rings(&PHONE, &next, now + Duration::from_secs(120)));
+        rung.forget(&PHONE);
+        assert!(rung.rings(&PHONE, &next, now + Duration::from_secs(121)));
     }
 
     #[test]
@@ -817,9 +1143,10 @@ mod tests {
     }
 
     #[test]
-    fn a_replaced_session_fires_connected() {
-        let links = [(lan(10), Some(1)), (lan(16), Some(2))];
-        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED, TRIGGER_PHONE_CONNECTED]);
+    fn a_replaced_session_fires_nothing_after_the_connect() {
+        // The phone's app restarted: also when the round trip reads the same.
+        let links = [(lan(10), Some(1)), (lan(16), Some(2)), (lan(16), Some(3))];
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED]);
     }
 
     #[test]

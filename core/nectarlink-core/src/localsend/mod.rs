@@ -55,8 +55,8 @@ use crate::{
     node::Shared,
     timeline::NewTimelineEntry,
     transfer::{
-        Direction, FileSource, OutgoingFile, Transfer, TransferFailure, TransferState, outgoing_target_path,
-        safe_file_name, storable_name, transfer_timeline_title, unique_path,
+        Direction, FileSource, OutgoingFile, Transfer, TransferFailure, TransferState, at_free_name,
+        outgoing_target_path, safe_file_name, storable_name, transfer_timeline_title,
     },
 };
 

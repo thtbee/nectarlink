@@ -2,11 +2,18 @@
 //! Every action agents can use, in one list. Pairing, permissions, keys,
 //! updates and wiping data are deliberately not here, and a test keeps it so.
 
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::Value;
+
 use crate::{
     def::{
         Access::{Read, Write},
-        ActionDef, ConfirmRule as C, RateClass as R, Risk, Scope as S, Target as T, Toolset as TS, schema_of,
+        ActionDef, ConfirmRule as C, HandlerFuture, RateClass as R, Risk, Scope as S, Target as T,
+        Toolset as TS, schema_of,
     },
+    error::ActionError,
+    gateway::Ctx,
     handlers::{self as h, *},
     more as m,
 };
@@ -34,6 +41,68 @@ macro_rules! action {
             run: $run,
         }
     };
+}
+
+/// What the local automation API can do beside the actions agents have (docs/api.md). The app
+/// does these itself once the gateway has let them through; agents never see them.
+static API_ONLY: &[ActionDef] = &[
+    action!("phone.type", "Type on the phone", "Types text on a phone.",
+        TS::Mirror, S::Mirroring, Write, Risk::Medium, C::FirstUse, R::Write, T::Device,
+        tainted: false, idem: false, open: false, TypeArgs, by_the_app),
+    action!("phone.session", "Start or stop a session with a phone", "Starts or stops a session.",
+        TS::Core, S::Devices, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
+    action!("phone.camera", "Ask the phone for a photo or scan", "Opens the phone's camera.",
+        TS::Core, S::Devices, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: false, open: false, ButtonArgs, by_the_app),
+    action!("media.play_on_phone", "Play on phone", "Plays on the phone what this PC plays.",
+        TS::Media, S::Media, Write, Risk::Low, C::Never, R::Write, T::None,
+        tainted: false, idem: false, open: false, ButtonArgs, by_the_app),
+    action!("media.button", "Control a player", "Presses a player's button.",
+        TS::Media, S::Media, Write, Risk::Low, C::Never, R::Write, T::OptionalDevice,
+        tainted: false, idem: false, open: false, ButtonArgs, by_the_app),
+    action!("clipboard.send", "Send the clipboard", "Sends this PC's clipboard to a device.",
+        TS::Clipboard, S::Clipboard, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: false, open: false, ButtonArgs, by_the_app),
+    action!("notification.dismiss_all", "Clear a phone's notifications", "Clears all of a phone's notifications.",
+        TS::Notifications, S::Notifications, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
+    action!("notification.dismiss_one", "Dismiss a notification", "Dismisses one of a phone's notifications.",
+        TS::Notifications, S::Notifications, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
+];
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[expect(dead_code, reason = "the app reads them from the JSON")]
+struct TypeArgs {
+    device: Option<String>,
+    text: String,
+}
+
+/// What the activity log says about a button.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[expect(dead_code, reason = "the app reads them from the JSON")]
+struct ButtonArgs {
+    device: Option<String>,
+    kind: Option<String>,
+    action: Option<String>,
+    on: Option<bool>,
+}
+
+fn by_the_app(_: Ctx, _: Value) -> HandlerFuture {
+    Box::pin(async { Err(ActionError::internal("Only the app does this.")) })
+}
+
+/// The action `id` as the local automation API may ask for it.
+pub(crate) fn for_api(id: &str) -> Option<&'static ActionDef> {
+    ACTIONS.iter().chain(API_ONLY).find(|a| a.id == id)
+}
+
+/// Every action that can put a question to the user, the API's own ones too.
+pub fn that_ask() -> impl Iterator<Item = &'static ActionDef> {
+    ACTIONS.iter().chain(API_ONLY).filter(|a| a.confirm != C::Never)
 }
 
 static ACTIONS: &[ActionDef] = &[
@@ -237,7 +306,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Storage, S::Storage, Write, Risk::Low, C::FirstUse, R::Write, T::Device,
         tainted: false, idem: false, open: false, m::StoragePathArgs, m::storage_save),
     action!("storage.upload", "Put a file on the phone",
-        "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
+        "Copies a file from this PC to a folder on the phone. A name that's taken is refused; with `replace` the file there is replaced, and the user approves that each time. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
         TS::Storage, S::Storage, Write, Risk::Medium, C::FirstUse, R::Write, T::Device,
         tainted: false, idem: true, open: false, m::StorageUploadArgs, m::storage_upload),
     action!("storage.mkdir", "Make a folder on the phone",
@@ -279,7 +348,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Deck, S::Deck, Read, Risk::Low, C::Never, R::Read, T::None,
         tainted: true, idem: true, open: false, m::NoArgs, m::deck_tiles),
     action!("deck.run", "Press a Deck tile",
-        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command or shut the PC down in NectarLink every time.",
+        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command, type text or shut the PC down in NectarLink every time.",
         TS::Deck, S::Deck, Write, Risk::Medium, C::FirstUse, R::Write, T::None,
         tainted: false, idem: false, open: false, m::TileArgs, m::deck_run),
     // ---- more ----

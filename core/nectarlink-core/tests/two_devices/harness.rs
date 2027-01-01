@@ -10,6 +10,14 @@ pub(super) fn tiny_jpeg(tag: u8) -> Vec<u8> {
     ]
 }
 
+/// A PNG's signature and header, saying it is `side` pixels a side.
+pub(super) fn png_header(side: u32) -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend_from_slice(&side.to_be_bytes());
+    png.extend_from_slice(&side.to_be_bytes());
+    png
+}
+
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
 /// A delete the phone was asked for: the conversation, the messages named, and the bound (ms).
 type DeleteRecord = (String, Vec<String>, Option<i64>);
@@ -80,7 +88,13 @@ pub(super) struct RecordingPlatform {
     pub(super) backup_cards_read: std::sync::atomic::AtomicUsize,
     pub(super) mirror_asks: Mutex<Vec<String>>,
     pub(super) display_asks: Mutex<Vec<DeviceId>>,
+    /// The apps whose sharper icons the core asked for, one list a request.
+    pub(super) icon_asks: Mutex<Vec<Vec<nectarlink_core::AppIconKey>>>,
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
+    /// This PC is locked.
+    pub(super) locked: std::sync::atomic::AtomicBool,
+    /// Another device sees this PC's screen.
+    pub(super) screen_in_use: std::sync::atomic::AtomicBool,
     pub(super) ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
     pub(super) mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
     /// The new pen samples a phone sent, and how often it only repeated itself.
@@ -126,6 +140,8 @@ pub(super) struct RecordingPlatform {
     /// Game controller updates: the state (`None` = unplug) and whether the
     /// sender waits for it (a reliable request).
     pub(super) remote_pads: Mutex<Vec<(Option<nectarlink_core::PadState>, bool)>>,
+    /// What a phone held, each time it said so.
+    pub(super) remote_holds: Mutex<Vec<nectarlink_core::RemoteHold>>,
     /// Answers controller updates as if the PC's driver were missing.
     pub(super) pad_driver_missing: std::sync::atomic::AtomicBool,
     /// Answers magnifier steps as if this PC couldn't zoom right now.
@@ -136,6 +152,9 @@ pub(super) struct RecordingPlatform {
     pub(super) pointer_leave_delay_ms: std::sync::atomic::AtomicU64,
     /// Optional barrier `pointer_where` waits on twice to simulate a slow probe.
     pub(super) pointer_where_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The call of this platform that takes long, by name: it waits here once when it's
+    /// reached and once more before it goes on ([`answers_during`]).
+    pub(super) held: Mutex<Option<(&'static str, Arc<std::sync::Barrier>)>>,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     pub(super) unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -172,6 +191,10 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
     pub(super) pc_output_changes: Mutex<Vec<OutputChange>>,
     pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
+    pub(super) pc_backlights: Mutex<Vec<nectarlink_core::PcBacklight>>,
+    pub(super) pc_backlight_reads: std::sync::atomic::AtomicU32,
+    pub(super) pc_backlight_changes: Mutex<Vec<(String, u8)>>,
+    pub(super) pc_backlights_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
@@ -186,6 +209,29 @@ pub(super) struct RecordingPlatform {
     pub(super) wallpaper_reads: std::sync::atomic::AtomicU32,
     /// Holds the next wallpaper read until the test lets it go.
     pub(super) wallpaper_pause: Mutex<Option<MirrorStopPause>>,
+    /// Another phone's view of this one's screen: whether this one is unlocked
+    /// (it's locked until a test says so), the questions that went up, what ended
+    /// and what the viewer sent.
+    pub(super) unlocked: std::sync::atomic::AtomicBool,
+    /// What an unlocked phone says of itself instead of being ready.
+    pub(super) screen_look: Mutex<Option<nectarlink_core::PhoneScreenLook>>,
+    pub(super) screen_asks: Mutex<Vec<(DeviceId, nectarlink_core::PhoneScreenQuestion)>>,
+    /// Answers a question instead of putting it up.
+    pub(super) screen_ask_fails: Mutex<Option<nectarlink_core::PhoneScreenAsk>>,
+    pub(super) screen_overs: Mutex<Vec<(u64, nectarlink_core::PhoneScreenEnd)>>,
+    pub(super) screen_inputs: Mutex<Vec<nectarlink_core::MirrorInput>>,
+}
+
+impl RecordingPlatform {
+    fn hold(&self, call: &str) {
+        let held = self.held.lock().unwrap().clone();
+        if let Some((name, barrier)) = held
+            && name == call
+        {
+            barrier.wait();
+            barrier.wait();
+        }
+    }
 }
 
 impl Platform for RecordingPlatform {
@@ -282,11 +328,17 @@ impl Platform for RecordingPlatform {
         self.mirror_asks.lock().unwrap().push(format!("sink {session}"));
         Some(self.screen.clone())
     }
-    fn phone_screen_asked(&self, _peer: &nectarlink_core::DeviceId) {
+    fn phone_offers_screen(&self, _peer: &nectarlink_core::DeviceId) {
         self.mirror_asks.lock().unwrap().push("show the phone's screen".into());
     }
     fn ordered_pc_mirror_control(&self) -> bool {
         self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    fn monitor_may_come_back(&self) -> bool {
+        !self.locked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn screen_is_anothers(&self, _peer: &nectarlink_core::DeviceId) -> bool {
+        self.screen_in_use.load(std::sync::atomic::Ordering::SeqCst)
     }
     fn mirror_requested(
         &self,
@@ -309,11 +361,43 @@ impl Platform for RecordingPlatform {
         let only = if options.sound_only { ", sound only" } else { "" };
         let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
         let from = options.notification_key.as_deref().map(|k| format!(" from {k}")).unwrap_or_default();
-        self.mirror_asks
-            .lock()
-            .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}", options.max_size));
+        let monitor =
+            options.monitor.map(|m| format!(" as a {}x{} monitor", m.width, m.height)).unwrap_or_default();
+        let goes_on = if options.continue_open { " going on" } else { "" };
+        // The phone's app decides about this one; it has to know that nobody asked.
+        let back = if options.no_prompt && !options.sound_only && options.monitor.is_none() {
+            " by itself"
+        } else {
+            ""
+        };
+        self.mirror_asks.lock().unwrap().push(format!(
+            "start {}{sound}{only}{app}{watch}{on}{from}{monitor}{goes_on}{back}",
+            options.max_size
+        ));
         Ok(())
+    }
+    fn phone_screen_look(&self) -> nectarlink_core::PhoneScreenLook {
+        if !self.unlocked.load(std::sync::atomic::Ordering::SeqCst) {
+            return nectarlink_core::PhoneScreenLook::Locked;
+        }
+        self.screen_look.lock().unwrap().unwrap_or(nectarlink_core::PhoneScreenLook::Ready)
+    }
+    fn phone_screen_asked(
+        &self,
+        peer: &DeviceId,
+        question: nectarlink_core::PhoneScreenQuestion,
+    ) -> nectarlink_core::PhoneScreenAsk {
+        if let Some(fails) = *self.screen_ask_fails.lock().unwrap() {
+            return fails;
+        }
+        self.screen_asks.lock().unwrap().push((*peer, question));
+        nectarlink_core::PhoneScreenAsk::Asking
+    }
+    fn phone_screen_over(&self, _peer: &DeviceId, ask: u64, why: nectarlink_core::PhoneScreenEnd) {
+        self.screen_overs.lock().unwrap().push((ask, why));
+    }
+    fn phone_screen_input(&self, _peer: &DeviceId, input: nectarlink_core::MirrorInput) {
+        self.screen_inputs.lock().unwrap().push(input);
     }
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
         vec![nectarlink_core::MirrorWindow {
@@ -331,6 +415,9 @@ impl Platform for RecordingPlatform {
                 height,
                 primary,
                 preview: if want_previews { vec![17] } else { Vec::new() },
+                number: None,
+                name: None,
+                is_virtual: None,
             })
             .to_vec()
     }
@@ -441,6 +528,11 @@ impl Platform for RecordingPlatform {
         self.call_audio_asks.lock().unwrap().push(format!("app {}", package.unwrap_or_default()));
         Ok(())
     }
+    fn call_audio_apps(&self, _peer: &nectarlink_core::DeviceId) -> nectarlink_core::CallAudioApps {
+        self.hold("call_audio_apps");
+        let app = nectarlink_core::CallAudioApp { package: "com.example.party".into(), name: "Party".into() };
+        nectarlink_core::CallAudioApps { apps: vec![app] }
+    }
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.call_audio_asks.lock().unwrap().push("stop".into());
     }
@@ -528,12 +620,40 @@ impl Platform for RecordingPlatform {
             _ => Ok(()),
         }
     }
+    fn phone_app_icons(
+        &self,
+        apps: &[nectarlink_core::AppIconKey],
+    ) -> Result<Vec<nectarlink_core::PhoneAppIcon>, String> {
+        self.icon_asks.lock().unwrap().push(apps.to_vec());
+        if apps.iter().any(|a| a.pkg == "com.example.broken") {
+            return Err("no package manager".into());
+        }
+        let icon = |pkg: &str, user_id: Option<u32>, rev: &str, side: u32| nectarlink_core::PhoneAppIcon {
+            pkg: pkg.into(),
+            user_id,
+            rev: Some(rev.into()),
+            png: Some(png_header(side)),
+        };
+        // One nobody asked for, which the core leaves out.
+        let mut icons = vec![icon("com.example.unasked", None, "ff", 96)];
+        for app in apps {
+            icons.extend(match app.pkg.as_str() {
+                "com.example.chat" => Some(icon(&app.pkg, app.user_id, "0a1b", 96)),
+                "com.example.huge" => Some(icon(&app.pkg, app.user_id, "0c2d", 512)),
+                "com.example.maps" => Some(icon(&app.pkg, app.user_id, "../0e3f", 96)),
+                _ => None,
+            });
+        }
+        Ok(icons)
+    }
+
     fn all_phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
         let app = |pkg: &str, label: &str| nectarlink_core::PhoneApp {
             pkg: pkg.into(),
             label: label.into(),
             // Sent anyway: the core leaves them out of this list.
             icon: Some(vec![1; 100]),
+            icon_rev: None,
             user_id: None,
             profile_kind: None,
             off: false,
@@ -564,6 +684,7 @@ impl Platform for RecordingPlatform {
                 pkg: pkg.into(),
                 label: label.into(),
                 icon: Some(vec![1; icon]),
+                icon_rev: None,
                 user_id,
                 profile_kind: kind.map(str::to_owned),
                 off: false,
@@ -1036,6 +1157,7 @@ impl Platform for RecordingPlatform {
             .collect())
     }
     fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
+        self.hold("photo_delete");
         if ids.iter().any(|id| id == "overcount") {
             return Ok(u32::MAX);
         }
@@ -1093,6 +1215,14 @@ impl Platform for RecordingPlatform {
             return Err(nectarlink_core::PAD_DRIVER_MISSING.into());
         }
         self.remote_pads.lock().unwrap().push((pad, wait));
+        Ok(())
+    }
+    fn remote_hold(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        hold: nectarlink_core::RemoteHold,
+    ) -> Result<(), String> {
+        self.remote_holds.lock().unwrap().push(hold);
         Ok(())
     }
     fn set_phone_toggle(&self, id: &str, value: &nectarlink_core::PhoneToggleValue) -> Result<(), String> {
@@ -1274,6 +1404,24 @@ impl Platform for RecordingPlatform {
     }
     fn watch_pc_outputs(&self, on: bool) {
         self.pc_outputs_watched.lock().unwrap().push(on);
+    }
+    fn pc_backlights(&self) -> Vec<nectarlink_core::PcBacklight> {
+        self.pc_backlight_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.pc_backlights.lock().unwrap().clone()
+    }
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        id: &str,
+        brightness: u8,
+    ) -> Result<(), String> {
+        self.pc_backlight_changes.lock().unwrap().push((id.to_owned(), brightness));
+        let mut backlights = self.pc_backlights.lock().unwrap();
+        backlights.iter_mut().find(|d| d.id == id).ok_or("no such screen")?.brightness = brightness;
+        Ok(())
+    }
+    fn watch_pc_backlights(&self, on: bool) {
+        self.pc_backlights_watched.lock().unwrap().push(on);
     }
     fn set_pc_radio(
         &self,
@@ -1556,22 +1704,38 @@ pub(super) async fn knock(node: &Node, alpn: &[u8]) {
 }
 
 pub(super) async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
-    start_as(dir, name, info(name, kind), false).await
+    start_in_emptied(dir, name, kind, nectarlink_core::StartEmpty::default()).await
+}
+
+/// [`start_in`] for an app that deletes `start_empty` first.
+pub(super) async fn start_in_emptied(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    start_empty: nectarlink_core::StartEmpty,
+) -> TestDevice {
+    start_as(dir, name, info(name, kind), false, start_empty).await
 }
 
 /// A pretend iPhone: a phone whose system stops the app whenever it isn't open.
 pub(super) async fn start_iphone_in(dir: TempDir) -> TestDevice {
     let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
-    start_as(dir, "iPhone", info, false).await
+    start_as(dir, "iPhone", info, false, nectarlink_core::StartEmpty::default()).await
 }
 
 /// One whose app its system started without showing it.
 pub(super) async fn start_iphone_asleep_in(dir: TempDir) -> TestDevice {
     let info = DeviceInfo { os: "ios".into(), ..info("iPhone", DeviceKind::Phone) };
-    start_as(dir, "iPhone", info, true).await
+    start_as(dir, "iPhone", info, true, nectarlink_core::StartEmpty::default()).await
 }
 
-async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo, asleep: bool) -> TestDevice {
+async fn start_as(
+    dir: TempDir,
+    name: &'static str,
+    info: DeviceInfo,
+    asleep: bool,
+    start_empty: nectarlink_core::StartEmpty,
+) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info, "0.0.1-test");
     config.private_clip_lifetime = Duration::from_millis(300);
@@ -1580,6 +1744,7 @@ async fn start_as(dir: TempDir, name: &'static str, info: DeviceInfo, asleep: bo
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
+    config.start_empty = start_empty;
     let platform = Arc::new(RecordingPlatform::default());
     let node = Node::start(config, platform.clone()).await.expect("node starts");
     let events = node.events();
@@ -1692,6 +1857,7 @@ pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notificatio
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: icon.then(|| vec![0x89, b'P', b'N', b'G', 1, 2, 3]),
         image: None,
         live: None,
@@ -1808,6 +1974,15 @@ pub(super) async fn start_busy_usb_phone(slow: Duration) -> TestDevice {
     start_usb_node_with(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, Some(0), &[], busy).await
 }
 
+/// A PC with room for `window` bytes of each stream that it hasn't read yet.
+pub(super) async fn pc_with_small_window(name: &'static str, window: u32) -> TestDevice {
+    let small = |config: &mut NodeConfig| {
+        config.transport.stream_window = window;
+        config.transport.connection_window = 2 * window;
+    };
+    start_usb_node_with(tempfile::tempdir().unwrap(), name, DeviceKind::Desktop, None, &[], small).await
+}
+
 async fn start_usb_node_with(
     dir: TempDir,
     name: &'static str,
@@ -1875,4 +2050,26 @@ pub(super) async fn pc_hears_proximity(
         _ => None,
     })
     .await
+}
+
+/// Starts `ask`, a request from `pc` that ends in `call` of `phone`'s platform, and keeps it
+/// there. Says whether the phone answers something else meanwhile, then what came of `ask`.
+pub(super) async fn answers_during<T: Send + 'static>(
+    pc: &TestDevice,
+    phone: &TestDevice,
+    call: &'static str,
+    ask: impl Future<Output = T> + Send + 'static,
+) -> (bool, T) {
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.held.lock().unwrap() = Some((call, barrier.clone()));
+    let asked = tokio::spawn(ask);
+    let reached = barrier.clone();
+    tokio::task::spawn_blocking(move || reached.wait()).await.unwrap();
+    // Refused as unknown, so the answer needs nothing but the control stream.
+    let other = nectarlink_protocol::Envelope::empty("not.a.message");
+    let answer = pc.node.request_for_test(phone.node.device_id(), other).await;
+    // Let go before anything is asserted, so its thread never hangs.
+    *phone.platform.held.lock().unwrap() = None;
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    (matches!(answer, Err(Error::Unsupported)), asked.await.unwrap())
 }

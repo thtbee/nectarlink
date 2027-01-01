@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::i18n::tr;
 
@@ -19,7 +19,7 @@ const UUID_A2DP_SOURCE: &str = "0000110a-0000-1000-8000-00805f9b34fb";
 /// How long BlueZ may take to reach a phone; it gives up by itself before that.
 const CONNECT_WITHIN: Duration = Duration::from_secs(40);
 
-type ManagedObjectsMap = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+type ManagedObjectsMap = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BluezEndpoint {
@@ -467,7 +467,7 @@ Card #3
 
     #[test]
     fn bluez_managed_objects_parser_filters_unpaired_and_non_audio_hid_devices() {
-        use zbus::zvariant::{ObjectPath, Str, Value};
+        use zbus::{ObjectPath, Str, Variant};
 
         let mut objects: ManagedObjectsMap = HashMap::new();
 
@@ -475,14 +475,16 @@ Card #3
         let mut phone_props = HashMap::new();
         phone_props.insert(
             "Address".to_owned(),
-            OwnedValue::try_from(Value::from(Str::from("AA:BB:CC:DD:EE:FF"))).unwrap(),
+            OwnedVariant::try_from(Variant::from(Str::from("AA:BB:CC:DD:EE:FF"))).unwrap(),
         );
-        phone_props
-            .insert("Alias".to_owned(), OwnedValue::try_from(Value::from(Str::from("Pixel 9 Pro"))).unwrap());
-        phone_props.insert("Paired".to_owned(), OwnedValue::from(true));
-        phone_props.insert("Connected".to_owned(), OwnedValue::from(true));
+        phone_props.insert(
+            "Alias".to_owned(),
+            OwnedVariant::try_from(Variant::from(Str::from("Pixel 9 Pro"))).unwrap(),
+        );
+        phone_props.insert("Paired".to_owned(), OwnedVariant::from(true));
+        phone_props.insert("Connected".to_owned(), OwnedVariant::from(true));
         let phone_uuids = vec![Str::from(UUID_HFP_AG)];
-        phone_props.insert("UUIDs".to_owned(), OwnedValue::try_from(Value::from(phone_uuids)).unwrap());
+        phone_props.insert("UUIDs".to_owned(), OwnedVariant::try_from(Variant::from(phone_uuids)).unwrap());
         let mut phone_ifaces = HashMap::new();
         phone_ifaces.insert("org.bluez.Device1".to_owned(), phone_props);
         objects.insert(
@@ -496,16 +498,16 @@ Card #3
         let mut mouse_props = HashMap::new();
         mouse_props.insert(
             "Address".to_owned(),
-            OwnedValue::try_from(Value::from(Str::from("11:22:33:44:55:66"))).unwrap(),
+            OwnedVariant::try_from(Variant::from(Str::from("11:22:33:44:55:66"))).unwrap(),
         );
         mouse_props.insert(
             "Alias".to_owned(),
-            OwnedValue::try_from(Value::from(Str::from("MX Master 3S"))).unwrap(),
+            OwnedVariant::try_from(Variant::from(Str::from("MX Master 3S"))).unwrap(),
         );
-        mouse_props.insert("Paired".to_owned(), OwnedValue::from(true));
-        mouse_props.insert("Connected".to_owned(), OwnedValue::from(true));
+        mouse_props.insert("Paired".to_owned(), OwnedVariant::from(true));
+        mouse_props.insert("Connected".to_owned(), OwnedVariant::from(true));
         let mouse_uuids = vec![Str::from("00001812-0000-1000-8000-00805f9b34fb")];
-        mouse_props.insert("UUIDs".to_owned(), OwnedValue::try_from(Value::from(mouse_uuids)).unwrap());
+        mouse_props.insert("UUIDs".to_owned(), OwnedVariant::try_from(Variant::from(mouse_uuids)).unwrap());
         let mut mouse_ifaces = HashMap::new();
         mouse_ifaces.insert("org.bluez.Device1".to_owned(), mouse_props);
         objects.insert(

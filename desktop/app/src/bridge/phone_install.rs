@@ -39,6 +39,10 @@ pub mod qobject {
         /// The page opened or closed: phones are only looked for while it's open.
         #[qinvokable]
         fn watch(self: &PhoneInstall, on: bool);
+        /// Looks whether this PC has adb (`adbMissing` in the state).
+        #[qinvokable]
+        #[cxx_name = "lookForAdb"]
+        fn look_for_adb(self: &PhoneInstall);
         /// Downloads Google's USB tools (platform-tools).
         #[qinvokable]
         #[cxx_name = "getTools"]
@@ -81,6 +85,10 @@ impl qobject::PhoneInstall {
         phone_install::watch(on);
     }
 
+    pub fn look_for_adb(&self) {
+        phone_install::look_for_adb();
+    }
+
     pub fn get_tools(&self) {
         phone_install::get_tools();
     }
@@ -113,7 +121,7 @@ fn platform() -> &'static str {
     }
 }
 
-/// The page's state: `{ usbOff, platform, server, driverMissing, latest, tools, phones, job }`.
+/// The page's state: `{ usbOff, adbMissing, platform, server, driverMissing, latest, tools, phones, job }`.
 fn json() -> Value {
     let status = phone_install::status();
     let tools = match &status.tools {
@@ -166,6 +174,7 @@ fn json() -> Value {
     };
     json!({
         "usbOff": status.usb_off,
+        "adbMissing": status.adb_missing,
         "platform": platform(),
         "server": status.server,
         "driverMissing": status.driver_missing,
@@ -189,7 +198,7 @@ fn problem_json(problem: &Problem) -> Value {
         Problem::Damaged => (
             "damaged",
             tr!("PhoneInstall", "The download was damaged"),
-            tr!("PhoneInstall", "It didn't match its checksum, so it wasn't installed. Try again."),
+            tr!("PhoneInstall", "The download was damaged, so it wasn't installed. Try again."),
             "retry",
         ),
         Problem::Lost(_) => (
@@ -219,16 +228,14 @@ fn problem_json(problem: &Problem) -> Value {
             tr!("PhoneInstall", "Another build of NectarLink is on this phone"),
             tr!(
                 "PhoneInstall",
-                "It was signed differently (a test build, or one from another store), so Android \
-                 won't update it. Replacing it removes it with its data, including the PCs it's \
-                 paired with, then installs this one."
+                "It was signed differently (a test build, or one from another store), so Android can't update it. Replacing it deletes it with its data, including its paired PCs, then installs this one."
             ),
             "replace",
         ),
         Problem::Newer => (
             "newer",
             tr!("PhoneInstall", "The phone already has a newer version"),
-            tr!("PhoneInstall", "There's nothing to install. Open NectarLink on the phone to pair it."),
+            tr!("PhoneInstall", "Open NectarLink on the phone to pair it."),
             "",
         ),
         Problem::NoSpace => (

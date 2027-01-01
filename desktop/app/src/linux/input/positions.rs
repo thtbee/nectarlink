@@ -47,7 +47,7 @@ pub(super) fn evdev_key_at(at: u16) -> Option<u16> {
 }
 
 /// Presses `code` with `mods` held, and lets go of all of it.
-fn press_code(code: u16, mods: &[u16]) {
+pub(super) fn press_code(code: u16, mods: &[u16]) {
     if with_uinput(|u| u.key_combo(code, mods)) {
         return;
     }
@@ -55,6 +55,7 @@ fn press_code(code: u16, mods: &[u16]) {
         .chain([(code, true), (code, false)])
         .chain(mods.iter().rev().map(|&m| (m, false)))
         .collect();
+    let events = without_held(&events);
     // Every release is sent, whatever became of the presses.
     if with_wayland_portal(|p| {
         events.iter().fold(true, |ok, &(key, down)| p.keycode(i32::from(key), down) && ok)

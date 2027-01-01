@@ -41,6 +41,16 @@ class MirrorTakeoverTest {
     }
 
     @Test
+    fun thePhonesSoundAloneDoesNotCountAsItsScreen() {
+        // A PC's typing ends with the screen, and goes on when only the sound stops.
+        val screen = MirrorSession(active = true, pcId = "pc")
+        assertTrue(MirrorService.sharesScreen(screen, "pc"))
+        assertFalse(MirrorService.sharesScreen(screen, "other"))
+        assertFalse(MirrorService.sharesScreen(screen.copy(soundOnly = true), "pc"))
+        assertFalse(MirrorService.sharesScreen(MirrorSession(), "pc"))
+    }
+
+    @Test
     fun fallbackForegroundUsesConnectedDeviceOnApi29Plus() {
         assertEquals(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,

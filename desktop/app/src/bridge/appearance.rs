@@ -35,6 +35,8 @@ pub mod qobject {
         #[qproperty(bool, reduce_motion)]
         /// Battery saver is on: decorative animation rests.
         #[qproperty(bool, power_saver)]
+        /// Shown over a remote desktop, where every frame goes over the network.
+        #[qproperty(bool, remote_session)]
         /// Bloom colors from the desktop wallpaper, as JSON in the shape of
         /// a tokens.json seed (`{ seed, light, dark }`); "" until known.
         #[qproperty(QString, wallpaper_colors)]
@@ -48,6 +50,8 @@ pub mod qobject {
         #[qproperty(QString, phone_colors)]
         /// Whether Windows shows this app's notifications.
         #[qproperty(bool, toasts_enabled)]
+        /// This run draws with the processor, where effects made with shaders stay empty.
+        #[qproperty(bool, without_card)]
         type Appearance = super::AppearanceRust;
 
         /// Re-reads whether Windows shows this app's notifications (the user
@@ -72,11 +76,13 @@ pub struct AppearanceRust {
     system_dark: bool,
     reduce_motion: bool,
     power_saver: bool,
+    remote_session: bool,
     wallpaper_colors: QString,
     system_accent: QString,
     contrast_colors: QString,
     phone_colors: QString,
     toasts_enabled: bool,
+    without_card: bool,
 }
 
 /// The Appearance's thread handle while QML has it.
@@ -107,6 +113,7 @@ impl cxx_qt::Initialize for qobject::Appearance {
         // On Linux, whether notifications show is asked off this thread:
         // until it's answered, they're taken to, so no warning flashes up.
         self.as_mut().set_toasts_enabled(true);
+        self.as_mut().set_without_card(crate::graphics::drawing() != crate::graphics::Drawing::Card);
         let qt = self.qt_thread();
         super::attach(&APPEARANCE, qt.clone(), || self.as_mut().refresh_appearance());
         super::subscribe(qt, Changes::STATUS | Changes::DEVICES, Self::refresh_phone_colors);
@@ -134,6 +141,8 @@ impl qobject::Appearance {
                 .unwrap_or_default(),
         ));
         self.as_mut().refresh_motion();
+        // On Linux refresh_toasts_enabled does it.
+        #[cfg(not(target_os = "linux"))]
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
     }
@@ -163,12 +172,16 @@ impl qobject::Appearance {
         crate::bridge::native::ffi::tint_title_bars(surface, text);
     }
 
-    pub fn refresh_toasts_enabled(self: Pin<&mut Self>) {
+    pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
-        // have changed meanwhile.
+        // have changed meanwhile, or the PC be used from elsewhere.
         refresh_power_saver(self.qt_thread());
+        self.as_mut().set_remote_session(platform::remote_session());
         #[cfg(target_os = "linux")]
         {
+            // No desktop there says that the wallpaper changed: it's looked at when
+            // the window comes back to the front.
+            refresh_wallpaper_colors(self.qt_thread());
             let qt = self.qt_thread();
             platform::toast::refresh_enabled(move |enabled| {
                 let _ = qt.queue(move |object| object.set_toasts_enabled(enabled));
@@ -237,22 +250,32 @@ fn contrast_json([window, text, highlight, highlight_text, link]: [[u8; 3]; 5]) 
 }
 
 /// Works out the wallpaper's colors on a worker thread (decoding a photo
-/// takes a moment) and hands them to QML.
+/// takes a moment) and hands them to QML. On Plasma it looks a second time:
+/// that saves a new wallpaper up to ten seconds after it shows it.
 fn refresh_wallpaper_colors(qt: CxxQtThread<qobject::Appearance>) {
     let generation = WALLPAPER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    #[cfg(target_os = "linux")]
+    let looks = if platform::desktop_is(&["kde"]) { 2 } else { 1 };
+    #[cfg(not(target_os = "linux"))]
+    let looks = 1;
     let spawned = std::thread::Builder::new().name("wallpaper-colors".into()).spawn(move || {
-        let seed = platform::wallpaper::seed();
-        tracing::debug!(seed = ?seed.map(|s| format!("#{:06X}", s.as_u32())), "wallpaper colors");
-        let json = seed.map(|seed| crate::palette::scheme_json(seed).to_string());
-        if WALLPAPER_GENERATION.load(Ordering::SeqCst) != generation {
-            return;
-        }
-        let _ = qt.queue(move |object| {
-            // Checked again here: a newer one may have finished in between.
-            if WALLPAPER_GENERATION.load(Ordering::SeqCst) == generation {
-                object.set_wallpaper_colors(QString::from(json.as_deref().unwrap_or_default()));
+        for look in 0..looks {
+            if look > 0 {
+                std::thread::sleep(std::time::Duration::from_secs(12));
             }
-        });
+            if WALLPAPER_GENERATION.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            let seed = platform::wallpaper::seed();
+            tracing::debug!(seed = ?seed.map(|s| format!("#{:06X}", s.as_u32())), "wallpaper colors");
+            let json = seed.map(|seed| crate::palette::scheme_json(seed).to_string());
+            let _ = qt.queue(move |object| {
+                // Only here: a newer one may have finished in between.
+                if WALLPAPER_GENERATION.load(Ordering::SeqCst) == generation {
+                    object.set_wallpaper_colors(QString::from(json.as_deref().unwrap_or_default()));
+                }
+            });
+        }
     });
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "can't start reading the wallpaper's colors");

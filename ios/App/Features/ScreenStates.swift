@@ -376,8 +376,8 @@ struct PreviewScreens: Sendable {
         [
             item("q1", 1, .clipboard, "Meeting moved to 15:30", .waiting),
             item("3", 2, .files, "Photo.heic", .waiting, files: 1),
-            item("q3", 3, .files, "Scan.pdf", .failed(error: "Not enough storage space on receiving device"), files: 3),
-            item("q4", 4, .link, "https://nectarlink.org", .expired(error: "Expired (waited more than 14 days)")),
+            item("q3", 3, .files, "Scan.pdf", .failed(why: .peerFull), files: 3),
+            item("q4", 4, .link, "https://nectarlink.org", .expired(why: .expiredTwoWeeks)),
         ]
     }
 
@@ -423,7 +423,7 @@ private struct PreviewReports: ReportService {
 
         \(draft.text)
 
-        [Phone] NectarLink 0.1.8 · iOS 27.2 · iPhone18,3
+        [Phone] NectarLink 0.1.9 · iOS 27.2 · iPhone18,3
         [PC] Windows
         """
     }

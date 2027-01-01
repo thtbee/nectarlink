@@ -40,6 +40,8 @@ pub mod qobject {
         #[qproperty(bool, can_install_unattended)]
         /// Another account on this PC keeps updates from installing by themselves.
         #[qproperty(bool, off_for_another_account)]
+        /// This copy is installed only for this account (#901).
+        #[qproperty(bool, only_me)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -51,6 +53,14 @@ pub mod qobject {
         #[qproperty(QString, update_status)]
         /// When the update feed last answered, Unix seconds (0: not yet).
         #[qproperty(f64, update_checked_at)]
+        /// How the last update went, as JSON: `{ version, at, why, byHand }`,
+        /// `why` empty when it worked, `byHand` when setup may still do it
+        /// ("" when there was none).
+        #[qproperty(QString, last_update)]
+        /// The version before, while it's kept ("" when none is).
+        #[qproperty(QString, go_back_to)]
+        /// Until when it's kept, Unix seconds.
+        #[qproperty(f64, go_back_until)]
         type Updater = super::UpdaterRust;
 
         /// Checks for an update now and says what it found.
@@ -59,6 +69,20 @@ pub mod qobject {
         /// Downloads and installs the update found.
         #[qinvokable]
         fn install_update(self: Pin<&mut Updater>);
+        /// Downloads setup and opens it, to install for everyone on this PC.
+        #[qinvokable]
+        fn install_for_everyone(self: Pin<&mut Updater>);
+        /// Asks the version before what it could do with the data, for
+        /// `goBackAsked`.
+        #[qinvokable]
+        fn ask_about_going_back(self: Pin<&mut Updater>);
+        /// What going back would keep: "everything", "copy" (this PC's data
+        /// from before the update) or "nothing" (it can't).
+        #[qsignal]
+        fn go_back_asked(self: Pin<&mut Updater>, keeps: QString);
+        /// Goes back to the version before. NectarLink reopens by itself.
+        #[qinvokable]
+        fn go_back(self: Pin<&mut Updater>);
         /// This build's release notes and the ones before, as JSON (#461), in
         /// Chinese where they're translated and the app is in it (#1164).
         #[qinvokable]
@@ -89,11 +113,15 @@ pub struct UpdaterRust {
     can_update: bool,
     can_install_unattended: bool,
     off_for_another_account: bool,
+    only_me: bool,
     update_version: QString,
     update_busy: bool,
     update_progress: f64,
     update_status: QString,
     update_checked_at: f64,
+    last_update: QString,
+    go_back_to: QString,
+    go_back_until: f64,
 }
 
 /// The Updater's thread handle while QML has one.
@@ -124,6 +152,11 @@ pub(crate) fn busy() -> bool {
     BUSY.load(Ordering::Acquire)
 }
 
+/// Whether an update is being downloaded or installed now (any thread).
+pub(crate) fn installing_now() -> bool {
+    installing().is_some()
+}
+
 /// Downloads and starts the update (from the app or its notification),
 /// showing how far the download is. The app quits for the installer only
 /// once the download is checked; until then it keeps working.
@@ -147,7 +180,7 @@ pub fn install_update_in_background() {
         })
         .unwrap_or_else(|_| Err(tr!("App", "The update couldn't be installed. Try again.")));
         match result {
-            Ok(()) => show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself.")),
+            Ok(()) => handed_over(),
             Err(message) => {
                 install_failed();
                 emit_toast(message);
@@ -171,7 +204,28 @@ fn show_install(progress: f64, status: String) {
     });
 }
 
-/// The install stopped without starting the installer.
+/// The update is with whoever installs it, and this copy waits to quit.
+pub(crate) fn handed_over() {
+    show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself."));
+}
+
+/// The new version is unpacked, and tried before it's installed. Only shown when the user asked
+/// for the update.
+#[cfg(windows)]
+pub(crate) fn trying() {
+    if installing_now() {
+        show_install(-1.0, tr!("App", "Trying the new version…"));
+    }
+}
+
+/// The installer that was started stopped, and this copy goes on. `why`: for the user.
+#[cfg(windows)]
+pub(crate) fn installer_stopped(why: String) {
+    install_failed();
+    emit_toast(why);
+}
+
+/// The install stopped, or didn't start the installer.
 fn install_failed() {
     *installing() = None;
     BUSY.store(false, Ordering::Release);
@@ -212,6 +266,7 @@ impl cxx_qt::Initialize for qobject::Updater {
         let can_update = crate::updater::can_update_known();
         self.as_mut().set_can_update(can_update.unwrap_or(true));
         self.as_mut().set_can_install_unattended(crate::updater::can_install_unattended());
+        self.as_mut().set_only_me(crate::updater::only_me());
         if can_update.is_some() {
             if let Some(note) = crate::updater::external_update_note() {
                 self.as_mut().set_update_status(QString::from(&note));
@@ -251,11 +306,15 @@ impl qobject::Updater {
     /// The update on offer and when the feed last answered.
     fn refresh_update(mut self: Pin<&mut Self>) {
         // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
-        let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
+        let version = crate::updater::available().map(|u| crate::updater::title(&u)).unwrap_or_default();
         self.as_mut().set_update_version(QString::from(&version));
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         let off = crate::updater::off_for_another_account();
         self.as_mut().set_off_for_another_account(off);
+        let (version, until) = crate::updater::kept_version().unwrap_or_default();
+        self.as_mut().set_go_back_to(QString::from(&version));
+        self.as_mut().set_go_back_until(until as f64);
+        self.as_mut().set_last_update(QString::from(&crate::updater::last_update_json()));
     }
 
     pub fn check_for_updates(mut self: Pin<&mut Self>) {
@@ -284,6 +343,56 @@ impl qobject::Updater {
 
     pub fn install_update(self: Pin<&mut Self>) {
         install_update_in_background();
+    }
+
+    pub fn install_for_everyone(self: Pin<&mut Self>) {
+        if BUSY.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let downloading = || tr!("App", "Downloading setup…");
+        show_install(-1.0, downloading());
+        let spawned = nectarlink_core::threads::spawn("install-for-everyone", move || {
+            let opened = std::panic::catch_unwind(move || {
+                crate::updater::install_for_everyone(move |done, total| {
+                    let part = if total > 0 { (done as f64 / total as f64).clamp(0.0, 1.0) } else { -1.0 };
+                    show_install(part, downloading());
+                })
+            })
+            .unwrap_or_else(|_| Err(tr!("App", "Setup couldn't be opened. Try again.")));
+            // Its window goes on from here, and has this copy quit when the user installs.
+            install_failed();
+            if let Err(message) = opened {
+                emit_toast(message);
+            }
+        });
+        if spawned.is_none() {
+            install_failed();
+            emit_toast(tr!("App", "Setup couldn't be opened. Try again."));
+        }
+    }
+
+    pub fn ask_about_going_back(self: Pin<&mut Self>) {
+        let qt = self.qt_thread();
+        nectarlink_core::threads::spawn("go-back-ask", move || {
+            let keeps = crate::updater::what_going_back_keeps().as_str();
+            let _ = qt.queue(move |object| object.go_back_asked(QString::from(keeps)));
+        });
+    }
+
+    pub fn go_back(self: Pin<&mut Self>) {
+        if BUSY.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        show_install(-1.0, tr!("App", "Going back. NectarLink reopens by itself."));
+        let spawned = nectarlink_core::threads::spawn("go-back", || {
+            if let Err(message) = crate::updater::go_back() {
+                install_failed();
+                emit_toast(message);
+            }
+        });
+        if spawned.is_none() {
+            install_failed();
+        }
     }
 
     pub fn whats_new(&self) -> QString {

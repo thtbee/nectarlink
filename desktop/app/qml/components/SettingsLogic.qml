@@ -11,7 +11,7 @@ Item {
     id: logic
     visible: false
 
-    // The paired devices, as { id, name, role, online, asleep, os, proximity,
+    // The paired devices, as { id, name, role, kind, online, asleep, os, proximity,
     // awayControl }; role is "phone", "tablet" or "pc"; proximity is what the
     // phone says about being near this PC (#862), or "". A new list when any
     // of it changes, so lists of cards key their delegates by ID (`device()`
@@ -25,6 +25,9 @@ Item {
     property var asked: ({})
     // Bumped by anything that changes what the matrix says.
     readonly property int revision: AppController.capsRevision + (AppController.togglesRevision || 0)
+
+    // Whether this PC's mouse can go over the edge of its screen to another device.
+    readonly property bool sendsMouse: AppController.sendsMouse()
 
     // A device's role in a pair, from its kind, or its OS when the kind is unknown.
     function roleOf(kind, os) {
@@ -366,7 +369,7 @@ Item {
         for (let i = 0; i < seen.count; i++) {
             const o = seen.objectAt(i)
             if (o)
-                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), os: o.os, online: o.online, asleep: o.asleep,
+                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), kind: o.kind, os: o.os, online: o.online, asleep: o.asleep,
                             proximity: o.proximity, awayControl: o.awayControl })
         }
         // Unchanged, the cards and chips that read the list aren't redone.

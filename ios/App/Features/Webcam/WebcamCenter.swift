@@ -267,6 +267,20 @@ final class WebcamCenter {
         }
     }
 
+    /// The PC keeps the phone that's its webcam already. Its stop can come before this.
+    func otherPhoneIsOn(_ pc: String) async {
+        let why = String(localized: "webcam.other_phone", defaultValue: "Another phone is the webcam on \(name(pc)). You can switch there.")
+        switch phase {
+        case .starting(let now) where now == pc, .live(let now) where now == pc, .paused(let now, _) where now == pc:
+            phase = .ended(pc: pc, why)
+            await finish(.stoppedByViewer)
+            end(pc, why)
+        case .idle: phase = .ended(pc: pc, why)
+        case .ended(let now, _) where now == pc: phase = .ended(pc: pc, why)
+        default: break
+        }
+    }
+
     func wholePictureRequested(by pc: String) {
         guard pc == self.pc else { return }
         pipeline?.requestWhole()

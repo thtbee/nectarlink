@@ -285,6 +285,13 @@ impl Node {
         self.shared.localsend.bound_port()
     }
 
+    /// Tests only (the `test-support` feature): files on their way are treated as if every
+    /// connection went over a relay now, as when a cable is pulled away from home.
+    #[cfg(feature = "test-support")]
+    pub fn storage_as_if_relayed(&self, relayed: bool) {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).as_if_relayed = relayed;
+    }
+
     /// LocalSend devices nearby, apart from paired devices that also answer
     /// LocalSend (a NectarLink phone does): those are reached as themselves.
     pub fn localsend_peers(&self) -> Vec<crate::LocalSendPeer> {

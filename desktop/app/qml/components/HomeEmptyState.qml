@@ -17,6 +17,8 @@ Item {
     Shape {
         id: emptyOutline
         anchors.fill: parent
+        layer.enabled: Theme.shapeLayers
+        layer.smooth: true
         ShapePath {
             strokeColor: Theme.outlineVariant
             strokeWidth: 1.5
@@ -40,7 +42,7 @@ Item {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 32
-            name: Icons.deck
+            name: Icons.dashboard
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -49,14 +51,6 @@ Item {
             role: "headline"
             wrapMode: Text.WordWrap
             text: qsTranslate("HomePage", "Nothing on Home yet")
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "body"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTranslate("HomePage", "Add cards, or reset to the default layout.")
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

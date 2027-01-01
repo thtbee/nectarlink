@@ -30,7 +30,7 @@ enum TransferWords {
     static let pausedNotice = String(localized: "transfer.paused_notice", defaultValue: "Paused by iPhone. Open NectarLink to go on.")
 
     /// Why a transfer failed. `reason` is the core's word for it, `detail` what it noted in its queue.
-    static func failure(_ reason: String, detail: String? = nil, incoming: Bool, pc: String) -> String {
+    static func failure(_ reason: String, incoming: Bool, pc: String) -> String {
         switch reason {
         case "denied":
             return incoming
@@ -47,16 +47,6 @@ enum TransferWords {
         case "integrity":
             return String(localized: "transfer.failed_damaged", defaultValue: "It arrived damaged. Send it again.")
         default:
-            // The core's queue says these in English, for its log (`store/types.rs`).
-            if detail?.hasPrefix("File was modified") == true {
-                return String(localized: "transfer.failed_changed", defaultValue: "The file changed before it was sent. Send it again.")
-            }
-            if detail?.hasPrefix("File was deleted") == true || detail?.hasPrefix("Cannot read") == true {
-                return String(localized: "transfer.failed_gone", defaultValue: "The file can't be opened any more.")
-            }
-            if detail?.hasPrefix("Expired") == true {
-                return String(localized: "transfer.failed_expired", defaultValue: "It waited too long for \(pc) and was dropped.")
-            }
             return String(localized: "transfer.failed", defaultValue: "It didn't go through. Try again.")
         }
     }

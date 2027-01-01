@@ -88,9 +88,9 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
                 failure == AppUpdater.Reason.Unverified -> stringResource(R.string.update_unverified)
                 failure == AppUpdater.Reason.Withdrawn -> stringResource(R.string.update_withdrawn)
                 failure != null -> stringResource(R.string.update_offline)
-                else -> stringResource(R.string.update_text)
+                else -> null
             }
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             when {
                 state is AppUpdater.State.Downloading && state.total > 0 && !state.waitingForNetwork -> LinearProgressIndicator(
                     progress = { (state.done.toFloat() / state.total).coerceIn(0f, 1f) },
@@ -140,31 +140,28 @@ internal fun SettingsCardScope.UpdateCheckRow(updater: AppUpdater) {
         BlockRow(SettingRow.UPDATE_CHECK.key) { UpdatePanel(updater, state, update, Modifier.fillMaxWidth()) }
         return
     }
+    val checking = stringResource(R.string.update_checking)
+    val upToDate = stringResource(R.string.update_up_to_date_version, BuildConfig.VERSION_NAME)
+    val current = stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME)
     val result = when (val shown = state) {
-        AppUpdater.State.Checking -> stringResource(R.string.update_checking)
-        AppUpdater.State.UpToDate -> stringResource(R.string.update_up_to_date_version, BuildConfig.VERSION_NAME)
+        AppUpdater.State.Checking -> checking
+        AppUpdater.State.UpToDate -> upToDate
         is AppUpdater.State.Failed -> stringResource(
             if (shown.reason == AppUpdater.Reason.Unverified) R.string.update_unverified else R.string.update_check_failed,
         )
-        else -> stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME)
+        else -> current
     }
+    // The button stays, and the row as high as it is: a check often takes no second.
     ActionRow(
         key = SettingRow.UPDATE_CHECK.key,
         title = stringResource(R.string.update_check),
         hint = result,
-        button = if (state is AppUpdater.State.Checking) null else stringResource(R.string.update_check),
+        otherHints = listOf(checking, upToDate, current),
+        button = stringResource(R.string.update_check),
         outlined = true,
+        enabled = state !is AppUpdater.State.Checking,
         onClick = updater::checkNow,
     )
-    if (state is AppUpdater.State.Checking) {
-        BlockRow("help.checking") {
-            if (LocalReducedMotion.current) {
-                LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        }
-    }
 }
 
 /**

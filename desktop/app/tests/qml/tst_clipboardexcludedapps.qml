@@ -58,7 +58,7 @@ Item {
             compare(listRow.title, "Apps kept out of clipboard history")
             compare(listRow.newKey, "clipboard-excluded-apps")
             verify(listRow.searchKeywords.indexOf("exclude") >= 0)
-            verify(listRow.description.indexOf("never saved to clipboard history") >= 0)
+            verify(listRow.description.indexOf("Never saved") >= 0)
 
             Preferences.addClipboardExcludedApp("KeePassXC.exe")
             verify(listRow.description.indexOf("1 on the list") >= 0)
@@ -159,16 +159,16 @@ Item {
             compare(sheet.excludedApps[0].mode, "excluded")
             compare(sheet.excludedApps[1].mode, "excluded")
 
+            // Laid out first: until then it still has the rows it had when it was closed.
+            waitForPolish(findChild(sheet, "excludedAppsList"))
             tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe") !== null)
             const chromeToggle = findChild(sheet, "excludedAppMode:chrome.exe")
             compare(chromeToggle.value, "excluded")
 
-            waitForPolish(findChild(sheet, "excludedAppsList"))
             const historyOnlyLabel = findSegmentLabel(chromeToggle, "History only")
             verify(historyOnlyLabel !== null)
             // Segmented's own tests cover clicks; here pick as its tap does.
             chromeToggle.picked("history_only")
-            // A new mode rebuilds the list, so look the toggle up again.
             tryVerify(() => findChild(sheet, "excludedAppMode:chrome.exe")?.value === "history_only")
             compare(sheet.excludedApps[1].mode, "history_only")
             // Other apps keep their own mode.

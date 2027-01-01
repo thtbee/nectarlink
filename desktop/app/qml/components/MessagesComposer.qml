@@ -34,14 +34,19 @@ Rectangle {
     function send() {
         if (!canSend)
             return
+        // The box holds the text of the conversation shown, or of the new message: only there
+        // does it go. If another one opened that isn't shown yet, it stays in the box.
+        const thread = page.composing ? "" : Messages.thread
+        if (page.draftKey !== page.deviceId + "|" + thread)
+            return
         if (page.composing) {
             const recipients = page.allComposeNumbers()
-            if (recipients.length === 0)
+            if (recipients.length === 0
+                    || !Messages.sendTo(page.deviceId, recipients.join(", "), page.composeName(), input.text))
                 return
-            Messages.sendTo(recipients.join(", "), input.text)
+        } else if (!Messages.send(page.deviceId, thread, input.text)) {
+            return
         }
-        else
-            Messages.send(input.text)
         // Your own message is where you look next, wherever you had scrolled to.
         messageList.positionViewAtBeginning()
         input.text = ""
@@ -50,6 +55,8 @@ Rectangle {
         page.composeRecipients = []
         chatHeader.toField.text = ""
     }
+    // It only fades in: growing with the text, it's in its place at once.
+    Glide { item: composer; comes: true; moves: false }
     anchors.bottom: parent.bottom
     anchors.margins: 16
     height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
@@ -101,6 +108,8 @@ Rectangle {
 
     Flickable {
         id: inputScroll
+        // Room for what reaches below the last line.
+        readonly property real below: Theme.belowLine(input.font.pixelSize)
         anchors.left: simChip.visible ? simChip.right : (attachButton.visible ? attachButton.right : parent.left)
         anchors.leftMargin: simChip.visible || attachButton.visible ? 4 : 18
         anchors.right: sendButton.left
@@ -109,9 +118,11 @@ Rectangle {
         // A single line sits in the middle of the box.
         anchors.topMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
-        contentHeight: input.contentHeight
-        clip: true
+        anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2) - below
+        contentHeight: input.contentHeight + below
+        // Only text that scrolls is cut at the box: the hint's letters reach a little
+        // below a line of an empty box.
+        clip: contentHeight > height + 1
         boundsBehavior: Flickable.StopAtBounds
         FieldArea {
             id: input
@@ -139,8 +150,8 @@ Rectangle {
             onCursorRectangleChanged: {
                 if (cursorRectangle.y < inputScroll.contentY)
                     inputScroll.contentY = cursorRectangle.y
-                else if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height)
-                    inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
+                else if (cursorRectangle.y + cursorRectangle.height + inputScroll.below > inputScroll.contentY + inputScroll.height)
+                    inputScroll.contentY = cursorRectangle.y + cursorRectangle.height + inputScroll.below - inputScroll.height
             }
             Txt {
                 visible: Theme.hintShown(input)
@@ -149,7 +160,7 @@ Rectangle {
                 elide: Text.ElideRight
                 width: input.width
                 text: composer.chatReplyDisabled
-                    ? qsTranslate("MessagesPage", "Replies are available while the notification is active on your phone")
+                    ? qsTranslate("MessagesPage", "Its notification is gone, so you can't reply")
                     : composer.isChat
                         ? qsTranslate("MessagesPage", "Reply in %1…").arg(Messages.currentAppName)
                         : composer.groupBlocked
@@ -183,8 +194,9 @@ Rectangle {
     Txt {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        anchors.bottom: attachmentBar.visible ? attachmentBar.top : parent.top
-        anchors.bottomMargin: 4
+        anchors.bottom: parent.top
+        // Above the picture to send, which stands on the box.
+        anchors.bottomMargin: 4 + (attachmentBar.visible ? attachmentBar.height + 8 : 0)
         visible: !composer.isChat && input.text.length > 120
         role: "bodySmall"
         muted: true

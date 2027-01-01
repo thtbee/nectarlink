@@ -56,7 +56,15 @@ import app.nectarlink.core.ScreenShape
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Locale
+import java.util.concurrent.Executor
 import kotlin.math.abs
+
+/**
+ * Where the monitors below hear Android's changes when they're given no other handler. Core gives
+ * them a thread of its own: each change makes them ask the system several things, and on some
+ * phones one such call takes long enough for the app to stop responding (#1528).
+ */
+private fun mainThread() = Handler(Looper.getMainLooper())
 
 internal fun normalizeArgbSeed(argb: Int): UInt = (argb.toUInt() or 0xFF00_0000u)
 
@@ -119,14 +127,17 @@ fun materialYouAccent(
         normalizeArgbSeed(context.getColor(android.R.color.system_accent1_500))
     }.getOrNull()
     val secure = parseSecureOverlaySeed(context)
-    val wp = (wallpaperColors?.primaryColor?.toArgb()
-        ?: runCatching {
-            val wm = context.getSystemService(WallpaperManager::class.java)
-            (wm?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                ?: wm?.getWallpaperColors(WallpaperManager.FLAG_LOCK))
-                ?.primaryColor
-                ?.toArgb()
-        }.getOrNull())?.let(::normalizeArgbSeed)
+    // Only looked up when it decides: Android may have to work the colours out from the picture first.
+    val wp by lazy(LazyThreadSafetyMode.NONE) {
+        (wallpaperColors?.primaryColor?.toArgb()
+            ?: runCatching {
+                val wm = context.getSystemService(WallpaperManager::class.java)
+                (wm?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                    ?: wm?.getWallpaperColors(WallpaperManager.FLAG_LOCK))
+                    ?.primaryColor
+                    ?.toArgb()
+            }.getOrNull())?.let(::normalizeArgbSeed)
+    }
 
     // On Samsung One UI, when the user hasn't enabled One UI's optional Color Palette
     // toggle, system_accent1_500 is a static stock slate-blue (0xFF697E9B). Prefer the
@@ -455,8 +466,15 @@ fun batteryFrom(context: Context, intent: Intent): Battery? {
 private fun batterySaverOn(context: Context): Boolean =
     context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
 
-/** Reports the battery, and its saver going on or off, whenever it changes meaningfully. */
-class BatteryMonitor(private val context: Context, private val onChange: (Battery) -> Unit) {
+/**
+ * Reports the battery, and its saver going on or off, whenever it changes meaningfully.
+ * Everything but the constructor runs on [handler]'s thread.
+ */
+class BatteryMonitor(
+    private val context: Context,
+    private val handler: Handler = mainThread(),
+    private val onChange: (Battery) -> Unit,
+) {
     private var last: Battery? = null
 
     private val receiver = object : BroadcastReceiver() {
@@ -482,6 +500,8 @@ class BatteryMonitor(private val context: Context, private val onChange: (Batter
             context,
             receiver,
             IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) },
+            null,
+            handler,
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
@@ -561,11 +581,15 @@ internal fun networkTypeLabel(networkType: Int, overrideNetworkType: Int = 0): S
  * Event-driven cellular and Wi-Fi signal monitor. Uses Android system callbacks
  * without polling and without requiring any new permissions.
  */
-class SignalMonitor(private val context: Context, private val onChange: (SignalSnapshot) -> Unit) {
+class SignalMonitor(
+    private val context: Context,
+    private val handler: Handler = mainThread(),
+    private val onChange: (SignalSnapshot) -> Unit,
+) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val wifiManager = context.applicationContext.getSystemService(WifiManager::class.java)
     private val telephony = context.getSystemService(TelephonyManager::class.java)
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor = Executor { command -> handler.post(command) }
     private val stateLock = Any()
 
     private var current = SignalSnapshot()
@@ -744,7 +768,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
             val request = NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
-            connectivity?.registerNetworkCallback(request, wifiNetworkCallback, mainHandler)
+            connectivity?.registerNetworkCallback(request, wifiNetworkCallback, handler)
         }
         @Suppress("DEPRECATION")
         runCatching {
@@ -752,7 +776,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
                 addAction(WifiManager.RSSI_CHANGED_ACTION)
                 addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
             }
-            ContextCompat.registerReceiver(context, wifiReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(context, wifiReceiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -764,7 +788,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
                         emitIfChanged()
                     }
                 }
-                if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, sigCb) }.isSuccess) {
+                if (runCatching { tm.registerTelephonyCallback(executor, sigCb) }.isSuccess) {
                     val stillRunning = synchronized(stateLock) {
                         if (running) {
                             signalCallback = sigCb
@@ -786,7 +810,7 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
                         )
                     }
                 }
-                if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, dispCb) }.isSuccess) {
+                if (runCatching { tm.registerTelephonyCallback(executor, dispCb) }.isSuccess) {
                     val stillRunning = synchronized(stateLock) {
                         if (running) {
                             displayInfoCallback = dispCb
@@ -1066,19 +1090,30 @@ class NetworkMonitor(private val context: Context, private val onChange: (defaul
  * Listens for NectarLink appearance preference changes, media artwork color
  * changes, and Material You wallpaper/configuration color changes without polling.
  */
-class AccentMonitor(private val context: Context, private val onChange: (UInt?) -> Unit) {
+class AccentMonitor(
+    private val context: Context,
+    private val handler: Handler = mainThread(),
+    private val onChange: (UInt?) -> Unit,
+) {
     private var lastReported: UInt? = null
-    private var activeMediaColor: UInt? = null
-    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var activeMediaColor: UInt? = null
     private val prefs = runCatching {
         context.applicationContext.getSharedPreferences("appearance", Context.MODE_PRIVATE)
     }.getOrNull()
 
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        emitIfChanged()
+        emitSoon()
     }
 
-    private val secureObserver = object : android.database.ContentObserver(mainHandler) {
+    private val emit = Runnable { emitIfChanged() }
+
+    /** Android tells of a setting and of a new configuration on the main thread: looked at on [handler]'s. */
+    private fun emitSoon() {
+        handler.removeCallbacks(emit)
+        handler.post(emit)
+    }
+
+    private val secureObserver = object : android.database.ContentObserver(handler) {
         override fun onChange(selfChange: Boolean) {
             emitIfChanged()
         }
@@ -1097,7 +1132,7 @@ class AccentMonitor(private val context: Context, private val onChange: (UInt?) 
 
     private val componentCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
-            emitIfChanged()
+            emitSoon()
         }
 
         @Deprecated("Deprecated in Java")
@@ -1117,11 +1152,11 @@ class AccentMonitor(private val context: Context, private val onChange: (UInt?) 
         }
     }
 
-    @Synchronized
+    /** The colour of what plays now. From any thread, without waiting for a look at the colours. */
     fun updateMediaColor(color: UInt?) {
         if (activeMediaColor == color) return
         activeMediaColor = color
-        emitIfChanged()
+        emitSoon()
     }
 
     @Synchronized
@@ -1141,7 +1176,7 @@ class AccentMonitor(private val context: Context, private val onChange: (UInt?) 
             colorsListener?.let { listener ->
                 runCatching {
                     context.getSystemService(WallpaperManager::class.java)
-                        ?.addOnColorsChangedListener(listener, mainHandler)
+                        ?.addOnColorsChangedListener(listener, handler)
                 }
             }
         }

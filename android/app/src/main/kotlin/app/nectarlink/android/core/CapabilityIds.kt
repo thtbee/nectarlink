@@ -294,6 +294,13 @@ object CapabilityIds {
     const val INPUT_GESTURES = "input.gestures"
 
     /**
+     * With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes
+     * Insert, Print Screen, the volume and media keys and signs as `key`. Sent by pc/windows,
+     * pc/linux, pc/macos. Needed by input.hold: desktop.
+     */
+    const val INPUT_HOLD = "input.hold"
+
+    /**
      * Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated,
      * for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no
      * presentation or controller). Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed
@@ -312,6 +319,19 @@ object CapabilityIds {
      * typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
      */
     const val INPUT_POSITIONS = "input.positions"
+
+    /**
+     * Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+     * open. Sent by phone/android.
+     */
+    const val INPUT_RUMBLE = "input.rumble"
+
+    /**
+     * Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+     * which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
+     * pc/windows.
+     */
+    const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
 
     /**
      * Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
@@ -365,6 +385,12 @@ object CapabilityIds {
     const val MIC_STREAM = "mic.stream"
 
     /**
+     * With `mirror.virtual_display`: an app window can go on with what its app has open on the
+     * phone (`continue_open`), and gives it back when it closes. Sent by phone/android.
+     */
+    const val MIRROR_APP_CONTINUE = "mirror.app_continue"
+
+    /**
      * Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
      * `app_user`). Sent by phone/android, pc/windows, pc/linux, pc/macos.
      */
@@ -376,6 +402,12 @@ object CapabilityIds {
      * a preinstalled one. Sent by phone/android. Needed by mirroring.app_list_all: phone.
      */
     const val MIRROR_APPS_ALL = "mirror.apps.all"
+
+    /**
+     * Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in
+     * `mirror.apps` with its icon's `icon_rev`. Sent by phone/android.
+     */
+    const val MIRROR_APPS_ICONS = "mirror.apps.icons"
 
     /**
      * Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps`
@@ -431,6 +463,12 @@ object CapabilityIds {
     const val MIRROR_CAPTURE_PC = "mirror.capture.pc"
 
     /**
+     * Can be asked to show its screen on another phone or tablet: its user answers each time. Sent
+     * by phone/android. Needed by pair.screen: peer.
+     */
+    const val MIRROR_CAPTURE_PHONE = "mirror.capture.phone"
+
+    /**
      * Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
      * pc/windows, pc/linux.
      */
@@ -443,6 +481,12 @@ object CapabilityIds {
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
+     * With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+     * in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+     */
+    const val MIRROR_DESKTOP = "mirror.desktop"
+
+    /**
      * Lists its screens (`mirror.displays`) and shares the one a phone picks
      * (`MirrorStart.display`). Sent by pc/windows, pc/linux.
      */
@@ -453,6 +497,12 @@ object CapabilityIds {
      * pc/linux. Needed by mirroring.control: phone.
      */
     const val MIRROR_INPUT = "mirror.input"
+
+    /**
+     * Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+     * Sent by phone/android.
+     */
+    const val MIRROR_INPUT_MOUSE = "mirror.input.mouse"
 
     /**
      * Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -472,6 +522,12 @@ object CapabilityIds {
      * it's mirrored or has the PC's mouse. Sent by phone/android.
      */
     const val MIRROR_LOCK = "mirror.lock"
+
+    /**
+     * Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up
+     * to 3840, on Wayland also one made for it. Sent by pc/windows, pc/linux.
+     */
+    const val MIRROR_MONITOR = "mirror.monitor"
 
     /**
      * Opens a notification's own screen in its app's window when it's clicked on the PC
@@ -505,11 +561,24 @@ object CapabilityIds {
     const val MIRROR_POINTER_EDGES = "mirror.pointer.edges"
 
     /**
+     * With `mirror.pointer`: takes the moves of the PC's mouse as totals, in datagrams, so a lost
+     * packet holds up nothing, and evens out what a pause of the network held back. Sent by
+     * phone/android, pc/windows, pc/linux, pc/macos.
+     */
+    const val MIRROR_POINTER_MOTION = "mirror.pointer.motion"
+
+    /**
      * With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
      * `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
      * twice the window's logical size and no `dpi`. Sent by phone/android.
      */
     const val MIRROR_RESIZE_DPI = "mirror.resize.dpi"
+
+    /**
+     * Shows a PC again what it saw until the connection was lost, its screen or an app window,
+     * without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+     */
+    const val MIRROR_RESUME = "mirror.resume"
 
     /**
      * Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
@@ -543,6 +612,12 @@ object CapabilityIds {
      * Sent by pc/windows, pc/linux, pc/macos. Needed by mirroring.view_from_phone: desktop.
      */
     const val MIRROR_VIEW_ASK = "mirror.view.ask"
+
+    /**
+     * Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+     * phone/android. Needed by pair.screen: here.
+     */
+    const val MIRROR_VIEW_PHONE = "mirror.view.phone"
 
     /**
      * Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android.
@@ -633,6 +708,13 @@ object CapabilityIds {
     const val PC_AUDIO_OUTPUTS = "pc.audio.outputs"
 
     /**
+     * Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and
+     * changes it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by
+     * device.pc_brightness: desktop.
+     */
+    const val PC_BRIGHTNESS = "pc.brightness"
+
+    /**
      * Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * device.pc_actions: desktop.
      */
@@ -693,6 +775,12 @@ object CapabilityIds {
     const val PHOTOS_DELETE_ASK = "photos.delete.ask"
 
     /**
+     * Sends photos and videos with the place they were taken still in them. Sent by phone/android,
+     * phone/ios.
+     */
+    const val PHOTOS_PLACE = "photos.place"
+
+    /**
      * Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends
      * files on request. Sent by phone/android, phone/ios. Needed by files.recent_photos: phone.
      * Comes with the photos permission.
@@ -717,7 +805,7 @@ object CapabilityIds {
     /**
      * Says whether it can move photos to its trash: a phone with this and without `photos.trash`
      * can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move. Sent by
-     * phone/android.
+     * phone/android, phone/ios.
      */
     const val PHOTOS_TRASH_CHECK = "photos.trash-check"
 
@@ -946,6 +1034,13 @@ object CapabilityIds {
      */
     const val WALLPAPER_SEND = "wallpaper.send"
 
+    /**
+     * Shows its user a Wi-Fi network another device sends, and adds it when they agree. Sent by
+     * phone/android, pc/windows, pc/linux, pc/macos. Needed by device.wifi_share: phone,
+     * device.wifi_share: desktop.
+     */
+    const val WIFI_JOIN = "wifi.join"
+
     /** Every ID above, sorted. */
     val ALL: List<String> = listOf(
         ADB_PROOF,
@@ -998,9 +1093,12 @@ object CapabilityIds {
         INPUT_ASSIST_BLOCKED,
         INPUT_GAMEPAD,
         INPUT_GESTURES,
+        INPUT_HOLD,
         INPUT_INJECT,
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
+        INPUT_RUMBLE,
+        INPUT_SECURE_DESKTOP,
         LINK_OPEN,
         LINK_REST,
         MEDIA_CONTROL,
@@ -1009,8 +1107,10 @@ object CapabilityIds {
         MEDIA_WATCH,
         MIC_LISTEN,
         MIC_STREAM,
+        MIRROR_APP_CONTINUE,
         MIRROR_APP_PROFILES,
         MIRROR_APPS_ALL,
+        MIRROR_APPS_ICONS,
         MIRROR_APPS_MANAGE,
         MIRROR_APPS_UNINSTALL,
         MIRROR_APPS_UNINSTALL_ASK,
@@ -1020,24 +1120,31 @@ object CapabilityIds {
         MIRROR_CAMERA,
         MIRROR_CAPTURE,
         MIRROR_CAPTURE_PC,
+        MIRROR_CAPTURE_PHONE,
         MIRROR_CAPTURE_SOUND,
         MIRROR_DECODE_HEVC,
+        MIRROR_DESKTOP,
         MIRROR_DISPLAYS,
         MIRROR_INPUT,
+        MIRROR_INPUT_MOUSE,
         MIRROR_LISTEN,
         MIRROR_LISTEN_ASK,
         MIRROR_LOCK,
+        MIRROR_MONITOR,
         MIRROR_NOTIFICATION_LINK,
         MIRROR_PACE,
         MIRROR_PEN,
         MIRROR_POINTER,
         MIRROR_POINTER_EDGES,
+        MIRROR_POINTER_MOTION,
         MIRROR_RESIZE_DPI,
+        MIRROR_RESUME,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
         MIRROR_VIEW,
         MIRROR_VIEW_ASK,
+        MIRROR_VIEW_PHONE,
         MIRROR_VIRTUAL_DISPLAY,
         MIRROR_VOLUME,
         MIRROR_WINDOWS,
@@ -1052,6 +1159,7 @@ object CapabilityIds {
         OS_HARMONY,
         PC_AUDIO,
         PC_AUDIO_OUTPUTS,
+        PC_BRIGHTNESS,
         PC_POWER,
         PC_POWER_HIBERNATE,
         PC_POWER_RESTART,
@@ -1062,6 +1170,7 @@ object CapabilityIds {
         PERM_ASK,
         PHOTOS_BACKUP,
         PHOTOS_DELETE_ASK,
+        PHOTOS_PLACE,
         PHOTOS_READ,
         PHOTOS_SHOW,
         PHOTOS_STREAM,
@@ -1108,5 +1217,6 @@ object CapabilityIds {
         UNLOCK_PC_FROM_PHONE,
         UPDATE_HINT,
         WALLPAPER_SEND,
+        WIFI_JOIN,
     )
 }

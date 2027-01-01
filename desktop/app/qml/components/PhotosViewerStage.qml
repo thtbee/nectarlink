@@ -10,6 +10,21 @@ Item {
     required property Item viewerBar
 
     property alias stageImage: stageImage
+    // The large picture is read once the viewer is nearly open: the tile's own
+    // is there meanwhile, and a large one coming in would hold up the way.
+    property bool large: true
+
+    // Another photo comes from the side it was on. While one is on its way,
+    // the next is just there: held down, the arrow keys leaf through.
+    function turnTo(way) {
+        if (!turn.moving)
+            turn.come((Qt.application.layoutDirection === Qt.RightToLeft ? -way : way) * Theme.pageTravel, 0)
+    }
+    Glide {
+        id: turn
+        objectName: "stageTurn"
+        item: stageImage
+    }
     anchors.top: viewerBar.bottom
     anchors.bottom: parent.bottom
     width: parent.width
@@ -19,7 +34,7 @@ Item {
         onTapped: (point) => page.showPhotoMenu(page.actionIds, null, stage,
                                                 point.position.x, point.position.y)
     }
-    readonly property bool zoomable: page.viewedItem !== null && !page.viewedItem.isVideo
+    readonly property bool zoomable: page.shownItem !== null && !page.shownItem.isVideo
 
     // Zoom (#587) and rotate (#1503), in ZoomImage: the wheel, a double click,
     // dragging, and 90° turns.
@@ -29,18 +44,21 @@ Item {
         anchors.fill: parent
         zoomable: stage.zoomable
         // Each photo opens fitted.
-        resetKey: page.viewerId
+        resetKey: page.shownItem ? page.shownItem.id : ""
+        preview: page.shownItem ? page.shownItem.thumb || "" : ""
+        // As the grid's tiles read it.
+        previewSize: Qt.size(256, 256)
         // The full photo couldn't be shown here (HEIC, which Qt can't
         // read, from a phone app before 0.1.6, which sends no JPEG of
         // it, #559): the preview stays, and Open in Photos shows it.
         property bool fullFailed: false
-        readonly property string fullUrl: page.viewedItem && !page.viewedItem.isVideo && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
+        readonly property string fullUrl: page.shownItem && !page.shownItem.isVideo && page.shownItem.fullUrl ? page.shownItem.fullUrl : ""
         onFullUrlChanged: fullFailed = false
         source: {
-            if (!page.viewedItem) return ""
+            if (!page.shownItem || !stage.large) return ""
             if (fullUrl.length > 0 && !fullFailed)
                 return fullUrl
-            return page.viewedItem.thumb || ""
+            return page.shownItem.thumb || ""
         }
         onStatusChanged: if (status === Image.Error && fullUrl.length > 0 && source == fullUrl) fullFailed = true
     }
@@ -49,7 +67,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 20
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: stageImage.fullFailed && page.viewedItem !== null && !page.viewedItem.isVideo
+        visible: stageImage.fullFailed && page.shownItem !== null && !page.shownItem.isVideo
         width: Math.min(parent.width - 48, cannotShow.implicitWidth + 28)
         height: cannotShow.implicitHeight + 16
         radius: Theme.radiusMd
@@ -70,10 +88,10 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 20
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: page.viewedItem !== null
-            && !page.viewedItem.isVideo
-            && (!page.viewedItem.fullUrl || page.viewedItem.fullUrl.length === 0)
-            && Photos.busyItem === page.viewedItem.id
+        visible: page.shownItem !== null
+            && !page.shownItem.isVideo
+            && (!page.shownItem.fullUrl || page.shownItem.fullUrl.length === 0)
+            && Photos.busyItem === page.shownItem.id
         height: 32
         width: loadingRow.implicitWidth + 24
         radius: Theme.pill(height)
@@ -115,8 +133,8 @@ Item {
     Rectangle {
         id: playOverlayBtn
         anchors.centerIn: parent
-        visible: page.viewedItem !== null && !!page.viewedItem.isVideo && !page.videoStarted
-        readonly property bool busy: Photos.saving && page.viewedItem !== null && Photos.busyItem === page.viewedItem.id
+        visible: page.shownItem !== null && !!page.shownItem.isVideo && !page.videoStarted
+        readonly property bool busy: Photos.saving && page.shownItem !== null && Photos.busyItem === page.shownItem.id
         enabled: !Photos.saving
         width: 76; height: 76
         radius: 38
@@ -125,7 +143,7 @@ Item {
         border.color: "#ffffff"
         opacity: enabled || busy ? 1 : 0.45
         scale: playTap.pressed && enabled ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        Lively on scale {}
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTranslate("PhotosPage", "Play video")

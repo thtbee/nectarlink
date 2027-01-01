@@ -17,6 +17,10 @@ use nectarlink_protocol::{
 
 use crate::events::ConnectionPath;
 
+/// The [`UpgradeAction::EnableAddon`] for a PC that lacks what it takes to show its screen: on
+/// Linux with Wayland, GStreamer's PipeWire plugin.
+pub const PC_SCREEN: &str = "pc_screen";
+
 /// Which device of a pair a requirement is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
@@ -425,6 +429,9 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("toggles", true),
     ("pc_actions", true),
     ("mirroring", true),
+    // Another phone or tablet may ask for this one's screen: its user still
+    // answers each time, and `mirroring` says nothing about a phone.
+    ("phone_screen", true),
     ("webcam", true),
     // The phone asks its user each time a PC wants its microphone.
     ("mic", true),
@@ -451,6 +458,9 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("backup", false),
     // Backing up a phone's contacts on a PC is opt-in on both sides (#1591).
     ("contacts_backup", false),
+    // Giving that device one Wi-Fi network, or taking one from it (#1781): each needs a
+    // tap on both devices.
+    ("wifi_share", true),
 ];
 
 /// The default for a toggle, or `None` if no such toggle exists.
@@ -669,6 +679,13 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             }
             let role = facts.role().unwrap_or(Role::Phone);
             match unlock {
+                // The other capability came to PCs in the same version, and needs nothing
+                // there: that app is new enough, and something of its system is missing.
+                Unlock::UpdateApp
+                    if id == cap::MIRROR_CAPTURE_PC && facts.caps.contains(cap::BACKUP_CONTACTS_SHOW) =>
+                {
+                    Check::Unlockable(Upgrade::new(UpgradeAction::EnableAddon(PC_SCREEN)))
+                }
                 Unlock::Permission(p) => Check::Unlockable(Upgrade::new(UpgradeAction::GrantPermission(p))),
                 Unlock::Addon(addon) => Check::Unlockable(Upgrade::new(UpgradeAction::EnableAddon(addon))),
                 Unlock::Power(_) | Unlock::UpdateApp => {
@@ -788,13 +805,21 @@ struct Summary {
     impossible: Option<UnsupportedReason>,
 }
 
+/// Switches that came in the same version as what they're for, after 0.1.7. Only for these does
+/// a phone that doesn't offer it have no switch either: any other may leave something out for
+/// its own reasons, as unlocking without a fingerprint set up, and still has the switch.
+const NEWER_THAN_SOME_APPS: &[&str] = &[crate::backup::CONTACTS_TOGGLE, crate::wifi_share::TOGGLE];
+
 fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
     let mut summary = Summary { met: true, upgrade: None, impossible: None };
+    let update_phone = UpgradeAction::UpdateApp(Role::Phone);
+    let mut phone_too_old = false;
     for req in requires {
         match check(req, ctx) {
             Check::Met => {}
             Check::Unlockable(upgrade) => {
                 summary.met = false;
+                phone_too_old |= upgrade.action == update_phone;
                 // Keep the first of equally easy upgrades (declaration order).
                 if summary.upgrade.is_none_or(|best| upgrade.effort < best.effort) {
                     summary.upgrade = Some(upgrade);
@@ -805,6 +830,13 @@ fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
                 summary.impossible.get_or_insert(reason);
             }
         }
+    }
+    // An app too old for the feature has no switch for it to turn on.
+    if phone_too_old
+        && let Some(Upgrade { action: UpgradeAction::AllowOnPhone(toggle), .. }) = summary.upgrade
+        && NEWER_THAN_SOME_APPS.contains(&toggle)
+    {
+        summary.upgrade = Some(Upgrade::new(update_phone));
     }
     summary
 }

@@ -58,6 +58,10 @@ struct Problem: Identifiable, Equatable, Sendable {
             case .clipboardImageTooLarge:
                 String(localized: "problem.picture_too_large", defaultValue: "The picture is too large for the clipboard. Send it as a file.")
             }
+        case .PcUnlockRefused(let reason) where reason == .tooOften:
+            return String(
+                localized: "problem.unlock_too_often", defaultValue: "\(pc) was asked to unlock too often. Wait 15 minutes, or unlock it on the PC."
+            )
         case .InvalidPairingLink:
             return String(localized: "problem.not_our_code", defaultValue: "That isn't a NectarLink code.")
         case .Network:

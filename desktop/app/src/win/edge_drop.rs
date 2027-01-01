@@ -23,7 +23,6 @@ use std::{
     },
 };
 
-use nectarlink_core::DeviceId;
 use windows::{
     Win32::{
         Foundation::{
@@ -72,7 +71,10 @@ use windows::{
 };
 
 use super::pointer_hooks;
-use crate::pointer_flow;
+use crate::{
+    pointer_flow::{self, Edge},
+    pointer_out,
+};
 
 const WM_APP_DRAG_STARTED: u32 = WM_APP + 1;
 const WM_APP_SYNC_CAPTURE: u32 = WM_APP + 6;
@@ -83,7 +85,7 @@ const HOVER_ALPHA: u8 = 110;
 
 const STRIP_WIDTH_PX: i32 = 4;
 const PHONE_STRIP_DIP: i32 = 8;
-/// Thinner along the top, where a maximized window takes drops of its own.
+/// Thinner along the top and bottom, where a maximized window takes drops of its own.
 const PHONE_TOP_STRIP_DIP: i32 = 4;
 // Logical size of EdgeDropWindow.qml, before Qt processes a monitor DPI change.
 const PILL_WINDOW_W_LOGICAL: i32 = 296;
@@ -160,7 +162,7 @@ pub fn configure(enabled: bool, side: &str) {
     sync_running();
 }
 
-pub(super) fn pointer_target_changed() {
+pub(crate) fn pointer_target_changed() {
     sync_running();
 }
 
@@ -191,7 +193,7 @@ fn standalone_enabled() -> bool {
 
 fn sync_running() {
     let mut guard = lock(&WORKER);
-    let want = !STOPPED.load(Ordering::Acquire) && (standalone_enabled() || pointer_hooks::is_configured());
+    let want = !STOPPED.load(Ordering::Acquire) && (standalone_enabled() || pointer_out::is_configured());
     match (want, guard.as_ref()) {
         (true, None) => {
             *guard = start_worker();
@@ -555,7 +557,7 @@ fn monitor_rects() -> Option<Vec<RECT>> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Standalone(Side),
-    Phone(DeviceId, pointer_flow::Side),
+    Phone(Edge),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -581,14 +583,17 @@ fn strip_wanted(
     if refused.load(Ordering::Relaxed) { None } else { strip() }
 }
 
-/// Whether the top edge, which `strip` is along, is a window's at the column
-/// `x`: its tabs or title take the drop there, not the phone.
+/// Whether the top or bottom edge, which `strip` is along, is a window's at the
+/// column `x`: its tabs or title take the drop there, not the phone.
 fn is_a_windows(strip: &Strip, x: i32) -> bool {
-    let Mode::Phone(_, pointer_flow::Side::Top) = strip.mode else { return false };
+    let Mode::Phone(edge) = strip.mode else { return false };
+    if !edge.side.is_level() {
+        return false;
+    }
     let x = x.clamp(strip.rect.left, (strip.rect.right - 1).max(strip.rect.left));
-    let screen = pointer_hooks::screen_at(x, strip.rect.top);
-    // Under the strip, which covers the edge itself.
-    pointer_hooks::at_the_top(screen, x, strip.rect.bottom) != pointer_flow::AtTop::Nothing
+    // Beside the strip, which covers the edge itself.
+    let row = if edge.side == pointer_flow::Side::Bottom { strip.rect.top - 1 } else { strip.rect.bottom };
+    pointer_hooks::at_the_edge(edge.side, edge.screen, x, row) != pointer_flow::AtEdge::Nothing
 }
 
 fn strip_for_drag() -> Option<Strip> {
@@ -604,60 +609,68 @@ fn strip_for_drag() -> Option<Strip> {
     let mon = info.rcMonitor;
     let work = info.rcWork;
     let dpi = monitor_dpi(monitor);
-    let phone = pointer_hooks::phone_drop_target().and_then(|(device, side)| {
-        // With a screen above this one, its top edge leads there.
-        let screen =
-            pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
-        if side.is_level() && !pointer_flow::faces_up(&pointer_hooks::screens(), screen) {
-            return None;
-        }
-        let rect = phone_strip(pointer_hooks::desktop(), mon, work, side, dpi)?;
-        let strip = Strip { mode: Mode::Phone(device, side), rect, work, dpi };
-        (!is_a_windows(&strip, x)).then_some(strip)
-    });
+    // Only one window: at the edge nearest to the cursor.
+    let phone = pointer_out::drop_edges()
+        .into_iter()
+        .filter_map(|edge| {
+            let rect = phone_strip(&edge, mon, work, dpi)?;
+            Some(Strip { mode: Mode::Phone(edge), rect, work, dpi })
+        })
+        .filter(|strip| !is_a_windows(strip, x))
+        .min_by_key(|strip| from_strip(strip, pt));
     let standalone = if standalone_enabled() { standalone_strip(mon, work, pt.y, dpi) } else { None };
     // Both modes can be available on opposite sides. Keep one window on the
     // nearer edge, with the phone taking precedence when they share an edge.
     match (phone, standalone) {
         (Some(phone), Some(standalone)) => {
-            let level = matches!(phone.mode, Mode::Phone(_, side) if side.is_level());
-            let distance = |r: RECT| {
-                let across = pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
-                // A strip along the top is over every column.
-                if level { across.max(pt.y.abs_diff(pt.y.clamp(r.top, r.bottom - 1))) } else { across }
-            };
-            if distance(phone.rect) <= distance(standalone.rect) { Some(phone) } else { Some(standalone) }
+            let nearer = from_strip(&phone, pt) <= from_strip(&standalone, pt);
+            Some(if nearer { phone } else { standalone })
         }
         _ => phone.or(standalone),
     }
 }
 
-fn phone_strip(
-    desk: pointer_flow::Bounds,
-    mon: RECT,
-    work: RECT,
-    side: pointer_flow::Side,
-    dpi: u32,
-) -> Option<RECT> {
-    if mon.left >= mon.right || work.top >= work.bottom || work.left >= work.right {
+/// How far `at` is from `strip`.
+fn from_strip(strip: &Strip, at: POINT) -> u32 {
+    let r = strip.rect;
+    let across = at.x.abs_diff(at.x.clamp(r.left, r.right - 1));
+    let down = at.y.abs_diff(at.y.clamp(r.top, r.bottom - 1));
+    across.max(down)
+}
+
+/// The strip along `edge`, where the monitor `mon` with the work area `work` is
+/// the one it's on, as far as no other monitor is against it. Not with a
+/// taskbar there.
+fn phone_strip(edge: &Edge, mon: RECT, work: RECT, dpi: u32) -> Option<RECT> {
+    use pointer_flow::Side;
+    let screen = edge.screen;
+    if (mon.left, mon.top, mon.right, mon.bottom) != (screen.left, screen.top, screen.right, screen.bottom) {
         return None;
     }
-    if side == pointer_flow::Side::Top {
-        // Not with a taskbar there.
-        let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
-        return (work.top == mon.top).then(|| RECT { bottom: work.top + height, ..work });
+    let free = edge.free;
+    let mut strip = if edge.side.is_level() {
+        RECT { left: work.left.max(free.0), right: work.right.min(free.1), ..work }
+    } else {
+        RECT { top: work.top.max(free.0), bottom: work.bottom.min(free.1), ..work }
+    };
+    if strip.left >= strip.right || strip.top >= strip.bottom {
+        return None;
     }
     let width = scale_for_dpi(PHONE_STRIP_DIP, dpi).clamp(1, mon.right - mon.left);
-    let (left, right) = match side {
-        pointer_flow::Side::Left if mon.left == desk.left && work.left == mon.left => {
-            (mon.left, mon.left + width)
+    match edge.side {
+        Side::Left if work.left == mon.left => strip.right = mon.left + width,
+        Side::Right if work.right == mon.right => strip.left = mon.right - width,
+        Side::Top if work.top == mon.top => {
+            let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
+            strip.bottom = work.top + height;
         }
-        pointer_flow::Side::Right if mon.right == desk.right && work.right == mon.right => {
-            (mon.right - width, mon.right)
+        Side::Bottom if work.bottom == mon.bottom => {
+            let height = scale_for_dpi(PHONE_TOP_STRIP_DIP, dpi).clamp(1, work.bottom - work.top);
+            strip.top = work.bottom - height;
         }
         _ => return None,
-    };
-    Some(RECT { left, right, ..work })
+    }
+    Some(strip)
 }
 
 fn standalone_strip(mon: RECT, work: RECT, y: i32, dpi: u32) -> Option<Strip> {
@@ -1108,7 +1121,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                 Mode::Standalone(side) => {
                     side == current_side() && standalone_enabled() && has_online_phone()
                 }
-                Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
+                Mode::Phone(edge) => pointer_out::drop_edges().contains(&edge),
             };
             if !enabled {
                 return Ok(());
@@ -1206,13 +1219,9 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
                             crate::bridge::clipboard_overlays::on_edge_drop_files(paths, shift_held(keys));
                             true
                         }
-                        Mode::Phone(device, side) => {
-                            let (x, y) = match side {
-                                pointer_flow::Side::Left => (strip.rect.left, pt.y),
-                                pointer_flow::Side::Right => (strip.rect.right - 1, pt.y),
-                                pointer_flow::Side::Top => (pt.x, strip.rect.top),
-                            };
-                            pointer_hooks::queue_file_drop((device, side), x, y, paths)
+                        Mode::Phone(edge) => {
+                            let (x, y) = edge.nearest(pt.x, pt.y);
+                            pointer_out::queue_file_drop(edge, x, y, paths)
                         }
                     }
                 };
@@ -1560,21 +1569,37 @@ mod tests {
     }
 
     #[test]
-    fn phone_strip_stays_on_the_outer_work_area_at_each_monitors_scale() {
-        use pointer_flow::{Bounds, Side};
-        let desk = Bounds { left: -1280, top: -300, right: 1920, bottom: 1080 };
+    fn phone_strip_stays_on_the_work_area_of_its_monitor_at_its_scale() {
+        use pointer_flow::Side;
         let left = rect(-1280, -300, 0, 724);
         let left_work = rect(-1280, -300, 0, 684);
         let right = rect(0, 0, 1920, 1080);
-        assert_eq!(phone_strip(desk, left, left_work, Side::Left, 144), Some(rect(-1280, -300, -1268, 684)));
-        assert_eq!(phone_strip(desk, right, right, Side::Right, 96), Some(rect(1912, 0, 1920, 1080)));
-        assert_eq!(phone_strip(desk, left, left_work, Side::Right, 144), None);
-        assert_eq!(phone_strip(desk, right, right, Side::Left, 96), None);
-        assert_eq!(phone_strip(desk, right, rect(0, 0, 1880, 1080), Side::Right, 96), None);
+        let strip = |mon, side, work, dpi| phone_strip(&edge(mon, side), mon, work, dpi);
+        assert_eq!(strip(left, Side::Left, left_work, 144), Some(rect(-1280, -300, -1268, 684)));
+        assert_eq!(strip(right, Side::Right, right, 96), Some(rect(1912, 0, 1920, 1080)));
+        assert_eq!(phone_strip(&edge(left, Side::Left), right, right, 96), None, "another monitor's");
+        assert_eq!(strip(right, Side::Right, rect(0, 0, 1880, 1080), 96), None, "a taskbar there");
         // Along the top of whichever screen it is, unless a taskbar is there.
-        assert_eq!(phone_strip(desk, left, left_work, Side::Top, 144), Some(rect(-1280, -300, 0, -294)));
-        assert_eq!(phone_strip(desk, right, right, Side::Top, 96), Some(rect(0, 0, 1920, 4)));
-        assert_eq!(phone_strip(desk, right, rect(0, 48, 1920, 1080), Side::Top, 96), None);
+        assert_eq!(strip(left, Side::Top, left_work, 144), Some(rect(-1280, -300, 0, -294)));
+        assert_eq!(strip(right, Side::Top, right, 96), Some(rect(0, 0, 1920, 4)));
+        assert_eq!(strip(right, Side::Top, rect(0, 48, 1920, 1080), 96), None);
+        // Along the bottom only on a screen without a taskbar.
+        assert_eq!(strip(right, Side::Bottom, right, 96), Some(rect(0, 1076, 1920, 1080)));
+        assert_eq!(strip(left, Side::Bottom, left_work, 144), None);
+        // Only where no other monitor is against it.
+        let partly = Edge { free: (400, 1080), ..edge(right, Side::Right) };
+        assert_eq!(
+            phone_strip(&partly, right, rect(0, 0, 1920, 1040), 96),
+            Some(rect(1912, 400, 1920, 1040))
+        );
+    }
+
+    fn edge(mon: RECT, side: pointer_flow::Side) -> Edge {
+        let screen =
+            pointer_flow::Bounds { left: mon.left, top: mon.top, right: mon.right, bottom: mon.bottom };
+        let device = nectarlink_core::DeviceId([1; 32]);
+        let free = side.span(screen);
+        Edge { device, side, screen, free, crosses: free, crosses_in_use: free, dpi: 96 }
     }
 
     #[test]
@@ -1598,8 +1623,8 @@ mod tests {
         let rect = RECT { left: 0, top: 0, right: 8, bottom: 1040 };
         for mode in [
             Mode::Standalone(Side::Left),
-            Mode::Phone(DeviceId([1; 32]), pointer_flow::Side::Left),
-            Mode::Phone(DeviceId([1; 32]), pointer_flow::Side::Right),
+            Mode::Phone(edge(rect, pointer_flow::Side::Left)),
+            Mode::Phone(edge(rect, pointer_flow::Side::Right)),
         ] {
             assert!(!is_a_windows(&Strip { mode, rect, work: rect, dpi: 96 }, 4));
         }

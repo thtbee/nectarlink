@@ -129,9 +129,26 @@ class ElevatedLineProtocolTest {
         assertEquals("MT 2 D 100.0 400.0", helper.next())
         assertEquals("S 500.0 1000.0 -1.5 3.0", helper.next())
 
+        // The wheel as a finger, for a display of this density.
+        assertTrue(Elevated.handleOn(3, w, h, MirrorInputEvent.Scroll(0.5f, 0.5f, -1.5f, 3f), finger = 2.5f))
+        val wheel = helper.next()
+        assertEquals("@3 SF 500.0 1000.0 -1.5 3.0 1000.0 2000.0 2.5", wheel)
+        assertEquals(WheelFinger.Turn(500f, 1000f, -1.5f, 3f, w, h, 2.5f), WheelFinger.parse(wheel.removePrefix("@3 SF ")))
+
         // The helper's own parsers take them back.
         assertEquals(MultiTouch.Line(0, 'D', 500f, 500f), MultiTouch.parseFirst("D", "500.0 500.0"))
         assertEquals(MultiTouch.Line(2, 'D', 100f, 400f), MultiTouch.parse("2 D 100.0 400.0"))
+    }
+
+    @Test
+    fun theMouseGoesWholeAndTheHelperTakesItBack() {
+        val drag = MirrorInputEvent.Mouse(0.5f, 0.25f, 3u, 0f, 1.5f, false)
+        assertTrue(Elevated.handleOn(3, 1000f, 2000f, drag, finger = 2.5f))
+        assertTrue(Elevated.handleOn(null, 1000f, 2000f, MirrorInputEvent.Mouse(0f, 0f, 0u, 0f, 0f, true)))
+        val line = helper.next()
+        assertEquals("@3 MB 500.0 500.0 3 0.0 1.5 0", line)
+        assertEquals(MouseEvents.Line(500f, 500f, 3, 0f, 1.5f, false), MouseEvents.parse(line.removePrefix("@3 MB ")))
+        assertEquals("MB 0.0 0.0 0 0.0 0.0 1", helper.next())
     }
 
     @Test
@@ -178,7 +195,7 @@ class ElevatedLineProtocolTest {
         assertTrue(Elevated.handleOn(null, 1f, 1f, MirrorInputEvent.Key("notifications")))
         val shade = helper.next()
         assertEquals("C cmd statusbar expand-notifications", shade)
-        assertTrue(InputServer.isAllowedCommand(shade.removePrefix("C ")))
+        assertTrue(HelperAllowedCommands.isAllowedCommand(shade.removePrefix("C ")))
 
         // Not on an app window's display, and an unknown key: nothing is sent, and true.
         assertTrue(Elevated.handleOn(4, 1f, 1f, MirrorInputEvent.Key("notifications")))
@@ -299,7 +316,7 @@ class ElevatedLineProtocolTest {
         helper.onLine = { line ->
             if (line.startsWith("BW ")) {
                 // The helper parses it, writes the clip and answers `SW <seq> ok`.
-                val parsed = InputServer.parseClipboardWrite(line.removePrefix("BW "))
+                val parsed = HelperClipboard.parseClipboardWrite(line.removePrefix("BW "))
                 seen = parsed
                 parsed?.let { (seq, _) -> acked[seq]?.complete(true) }
             }
@@ -452,22 +469,22 @@ class ElevatedLineProtocolTest {
         assertEquals("PICKUP", InputServer.PICKUP)
         assertEquals("LIT", InputServer.LIT)
         assertEquals("IL\t", InputServer.DIAG)
-        assertEquals("CLIPIMG", InputServer.CLIP_IMAGE_CMD)
-        assertEquals("CLIPIMG\t", InputServer.CLIP_IMAGE_PREFIX)
-        assertEquals("CLIPIMG_LARGE\t", InputServer.CLIP_IMAGE_LARGE_PREFIX)
+        assertEquals("CLIPIMG", HelperClipboard.CLIP_IMAGE_CMD)
+        assertEquals("CLIPIMG\t", HelperClipboard.CLIP_IMAGE_PREFIX)
+        assertEquals("CLIPIMG_LARGE\t", HelperClipboard.CLIP_IMAGE_LARGE_PREFIX)
         assertEquals("OK", InputServer.MANAGE_DONE)
         assertEquals("NO", InputServer.MANAGE_REFUSED)
         assertEquals("FAIL", InputServer.MANAGE_FAILED)
-        assertEquals(100_000, InputServer.MAX_APP_USER)
+        assertEquals(100_000, HelperApps.MAX_APP_USER)
     }
 
     @Test
     fun repliesTheHelperFormatsTheAppParses() {
         // `CR`: a clipboard read (#1315).
-        val clip = InputServer.formatClipboardReadReply(5, "text", "<i>t</i>", sensitive = false, own = true, timestampMs = 42)
+        val clip = HelperClipboard.formatClipboardReadReply(5, "text", "<i>t</i>", sensitive = false, own = true, timestampMs = 42)
         assertEquals("CR\t5\tclip\t${b64("text")}\t${b64("<i>t</i>")}\t0\t1\t42", clip)
         assertEquals(5L to Elevated.ClipboardRead.Clip("text", "<i>t</i>", false, true, 42), Elevated.parseClipboardReadReply(clip))
-        assertEquals("CR\t6\tempty", InputServer.formatClipboardReadReply(6, null, null, false, false, 0))
+        assertEquals("CR\t6\tempty", HelperClipboard.formatClipboardReadReply(6, null, null, false, false, 0))
         assertEquals(6L to Elevated.ClipboardRead.Empty, Elevated.parseClipboardReadReply("CR\t6\tempty"))
 
         // `MANAGE`: one word back.

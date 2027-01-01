@@ -5,6 +5,7 @@ package app.nectarlink.android.ui.chat
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import app.nectarlink.android.core.QueueItemUi
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.TimelineEntry
@@ -190,6 +191,32 @@ class ChatNotesTest {
     }
 
     @Test
+    fun `a photo a PC fetched isn't in the chat, one taken here for it is`() {
+        val fetched = file(1, timestamp = 100, kind = TimelineKind.PHOTO, incoming = false, title = "IMG_1.jpg")
+        val taken = file(2, timestamp = 200, kind = TimelineKind.PHOTO, incoming = false, title = "Photo.jpg", target = "").copy(refId = null)
+        val sent = file(3, timestamp = 300, incoming = false, title = "IMG_1.jpg")
+        assertEquals(listOf(2L, 3L), chatItems(listOf(sent, taken, fetched), "pc").map { it.entryId })
+    }
+
+    @Test
+    fun `photos a PC fetched don't hide the older ones behind them`() {
+        fun photo(id: Long, fetched: Boolean) =
+            file(id, timestamp = id, kind = TimelineKind.PHOTO, incoming = false).let { if (fetched) it else it.copy(refId = null) }
+        // Newest first: 120 fetched, then three that were taken here.
+        val all = (123L downTo 1L).map { photo(it, fetched = it > 3) }
+        val offsets = mutableListOf<Int>()
+        fun read(limit: Int) = newestInChat(limit) { offset ->
+            offsets += offset
+            all.drop(offset).take(50) to (offset + 50 < all.size)
+        }
+        assertEquals(listOf(3L, 2L) to true, read(2)?.let { (entries, more) -> entries.map { it.id } to more })
+        assertEquals(listOf(0, 50, 100), offsets)
+        assertEquals(listOf(3L, 2L, 1L) to false, read(10)?.let { (entries, more) -> entries.map { it.id } to more })
+        assertNull(newestInChat(10) { null })
+        assertEquals(emptyList<Long>() to false, newestInChat(10) { emptyList<TimelineEntry>() to false }?.let { (entries, more) -> entries.map { it.id } to more })
+    }
+
+    @Test
     fun `at the same second the older entry comes first, and each entry shows once`() {
         val timeline = listOf(
             file(3, timestamp = 100),
@@ -255,7 +282,7 @@ class ChatNotesTest {
         expiresAtMs = 0,
         attempts = 0,
         status = status,
-        error = (status as? FfiQueueStatus.Failed)?.error,
+        why = (status as? FfiQueueStatus.Failed)?.why,
         firstTargets = listOf("/p/$id.pdf"),
         fileNames = names,
     )
@@ -287,7 +314,7 @@ class ChatNotesTest {
         val queue = listOf(
             queueItem("going", at = 1, status = FfiQueueStatus.Sending, done = 250),
             queueItem("paused", at = 2, status = FfiQueueStatus.Sending, done = 500),
-            queueItem("failed", at = 3, status = FfiQueueStatus.Failed("Device unreachable")),
+            queueItem("failed", at = 3, status = FfiQueueStatus.Failed(FfiNotSent.Unreachable)),
             queueItem("waits", at = 4),
         )
         val sends = queuedSends(queue, "pc", setOf("paused")).map { it.queued!! }
@@ -296,7 +323,7 @@ class ChatNotesTest {
             sends.map { it.state },
         )
         assertEquals(listOf(0.25f, 0.5f, null, null), sends.map { it.progress })
-        assertEquals("Device unreachable", sends[2].reason)
+        assertEquals(FfiNotSent.Unreachable, sends[2].reason)
     }
 
     @Test
@@ -486,9 +513,35 @@ class ChatNotesTest {
     }
 
     @Test
+    fun `half an emoji doesn't go into a note`() {
+        assertEquals("cut \uFFFD", noteText("cut \uD83D"))
+        assertEquals("", draftAfterSend("cut \uD83D", noteText("cut \uD83D")))
+    }
+
+    @Test
     fun `what was typed while a message was on its way stays`() {
         assertEquals("", draftAfterSend("hello ", "hello"))
         assertEquals("hello, and", draftAfterSend("hello, and", "hello"))
+    }
+
+    @Test
+    fun `a new note being written comes back after an edit`() {
+        val edit = ChatDraft("a long new note").edit("a", "old")
+        assertEquals(ChatDraft("old", "a", "a long new note"), edit)
+        assertEquals("given up", ChatDraft("a long new note"), edit.copy(text = "older").stopEditing())
+        assertEquals("saved", ChatDraft("a long new note"), edit.copy(text = "older").arrived("a", "older"))
+        assertEquals("another edit first", ChatDraft("a long new note"), edit.edit("b", "other").stopEditing())
+        assertEquals("nothing to give up", ChatDraft("new"), ChatDraft("new").stopEditing())
+    }
+
+    @Test
+    fun `what was typed while an edit or a note was on its way stays`() {
+        assertEquals(ChatDraft("new\nolder, and"), ChatDraft("new").edit("a", "old").copy(text = "older, and").arrived("a", "older"))
+        assertEquals("sent", ChatDraft(), ChatDraft("new").arrived(null, "new"))
+        // The note went out while an older one was opened to change it.
+        assertEquals(ChatDraft("old", "a"), ChatDraft("new").edit("a", "old").arrived(null, "new"))
+        // The edit was given up before its answer came.
+        assertEquals(ChatDraft("new"), ChatDraft("new").arrived("a", "old"))
     }
 
     @Test

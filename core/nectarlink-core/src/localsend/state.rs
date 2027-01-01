@@ -147,6 +147,49 @@ impl SourceLimit {
     }
 }
 
+/// Addresses whose requests came to nothing: declined, given up or not answered.
+/// Each one shows the user a question, so after a few the next has to wait.
+#[derive(Debug, Default)]
+pub(crate) struct TurnedDown(Mutex<HashMap<IpAddr, Asked>>);
+
+#[derive(Debug, Clone, Copy)]
+struct Asked {
+    times: u32,
+    not_before: Instant,
+}
+
+impl TurnedDown {
+    /// This many come to nothing before one has to wait.
+    const FREE: u32 = 3;
+    const FIRST_WAIT: Duration = Duration::from_secs(30);
+    const LONGEST_WAIT: Duration = Duration::from_secs(10 * 60);
+    /// An address that kept quiet for this long starts over.
+    const FORGOTTEN_AFTER: Duration = Duration::from_secs(10 * 60);
+
+    /// Whether `ip` may ask the user now.
+    pub(crate) fn may_ask(&self, ip: IpAddr, now: Instant) -> bool {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).get(&ip).is_none_or(|a| now >= a.not_before)
+    }
+
+    /// A request from `ip` came to nothing.
+    pub(crate) fn note(&self, ip: IpAddr, now: Instant) {
+        let mut asked = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        asked.retain(|_, a| now.saturating_duration_since(a.not_before) < Self::FORGOTTEN_AFTER);
+        let entry = asked.entry(ip).or_insert(Asked { times: 0, not_before: now });
+        entry.times = entry.times.saturating_add(1);
+        let wait = match entry.times.checked_sub(Self::FREE + 1) {
+            None => Duration::ZERO,
+            Some(more) => Self::FIRST_WAIT.saturating_mul(1 << more.min(5)).min(Self::LONGEST_WAIT),
+        };
+        entry.not_before = now + wait;
+    }
+
+    /// The user said yes to `ip`.
+    pub(crate) fn forget(&self, ip: IpAddr) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(&ip);
+    }
+}
+
 /// One taken from a [`SourceLimit`], given back when dropped.
 pub(crate) struct SourceSlot {
     limit: Arc<SourceLimit>,
@@ -198,6 +241,7 @@ pub(crate) struct LocalSendState {
     pub(super) pending_approvals: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     /// Who has transfers waiting for the user's answer.
     pub(super) approval_sources: Arc<SourceLimit>,
+    pub(super) turned_down: TurnedDown,
     register_callbacks: Arc<tokio::sync::Semaphore>,
     callback_limiter: Mutex<RegisterCallbackLimiter>,
     pub(super) sessions: Mutex<HashMap<String, Arc<Mutex<UploadSession>>>>,
@@ -366,6 +410,7 @@ impl LocalSendState {
             running: Mutex::new(None),
             pending_approvals: Mutex::new(HashMap::new()),
             approval_sources: Arc::default(),
+            turned_down: TurnedDown::default(),
             register_callbacks: Arc::new(tokio::sync::Semaphore::new(MAX_REGISTER_CALLBACKS)),
             callback_limiter: Mutex::new(RegisterCallbackLimiter::default()),
             sessions: Mutex::new(HashMap::new()),
@@ -709,7 +754,11 @@ impl LocalSendState {
                         _ = tcp_cancel.cancelled() => return,
                         res = listener.accept() => res,
                     };
-                    let Ok((stream, remote_addr)) = accepted else { continue };
+                    let Ok((stream, remote_addr)) = accepted else {
+                        // Out of sockets or the like: don't spin while it lasts.
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        continue;
+                    };
                     // Closed at once: this address already has its share of the slots.
                     // This computer itself (other LocalSend apps, our own probes) isn't limited.
                     let per_source = if remote_addr.ip().is_loopback() {

@@ -161,7 +161,12 @@ async fn handle_prepare_upload(
     }
     shared.localsend.sweep_idle_sessions(shared);
     // Prompts from one address, and in all, are limited: they'd otherwise
-    // stack up and each hold a connection for a minute.
+    // stack up and each hold a connection for a minute. So is how often one
+    // address asks after its requests came to nothing.
+    if !shared.localsend.turned_down.may_ask(remote_addr.ip(), Instant::now()) {
+        let _ = write_http_response(stream, 429, "Too Many Requests", None, &[]).await;
+        return;
+    }
     let Some(_waiting) = shared.localsend.approval_sources.try_take(
         remote_addr.ip(),
         MAX_PENDING_APPROVALS_PER_SOURCE,
@@ -289,7 +294,10 @@ async fn handle_prepare_upload(
 
     shared.localsend.pending_approvals.lock().unwrap_or_else(|e| e.into_inner()).remove(&transfer_id);
 
-    if !accepted {
+    if accepted {
+        shared.localsend.turned_down.forget(remote_addr.ip());
+    } else {
+        shared.localsend.turned_down.note(remote_addr.ip(), Instant::now());
         shared.unregister_transfer(&transfer_id);
         let mut cancelled = transfer;
         cancelled.state = TransferState::Cancelled;
@@ -302,14 +310,17 @@ async fn handle_prepare_upload(
         let save_to = downloads_dir.clone();
         let fallback = shared.incoming_dir();
         let sid = session_id.clone();
+        let saves = shared.clone();
         tokio::task::spawn_blocking(move || {
+            let save_to = saves.folder_to_save_in(save_to);
             crate::transfer::choose_incoming_staging(&save_to, &fallback, "localsend", &sid)
+                .map(|staging| (save_to, staging))
         })
         .await
         .ok()
         .and_then(std::result::Result::ok)
     };
-    let Some(staging) = staging else {
+    let Some((downloads_dir, staging)) = staging else {
         shared.unregister_transfer(&transfer_id);
         let mut failed = transfer;
         failed.state = upload_failed("cannot create staging directory");
@@ -474,7 +485,7 @@ async fn handle_upload(
 
     // Move completed part file into downloads_dir.
     let saved = match stream_res {
-        Ok(()) => finalize_uploaded_file(&session_arc, spec_idx)
+        Ok(()) => finalize_uploaded_file(shared, &session_arc, spec_idx)
             .await
             .map_err(|e| upload_failed(&format!("can't save: {}", e.kind()))),
         Err(state) => Err(state),
@@ -584,13 +595,21 @@ async fn take_and_end_session(shared: &Arc<Shared>, session_id: &str, state: Tra
 }
 
 async fn finalize_uploaded_file(
+    shared: &Arc<Shared>,
     session_arc: &Arc<Mutex<UploadSession>>,
     spec_idx: usize,
 ) -> std::io::Result<()> {
     let session_arc = session_arc.clone();
+    let shared = shared.clone();
     tokio::task::spawn_blocking(move || {
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-        let downloads_dir = guard.downloads_dir.clone();
+        let downloads_dir = shared.folder_to_save_in(guard.downloads_dir.clone());
+        if downloads_dir != guard.downloads_dir {
+            // The folder the user picked is gone, with what this session saved in it.
+            let gone = std::mem::replace(&mut guard.downloads_dir, downloads_dir.clone());
+            guard.folder_roots.clear();
+            guard.saved_items.retain(|saved| !saved.starts_with(&gone));
+        }
         fs::create_dir_all(&downloads_dir)?;
         // Cancelled meanwhile: nothing more is saved. Looked at again once the file is
         // in place, under the same lock that ending the session takes.
@@ -611,8 +630,10 @@ async fn finalize_uploaded_file(
                     None => {
                         // Saves finishing at once could pick the same free name.
                         let _saving = crate::transfer::saving();
-                        let root = unique_path(&downloads_dir, &top);
-                        fs::create_dir_all(&root)?;
+                        let (root, ()) = at_free_name(&downloads_dir, &top, |root| {
+                            fs::create_dir(root)?;
+                            Ok(())
+                        })?;
                         guard.folder_roots.insert(top, root.clone());
                         guard.saved_items.push(root.clone());
                         root

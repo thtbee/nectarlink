@@ -5,8 +5,10 @@ package app.nectarlink.android.mirror
 import android.app.Application
 import android.content.Intent
 import app.nectarlink.android.R
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,6 +24,19 @@ import org.robolectric.shadows.ShadowToast
 @Config(sdk = [35], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class MirrorNoPromptTest {
+    private val refused = mutableListOf<String>()
+    private val tellPc = MirrorConsentActivity.onRefused
+
+    @Before
+    fun listen() {
+        MirrorConsentActivity.onRefused = { _, pc -> refused += pc }
+    }
+
+    @After
+    fun stopListening() {
+        MirrorConsentActivity.onRefused = tellPc
+    }
+
     @Test
     fun `it says so and closes`() {
         val app = RuntimeEnvironment.getApplication()
@@ -30,6 +45,7 @@ class MirrorNoPromptTest {
         val asked = MirrorRequest(pcId = "pc", maxSize = 1920, fps = 60, bitrate = 8_000_000, audio = false)
         val screen = Robolectric.buildActivity(MirrorConsentActivity::class.java, asked.toIntent(Intent())).setup().get()
         assertTrue(screen.isFinishing)
+        assertEquals(listOf("pc"), refused)
         assertEquals(app.getString(R.string.mirror_no_prompt), ShadowToast.getTextOfLatestToast())
     }
 }

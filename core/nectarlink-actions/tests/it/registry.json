@@ -2067,7 +2067,7 @@
     {
       "access": "write",
       "confirm": "first_use",
-      "description": "Copies a file from this PC to a folder on the phone. An existing file there is replaced. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
+      "description": "Copies a file from this PC to a folder on the phone. A name that's taken is refused; with `replace` the file there is replaced, and the user approves that each time. Outside the folders the user chose in NectarLink, the user approves it first. Returns a transfer id to follow with transfers_list.",
       "destructiveHint": false,
       "grant": "storage:write",
       "id": "storage.upload",
@@ -2085,6 +2085,13 @@
           "path": {
             "description": "Where it goes on the phone, folder and name, like `Download/report.pdf`.",
             "type": "string"
+          },
+          "replace": {
+            "description": "True to replace a file with that name, for good. The user approves that each time.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "source": {
             "description": "An absolute path of a file on this PC.",
@@ -2439,7 +2446,7 @@
     {
       "access": "write",
       "confirm": "first_use",
-      "description": "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command or shut the PC down in NectarLink every time.",
+      "description": "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command, type text or shut the PC down in NectarLink every time.",
       "destructiveHint": false,
       "grant": "deck:write",
       "id": "deck.run",

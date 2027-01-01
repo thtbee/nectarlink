@@ -20,6 +20,7 @@ never sends commands, file paths, or URLs.
 | `deck.actions` | desktop | Shares its Deck layout (`deck.layout`) and live state (`deck.state`) and accepts `deck.press` requests (`input.deck`) |
 | `pc.audio` | desktop | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` requests (`media.pc_audio`) |
 | `pc.audio.outputs` | desktop | Lists its audio outputs with each one's volume and mute while a phone looks, and changes one's volume or mute (§2.8, #1731) |
+| `pc.brightness` | desktop | Lists its screens with each one's brightness while a phone looks, and changes it (§2.9); Windows and Linux |
 | `pc.radios` | desktop | Reports its Wi-Fi and Bluetooth in `deck.state` and accepts `pc.radio.set` requests (#636) |
 
 - **Per-device toggles on the PC:**
@@ -41,6 +42,9 @@ t = "pc.audio.set"  id = n  b = { volume?: uint, muted?: bool } // phone → PC
 t = "pc.outputs.watch" id = n  b = { on: bool }                 // phone → PC
 t = "pc.outputs"    b = { outputs: [PcOutput] }                 // PC → phone, no reply
 t = "pc.output.set" id = n  b = { id: text, volume?: uint, muted?: bool } // phone → PC
+t = "pc.backlights.watch" id = n  b = { on: bool }                // phone → PC
+t = "pc.backlights"   b = { backlights: [PcBacklight] }             // PC → phone, no reply
+t = "pc.backlight.set" id = n  b = { id: text, brightness: uint } // phone → PC
 t = "audio.pcm"     b = AudioPcmFrame                           // PC → phone, no reply
 t = "ok"            re = n
 ```
@@ -193,6 +197,7 @@ Errors for `pc.audio.set`:
     - `"type_text"` (text snippet typed into the focused field)
     - `"launch_app"` (`.exe` or `.lnk` picked on the PC, launched via `ShellExecuteW` without arguments)
     - `"run_command"` (command written on the PC; requires the per-device `commands` toggle)
+    - An app group (#1085): opens a group of a phone's apps in windows on the PC. It goes to phones as `"launch_app"`, which every version knows, with the name the user gave it. Which phone and which apps stay on the PC.
     - `"macro"` (1..=16 steps run in order, each one of the kinds above except `"macro"`, with a pause of up to 10 s after it and 30 s in all; the PC answers the press at once and runs the steps after; `needs_commands` when a step runs a command)
     - `"toggle"` (on and off in turn, #640: one action turns it on, another turns it off, each one of the parameterized or plain kinds above except `"macro"`; a press runs the side for the tile's state and, when that ran, turns the tile over. The PC keeps which toggles are on across restarts and reports them in `deck.state` `toggles_on`, so a phone shows the tile lit while it's on; `needs_commands` when a side runs a command. A phone that doesn't know the kind drops the tile.)
   - Power: `"restart_pc"`, `"shut_down_pc"`. A phone asks the user before it sends the press. Neither can be a macro step or a side of a toggle.
@@ -283,8 +288,10 @@ PC answers `ok`, sends `pc.outputs`, and sends it again when an output comes or
 goes, another becomes the default, or a volume or mute changes, on the PC or
 from a phone. It leaves a list out that says the same as the last one, and
 keeps at least 100 ms between two. `on: false`, or the end of the session,
-stops it, so a phone asks again when it reconnects with the list open. While no
-phone looks, a PC neither reads nor sends the volumes of its outputs.
+stops it, also when a new session takes its place at once, so a phone asks again
+in each new session while the list is open. While the permission is turned off
+the PC sends nothing, and goes on when it's back on. While no phone looks that
+may, a PC neither reads nor sends the volumes of its outputs.
 
 The list holds the outputs that can play now: not the ones that are unplugged
 or turned off, and not the phone itself (`nectarlink:phone_speaker` in
@@ -307,3 +314,63 @@ Errors:
 - `DENIED` when both `pc_actions` and `remote_input` are off for the phone (closing the list is always allowed).
 - `NOT_FOUND` when the PC has no such output now.
 - `INTERNAL` when the system refused the change.
+
+### 2.9 `pc.backlights.watch`, `pc.backlights` and `pc.backlight.set`
+
+The brightness of the PC's screens, between a phone and a PC that offers
+`pc.brightness`.
+
+```
+PcBacklightsWatch = {
+  on: bool,                 // the phone shows the sliders, or doesn't any more
+}
+
+PcBacklights = {
+  backlights: [PcBacklight],  // 0..=16, a laptop's own screen first
+}
+
+PcBacklight = {
+  id:         text,         // 1..=256 UTF-8 bytes, no control chars; only means something to this PC
+  name?:      text,         // 1..=128 UTF-8 bytes; left out when the PC doesn't know it
+  built_in?:  bool,         // the laptop's own screen; left out when false
+  brightness: uint,         // 0..=100
+}
+
+PcBacklightSet = {
+  id:         text,         // one of PcBacklights' IDs
+  brightness: uint,         // 0..=100
+}
+```
+
+The list holds only the screens whose brightness the PC can set now. A PC that
+offers `pc.brightness` can have none, such as a desktop PC whose monitor
+doesn't take it: the list is then empty, and the phone shows no slider.
+
+`pc.backlights.watch` works as `pc.outputs.watch` does (§2.8): the list comes at
+once and after each change, at least 100 ms apart, until the phone closes it or
+the session ends. A PC that isn't told of changes looks for them every 2 s
+while a phone looks. It may keep what an external monitor said for 30 s.
+
+`pc.backlight.set` changes that screen only. A phone sends the steps of a slider
+that's dragged as it does an output's volume: each once the PC answered the one
+before, leaving out those that a newer one has overtaken.
+
+- Windows sets a laptop's own screen through WMI (`WmiSetBrightness`) and
+  external monitors through DDC/CI. Two external monitors that show the same
+  picture aren't listed: Windows doesn't say which answers for which.
+- Linux sets the kernel's backlights through logind. 0 % is the lowest level,
+  and for a backlight of the type `raw` 1 % of its highest: lower ones are often black. External monitors are
+  among them only with the ddcci kernel driver.
+- macOS doesn't offer it.
+
+Permission: that of `pc.outputs.watch` and `pc.output.set`, so `pc_actions` or
+`remote_input`. NectarLink on a phone asks for more: it shows the sliders only
+with `pc_actions` on (`device.pc_brightness`), where the other items of its
+**System and power** card are too.
+
+Errors:
+- `BAD_MESSAGE` when `brightness` is over 100, or `id` is invalid.
+- `UNSUPPORTED` when the PC doesn't offer `pc.brightness`.
+- `DENIED` when both `pc_actions` and `remote_input` are off for the phone (closing the list is always allowed).
+- `NOT_FOUND` when the PC has no such screen now.
+- `INTERNAL` when the system or the monitor refused the change.

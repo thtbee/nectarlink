@@ -4,6 +4,13 @@
 use super::*;
 
 #[test]
+fn a_name_in_the_menu_keeps_its_underscore() {
+    assert_eq!(menu_text("Pixel_9_Pro · 85%", true), "Pixel__9__Pro · 85%");
+    // The old tray's menu is Qt's own, which shows it as it is.
+    assert_eq!(menu_text("Pixel_9_Pro · 85%", false), "Pixel_9_Pro · 85%");
+}
+
+#[test]
 fn parse_hotkey_recognizes_modifiers_and_keys() {
     let (mods, vk) = parse_hotkey("Ctrl+Alt+C").expect("Ctrl+Alt+C");
     assert_eq!(mods, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT);
@@ -150,6 +157,7 @@ fn tray_lifecycle_and_window_tracking_work() {
         open_link: "Open link".into(),
         pause_notifications: "Pause".into(),
         resume_notifications: "Resume".into(),
+        clear_notifications: "Clear".into(),
         show_island: "Show Nectar Island".into(),
         quit: "Quit".into(),
     };
@@ -213,6 +221,7 @@ fn parse_tray_helper_action_maps_all_menu_items() {
     assert_eq!(parse_tray_helper_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
     assert_eq!(parse_tray_helper_action("STOP_SHARING"), Some(TrayEvent::StopSharing));
     assert_eq!(parse_tray_helper_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
+    assert_eq!(parse_tray_helper_action("CLEAR_NOTIFICATIONS"), Some(TrayEvent::ClearNotifications));
     assert_eq!(parse_tray_helper_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
     assert_eq!(parse_tray_helper_action("QUIT"), Some(TrayEvent::Quit));
     assert_eq!(parse_tray_helper_action("UNKNOWN"), None);
@@ -229,6 +238,8 @@ fn portal_shortcut_mapping_and_triggers_work() {
         Some(TrayEvent::Beside(crate::beside_shortcuts::Action::Lock))
     );
     assert_eq!(parse_portal_shortcut_id("unknown"), None);
+    let adb = crate::adb_commands::id_of(7);
+    assert_eq!(parse_portal_shortcut_id(&adb), Some(TrayEvent::AdbCommand(7)));
 
     assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+C").as_deref(), Some("CTRL+ALT+c"));
     assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+Space").as_deref(), Some("CTRL+ALT+space"));
@@ -244,11 +255,19 @@ fn only_shortcuts_with_a_key_go_to_the_portal() {
         "Ctrl+Alt+Space".to_owned(),
         "Ctrl+Alt+S".to_owned(),
         String::new(),
+        Vec::new(),
     );
     assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf"]);
     // Off until the user turns it on, so a desktop doesn't ask about it on its own.
     specs.4 = "Ctrl+Alt+P".to_owned();
     assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf", "lock-phone"]);
+    let adb = |number, keys: &str| crate::adb_commands::Shortcut {
+        number,
+        name: "Restart".into(),
+        keys: keys.into(),
+    };
+    specs.5 = vec![adb(1, "Ctrl+Alt+1"), adb(2, "none")];
+    assert_eq!(portal_shortcut_ids(&specs)[4..], [crate::adb_commands::id_of(1)]);
 }
 
 #[test]
@@ -288,6 +307,7 @@ fn hide_tray_icon_toggles_state_while_keeping_tray_alive() {
         open_link: "Open link".into(),
         pause_notifications: "Pause".into(),
         resume_notifications: "Resume".into(),
+        clear_notifications: "Clear".into(),
         show_island: "Show Nectar Island".into(),
         quit: "Quit".into(),
     };

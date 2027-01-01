@@ -124,6 +124,35 @@ void histogram()
     check(near(small.longest(), 500.0) && near(small.percentile(1.0), 500.0), "past the ceiling");
 }
 
+void pageSwitch()
+{
+    nl::frames::PageSwitch s;
+    s.step = 27.5;
+    s.end = 48.0;
+    // The heavy frame, then the fade at 100 Hz with one frame missed, then
+    // the comb going on after it.
+    s.frames = { 7.0, 26.0, 36.0, 46.0, 66.0, 99.0 };
+    nl::frames::PageSwitchSummary r = nl::frames::summarizeSwitch(s, 100.0);
+    check(near(r.rail, 7.0) && near(r.shown, 36.0), "when the click was answered and the page seen");
+    check(near(r.gap, 20.0), "the longest time without a frame");
+    check(r.fadeFrames == 3 && r.longFrames == 1 && near(r.longest, 20.0), "the fade ends with the frame after it");
+    check(near(r.build, 0.0), "a kept page isn't built");
+    check(near(r.work, 0.0) && near(r.heavy, 0.0), "no work noted");
+    s.work = { 1.0, 12.0, 2.0, 3.0, 9.0, 50.0 };
+    r = nl::frames::summarizeSwitch(s, 100.0);
+    check(near(r.work, 3.0), "the most work for a frame that moves");
+    check(near(r.heavy, 12.0), "the frame before it and the one after its end are apart, the comb's later ones aren't in it");
+    s.work.clear();
+
+    s.build = 8.0;
+    s.built = 188.0;
+    s.frames = { 7.0, 200.0 };
+    s.step = 201.0;
+    r = nl::frames::summarizeSwitch(s, 100.0);
+    check(near(r.build, 180.0) && near(r.gap, 193.0), "a build is a gap, not a pause");
+    check(r.fadeFrames == 0 && r.shown < 0.0, "nothing of it was drawn");
+}
+
 void steps()
 {
     using namespace nl::frames;
@@ -146,6 +175,7 @@ int main()
     summary();
     ring();
     histogram();
+    pageSwitch();
     if (failures > 0) {
         std::fprintf(stderr, "%d frame stats check(s) failed\n", failures);
         return EXIT_FAILURE;

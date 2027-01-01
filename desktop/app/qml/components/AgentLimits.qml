@@ -10,6 +10,8 @@ Column {
     required property string clientId
     // The devices it may use, by ID; null for all of them.
     property var allowed: null
+    // The local automation API has no devices of its own to choose.
+    property bool choosesDevices: true
     // The actions the user always allows it.
     property var remembered: []
     readonly property var paired: { try { return JSON.parse(Agents.devices) } catch (e) { return [] } }
@@ -17,9 +19,11 @@ Column {
 
     spacing: 6
 
+    Glides {}
     AgentWords { id: words }
 
     Item {
+        visible: limits.choosesDevices
         width: parent.width
         height: Math.max(devicesText.implicitHeight, devicesToggle.height)
         Column {
@@ -49,7 +53,7 @@ Column {
         }
     }
     Repeater {
-        model: limits.limited ? limits.paired : []
+        model: limits.choosesDevices && limits.limited ? limits.paired : []
         Item {
             required property var modelData
             width: limits.width
@@ -78,16 +82,16 @@ Column {
         text: qsTr("Always allowed")
     }
     Repeater {
-        model: limits.remembered
+        model: SyncModel { rows: limits.remembered }
         Item {
-            required property var modelData
+            required property string rid
             width: limits.width
             height: Math.max(actionName.implicitHeight, askButton.height)
             Txt {
                 id: actionName
                 anchors { left: parent.left; leftMargin: 16; right: askButton.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 wrapMode: Text.WordWrap
-                text: words.titleFor(modelData, modelData)
+                text: words.titleFor(rid, rid)
             }
             Button {
                 id: askButton
@@ -95,7 +99,7 @@ Column {
                 variant: "text"
                 size: "sm"
                 text: qsTr("Ask again")
-                onClicked: Agents.askAgain(limits.clientId, modelData)
+                onClicked: Agents.askAgain(limits.clientId, rid)
             }
         }
     }

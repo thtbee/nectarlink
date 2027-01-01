@@ -221,6 +221,38 @@ async fn two_profiles_on_one_phone_each_get_their_own_usb_port() {
     personal.node.shutdown().await;
 }
 
+/// Opening the phone's app looks for its PCs, and doesn't ask the one on the cable to pair
+/// again after a no. A pressed Refresh does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn opening_the_app_doesnt_ask_a_pc_on_the_cable_to_pair() {
+    let mut phone = start_usb_device("Pixel USB", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
+    usb_tunnel_from_adb(&pc, &phone).await;
+    for dev in [&mut pc, &mut phone] {
+        wait_for(dev, "a code", |e| {
+            matches!(e, NodeEvent::Pairing(PairingEvent::SasCode { .. })).then_some(())
+        })
+        .await;
+    }
+    phone.node.pairing_confirm(false).unwrap();
+    for dev in [&mut pc, &mut phone] {
+        wait_for(dev, "the no", |e| matches!(e, NodeEvent::Pairing(PairingEvent::Failed(_))).then_some(()))
+            .await;
+    }
+
+    phone.node.dial_now().await;
+    for dev in [&mut pc, &mut phone] {
+        while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_secs(1), dev.events.recv()).await {
+            assert!(!matches!(ev, NodeEvent::Pairing(_)), "{}: {ev:?}", dev.name);
+        }
+    }
+
+    phone.node.refresh().await;
+    wait_for(&mut phone, "pairing after Refresh", |e| matches!(e, NodeEvent::Pairing(_)).then_some(())).await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     use nectarlink_core::ConnectionPath;
@@ -488,6 +520,8 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
+        continue_open: false,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -601,9 +635,13 @@ async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
     wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
-    with_timeout("ring after restart", pc.node.ring(phone_id, false))
-        .await
-        .expect("ring works after restart");
+    // Two dials that crossed settle on one session first.
+    with_timeout("ring after restart", async {
+        while pc.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await;
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
@@ -642,7 +680,8 @@ impl MockAdbServer {
         Self::answering(initial_devices, move |_| Some(probe_phone.to_string())).await
     }
 
-    /// An adb whose phone answers `content query` for a URI with the device ID `probe` gives.
+    /// An adb whose phone answers `content query` for a URI with what `probe` gives: its
+    /// device ID, and what follows it.
     async fn answering(
         initial_devices: &str,
         probe: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
@@ -666,6 +705,7 @@ impl MockAdbServer {
         let helper_closed = Arc::new(tokio::sync::Notify::new());
         let helper_closed_srv = helper_closed.clone();
         let probe = Arc::new(probe);
+        let connecting = devices_tx.clone();
 
         let task = tokio::spawn(async move {
             loop {
@@ -674,6 +714,7 @@ impl MockAdbServer {
                 let mut rx = devices_rx.clone();
                 let helper_closed = helper_closed_srv.clone();
                 let probe = probe.clone();
+                let connecting = connecting.clone();
                 tokio::spawn(async move {
                     let Some(cmd) = read_frame(&mut socket).await else { return };
                     commands.lock().unwrap().push(cmd.clone());
@@ -697,7 +738,29 @@ impl MockAdbServer {
                         let body = rx.borrow().clone();
                         let frame = format!("OKAY{:04x}{body}", body.len());
                         let _ = socket.write_all(frame.as_bytes()).await;
-                    } else if cmd.starts_with("host:transport:") {
+                    } else if let Some(at) = cmd.strip_prefix("host:connect:") {
+                        // Port 5555 answers, and is a new connection each time.
+                        let said = if at.ends_with(":5555") {
+                            connecting.send_modify(|list| {
+                                let number = 100 + list.len();
+                                list.push_str(&format!("{at} device transport_id:{number}\n"));
+                            });
+                            format!("connected to {at}")
+                        } else {
+                            format!("failed to connect to {at}")
+                        };
+                        let frame = format!("OKAY{:04x}{said}", said.len());
+                        let _ = socket.write_all(frame.as_bytes()).await;
+                    } else if let Some(at) = cmd.strip_prefix("host:disconnect:") {
+                        connecting.send_modify(|list| {
+                            *list = list
+                                .lines()
+                                .filter(|l| !l.starts_with(at))
+                                .map(|l| format!("{l}\n"))
+                                .collect();
+                        });
+                        let _ = socket.write_all(b"OKAY0000").await;
+                    } else if cmd.starts_with("host:transport") {
                         if socket.write_all(b"OKAY").await.is_err() {
                             return;
                         }
@@ -840,7 +903,8 @@ fn phones_provider(phone: &TestDevice) -> impl Fn(&str) -> Option<String> + Send
     let node = phone.node.clone();
     move |uri: &str| {
         let mut parts = uri.strip_prefix("content://app.nectarlink.adbprobe/usb/")?.split('/');
-        node.allow_usb_pairing(parts.next()?, parts.next()?)
+        let answer = node.answer_adb_probe(parts.next()?, parts.next()?)?;
+        Some(format!("{}, sig={}", answer.phone, answer.signature))
     }
 }
 
@@ -1037,8 +1101,10 @@ async fn only_the_phone_itself_is_found_in_adb_for_the_users_commands() {
     else {
         panic!("the phone didn't prove itself")
     };
-    assert_eq!((proved.serial.as_str(), proved.wireless), ("PIXEL9", false));
+    assert_eq!((proved.serial.as_str(), proved.transport, proved.wireless), ("PIXEL9", 4, false));
     assert!(asked() > before);
+    // Asked over that one connection, not over whatever has its serial.
+    assert!(adb.commands.lock().unwrap().iter().any(|c| c == "host:transport-id:4"));
 
     // The same connection isn't asked twice, unless it's asked to be.
     let before = asked();
@@ -1056,9 +1122,66 @@ async fn only_the_phone_itself_is_found_in_adb_for_the_users_commands() {
 
     adb.devices_tx.send("PIXEL9 unauthorized transport_id:6\n".to_owned()).unwrap();
     assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::Unauthorized);
+    // An adb that doesn't number its connections can't be kept to one phone.
+    adb.devices_tx.send("PIXEL9 device\n".to_owned()).unwrap();
+    let before = asked();
+    assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::OldAdb);
+    assert_eq!(asked(), before);
     adb.devices_tx.send(String::new()).unwrap();
     assert_eq!(pc.node.adb_phone(phone_id, Some(&proved), false).await, AdbPhone::NotThere);
 
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Where the user says the phone is, and where it was before the connection dropped.
+#[tokio::test(flavor = "multi_thread")]
+async fn adb_connects_where_its_told_and_keeps_only_the_phone_itself() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    let adb =
+        MockAdbServer::answering("192.168.1.40:5555 offline transport_id:3\n", phones_provider(&phone)).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let at = |addr: &str| AdbLook { addrs: vec![addr.parse().unwrap()], ..Default::default() };
+    let asked = |what: &str| adb.commands.lock().unwrap().iter().any(|c| c == what);
+
+    assert_eq!(pc.node.adb_phone_by(phone_id, at("192.168.1.40:4000")).await, AdbPhone::Offline);
+    let found = with_timeout("proof", pc.node.adb_phone_by(phone_id, at("192.168.1.40:5555"))).await;
+    let AdbPhone::Ready(proved) = found else { panic!("{found:?}") };
+    assert!(proved.wireless && proved.transport != 3);
+    // The dead one is let go first, or adb would say it's connected.
+    assert!(asked("host:disconnect:192.168.1.40:5555"));
+
+    // On a cable too: the one that's wanted is taken, and the other is known.
+    adb.devices_tx.send_modify(|list| list.push_str("PIXEL9 device transport_id:7\n"));
+    for wireless in [true, false] {
+        let look = AdbLook { wireless: Some(wireless), ..Default::default() };
+        let found = with_timeout("proof", pc.node.adb_phone_by(phone_id, look)).await;
+        let AdbPhone::Ready(proved) = found else { panic!("{found:?}") };
+        assert_eq!(proved.wireless, wireless);
+        let other = with_timeout("proof", pc.node.adb_other_way(phone_id, &proved)).await;
+        assert_eq!(other.map(|other| other.wireless), Some(!wireless));
+    }
+    adb.devices_tx.send("PIXEL9 device transport_id:7\n".to_owned()).unwrap();
+    let AdbPhone::Ready(cable) = pc.node.adb_phone(phone_id, None, false).await else { panic!("the cable") };
+    assert_eq!(pc.node.adb_other_way(phone_id, &cable).await, None);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_device_at_the_phones_address_isnt_kept() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::start("", nectarlink_core::DeviceId([0x5a; 32])).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let look = AdbLook { addrs: vec!["192.168.1.40:5555".parse().unwrap()], ..Default::default() };
+    let found = with_timeout("proof", pc.node.adb_phone_by(phone.node.device_id(), look)).await;
+    assert_eq!(found, AdbPhone::NotThere);
+    let asked = adb.commands.lock().unwrap().clone();
+    assert!(asked.iter().any(|c| c == "host:disconnect:192.168.1.40:5555"), "{asked:?}");
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
@@ -1074,4 +1197,46 @@ async fn a_phone_that_says_it_is_another_is_never_taken_for_the_paired_one() {
     assert_eq!(found, AdbPhone::NotThere);
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// Another device in this PC's adb can print whatever it likes, the phone's ID too. What it
+/// can't do is sign this PC's new code with the phone's key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_only_says_it_is_the_phone_gets_no_commands() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let liar = device("liar", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    let answers: Arc<Mutex<String>> = Arc::default();
+    let said = answers.clone();
+    let liars_key = liar.node.clone();
+    let adb = MockAdbServer::answering("PIXEL9 device transport_id:4\n", move |uri| {
+        let said = said.lock().unwrap().clone();
+        if said != "own key" {
+            return Some(said);
+        }
+        let mut parts = uri.rsplit('/');
+        let nonce = parts.next()?;
+        let answer = liars_key.answer_adb_probe(parts.next()?, nonce)?;
+        Some(format!("{phone_id}, sig={}", answer.signature))
+    })
+    .await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    // The phone's app from before it signed: the page says to update it.
+    *answers.lock().unwrap() = phone_id.to_string();
+    let found = with_timeout("proof", pc.node.adb_phone(phone_id, None, false)).await;
+    assert_eq!(found, AdbPhone::OlderApp);
+
+    // Signed with another key, and the phone's own answer to an earlier code.
+    let earlier = phone.node.answer_adb_probe(&pc.node.device_id().to_string(), &usb_nonce()).unwrap();
+    for lie in ["own key".to_owned(), format!("{phone_id}, sig={}", earlier.signature)] {
+        *answers.lock().unwrap() = lie.clone();
+        let found = with_timeout("proof", pc.node.adb_phone(phone_id, None, false)).await;
+        assert_eq!(found, AdbPhone::NotThere, "{lie}");
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+    liar.node.shutdown().await;
 }

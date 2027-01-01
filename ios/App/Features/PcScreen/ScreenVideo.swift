@@ -19,6 +19,8 @@ final class ScreenVideo: Sendable {
         case needsWholePicture
         case ended
         case failed
+        /// The PC's user said no, or nobody answered.
+        case declined
         /// Windows covers its screen: a question of its own, or the lock screen.
         case covered(isLocked: Bool)
         case uncovered
@@ -100,6 +102,7 @@ final class ScreenVideo: Sendable {
             take(data, isWhole: isWhole)
         case let .pcMirrorEnded(id) where id == pc: say(.ended)
         case let .pcMirrorCaptureFailed(id) where id == pc: say(.failed)
+        case let .pcMirrorRefused(id) where id == pc: say(.declined)
         case let .pcMirrorSecureScreen(id, isOn, isLocked) where id == pc: say(isOn ? .covered(isLocked: isLocked) : .uncovered)
         default: break
         }

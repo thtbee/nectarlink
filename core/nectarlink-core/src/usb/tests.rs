@@ -292,6 +292,9 @@ const NOT_FOUND: &str = "Error while accessing provider:app.nectarlink.adbprobe\
 fn the_probes_answer_reads_from_contents_output() {
     assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}\n")), Some(PHONE));
     assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}")), Some(PHONE), "no newline");
+    assert_eq!(probe_signature(&format!("Row: 0 phone={PHONE}\n")), None, "0.1.7");
+    let signed = format!("Row: 0 phone={PHONE}, sig=00ff12\r\n");
+    assert_eq!((probe_answer(&signed), probe_signature(&signed)), (Some(PHONE), Some("00ff12")));
     for none in [
         "No result found.\n",
         "Row: 0 phone=NULL\n",

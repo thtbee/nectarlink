@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Window
 import app.nectarlink
 
 // After a crash: a small card in the main window (not a dialog, and never
@@ -27,7 +28,20 @@ Rectangle {
     readonly property bool shown: eligible && Report.crash !== ""
     visible: opacity > 0
     opacity: shown ? 1 : 0
-    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: card.shown ? Theme.fadeNormal : Theme.leaveTime; easing.type: Easing.OutCubic } }
+    // Up from the window's edge, as one picture, and back down.
+    transform: Translate { y: rise.value }
+    layer.enabled: rise.running
+    layer.smooth: true
+    layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
+    MotionSpring {
+        id: rise
+        target: card.shown || Theme.reduceMotion ? 0 : Theme.rowTravel
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
+    }
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: title.text
@@ -76,12 +90,12 @@ Rectangle {
             muted: true
             wrapMode: Text.WordWrap
             text: card.elsewhere
-                ? qsTr("The crash happened inside %1, which loads itself into other programs, not in NectarLink. If it keeps happening, update %1 or keep it out of NectarLink.").arg(Report.crashInside)
+                ? qsTr("The crash was in %1, not in NectarLink. If it happens again, update %1.").arg(Report.crashInside)
                 : Report.crashFixedIn !== ""
-                ? qsTr("This crash is fixed in NectarLink %1. Update to get the fix.").arg(Report.crashFixedIn)
+                ? qsTr("Fixed in NectarLink %1.").arg(Report.crashFixedIn)
                 : Report.crashState === "failed"
                 ? qsTr("The crash report couldn't be sent. Use Look first to send it another way.")
-                : qsTr("A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices' versions, systems and models, their checks and how features have been doing.")
+                : qsTr("A report becomes a public issue on GitHub, with where in NectarLink it crashed, your devices' versions, systems and models, their checks and how features have been doing.")
         }
         Flow {
             width: parent.width

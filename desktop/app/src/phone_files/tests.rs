@@ -271,6 +271,14 @@ fn names_are_checked_before_they_reach_the_phone() {
     assert_eq!(check_name("work", &entries, None), Err(NameProblem::Taken), "any case");
     assert_eq!(check_name("Notes.TXT", &entries, Some("notes.txt")), Ok("Notes.TXT".into()), "only its case");
     assert_eq!(check_name("work", &entries, Some("notes.txt")), Err(NameProblem::Taken));
+    // An accent as its own character, as a Mac writes it.
+    let entries = vec![file("Caf\u{e9}.txt", 1, 1)];
+    assert_eq!(check_name("Cafe\u{301}.txt", &entries, None), Err(NameProblem::Taken));
+    assert_eq!(
+        check_name("Cafe\u{301}.txt", &entries, Some("Caf\u{e9}.txt")),
+        Ok("Cafe\u{301}.txt".into()),
+        "only how its accent is written"
+    );
 }
 
 #[test]
@@ -291,6 +299,13 @@ fn local_names_are_ones_windows_takes() {
     assert_eq!(local_name("Makefile"), "Makefile", "no extension is added");
 }
 
+/// An automatic update would end it halfway.
+#[test]
+fn a_save_or_send_on_the_files_page_counts_as_a_copy() {
+    super::jobs::advance(0, 0, 64);
+    assert!(moving::FOLDER.is_moving(None, Instant::now()));
+}
+
 #[test]
 fn one_job_at_a_time_with_its_progress() {
     let mut s = State::default();
@@ -304,7 +319,7 @@ fn one_job_at_a_time_with_its_progress() {
     assert!(s.advance(first, 2, 0, start + PROGRESS_EVERY), "the last file shows at once");
     let job = s.job.as_ref().unwrap();
     assert_eq!((job.files_done, job.bytes_done), (2, 20));
-    assert!(!stop.load(Ordering::Relaxed));
+    assert!(!stop.is_cancelled());
     assert!(!s.finish_job(first + 1));
     assert!(s.finish_job(first));
     assert!(!s.finish_job(first), "a job ends once");
@@ -356,6 +371,42 @@ fn a_drop_names_around_whats_there_and_walks_folders() {
 
     let root = plan_upload(&[base.join("notes.txt")], "", &[]);
     assert_eq!(root.files[0].remote, "notes.txt", "the phone's root");
+}
+
+/// The phone takes both ways to write an accent for one name, and would put the
+/// file sent in place of its own.
+#[test]
+fn a_name_with_its_accents_written_another_way_is_taken() {
+    let temp = tempfile::tempdir().unwrap();
+    let (one, two) = ("R\u{e9}sum\u{e9}", "Re\u{301}sume\u{301}");
+    for (here, there) in [(one, two), (two, one)] {
+        let source = temp.path().join(format!("{here}.pdf"));
+        std::fs::write(&source, b"mine").unwrap();
+        let plan = plan_upload(&[source], "Documents", &[format!("{there}.pdf").to_uppercase()]);
+        let remote = &plan.files[0].remote;
+        assert!(remote.ends_with(" (2).pdf"), "{remote}");
+
+        let moving = format!("Download/{here}.pdf");
+        let plan = plan_move(std::slice::from_ref(&moving), "Documents", &[format!("{there}.pdf")]);
+        assert_eq!(plan, [(moving, format!("Documents/{here} (2).pdf"))]);
+    }
+
+    let mut taken = HashSet::new();
+    let first = reserve(temp.path(), &format!("{one}.txt"), &mut taken);
+    let second = reserve(temp.path(), &format!("{two}.txt"), &mut taken);
+    assert_eq!(first.file_name().unwrap().to_str(), Some(format!("{one}.txt").as_str()));
+    assert_eq!(second.file_name().unwrap().to_str(), Some(format!("{two} (2).txt").as_str()));
+
+    // Both in one folder, where this PC keeps them apart.
+    let album = temp.path().join("Album");
+    std::fs::create_dir(&album).unwrap();
+    for name in [one, two] {
+        std::fs::write(album.join(name), name).unwrap();
+    }
+    let here = std::fs::read_dir(&album).unwrap().count();
+    let plan = plan_upload(&[album], "Documents", &[]);
+    let remotes: HashSet<String> = plan.files.iter().map(|f| name_key(&f.remote)).collect();
+    assert_eq!((plan.files.len(), remotes.len()), (here, here));
 }
 
 #[test]
@@ -646,6 +697,18 @@ fn many_picked_files_are_found_in_one_pass_in_their_order() {
 }
 
 #[test]
+fn a_date_no_pc_has_leaves_the_copy_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("photo.jpg");
+    std::fs::write(&path, b"jpg").unwrap();
+    // Microseconds where milliseconds belong, and the largest number there is.
+    for date in [1_577_836_800_000_000, i64::MAX] {
+        mark_and_date(&path, date);
+        assert_eq!(std::fs::read(&path).unwrap(), b"jpg");
+    }
+}
+
+#[test]
 fn a_copy_keeps_the_phones_date_with_its_mark() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("photo.jpg");
@@ -672,4 +735,63 @@ fn read_only_copies_go_at_the_end_too() {
     assert!(std::fs::metadata(&copy).unwrap().permissions().readonly());
     clean_up_at(data.path());
     assert!(!data.path().join("cache").join("phone-files").exists());
+}
+
+/// Saving many files goes on after the Wi-Fi blinked, also when it did between two of them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_save_waits_for_the_phone_and_stop_ends_the_wait() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let (pc_id, phone_id) = (two.pc.device_id(), two.phone_id);
+    let photo = vec![7u8; 300_000];
+    let there = two.phone_root.path().join("a.jpg");
+    std::fs::write(&there, &photo).unwrap();
+    let date = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    std::fs::OpenOptions::new().write(true).open(&there).unwrap().set_modified(date).unwrap();
+
+    let here = tempfile::tempdir().unwrap();
+    let dest = here.path().join("Trip").join("a.jpg");
+    let read = async |stop: &CancellationToken| {
+        let reading = read_to_file(&two.pc, phone_id, "a.jpg".into(), here.path(), &dest, 0, stop);
+        tokio::time::timeout(Duration::from_secs(60), reading).await.expect("it ends")
+    };
+    let offline = async || {
+        two.phone.set_reconnect(pc_id, false).unwrap();
+        for _ in 0..2_000 {
+            if two.pc.session_epoch(&phone_id).is_none() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("the phone stays connected");
+    };
+
+    offline().await;
+    let stop = CancellationToken::new();
+    let stopping = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert!(dest.exists(), "it waits, with its place taken");
+        let at = Instant::now();
+        stop.cancel();
+        at
+    };
+    let (ended, stopped_at) = tokio::join!(read(&stop), stopping);
+    assert!(matches!(ended, Err(Failed::Stopped)), "{ended:?}");
+    assert!(stopped_at.elapsed() < Duration::from_secs(5), "at once");
+    assert!(!dest.exists(), "nothing is left of it");
+
+    let back = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        two.phone.set_reconnect(pc_id, true).unwrap();
+    };
+    let going = CancellationToken::new();
+    let (ended, ()) = tokio::join!(read(&going), back);
+    ended.unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), photo);
+    assert_eq!(std::fs::metadata(&dest).unwrap().modified().unwrap(), date);
+
+    // A file that's there already is neither replaced nor removed.
+    let taken = read(&CancellationToken::new()).await;
+    assert!(matches!(taken, Err(Failed::Error(Error::Io(_)))), "{taken:?}");
+    assert_eq!(std::fs::read(&dest).unwrap(), photo);
+    two.stop().await;
 }

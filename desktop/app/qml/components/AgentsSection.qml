@@ -10,10 +10,24 @@ Column {
     spacing: Theme.gutter
 
     readonly property var clients: { try { return JSON.parse(Agents.clients) } catch (e) { return [] } }
+    // Those that may do something now. The local automation API is one of them, with its own switch
+    // under Connection.
+    readonly property var shownClients: clients.filter(c => c.api ? Preferences.localApiEnabled : Preferences.agentAccessEnabled)
+    readonly property bool inUse: Preferences.agentAccessEnabled || Preferences.localApiEnabled
     readonly property var sendFolders: { try { return JSON.parse(Agents.sendFolders) } catch (e) { return [] } }
     // The user wants to pick a folder agents may send from.
     signal sendFolderRequested()
     readonly property var activity: { try { return JSON.parse(Agents.activity) } catch (e) { return [] } }
+    // The same with an ID for each, so a new one comes in above the others:
+    // when, who and what, counted from the oldest where that's the same.
+    readonly property var activityRows: {
+        const seen = {}
+        return activity.slice().reverse().map(a => {
+            const key = a.ts + "|" + a.client + "|" + a.action
+            seen[key] = (seen[key] || 0) + 1
+            return Object.assign({ id: key + "|" + seen[key] }, a)
+        }).reverse()
+    }
     // What an agent may be allowed, area by area. `write: false` areas can only be read.
     readonly property var scopes: [
         { id: "devices", label: qsTr("Devices"), write: true },
@@ -103,6 +117,7 @@ Column {
         case "confirm_denied": return qsTr("denied by you")
         case "confirm_timeout": return qsTr("not approved in time")
         case "confirm_pending": return qsTr("waiting for you")
+        case "confirm_late": return qsTr("allowed later")
         case "scope_denied": return qsTr("not permitted")
         case "read_only": return qsTr("blocked, read-only")
         case "toggle_denied": return qsTr("off for that device")
@@ -114,16 +129,18 @@ Column {
         }
     }
 
+    Glides {}
     Card {
         width: parent.width
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.terminal
                 title: qsTr("Let AI agents use NectarLink")
                 description: Preferences.agentAccessEnabled
-                    ? qsTr("On. Agents only get the permissions you give each one, and sensitive actions always ask you first.")
+                    ? qsTr("Each agent gets only the permissions you give it. Sensitive actions always ask you first.")
                     : qsTr("AI assistants on this PC can read and act through NectarLink, with your approval.")
                 Toggle {
                     label: qsTr("Let AI agents use NectarLink")
@@ -159,7 +176,7 @@ Column {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Works with any assistant that runs on this PC. Name it, choose what it may do, then paste one prompt into it.")
+                text: qsTr("Name it, choose what it may do, then paste one prompt into it.")
             }
             Rectangle {
                 width: Math.min(parent.width, 360)
@@ -198,7 +215,7 @@ Column {
                 muted: true
                 wrapMode: Text.WordWrap
                 text: section.newPreset === "everyday"
-                      ? qsTr("Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change the phone's quick settings. Sending a text, replying, calling or deleting always asks you first.")
+                      ? qsTr("Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.")
                       : qsTr("Reads devices, notifications, messages, calls, contacts, photos, files and media. Can't change anything. The clipboard and one-time codes stay private.")
             }
             Row {
@@ -233,6 +250,7 @@ Column {
         Column {
             width: parent.width
             spacing: 10
+            Glides {}
             Txt {
                 width: parent.width
                 role: "title"
@@ -245,7 +263,7 @@ Column {
                 role: "bodySmall"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Paste this into your agent. It sets itself up and checks that it works.")
+                text: qsTr("Paste this into your agent. It sets itself up.")
             }
             Rectangle {
                 width: parent.width
@@ -358,22 +376,27 @@ Column {
 
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled && section.clients.length > 0
+        objectName: "agentClients"
+        visible: section.shownClients.length > 0
         Column {
             width: parent.width
+            Glides {}
             Txt { text: qsTr("Agents"); role: "title"; bottomPadding: 8 }
             Repeater {
-                model: section.clients
+                model: SyncModel { rows: section.shownClients }
                 Column {
-                    required property var modelData
+                    required property string json
                     required property int index
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
+                    Glides {}
                     Divider { width: parent.width; visible: index > 0 }
                     ListRow {
                         width: parent.width
                         iconPath: StrokeIcons.terminal
-                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused") : "")
-                        description: section.presetName(modelData.preset)
+                        title: modelData.name + (modelData.paused ? " · " + qsTr("paused")
+                                                 : modelData.asksPaused ? " · " + qsTr("requests that ask you are paused") : "")
+                        description: (modelData.api ? qsTr("Scripts and tools on this PC") : section.presetName(modelData.preset))
                                      + (Array.isArray(modelData.devices) ? " · " + qsTr("chosen devices only") : "")
                                      + " · " + (modelData.lastUsed > 0
                                                 ? qsTr("last used %1").arg(new Date(modelData.lastUsed * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
@@ -383,24 +406,27 @@ Column {
                             Button {
                                 variant: "text"
                                 size: "sm"
+                                visible: !modelData.api
                                 text: qsTr("Connect")
                                 onClicked: section.showConnect(modelData.label, modelData.name)
                             }
                             Button {
                                 variant: "text"
                                 size: "sm"
+                                visible: !modelData.api || (modelData.remembered || []).length > 0
                                 text: qsTr("Permissions")
                                 onClicked: section.editing = section.editing === modelData.id ? "" : modelData.id
                             }
                             Button {
                                 variant: "text"
                                 size: "sm"
-                                text: modelData.paused ? qsTr("Resume") : qsTr("Pause")
-                                onClicked: Agents.setPaused(modelData.id, !modelData.paused)
+                                text: modelData.paused || modelData.asksPaused ? qsTr("Resume") : qsTr("Pause")
+                                onClicked: Agents.setPaused(modelData.id, !(modelData.paused || modelData.asksPaused))
                             }
                             Button {
                                 variant: "tonal"
                                 size: "sm"
+                                visible: !modelData.api
                                 text: qsTr("Remove")
                                 onClicked: Agents.remove(modelData.id)
                             }
@@ -419,10 +445,10 @@ Column {
                             role: "bodySmall"
                             muted: true
                             wrapMode: Text.WordWrap
-                            text: qsTr("Each area can only narrow what a device's own permissions allow. Sensitive actions still ask you every time.")
+                            text: qsTr("A device's own permissions still apply.")
                         }
                         Repeater {
-                            model: section.scopes
+                            model: modelData.api ? [] : section.scopes
                             Item {
                                 required property var modelData
                                 width: permissions.width
@@ -452,6 +478,7 @@ Column {
                             width: permissions.width
                             topPadding: 6
                             clientId: permissions.clientId
+                            choosesDevices: !modelData.api
                             allowed: modelData.devices
                             remembered: modelData.remembered || []
                         }
@@ -465,9 +492,10 @@ Column {
     // chooses: every file is asked about.
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled
+        visible: section.inUse
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 objectName: "agentSendFolders"
                 width: parent.width
@@ -476,7 +504,7 @@ Column {
                 title: qsTr("Folders agents can send files from")
                 description: section.sendFolders.length > 0
                     ? qsTr("Every agent that may send files can send what's in these without asking. For any other file, NectarLink asks you first.")
-                    : qsTr("None yet. NectarLink asks you before an agent sends any file from this PC. Add a folder to let agents send what's in it without asking.")
+                    : qsTr("None yet. NectarLink asks before an agent sends any file, except from folders you add here.")
                 Button {
                     variant: "tonal"
                     size: "sm"
@@ -485,9 +513,10 @@ Column {
                 }
             }
             Repeater {
-                model: section.sendFolders
+                model: SyncModel { rows: section.sendFolders.map(f => Object.assign({ id: f.path }, f)) }
                 Item {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: Math.max(folderName.implicitHeight, removeFolder.height) + 8
                     Txt {
@@ -515,10 +544,11 @@ Column {
 
     Card {
         width: parent.width
-        visible: Preferences.agentAccessEnabled
+        visible: section.inUse
         Column {
             width: parent.width
             spacing: 6
+            Glides {}
             Row {
                 width: parent.width
                 Txt { text: qsTr("Activity"); role: "title"; width: parent.width - clearButton.width }
@@ -532,9 +562,9 @@ Column {
                 }
             }
             Segmented {
-                visible: section.clients.length > 1
+                visible: section.shownClients.length > 1
                 options: [{ value: "", label: qsTr("All agents") }]
-                    .concat(section.clients.slice(0, 4).map(c => ({ value: c.id, label: c.name })))
+                    .concat(section.shownClients.slice(0, 4).map(c => ({ value: c.id, label: c.name })))
                 value: section.activityOf
                 onPicked: (value) => section.activityOf = value
             }
@@ -544,9 +574,10 @@ Column {
                 text: qsTr("Nothing yet.")
             }
             Repeater {
-                model: section.activity
+                model: SyncModel { rows: section.activityRows }
                 Txt {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     role: "bodySmall"
                     wrapMode: Text.WordWrap

@@ -93,12 +93,13 @@ fun WalkthroughScreen(
     }
 
     // A PC's code scanned with the camera pairs from whatever step setup is at: the code to
-    // compare is on the pairing step. What that passed over comes after it.
+    // compare is on the pairing step. What that passed over comes after it. One that starts
+    // on a later step goes back there, or Done would end it without a word.
     var passedOver by rememberSaveable { mutableStateOf(false) }
     val pairing = pairsNow(state.pairing)
     LaunchedEffect(pairing) {
-        if (pairing && step < WalkthroughStep.Pair) {
-            passedOver = true
+        if (pairing && step != WalkthroughStep.Pair) {
+            passedOver = step < WalkthroughStep.Pair
             onStepChange(WalkthroughStep.Pair)
         }
     }

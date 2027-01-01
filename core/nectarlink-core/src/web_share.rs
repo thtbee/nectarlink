@@ -406,7 +406,8 @@ impl WebShare {
         if crate::loopback::only() {
             return Err(StartError::NoNetwork);
         }
-        let interfaces = netdev::get_interfaces();
+        // Can take seconds on Windows (#1803).
+        let interfaces = tokio::task::spawn_blocking(netdev::get_interfaces).await.unwrap_or_default();
         let addresses = share_addresses(&interfaces, default_route_ipv4());
         if addresses.is_empty() {
             return Err(StartError::NoNetwork);
@@ -517,7 +518,7 @@ impl WebShare {
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn_blocking(move || remove_empty_staging_sub_dir(&staging_dir));
         } else {
-            std::thread::spawn(move || remove_empty_staging_sub_dir(&staging_dir));
+            crate::threads::spawn("share-cleanup", move || remove_empty_staging_sub_dir(&staging_dir));
         }
     }
 }

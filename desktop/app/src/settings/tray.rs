@@ -40,6 +40,7 @@ macro_rules! tray_action {
             $name::parse(value).key().to_owned()
         }
 
+        #[cfg_attr(target_os = "macos", allow(dead_code))]
         pub fn $get() -> $name {
             read_runtime(|s| $name::parse(&s.$get))
         }
@@ -79,6 +80,9 @@ pub enum TrayClickAction {
     Previous,
     /// The next track of what's playing (#1100).
     Next,
+    /// Back or forward in what's playing, by [`skip_seconds`] (#1830).
+    SkipBack,
+    SkipForward,
     /// Bring up the app that's playing: a player on this PC opens or comes to
     /// the front where the system allows it; otherwise Now playing opens (#1100).
     PlayerApp,
@@ -105,6 +109,8 @@ impl TrayClickAction {
         Self::PlayPause,
         Self::Previous,
         Self::Next,
+        Self::SkipBack,
+        Self::SkipForward,
         Self::PlayerApp,
         Self::PageMessages,
         Self::PageCalls,
@@ -128,6 +134,8 @@ impl TrayClickAction {
             Self::PlayPause => "play_pause",
             Self::Previous => "previous",
             Self::Next => "next",
+            Self::SkipBack => "skip_back",
+            Self::SkipForward => "skip_forward",
             Self::PlayerApp => "player_app",
             Self::PageMessages => "page:messages",
             Self::PageCalls => "page:calls",
@@ -156,6 +164,27 @@ impl TrayClickAction {
             _ => None,
         }
     }
+}
+
+/// How far Skip back and Skip forward can go, in seconds (#1830).
+pub const SKIP_SECONDS: [u16; 4] = [5, 10, 15, 30];
+
+pub(super) fn default_skip_seconds() -> u16 {
+    10
+}
+
+/// `seconds` if it's one of [`SKIP_SECONDS`], else the default.
+pub fn normalize_skip_seconds(seconds: u16) -> u16 {
+    if SKIP_SECONDS.contains(&seconds) { seconds } else { default_skip_seconds() }
+}
+
+/// How far a skip goes now, in seconds.
+pub fn skip_seconds() -> u16 {
+    read_runtime(|s| s.skip_seconds)
+}
+
+pub fn set_skip_seconds(seconds: u16) {
+    change_runtime(|s| s.skip_seconds = normalize_skip_seconds(seconds));
 }
 
 /// Declares one tray click setting: its default (what that click did before
@@ -283,6 +312,21 @@ tray_action!(
     normalize_tray_hover,
     [Off = "off", Flyout = "flyout"]
 );
+
+tray_action!(
+    /// What scrolling over the media tray icon does (#1854): nothing, or skip in
+    /// the track by [`skip_seconds`].
+    MediaTrayWheelAction,
+    media_tray_wheel,
+    store_media_tray_wheel,
+    default_media_tray_wheel,
+    normalize_media_tray_wheel,
+    [None = "none", Skip = "skip"]
+);
+
+pub fn set_media_tray_wheel(action: &str) {
+    store_media_tray_wheel(action);
+}
 
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;

@@ -124,6 +124,11 @@ pub(crate) fn load_or_create(dir: &Path, protector: &dyn KeyProtector) -> Result
     }
 }
 
+/// Whether `dir` has a device key yet, one that opens or not.
+pub(crate) fn has_device_key(dir: &Path) -> bool {
+    !fs::symlink_metadata(dir.join(FILE_NAME)).is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+}
+
 /// The protection method of the device key stored in `dir`, or `None` when
 /// there is no key file yet (or it isn't one). Lets an app tell whether the key
 /// is already sealed before it picks a protector. A file that's there but can't
@@ -193,8 +198,9 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
 /// a new name, never deleted), so the next start makes a new one. This device is
 /// a new one to every peer then: each has to pair again. What was sealed with
 /// the old key or belongs to it goes too: copied text, links and pictures
-/// waiting to be sent, chats from apps, and unlocking with a phone. Only while no
-/// [`crate::Node`] runs on `data_dir`.
+/// waiting to be sent, chats from apps, and unlocking with a phone. The clipboard history
+/// stays if it still opens; the next start finds out. Only while no [`crate::Node`] runs
+/// on `data_dir`.
 pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
     // What lost the device key (a reset Windows password) lost the send queue's too, which
     // the chats have as well, and an unreadable one is never replaced: nothing could wait
@@ -808,10 +814,20 @@ impl InstallKey {
     /// accounts with the same install ID apart. Made with this install's key, so the
     /// account can't be found by trying them all, and made for that peer alone.
     pub(crate) fn account_for(&self, peer: &nectarlink_protocol::DeviceId, account: &Account) -> String {
-        let key = blake3::derive_key("nectarlink 2026 per-peer account id v1", &self.0);
+        self.named_for(peer, "nectarlink 2026 per-peer account id v1", &account.0)
+    }
+
+    /// Which computer this is, as `peer` sees it: what tells two computers with a copy
+    /// of one system apart. Made as [`Self::account_for`] is.
+    pub(crate) fn computer_for(&self, peer: &nectarlink_protocol::DeviceId, computer: &Computer) -> String {
+        self.named_for(peer, "nectarlink 2026 per-peer computer id v1", &computer.0)
+    }
+
+    fn named_for(&self, peer: &nectarlink_protocol::DeviceId, context: &str, name: &str) -> String {
+        let key = blake3::derive_key(context, &self.0);
         let mut hasher = blake3::Hasher::new_keyed(&key);
         hasher.update(peer.as_bytes());
-        hasher.update(account.0.as_bytes());
+        hasher.update(name.as_bytes());
         let hex = hasher.finalize().to_hex();
         hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned()
     }
@@ -833,6 +849,24 @@ impl Account {
 impl std::fmt::Debug for Account {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Account(..)")
+    }
+}
+
+/// The computer the app runs on, as its hardware names it
+/// ([`crate::NodeConfig::computer`]). Kept as [`Account`] is.
+#[derive(Clone)]
+pub(crate) struct Computer(String);
+
+impl Computer {
+    pub(crate) fn new(name: &str) -> Option<Self> {
+        let name = name.trim();
+        (!name.is_empty()).then(|| Self(name.to_owned()))
+    }
+}
+
+impl std::fmt::Debug for Computer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Computer(..)")
     }
 }
 
@@ -1090,6 +1124,21 @@ mod tests {
         assert_ne!(first, elsewhere.account_for(&peer(1), &account("1001")));
         assert!(Account::new("  ").is_none());
         assert!(!format!("{:?}", account("1001")).contains("1001"));
+    }
+
+    #[test]
+    fn two_computers_with_a_copy_of_one_system_differ_for_each_peer() {
+        let key = InstallKey::from_secret(&install_id_from("machine").unwrap()).unwrap();
+        let computer = |name: &str| Computer::new(name).unwrap();
+        let first = key.computer_for(&peer(1), &computer("aa"));
+        assert!(nectarlink_protocol::messages::is_valid_install_id(&first));
+        assert_eq!(first, key.computer_for(&peer(1), &computer("aa")), "the same after a reinstall");
+        assert_ne!(first, key.computer_for(&peer(1), &computer("bb")), "the other computer");
+        assert_ne!(first, key.computer_for(&peer(2), &computer("aa")), "another peer");
+        // Never the same as an account of that name.
+        assert_ne!(first, key.account_for(&peer(1), &Account::new("aa").unwrap()));
+        assert!(Computer::new(" ").is_none());
+        assert!(!format!("{:?}", computer("aa")).contains("aa"));
     }
 
     #[test]

@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         ("an_end_takes_what_it_started_along", an_end_takes_what_it_started_along),
         ("endless_output_stays_bounded", endless_output_stays_bounded),
         ("one_stopped_before_it_starts_never_runs", one_stopped_before_it_starts_never_runs),
+        ("a_list_runs_on_until_its_stopped", a_list_runs_on_until_its_stopped),
         ("a_program_that_isnt_there_is_an_error", a_program_that_isnt_there_is_an_error),
     ];
     for (name, check) in checks {
@@ -41,7 +42,7 @@ fn main() -> ExitCode {
 
 // ---- The stand-in ----
 
-/// What it does is the command after `-H <ip> -P <port> -s <serial>`.
+/// What it does is the command after `-H <ip> -P <port> -t <number>`.
 fn adb(args: &[String]) -> ExitCode {
     let command: Vec<&str> = args[6..].iter().map(String::as_str).collect();
     match command[..] {
@@ -98,7 +99,7 @@ const SERVER: &str = "127.0.0.1:5037";
 
 fn args_for(line: &str) -> Vec<String> {
     let command = parse(line, cfg!(windows)).unwrap_or_else(|e| panic!("{line}: {e:?}"));
-    full_args(SERVER.parse().unwrap(), "PIXEL9", &command)
+    full_args(SERVER.parse().unwrap(), 12, &command)
 }
 
 /// Runs `args` and returns how it ended, with all it printed.
@@ -266,6 +267,16 @@ fn one_stopped_before_it_starts_never_runs() {
     let control = Control::default();
     control.stop();
     assert_eq!(finish(&args_for("shell flood"), &control), (Ended::Stopped, String::new()));
+}
+
+/// One control for all the commands of a list, one after another.
+fn a_list_runs_on_until_its_stopped() {
+    let control = Control::default();
+    for _ in 0..2 {
+        assert_eq!(finish(&args_for("shell fail"), &control).0, Ended::Exit(Some(7)));
+    }
+    control.stop();
+    assert_eq!(finish(&args_for("shell fail"), &control), (Ended::Stopped, String::new()));
 }
 
 fn a_program_that_isnt_there_is_an_error() {

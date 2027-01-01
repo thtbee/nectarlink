@@ -52,6 +52,9 @@ Item {
     readonly property alias scrim: wallpaperScrim
     // Whether a picture covers the screen, so what's drawn on it is light.
     readonly property bool showsPicture: wallpaperLayer.covered
+    // The picture asked for isn't there yet.
+    readonly property bool pictureLoading: wallpaperLayer.wanted
+        && (picA.status === Image.Loading || picB.status === Image.Loading)
 
     width: Math.round(slotHeight * maxAspect)
     height: slotHeight
@@ -409,6 +412,8 @@ Item {
         Shape {
             id: phoneShape
             anchors.fill: parent
+            layer.enabled: Theme.shapeLayers
+            layer.smooth: true
             preferredRendererType: Shape.CurveRenderer
 
             // 1. Outer front chassis outline with measured per-corner radii.
@@ -479,7 +484,8 @@ Item {
             width: phoneArt.innerW
             height: phoneArt.innerH
 
-            readonly property bool wanted: root.picture.length > 0
+            // Without shaders nothing cuts it to the screen's shape.
+            readonly property bool wanted: Theme.shaders && root.picture.length > 0
             // Which image is in front; the other one loads the next picture.
             property bool frontIsA: true
             readonly property Image front: frontIsA ? picA : picB
@@ -489,7 +495,11 @@ Item {
             readonly property bool covered: wanted ? front.status === Image.Ready : coverage > 0.5
             // How much of the screen the pictures cover right now.
             readonly property real coverage: Math.max(picA.opacity, picB.opacity)
-            readonly property bool fades: root.animate && !Theme.reduceMotion
+            readonly property bool fades: root.animate && !Theme.reduceMotion && !Theme.opening
+            // Read this large, not whole: a wallpaper has the phone's own
+            // pixels, and this one is 160 high. It covers a square of this
+            // side, so it's sharp on every shape of screen and up to 225 %.
+            readonly property size readSize: Qt.size(360, 360)
 
             visible: coverage > 0
             // The pictures aren't cached, so a change of display scale
@@ -534,6 +544,7 @@ Item {
                 property string url: ""
                 anchors.fill: parent
                 source: url
+                sourceSize: wallpaperLayer.readSize
                 asynchronous: true
                 cache: false
                 fillMode: Image.PreserveAspectCrop
@@ -551,6 +562,7 @@ Item {
                 property string url: ""
                 anchors.fill: parent
                 source: url
+                sourceSize: wallpaperLayer.readSize
                 asynchronous: true
                 cache: false
                 fillMode: Image.PreserveAspectCrop
@@ -607,6 +619,8 @@ Item {
         // 3. Measured front camera cutout (SVG path or bounding rects; empty when plain/unknown).
         Shape {
             anchors.fill: parent
+            layer.enabled: Theme.shapeLayers
+            layer.smooth: true
             visible: phoneArt.cutoutSvg.length > 0
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -747,6 +761,8 @@ Item {
 
                 Shape {
                     anchors.fill: parent
+                    layer.enabled: Theme.shapeLayers
+                    layer.smooth: true
                     preferredRendererType: Shape.CurveRenderer
 
                     // Background circular ring track

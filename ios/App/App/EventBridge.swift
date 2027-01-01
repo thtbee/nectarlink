@@ -42,7 +42,8 @@ final class EventBridge: EventListener {
 
     private static func isStream(_ event: Event) -> Bool {
         switch event {
-        case .pcMirrorConfig, .pcMirrorFrame, .pcMirrorEnded, .pcMirrorCaptureFailed, .pcMirrorSecureScreen, .pcAudioFrame: true
+        case .pcMirrorConfig, .pcMirrorFrame, .pcMirrorEnded, .pcMirrorCaptureFailed, .pcMirrorRefused, .pcMirrorSecureScreen,
+            .pcAudioFrame: true
         default: false
         }
     }

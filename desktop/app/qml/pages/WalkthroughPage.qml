@@ -22,9 +22,19 @@ FocusScope {
     property string activeDeviceName: ""
     readonly property bool hasPairedDevice: activeDeviceId !== ""
 
+    // The step before this one, or -1 while the page is made.
+    property int lastStep: -1
+    // Another step takes its place, from the side it's on. The code of a phone
+    // that asked by itself is there at once.
+    Glide { id: turn; item: contentColumn }
     onStepChanged: {
         if (Preferences.walkthroughStep !== step)
             Preferences.walkthroughStep = step
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (lastStep >= 0 && Pairing.state !== "comparing")
+            turn.come((step > lastStep ? way : -way) * Theme.pageTravel, 0)
+        if (lastStep >= 0)
+            lastStep = step
         if (bodyFlick)
             bodyFlick.contentY = 0
         if (honeycombStage.honeycombCanvas)
@@ -47,7 +57,7 @@ FocusScope {
         messages: true,
         calls: true,
         media: true,
-        storage: false,
+        pc_folders: false,
         remote_input: false,
         pc_mirror: false
     })
@@ -59,17 +69,17 @@ FocusScope {
         qsTr("Pair your phone and PC"),
         qsTr("What's shared"),
         qsTr("Optional setup"),
-        qsTr("You are set")
+        qsTr("You're set")
     ]
 
     readonly property var stepSubtitles: [
-        qsTr("Your Android phone and your PC, working together on your local network."),
-        qsTr("No accounts and no cloud servers. Only a daily count, which you can turn off."),
+        qsTr("A few steps to connect your phone and this PC."),
+        qsTr("No account and no cloud. NectarLink sends a daily count, which you can turn off."),
         qsTr("Download it on the phone, or install it from this PC with a cable."),
         qsTr("Scan the QR code from the NectarLink Android app, or pick your phone from nearby devices."),
         qsTr("Switch off anything you don't want. You can change it later in Settings."),
-        qsTr("Three quick checks so notifications and discovery work reliably on your PC."),
-        qsTr("Reopen it from Settings or the Command Palette.")
+        qsTr("Check notifications, startup and the network."),
+        qsTr("Open this again from Settings.")
     ]
 
     // The phone or tablet paired last, or -1. The list puts connected devices
@@ -113,7 +123,7 @@ FocusScope {
             messages: true,
             calls: true,
             media: true,
-            storage: false,
+            pc_folders: false,
             remote_input: false,
             pc_mirror: false
         }
@@ -165,17 +175,17 @@ FocusScope {
                 : qsTr("Checking the firewall and local network…")
         if (parsedDoctorChecks.length === 0)
             return Qt.platform.os === "windows"
-                ? qsTr("Run a quick check to verify Windows Firewall and local discovery.")
+                ? qsTr("Checks whether your phone can reach this PC.")
                 : Qt.platform.os === "osx"
-                    ? qsTr("Run a quick check to verify the network and local discovery.")
-                    : qsTr("Run a quick check to verify your firewall and local discovery.")
+                    ? qsTr("Checks whether your phone can reach this Mac.")
+                    : qsTr("Checks whether your phone can reach this PC.")
         let problems = 0
         for (let i = 0; i < parsedDoctorChecks.length; i++) {
             if (parsedDoctorChecks[i].outcome !== "ok" && parsedDoctorChecks[i].outcome !== "info")
                 problems++
         }
         return problems === 0
-            ? qsTr("All network and firewall checks passed.")
+            ? qsTr("No problems found.")
             : problems === 1 ? qsTr("1 item needs attention.") : qsTr("%n items need attention.", "", problems)
     }
 
@@ -208,8 +218,21 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        lastStep = step
         refreshDeviceToggles()
         Appearance.refreshToastsEnabled()
+        showPairingCode()
+    }
+
+    // A pairing can start at any step (a phone on a cable pairs by itself): the
+    // code to compare is on the pairing step.
+    function showPairingCode() {
+        if (Pairing.state === "comparing")
+            step = 3
+    }
+    Connections {
+        target: Pairing
+        function onStateChanged() { walkthrough.showPairingCode() }
     }
 
     Connections {
@@ -259,42 +282,57 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 16
 
-            RowLayout {
-                id: progressTrack
+            Item {
                 Layout.fillWidth: true
-                spacing: 6
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: qsTr("Step %1 of %2").arg(walkthrough.currentStep + 1).arg(walkthrough.totalSteps)
+                implicitHeight: progressTrack.implicitHeight
 
-                Repeater {
-                    model: walkthrough.totalSteps
-                    delegate: Rectangle {
-                        required property int index
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        implicitWidth: 64
-                        implicitHeight: 6
-                        radius: 3
-                        color: index < walkthrough.step
-                            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55)
-                            : (index === walkthrough.step ? Theme.primary : Theme.surfaceContainerHighest)
+                RowLayout {
+                    id: progressTrack
+                    anchors.fill: parent
+                    spacing: 6
+                    Accessible.role: Accessible.ProgressBar
+                    Accessible.name: qsTr("Step %1 of %2").arg(walkthrough.currentStep + 1).arg(walkthrough.totalSteps)
 
-                        Behavior on color {
-                            enabled: !Theme.reduceMotion
-                            ColorAnimation { duration: Theme.fadeFast }
-                        }
+                    Repeater {
+                        id: stepBars
+                        model: walkthrough.totalSteps
+                        delegate: Rectangle {
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 6
+                            implicitWidth: 64
+                            implicitHeight: 6
+                            radius: 3
+                            // The marker over it is the current one's.
+                            color: index < walkthrough.step
+                                ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55)
+                                : Theme.surfaceContainerHighest
 
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Go to step %1: %2").arg(index + 1).arg(walkthrough.stepTitles[index])
-                        Accessible.onPressAction: walkthrough.step = index
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.topMargin: -6
-                            anchors.bottomMargin: -6
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: walkthrough.step = parent.index
+                            Behavior on color {
+                                enabled: !Theme.reduceMotion
+                                ColorAnimation { duration: Theme.fadeFast }
+                            }
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Go to step %1: %2").arg(index + 1).arg(walkthrough.stepTitles[index])
+                            Accessible.onPressAction: walkthrough.step = index
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.topMargin: -6
+                                anchors.bottomMargin: -6
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: walkthrough.step = parent.index
+                            }
                         }
                     }
+                }
+
+                Marker {
+                    objectName: "walkthroughMarker"
+                    readonly property Item bar: stepBars.count > walkthrough.step ? stepBars.itemAt(walkthrough.step) : null
+                    at: bar ? { key: walkthrough.step, x: bar.x, y: bar.y, width: bar.width, height: bar.height } : null
+                    radius: 3
+                    color: Theme.primary
                 }
             }
 

@@ -29,6 +29,7 @@ QtObject {
     property int jobFilesDone: 0
     property real jobBytes: 0
     property real jobBytesDone: 0
+    property bool jobWaiting: false
     property int untrashable: 0
     property string pathProblem: ""
     property int thumbRevision: 0
@@ -68,7 +69,7 @@ QtObject {
         device = ""; section = "photos"; status = "idle"; refreshing = false; connected = true
         canWrite = true; folder = ""; crumbs = "[]"; places = "[]"; rows = "[]"
         shown = 0; total = 0; hidden = 0; sort = "name"; descending = false; query = ""; showHidden = false
-        job = ""; jobName = ""; jobFiles = 0; jobFilesDone = 0; jobBytes = 0; jobBytesDone = 0; untrashable = 0
+        job = ""; jobName = ""; jobFiles = 0; jobFilesDone = 0; jobBytes = 0; jobBytesDone = 0; jobWaiting = false; untrashable = 0
         pathProblem = ""; paths = []; moved = []; pathProblemsCleared = 0; pathReply = ""
         thumbRevision = 0; thumbs = ({}); neededThumbs = []; droppedThumbs = []
         dragReady = "[]"; prepared = []; drags = []; dropReply = true

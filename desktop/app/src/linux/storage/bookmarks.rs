@@ -92,10 +92,15 @@ fn escape_xml(s: &str) -> String {
     out
 }
 
-/// Upserts a NectarLink device bookmark in KDE Dolphin / freedesktop `~/.local/share/user-places.xbel`.
+/// Adds a NectarLink device bookmark to KDE Dolphin / freedesktop `~/.local/share/user-places.xbel`.
+/// One that's there stays as it is: the user may have moved, renamed or hidden it.
 pub fn upsert_xbel_bookmarks_content(existing: &str, mount_path: &Path, device_name: &str) -> String {
-    let cleaned = remove_xbel_bookmarks_content(existing, mount_path);
     let uri = escape_xml(&format_file_uri(mount_path));
+    if existing.contains(&format!("<bookmark href=\"{uri}\"")) {
+        return existing.to_owned();
+    }
+    // Written another way, it's put in anew.
+    let cleaned = remove_xbel_bookmarks_content(existing, mount_path);
     let label = escape_xml(&format!("{} (NectarLink)", sanitize_folder_name(device_name)));
     let entry = format!(
         " <bookmark href=\"{uri}\" id=\"nectarlink\"><title>{label}</title><info><metadata owner=\"http://freedesktop.org\"><bookmark:icon name=\"smartphone\"/></metadata></info></bookmark>"

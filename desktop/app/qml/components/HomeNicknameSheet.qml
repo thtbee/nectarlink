@@ -36,7 +36,7 @@ Sheet {
             wrapMode: Text.WordWrap
             role: "body"
             muted: true
-            text: qsTranslate("HomePage", "Set a custom name for this phone on your PC. Leave blank to use \"%1\".").arg(nicknameSheet.rawName)
+            text: qsTranslate("HomePage", "Only on this PC. Leave it blank for “%1”.").arg(nicknameSheet.rawName)
         }
         Rectangle {
             width: parent.width

@@ -10,6 +10,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -106,6 +108,36 @@ class NotificationReaderTest {
         assertNotNull(mirrored)
         assertEquals("Bob", mirrored!!.title)
         assertEquals("Fallback text", mirrored.text)
+    }
+
+    /** One string the core refuses would keep the whole list of notifications from PCs. */
+    @Test
+    fun `half an emoji is replaced, also one from cutting a long title`() {
+        val reader = NotificationReader(RuntimeEnvironment.getApplication())
+        val notification = Notification().apply {
+            extras = Bundle().apply {
+                putCharSequence(Notification.EXTRA_TITLE, "Bob \uD83D")
+                putCharSequence(Notification.EXTRA_TEXT, "\uDE00 hi \uD83D\uDE00")
+                putCharSequence(Notification.EXTRA_SUB_TEXT, "cut \uD83D")
+            }
+        }
+        val mirrored = reader.read(sbn(notification), ranking = null, update = false)!!
+        assertEquals("Bob \uFFFD", mirrored.title)
+        assertEquals("\uFFFD hi \uD83D\uDE00", mirrored.text)
+        assertEquals("cut \uFFFD", mirrored.sub)
+
+        val group = "a".repeat(NotificationReader.MAX_TITLE_CHARS - 1) + "\uD83D\uDE00"
+        val chat = NotificationCompat.Builder(RuntimeEnvironment.getApplication(), "chats")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setStyle(
+                NotificationCompat.MessagingStyle(Person.Builder().setName("Me").build())
+                    .setConversationTitle(group)
+                    .setGroupConversation(true)
+                    .addMessage("hello", 1_700_000_000_000L, Person.Builder().setName("Bob").build()),
+            )
+            .build()
+        val conversation = reader.read(sbn(chat), ranking = null, update = false)!!.conversation!!
+        assertEquals(group.dropLast(2) + "\uFFFD", conversation.title)
     }
 
     @Test

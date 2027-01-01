@@ -11,7 +11,7 @@
 use std::{
     ffi::{c_ulong, c_void},
     sync::{
-        Mutex,
+        LazyLock, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::Instant,
@@ -20,18 +20,24 @@ use std::{
 use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
 
 use crate::mac_input::{
-    CLICK_GAP, EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE,
-    FIELD_MOUSE_DELTA_X, FIELD_MOUSE_DELTA_Y, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction, KeyLayout,
-    Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type, clamp_to_displays,
-    display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key, split_text_chunks,
+    CLICK_GAP, EVENT_LEFT_MOUSE_DOWN, EVENT_OTHER_MOUSE_DOWN, EVENT_RIGHT_MOUSE_DOWN,
+    EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE, FIELD_MOUSE_DELTA_X,
+    FIELD_MOUSE_DELTA_Y, FIELD_MOUSE_EVENT_NUMBER, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction,
+    KeyLayout, Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type,
+    clamp_to_displays, display_size_points, motion_event_type, normalized_on_rect, presses_need_numbers,
+    resolve_key, slide_key, split_text_chunks, tap_strokes,
 };
 use crate::pointer_desk::Screen;
 
+mod held;
+
+pub use held::*;
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-struct CGPoint {
-    x: f64,
-    y: f64,
+pub(super) struct CGPoint {
+    pub(super) x: f64,
+    pub(super) y: f64,
 }
 
 #[repr(C)]
@@ -64,7 +70,10 @@ unsafe extern "C" {
     // This read-only CoreGraphics function accepts value arguments and has no
     // pointer or thread preconditions. It does not request Accessibility access.
     safe fn CGEventSourceSecondsSinceLastEventType(state_id: i32, event_type: u32) -> f64;
+    // As above: a number macOS keeps, read by value.
+    safe fn CGEventSourceCounterForEventType(state_id: i32, event_type: u32) -> u32;
     fn CGMainDisplayID() -> u32;
+    fn CGDisplayIsAsleep(display: u32) -> u32;
     fn CGDisplayBounds(display: u32) -> CGRect;
     fn CGGetActiveDisplayList(max_displays: u32, active_displays: *mut u32, display_count: *mut u32) -> i32;
     fn CGEventSourceCreate(state_id: i32) -> *mut c_void;
@@ -92,6 +101,7 @@ unsafe extern "C" {
         unicode_string: *const u16,
     );
     fn CGEventSetFlags(event: *mut c_void, flags: u64);
+    fn CGEventGetFlags(event: *const c_void) -> u64;
     fn CGEventSetIntegerValueField(event: *mut c_void, field: u32, value: i64);
     fn CGEventPost(tap: u32, event: *mut c_void);
 }
@@ -107,6 +117,15 @@ unsafe extern "C" {
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     fn CFRelease(value: *const c_void);
+}
+
+#[allow(unsafe_code)]
+#[link(name = "IOKit", kind = "framework")]
+unsafe extern "C" {
+    fn IOPMAssertionCreateWithName(kind: *const c_void, level: u32, name: *const c_void, id: *mut u32)
+    -> i32;
+    fn IOPMAssertionRelease(id: u32) -> i32;
+    fn IOPMAssertionDeclareUserActivity(name: *const c_void, user_type: u32, id: *mut u32) -> i32;
 }
 
 struct EventSource(*mut c_void);
@@ -142,6 +161,14 @@ pub(super) unsafe extern "C" fn layout_changed(units: *const u16, count: usize) 
     *layout() = KeyLayout::from_units(units);
 }
 
+/// Whether the main display is dark: the Mac sleeps, its lid is closed, or it woke
+/// for a moment by itself (Power Nap) with nobody there.
+#[allow(unsafe_code)]
+pub fn display_asleep() -> bool {
+    // SAFETY: both only read the display's state, from any thread.
+    unsafe { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
+}
+
 /// Runs `f` with a shared `CGEventSourceRef` configured with zero local-event
 /// suppression interval (or null if CoreGraphics fails to allocate one).
 #[allow(unsafe_code)]
@@ -170,6 +197,23 @@ pub fn accessibility_granted() -> bool {
     unsafe { AXIsProcessTrusted() != 0 }
 }
 
+/// Adds the modifiers phones have down to the mouse event `event`: a click or a scroll
+/// with Command held is one with Command. One just let go of is taken out.
+///
+/// # Safety
+/// `event` is a live CGEventRef.
+#[allow(unsafe_code)]
+unsafe fn add_held_flags(event: *mut c_void) {
+    // SAFETY: this function's contract.
+    unsafe {
+        let made = CGEventGetFlags(event.cast_const());
+        let flags = flags_for_mouse(made);
+        if flags != made {
+            CGEventSetFlags(event, flags);
+        }
+    }
+}
+
 /// Checks Accessibility permission before injecting input, logging once at debug
 /// when permission has not been granted.
 fn can_inject() -> bool {
@@ -192,6 +236,23 @@ fn main_display_bounds() -> Option<Rect> {
     }
     // SAFETY: `id` is a valid non-null CGDirectDisplayID.
     Some(to_rect(unsafe { CGDisplayBounds(id) }))
+}
+
+/// Where a display is, in points.
+#[allow(unsafe_code)]
+pub(super) fn display_bounds(display: u32) -> Rect {
+    // SAFETY: a read-only query; one that's gone has no size.
+    to_rect(unsafe { CGDisplayBounds(display) })
+}
+
+/// Where the cursor is, in points.
+pub(super) fn cursor_at() -> Option<(f64, f64)> {
+    current_cursor_location().map(|at| (at.x, at.y))
+}
+
+/// (`x`, `y`), or the nearest point that's on a display.
+pub(super) fn on_a_display(x: f64, y: f64) -> (f64, f64) {
+    clamp_to_displays(x, y, &active_display_bounds())
 }
 
 #[allow(unsafe_code)]
@@ -232,12 +293,25 @@ fn current_cursor_location() -> Option<CGPoint> {
     }
 }
 
+/// How many presses of a mouse button macOS has counted since it started, for
+/// the number of the next one. `None` where a click needs none.
+fn presses_counted() -> Option<i64> {
+    static NEEDED: LazyLock<bool> = LazyLock::new(|| presses_need_numbers(&super::os_version()));
+    NEEDED.then(|| {
+        [EVENT_LEFT_MOUSE_DOWN, EVENT_RIGHT_MOUSE_DOWN, EVENT_OTHER_MOUSE_DOWN]
+            .map(|press| i64::from(CGEventSourceCounterForEventType(EVENT_SOURCE_HID_SYSTEM, press)))
+            .iter()
+            .sum()
+    })
+}
+
 #[allow(unsafe_code)]
 fn post_mouse_event(
     event_type: u32,
     button: u32,
     point: CGPoint,
     click_state: Option<i64>,
+    number: Option<i64>,
     delta: Option<(i64, i64)>,
 ) {
     with_event_source(|source| {
@@ -251,41 +325,48 @@ fn post_mouse_event(
             if let Some(clicks) = click_state {
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_CLICK_STATE, clicks);
             }
+            if let Some(number) = number {
+                CGEventSetIntegerValueField(ev, FIELD_MOUSE_EVENT_NUMBER, number);
+            }
             if let Some((dx, dy)) = delta {
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_X, dx);
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_Y, dy);
             }
+            add_held_flags(ev);
             CGEventPost(HID_EVENT_TAP, ev);
             CFRelease(ev.cast_const());
         }
     });
 }
 
+/// Presses the key and lets go of it, with the modifiers in `flags` around it.
 #[allow(unsafe_code)]
 fn post_key(virtual_key: u16, flags: u64) -> bool {
+    // A phone has it down: it stays so.
+    if is_code_held(virtual_key) {
+        return true;
+    }
     with_event_source(|source| {
-        // SAFETY: CoreGraphics keyboard event creation, flag assignment, posting,
-        // and release with null-checked pointers.
-        unsafe {
-            let down = CGEventCreateKeyboardEvent(source, virtual_key, true);
-            let up = CGEventCreateKeyboardEvent(source, virtual_key, false);
-            if down.is_null() || up.is_null() {
-                if !down.is_null() {
-                    CFRelease(down.cast_const());
+        // Read in here, where no other event comes between.
+        let held = flags_held();
+        note_let_go(flags & !held);
+        let mut posted = true;
+        for (code, down, flags) in tap_strokes(virtual_key, flags, held) {
+            // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
+            // and released.
+            unsafe {
+                let event = CGEventCreateKeyboardEvent(source, code, down);
+                if event.is_null() {
+                    // The rest goes all the same: what's down comes up.
+                    posted = false;
+                    continue;
                 }
-                if !up.is_null() {
-                    CFRelease(up.cast_const());
-                }
-                return false;
+                CGEventSetFlags(event, flags);
+                CGEventPost(HID_EVENT_TAP, event);
+                CFRelease(event.cast_const());
             }
-            CGEventSetFlags(down, flags);
-            CGEventSetFlags(up, flags);
-            CGEventPost(HID_EVENT_TAP, down);
-            CGEventPost(HID_EVENT_TAP, up);
-            CFRelease(down.cast_const());
-            CFRelease(up.cast_const());
-            true
         }
+        posted
     })
 }
 
@@ -333,6 +414,11 @@ pub fn pointer_screens() -> Vec<Screen> {
         .collect()
 }
 
+/// Where the cursor is, in the same points.
+pub fn pointer_at() -> Option<(i32, i32)> {
+    cursor_at().map(|(x, y)| (x.round() as i32, y.round() as i32))
+}
+
 /// Puts the cursor on the point (`x`, `y`) of the displays' shared space (D432).
 pub fn put_pointer_at(x: i32, y: i32) {
     if can_inject() {
@@ -345,7 +431,7 @@ pub fn put_pointer_at(x: i32, y: i32) {
 fn move_to((tx, ty): (f64, f64)) {
     let prev = current_cursor_location();
     let now = Instant::now();
-    let (held, click_state, delta) = {
+    let (held, click_state, number, delta) = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let delta = prev.map(|p| {
             let from = s.resolve_cursor_pos((p.x, p.y), now);
@@ -354,11 +440,11 @@ fn move_to((tx, ty): (f64, f64)) {
         if let Some(p) = prev {
             s.record_injected_move(now, (p.x, p.y), (tx, ty));
         }
-        (s.held_buttons(), s.drag_click_state(), delta)
+        (s.held_buttons(), s.drag_click_state(), s.drag_press_number(), delta)
     };
     let (event_type, button) = motion_event_type(held);
     let clicks = (held != 0 && click_state > 0).then_some(click_state);
-    post_mouse_event(event_type, button, CGPoint { x: tx, y: ty }, clicks, delta);
+    post_mouse_event(event_type, button, CGPoint { x: tx, y: ty }, clicks, number, delta);
 }
 
 /// Moves the cursor to normalized coordinates `(x, y)` (`0.0..=1.0`) on the main display.
@@ -390,16 +476,16 @@ pub fn move_relative(dx: f32, dy: f32) {
     };
     let displays = active_display_bounds();
     let now = Instant::now();
-    let (held, click_state, target) = {
+    let (held, click_state, number, target) = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let from = s.resolve_cursor_pos((cur.x, cur.y), now);
         let (tx, ty) = clamp_to_displays(from.0 + f64::from(ix), from.1 + f64::from(iy), &displays);
         s.record_injected_move(now, (cur.x, cur.y), (tx, ty));
-        (s.held_buttons(), s.drag_click_state(), CGPoint { x: tx, y: ty })
+        (s.held_buttons(), s.drag_click_state(), s.drag_press_number(), CGPoint { x: tx, y: ty })
     };
     let (event_type, button) = motion_event_type(held);
     let clicks = (held != 0 && click_state > 0).then_some(click_state);
-    post_mouse_event(event_type, button, target, clicks, Some((i64::from(ix), i64::from(iy))));
+    post_mouse_event(event_type, button, target, clicks, number, Some((i64::from(ix), i64::from(iy))));
 }
 
 /// Not offered on macOS.
@@ -418,55 +504,58 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     let now = Instant::now();
     match action {
         ButtonAction::Down => {
-            let (pos, clicks) = {
+            let counted = presses_counted();
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_down(button, (x, y), now);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.number_press(button, counted))
             };
             let (event_type, cg_btn) = button_event_type(button, true);
-            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), number, None);
         }
         ButtonAction::Up => {
-            let (pos, clicks) = {
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_up(button);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.press_number(button))
             };
             let (event_type, cg_btn) = button_event_type(button, false);
-            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), number, None);
         }
         ButtonAction::Click => {
-            let (pos, clicks) = {
+            let counted = presses_counted();
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_down(button, (x, y), now);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.number_press(button, counted))
             };
             let (down_type, cg_btn) = button_event_type(button, true);
-            post_mouse_event(down_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(down_type, cg_btn, pos, Some(clicks), number, None);
             std::thread::sleep(CLICK_GAP);
             let up_now = Instant::now();
             let up_os = current_cursor_location().unwrap_or(pos);
-            let (up_pos, up_clicks) = {
+            let (up_pos, up_clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((up_os.x, up_os.y), up_now);
                 let clicks = s.mouse_up(button);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.press_number(button))
             };
             let (up_type, cg_btn) = button_event_type(button, false);
-            post_mouse_event(up_type, cg_btn, up_pos, Some(up_clicks), None);
+            post_mouse_event(up_type, cg_btn, up_pos, Some(up_clicks), number, None);
         }
     }
 }
 
 /// Releases a single mouse button and clears its tracked held flag.
 pub fn release_button(button: MouseButton) {
-    {
+    let number = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let _ = s.take_held_button(button);
-    }
+        s.press_number(button)
+    };
     if !can_inject() {
         return;
     }
@@ -474,7 +563,7 @@ pub fn release_button(button: MouseButton) {
         return;
     };
     let (event_type, cg_btn) = button_event_type(button, false);
-    post_mouse_event(event_type, cg_btn, pos, Some(1), None);
+    post_mouse_event(event_type, cg_btn, pos, Some(1), number, None);
 }
 
 /// Forgets the click count, last click and sub-pixel move and scroll of the
@@ -505,6 +594,7 @@ pub fn scroll(dx: f32, dy: f32) {
             if ev.is_null() {
                 return;
             }
+            add_held_flags(ev);
             CGEventPost(HID_EVENT_TAP, ev);
             CFRelease(ev.cast_const());
         }
@@ -516,6 +606,17 @@ pub fn scroll(dx: f32, dy: f32) {
 pub fn type_text(text: &str) {
     if !can_inject() {
         return;
+    }
+    let held = flags_held();
+    if held != 0 {
+        // With Command or Shift held on a phone, a letter is that key with it.
+        let pressed: Option<Vec<_>> = text.chars().map(|ch| layout().typed_with(ch, held)).collect();
+        if let Some(pressed) = pressed {
+            for (code, flags) in pressed {
+                let _ = post_key(code, flags);
+            }
+            return;
+        }
     }
     for segment in split_text_chunks(text) {
         match segment {
@@ -530,6 +631,9 @@ pub fn type_text(text: &str) {
 /// Presses a named key or shortcut with optional modifiers.
 pub fn press_key(key: &str, mods: &[KeyMod]) {
     if !can_inject() {
+        return;
+    }
+    if tap_media_key(key) {
         return;
     }
     let action = resolve_key(key, mods, &layout());
@@ -566,6 +670,82 @@ pub fn send_cmd_v() -> bool {
         return false;
     };
     post_key(code, flags)
+}
+
+/// Tells macOS someone is using this Mac, as `caffeinate -u` does: a display
+/// that sleeps lights up, on the lock screen if it's locked, and sleeps again
+/// after its usual time. Asks another process, so never on the way of a move.
+#[allow(unsafe_code)]
+pub fn user_is_here() {
+    /// `kCFStringEncodingUTF8`.
+    const UTF8: u32 = 0x0800_0100;
+    /// `kIOPMUserActiveLocal`.
+    const LOCAL: u32 = 0;
+    /// What macOS called it last time, 0 at first: it wants that back.
+    static ASSERTION: Mutex<u32> = Mutex::new(0);
+    // One that's still being told is enough.
+    let Ok(mut id) = ASSERTION.try_lock() else { return };
+    // SAFETY: a NUL-terminated literal, which the call copies.
+    let name = unsafe {
+        super::CFStringCreateWithCString(std::ptr::null(), c"Another PC's mouse is here".as_ptr(), UTF8)
+    };
+    if name.is_null() {
+        return;
+    }
+    // SAFETY: a live CFString, released after the call, and an id to read and write.
+    let result = unsafe {
+        let result = IOPMAssertionDeclareUserActivity(name, LOCAL, &mut *id);
+        CFRelease(name);
+        result
+    };
+    if result != 0 {
+        tracing::debug!(result, "macOS didn't take that someone is here");
+    }
+}
+
+/// What keeps the Mac's display on, as `caffeinate -d` does; `why` shows in
+/// `pmset -g assertions`. macOS lets go of it when the app ends.
+#[allow(unsafe_code)]
+pub fn screen_keeper(why: &'static str) -> impl FnMut(bool) {
+    /// `kCFStringEncodingUTF8` and `kIOPMAssertionLevelOn`.
+    const UTF8: u32 = 0x0800_0100;
+    const ON: u32 = 255;
+    let mut held: Option<u32> = None;
+    move |on| {
+        if on == held.is_some() {
+            return;
+        }
+        if let Some(id) = held.take() {
+            // SAFETY: an assertion made below, released once.
+            unsafe { IOPMAssertionRelease(id) };
+            return;
+        }
+        let Ok(why) = std::ffi::CString::new(why) else { return };
+        // SAFETY: NUL-terminated text that the calls copy; both strings are released
+        // after the call, and the id is written before it's read.
+        unsafe {
+            let kind = super::CFStringCreateWithCString(
+                std::ptr::null(),
+                c"PreventUserIdleDisplaySleep".as_ptr(),
+                UTF8,
+            );
+            let name = super::CFStringCreateWithCString(std::ptr::null(), why.as_ptr(), UTF8);
+            if !kind.is_null() && !name.is_null() {
+                let mut id = 0;
+                let result = IOPMAssertionCreateWithName(kind, ON, name, &mut id);
+                if result == 0 {
+                    held = Some(id);
+                } else {
+                    tracing::debug!(result, "macOS doesn't keep the display on");
+                }
+            }
+            for string in [kind, name] {
+                if !string.is_null() {
+                    CFRelease(string);
+                }
+            }
+        }
+    }
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.

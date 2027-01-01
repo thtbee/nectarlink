@@ -21,6 +21,9 @@ FocusScope {
     // Play's optical nudge (px right), passed to the icon.
     property int iconOpticalX: 0
     property string text: ""
+    // Off: the icon alone, for a bar with no room for the text. It's still
+    // the button's name.
+    property bool showText: true
     property string label
     property bool tonal: false
     property bool filled: false
@@ -30,6 +33,9 @@ FocusScope {
     property bool dot: false
     // A count badge at the top right: e.g. pending offline sends (#1300). Hidden at 0.
     property int badgeCount: 0
+    // Working on what it was pressed for: takes no press, and keeps its size
+    // without its text, for whoever shows the progress there.
+    property bool busy: false
     // A held Enter or Space presses again and again: for steps, such as volume.
     property bool keyRepeats: false
     // On, in a bar over a picture or video: a patch of its own color behind
@@ -39,8 +45,10 @@ FocusScope {
         : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
 
-    readonly property bool hasText: text.length > 0
+    readonly property bool hasText: showText && text.length > 0
     readonly property real textWidth: contentRow.implicitWidth + 24
+    // How wide it is with its text, also while that isn't shown.
+    readonly property real fullWidth: (iconPath.length > 0 ? glyph.width + 6 : 0) + buttonText.implicitWidth + 24
     readonly property string effectiveTip: label.length > 0 ? label : text
     property bool _tipShown: false
     // Clicked: no tip again until the pointer comes back.
@@ -56,16 +64,16 @@ FocusScope {
     onEnabledChanged: if (!enabled) { _tipShown = false }
 
     Accessible.role: Accessible.Button
-    Accessible.name: hasText ? text : label
+    Accessible.name: text.length > 0 ? text : label
     Accessible.description: badgeCount > 0 ? qsTr("%1 pending").arg(badgeCount)
         : (dot ? qsTr("New changes")
-            : (hasText && label.length > 0 && label !== text ? label : ""))
-    Accessible.onPressAction: if (enabled) button.clicked()
+            : (text.length > 0 && label.length > 0 && label !== text ? label : ""))
+    Accessible.onPressAction: if (enabled && !busy) button.clicked()
     function pressKey(event) {
         if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
             return
         event.accepted = true
-        if (!event.isAutoRepeat || keyRepeats)
+        if (!busy && (!event.isAutoRepeat || keyRepeats))
             clicked()
     }
     Keys.onPressed: (event) => button.pressKey(event)
@@ -84,7 +92,7 @@ FocusScope {
         border.width: Theme.graphite && button.hasText ? 1 : 0
         border.color: button.tonal ? Theme.surfaceContent : Theme.outlineVariant
         scale: mouse.pressed ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         Rectangle {
             anchors.fill: parent
@@ -110,8 +118,10 @@ FocusScope {
         Row {
             id: contentRow
             anchors.centerIn: parent
+            opacity: button.busy ? 0 : 1
             spacing: button.hasText ? 6 : 0
             Icon {
+                id: glyph
                 visible: button.iconPath.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 size: button.iconSize
@@ -248,6 +258,7 @@ FocusScope {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        enabled: !button.busy
         hoverEnabled: true
         cursorShape: Theme.controlCursor
         onContainsMouseChanged: if (!containsMouse) { button._tipShown = false; button._tipDone = false }

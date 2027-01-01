@@ -31,6 +31,45 @@ SettingsSection {
             onOpenPermissions: page.showSection("permissions")
         }
 
+        // Phones unpaired since that can still answer this PC's administrator
+        // prompts: unpairing couldn't take that away without Windows' permission.
+        Card {
+            id: promptsLeftCard
+            objectName: "promptsLeftCard"
+            // Follows the devices too: a phone that unpairs itself shows up at once.
+            readonly property int count: Qt.platform.os === "windows" && AppController.togglesRevision >= 0
+                                         && DeviceList.revision >= 0 && DeviceList.count >= 0
+                                         ? AppController.secureDesktopOrphans() : 0
+            property bool failed: false
+            visible: count > 0
+            width: parent.width
+            ListRow {
+                width: parent.width
+                iconPath: StrokeIcons.shield
+                title: qsTranslate("SettingsPage", "Unpaired phones can still answer administrator prompts")
+                description: promptsLeftCard.failed
+                    ? qsTranslate("SettingsPage", "Nothing was removed. Windows has to allow it.")
+                    : qsTranslate("SettingsPage", "Windows asks for permission to remove them.")
+                Button {
+                    objectName: "promptsLeftRemove"
+                    size: "sm"
+                    variant: "tonal"
+                    text: qsTranslate("SettingsPage", "Remove")
+                    onClicked: {
+                        promptsLeftCard.failed = false
+                        AppController.removeSecureDesktopOrphans()
+                    }
+                }
+            }
+            Connections {
+                target: AppController
+                function onSecureDesktopResult(device, result) {
+                    if (device === "orphans")
+                        promptsLeftCard.failed = result !== "ok"
+                }
+            }
+        }
+
         // macOS Accessibility permission, required for incoming mouse and keyboard control.
         Card {
             id: macAccessibilityCard
@@ -56,9 +95,15 @@ SettingsSection {
                 readonly property bool platformExcluded: !page.onMac
                 width: parent.width
                 iconPath: StrokeIcons.settingsShield
-                title: qsTranslate("SettingsPage", "Accessibility")
+                // As this macOS calls it: renamed in 27.0 and again in 27.3.
+                readonly property string pane: AppController.macInputPane()
+                title: qsTranslate("SettingsPage", "Mouse and keyboard permission")
                 description: macAccessibilityCard.granted
                     ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.")
+                    : pane === "protection_override"
+                    ? qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. In System Settings › Privacy & Security › System & App Protection Override, add NectarLink with + and choose Override System Protections.")
+                    : pane === "device_control"
+                    ? qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. Turn on NectarLink in System Settings › Privacy & Security › Device Control and Data Access.")
                     : qsTranslate("SettingsPage", "Needed so another PC or phone can move this Mac's pointer and type here. Turn on NectarLink in System Settings › Privacy & Security › Accessibility.")
                 Row {
                     spacing: 10
@@ -103,6 +148,7 @@ SettingsSection {
             Column {
                 width: parent.width
                 spacing: 12
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.terminal

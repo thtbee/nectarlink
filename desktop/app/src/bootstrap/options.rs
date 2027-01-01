@@ -31,6 +31,10 @@ pub(crate) struct Options {
     /// Quit the running app and undo what it set up in Windows (the
     /// uninstaller). Data is kept.
     pub(crate) uninstall: bool,
+    /// The uninstaller's step with the user's own rights
+    /// ([`REMOVE_USER_ENTRIES_ARG`]).
+    #[cfg(windows)]
+    pub(crate) remove_user_entries: bool,
     /// Elevated helper: register `nectarlink_vcam.dll` in `HKLM` and exit.
     pub(crate) register_vcam: bool,
     /// Elevated helper: unregister `nectarlink_vcam.dll` from `HKLM` and exit.
@@ -52,18 +56,24 @@ pub(crate) struct Options {
     pub(crate) register_package: bool,
     /// Out-of-process Windows 11 Widget Board COM server (`--widget-provider`).
     pub(crate) widget_provider: bool,
-    /// The update task's job, as SYSTEM (`--update-service`, see `updater`).
+    /// What the update task ran up to 0.1.7 (`--update-service`, see `updater`).
     pub(crate) update_service: bool,
-    /// The same after the administrator prompt, with no task: the channel
-    /// to follow (`--update-elevated <channel>`, see `updater`).
-    pub(crate) update_elevated: Option<String>,
-    /// The installer's step (Windows, elevated): set up where each account
-    /// keeps its "off" for updates that install by themselves
-    /// (`--set-up-update-choices`, see `win::update_off`).
+    /// Phone control of admin prompts (Windows): the SYSTEM broker and helper,
+    /// and the elevated setup steps (device ID, and the setup step's pipe name).
     #[cfg(windows)]
-    pub(crate) set_up_update_choices: bool,
+    pub(crate) secure_desktop_broker: bool,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_helper: bool,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_enroll: Option<(String, String)>,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_disable: Option<String>,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_repair_task: bool,
     /// The installer's window (`--setup --installer <setup.exe>`, see `setup`).
     pub(crate) setup: Option<PathBuf>,
+    /// `--everyone` with it: it was opened to install for everyone on this PC.
+    pub(crate) setup_everyone: bool,
     /// The uninstaller's window (`--remove [--installed <folder>]`).
     pub(crate) remove: bool,
     pub(crate) installed: Option<PathBuf>,
@@ -71,6 +81,10 @@ pub(crate) struct Options {
     /// [`UI_CHECK_SECONDS`], and fail if QML reported a warning or an error.
     /// Qt's messages go to stderr. For CI (`scripts/ui-check.ps1`).
     pub(crate) ui_check: bool,
+    /// `--can-use-data`: whether this version can use the data that's there, see [`can_use`].
+    pub(crate) can_use_data: bool,
+    /// `--trial` (needs `--data-dir`): show that this version runs on this PC, see `trial`.
+    pub(crate) trial: bool,
     /// `--version` / `-V`: print the version and exit.
     pub(crate) version: bool,
     /// `--qml-from <dir>` (debug builds only): load the app's QML from a
@@ -160,9 +174,22 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
                 in_share = false;
                 options.uninstall = true;
             }
+            #[cfg(windows)]
+            Some(REMOVE_USER_ENTRIES_ARG) => {
+                in_share = false;
+                options.remove_user_entries = true;
+            }
             Some("--ui-check") => {
                 in_share = false;
                 options.ui_check = true;
+            }
+            Some(CAN_USE_DATA_ARG) => {
+                in_share = false;
+                options.can_use_data = true;
+            }
+            Some(trial::ARG) => {
+                in_share = false;
+                options.trial = true;
             }
             Some("--version" | "-V") => {
                 in_share = false;
@@ -186,6 +213,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
                 in_share = false;
                 options.setup = args.next().map(PathBuf::from);
             }
+            Some(setup::EVERYONE_ARG) => {
+                in_share = false;
+                options.setup_everyone = true;
+            }
             Some(setup::REMOVE_ARG) => {
                 in_share = false;
                 options.remove = true;
@@ -198,15 +229,33 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
                 in_share = false;
                 options.update_service = true;
             }
-            Some(updater::ELEVATED_ARG) => {
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::BROKER_ARG) => {
                 in_share = false;
-                options.update_elevated =
-                    Some(args.next().and_then(|a| a.into_string().ok()).unwrap_or_default());
+                options.secure_desktop_broker = true;
             }
             #[cfg(windows)]
-            Some(platform::update_off::SET_UP_ARG) => {
+            Some(platform::secure_desktop_service::HELPER_ARG) => {
                 in_share = false;
-                options.set_up_update_choices = true;
+                options.secure_desktop_helper = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::ENROLL_ARG) => {
+                in_share = false;
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                let pipe = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_enroll = Some((dev, pipe));
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::DISABLE_ARG) => {
+                in_share = false;
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_disable = Some(dev);
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::REPAIR_TASK_ARG) => {
+                in_share = false;
+                options.secure_desktop_repair_task = true;
             }
             Some(core_stop::REOPENED_ARG) => {
                 in_share = false;
@@ -340,6 +389,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
     if matches!(options.task.as_deref(), Some("send-clipboard" | "find-phone" | "take-photo")) {
         options.minimized = true;
     }
+    // A pin or shortcut of a phone's app or screen opens only that window.
+    if options.task.as_deref().is_some_and(crate::app_shortcuts::is_task) {
+        options.minimized = true;
+    }
     if !share_targets.is_empty() {
         let payload = platform::share_target::parse_targets(&share_targets);
         if !payload.is_empty() {
@@ -348,6 +401,20 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
         }
     }
     options
+}
+
+/// What an updater that wants to go back to this version runs first, from the folder the version
+/// before is kept in. A newer version asks: never change the name or the exit codes.
+pub(crate) const CAN_USE_DATA_ARG: &str = "--can-use-data";
+
+/// Whether this version can use the data in `data_dir`, as an exit code: 0 as it is, 10 with its
+/// copy from before the update, and 1 not at all. Changes nothing.
+pub(crate) fn can_use(data_dir: &Path) -> ExitCode {
+    match nectarlink_core::data_fit(data_dir) {
+        Ok(nectarlink_core::DataFit::AsItIs) => ExitCode::SUCCESS,
+        Ok(nectarlink_core::DataFit::FromCopy) => ExitCode::from(10),
+        Ok(nectarlink_core::DataFit::No) | Err(_) => ExitCode::FAILURE,
+    }
 }
 
 pub(crate) fn default_data_dir() -> PathBuf {

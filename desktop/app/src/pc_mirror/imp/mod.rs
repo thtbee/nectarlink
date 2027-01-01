@@ -4,6 +4,9 @@
 #![allow(unsafe_code)]
 
 pub(crate) const MAX_PC_SCREEN_EDGE: u32 = 2560;
+/// The same for a viewer that uses the screen as a monitor (`MirrorStart::monitor`),
+/// where the GPU encodes it.
+pub(crate) const MAX_MONITOR_EDGE: u32 = nectarlink_core::MIRROR_MONITOR_EDGE;
 pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
 
 #[cfg(windows)]
@@ -70,9 +73,9 @@ use crate::platform::{
     h264::{ensure_mf_started, video_adapters},
     screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
 };
-use crate::{core_host, platform};
+use crate::{core_host, i18n::tr, platform};
 #[cfg(target_os = "linux")]
-use platform::screen_portal::{ScreenPortal, ScreenSource};
+use platform::screen_portal::{ScreenPortal, ScreenSource, Wanted};
 
 struct ActiveSession {
     peer: DeviceId,
@@ -83,6 +86,8 @@ struct ActiveSession {
     window: Option<String>,
     /// The PC's webcam instead of its screen: view only, as a window is.
     camera: bool,
+    /// Another PC uses the screen as a monitor.
+    monitor: bool,
     video_ready: bool,
     /// The screen shown, when it isn't the main one (#442): taps land there.
     #[cfg(windows)]
@@ -94,6 +99,102 @@ struct ActiveSession {
 }
 
 static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
+
+/// Who sees what's shared, and who waits for it. Locked on its own, or inside [`ACTIVE`].
+static VIEWERS: Mutex<Viewers> = Mutex::new(Viewers { last: None, waiting: Vec::new() });
+
+/// One device at a time sees this PC. A PC that used the screen as a monitor waits while
+/// another does, and only that: it never takes it back by itself.
+#[derive(Debug)]
+struct Viewers {
+    /// Who had it last, and when that was known.
+    last: Option<(DeviceId, Instant)>,
+    /// PCs whose monitor went to another device, and that may be back after it.
+    waiting: Vec<DeviceId>,
+}
+
+impl Viewers {
+    /// How long a device that left has it to itself: a phone that turns starts its view anew
+    /// ([`COMES_BACK`]), and is asked for only every few seconds.
+    const LEFT_FOR: Duration = Duration::from_secs(15);
+
+    /// `viewer` has it at `now`. Whether it waited for that.
+    fn has_it(&mut self, viewer: DeviceId, now: Instant) -> bool {
+        self.last = Some((viewer, now));
+        let before = self.waiting.len();
+        self.waiting.retain(|waits| *waits != viewer);
+        self.waiting.len() != before
+    }
+
+    /// Whether another device than `peer` has it, or had it a moment ago.
+    fn is_anothers(&self, peer: &DeviceId, now: Instant) -> bool {
+        self.last.is_some_and(|(viewer, at)| viewer != *peer && now.duration_since(at) < Self::LEFT_FOR)
+    }
+}
+
+/// Whether another device than `peer` sees this PC now, or did a moment ago.
+pub fn is_anothers(peer: &DeviceId) -> bool {
+    let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut viewers = VIEWERS.lock().unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+    if let Some(viewer) = active.as_ref().map(|s| s.peer) {
+        viewers.has_it(viewer, now);
+    }
+    viewers.is_anothers(peer, now)
+}
+
+/// The toasts of [`monitor_waits`], by the PC the monitor is on.
+const TOAST_GROUP: &str = "monitor-waits";
+
+/// Says here that the monitor on `pc` waits while `to` looks: windows on it are out of sight.
+/// That it comes back only where it surely does: allowed `for_good`, not only for this once.
+fn monitor_waits(pc: DeviceId, to: DeviceId, for_good: bool) -> platform::toast::Toast {
+    let name = |device| core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
+    platform::toast::Toast {
+        device: TOAST_GROUP.into(),
+        key: pc.to_string(),
+        title: tr!("PcScreenWindow", "The monitor on %1 is off for now", name(pc)),
+        body: if for_good {
+            tr!(
+                "PcScreenWindow",
+                "%1 is looking at this PC. The monitor comes back once that's over.",
+                name(to)
+            )
+        } else {
+            tr!("App", "%1 is viewing this PC's screen", name(to))
+        },
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    }
+}
+
+/// `to` sees this PC's screen now, which `from` used as a monitor. That one hears why its
+/// picture goes and waits, and so does whoever is here.
+fn make_way(from: DeviceId, to: DeviceId, send_stop: bool) {
+    let Some(node) = core_host::node() else { return };
+    VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting.push(from);
+    node.pc_view_taken(from);
+    let for_good = node
+        .device_toggles(from)
+        .is_ok_and(|on| on.iter().any(|(name, on)| *name == nectarlink_core::PC_SCREEN_TOGGLE && *on));
+    platform::toast::show(monitor_waits(from, to, for_good));
+    core_host::spawn(async move {
+        let code = nectarlink_core::MIRROR_NOTICE_PC_IN_USE;
+        if let Err(e) = node.mirror_notice(from, nectarlink_core::MIRROR_SCREEN, code).await {
+            tracing::debug!(peer = %from.short(), error = %e, "couldn't tell a PC why its monitor went");
+        }
+        if send_stop {
+            node.mirror_stop(from, nectarlink_core::MIRROR_SCREEN).await;
+        }
+    });
+}
 
 /// What `nectarlink_core::input_drops` calls a phone's input on this PC's screen.
 const DROP_KIND: &str = "screen";
@@ -115,6 +216,11 @@ fn input_refusal(active: Option<&ActiveSession>, peer: &DeviceId) -> Option<&'st
     } else if !active.video_ready {
         Some("video_not_ready")
     } else {
+        // A window, or a viewer's own monitor: no place on it is known here.
+        #[cfg(target_os = "linux")]
+        if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+            return Some("view_only");
+        }
         None
     }
 }
@@ -287,14 +393,28 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     }
     #[cfg(target_os = "linux")]
     let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
+    #[cfg(target_os = "linux")]
+    let opens_dialog = use_portal && options.no_prompt && !shares_without_a_dialog(&options);
     let (previous, stop, force_keyframe) = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        // Another device was quicker, since the core asked `is_anothers`.
+        if options.no_prompt && guard.as_ref().is_some_and(|s| s.peer != peer) {
+            return Err("another device sees this PC's screen now".into());
+        }
+        // Or this PC's user, who stopped sharing: `stop_all` says so before it takes this lock.
+        if options.no_prompt && core_host::node().is_some_and(|node| node.pc_view_is_stopped(peer)) {
+            return Err("this PC's user stopped sharing".into());
+        }
         #[cfg(target_os = "linux")]
         if use_portal {
             if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
-                && let Some(wayland) = active.wayland.as_mut().filter(|s| !s.closing)
+                && let Some(wayland) =
+                    active.wayland.as_mut().filter(|s| !s.closing && s.monitor == options.monitor.is_some())
             {
                 return wayland.replace_with(options);
+            }
+            if opens_dialog {
+                return Err("the system would ask which screen to share".into());
             }
             // Monitor IDs last for one grant, so one this phone names now is
             // from an earlier sharing: start on the default monitor, as a phone
@@ -306,9 +426,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             #[cfg(target_os = "linux")]
             if previous.peer != peer
                 && previous.wayland.is_some()
+                && !previous.monitor
                 && let Some(node) = core_host::node()
             {
-                node.set_pc_mirror_session_allowed(previous.peer, false);
+                node.pc_view_stopped(previous.peer);
             }
         }
         let stop = Arc::new(AtomicBool::new(false));
@@ -320,14 +441,22 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             watching: options.watch.is_some(),
             window: options.window.clone(),
             camera: options.camera,
+            monitor: options.monitor.is_some(),
             video_ready: false,
             #[cfg(windows)]
             area: None,
             #[cfg(target_os = "linux")]
             input_portal: None,
             #[cfg(target_os = "linux")]
-            wayland: use_portal.then(WaylandSelection::default),
+            wayland: use_portal.then(|| WaylandSelection {
+                monitor: options.monitor.is_some(),
+                ..WaylandSelection::default()
+            }),
         });
+        let waited = VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).has_it(peer, Instant::now());
+        if waited {
+            platform::toast::remove(TOAST_GROUP, &peer.to_string());
+        }
         (previous, stop, force_keyframe)
     };
     if let Some(previous) = previous {
@@ -339,7 +468,9 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         let send_stop = previous.wayland.is_none();
         #[cfg(windows)]
         let send_stop = true;
-        if previous.peer != peer && send_stop {
+        if previous.peer != peer && previous.monitor {
+            make_way(previous.peer, peer, send_stop);
+        } else if previous.peer != peer && send_stop {
             notify_stopped(previous.peer, previous.camera);
         }
         // From the screen to the webcam or back: a one-time allow for what it
@@ -446,8 +577,14 @@ fn take_session(peer: &DeviceId, which: impl Fn(&ActiveSession) -> bool) -> bool
     }
 }
 
-/// Stops any active PC-to-phone mirroring session.
+/// Stops any active PC-to-phone mirroring session. This PC's user wants nobody to see it, so
+/// no monitor comes back by itself either, whether it waits for its turn or isn't here yet.
 pub fn stop_all() {
+    if let Some(node) = core_host::node() {
+        node.pc_views_stopped();
+    }
+    let waiting = std::mem::take(&mut VIEWERS.lock().unwrap_or_else(|e| e.into_inner()).waiting);
+    waiting.iter().for_each(|pc| platform::toast::remove(TOAST_GROUP, &pc.to_string()));
     let stopped = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = guard.take() {
@@ -479,7 +616,8 @@ fn notify_stopped(peer: DeviceId, camera: bool) {
         if camera {
             node.set_pc_camera_session_allowed(peer, false);
         } else {
-            node.set_pc_mirror_session_allowed(peer, false);
+            // Holds also where the other PC doesn't hear of it, its connection being gone.
+            node.pc_view_stopped(peer);
         }
         core_host::spawn(async move {
             node.mirror_stop(peer, nectarlink_core::MIRROR_SCREEN).await;
@@ -514,10 +652,6 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         };
         #[cfg(target_os = "linux")]
         {
-            if active.wayland.as_ref().is_some_and(|s| s.view_only) {
-                dropped(peer, "view_only");
-                return;
-            }
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
                 && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
             input_portal = active.input_portal.clone();
@@ -552,20 +686,26 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         dropped(peer, "secure_desktop");
         return;
     }
+    crate::pointer_out::bring_back();
     let _ = crate::input_share::enter_remote(*peer);
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     let inject = || match input {
         MirrorInput::Touch { action, x, y, pointer: 0 } if x.is_finite() && y.is_finite() => {
             crate::remote::handle_mirror_touch(*peer, action, || {
-                platform::input::mirror_touch(action, x, y);
+                if !platform::input::mirror_touch(action, x, y) {
+                    dropped(peer, "no_pointer");
+                }
             });
         }
         // This PC has one pointer, and offers no more (`mirror.touch.multi`).
         MirrorInput::Touch { .. } => {}
         MirrorInput::Scroll { x, y, dx, dy, .. } => {
-            platform::input::move_absolute(x, y);
-            platform::input::scroll(dx, dy);
+            if platform::input::move_absolute(x, y) {
+                platform::input::scroll(dx, dy);
+            } else {
+                dropped(peer, "no_pointer");
+            }
         }
         MirrorInput::Text { text } => {
             platform::input::type_text(&text);
@@ -585,7 +725,8 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
             mirror_keys::NOTIFICATIONS => platform::input::press_key("n", &[KeyMod::Win]),
             _ => {}
         },
-        MirrorInput::Gamepad { .. } => {}
+        // Nor does it offer to take a mouse this way: phones have `remote.*`.
+        MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => {}
     };
     #[cfg(windows)]
     inject();
@@ -606,10 +747,6 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
         };
         #[cfg(target_os = "linux")]
         {
-            if active.wayland.as_ref().is_some_and(|s| s.view_only) {
-                dropped(peer, "view_only");
-                return;
-            }
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources);
             input_portal = active.input_portal.clone();
         }
@@ -626,14 +763,17 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
         dropped(peer, "secure_desktop");
         return;
     }
+    crate::pointer_out::bring_back();
     let _ = crate::input_share::enter_remote(*peer);
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     let inject = || {
-        crate::remote::handle_mirror_mouse(*peer, mouse.buttons, || {
-            platform::input::move_absolute(mouse.x, mouse.y);
+        let placed = crate::remote::handle_mirror_mouse(*peer, mouse.buttons, || {
+            platform::input::move_absolute(mouse.x, mouse.y)
         });
-        if mouse.dx != 0.0 || mouse.dy != 0.0 {
+        if !placed {
+            dropped(peer, "no_pointer");
+        } else if mouse.dx != 0.0 || mouse.dy != 0.0 {
             platform::input::scroll(mouse.dx, mouse.dy);
         }
     };
@@ -700,6 +840,10 @@ pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
     // A pen that only went away (the phone saying it has one) takes
     // nothing over.
     if samples.iter().any(nectarlink_core::PenSample::is_near) {
+        // On the phone's connection itself, which mustn't wait.
+        if crate::pointer_out::asked_back() {
+            return;
+        }
         let _ = crate::input_share::enter_remote(*peer);
     }
     crate::pen_player::follow(samples);
@@ -721,16 +865,23 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     }
 }
 
-/// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
+/// The size a `src_w` x `src_h` picture is sent at: its own, pixel for pixel, when
+/// its longer side is within `max_size`; else scaled down to it. Both sides are
+/// even, as the colours of 4:2:0 video need. No coarser than that: a size cut to
+/// 16s turned 1080 lines into 1072, and every line of text was drawn anew.
 pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-    let max_edge = max_size.clamp(320, MAX_PC_SCREEN_EDGE) as f64;
+    dimensions_within(src_w, src_h, max_size, MAX_PC_SCREEN_EDGE)
+}
+
+/// [`target_dimensions`], with the longer side at most `edge` whatever the viewer asks.
+fn dimensions_within(src_w: u32, src_h: u32, max_size: u32, edge: u32) -> (u32, u32) {
+    let max_edge = max_size.clamp(320, edge) as f64;
     let sw = src_w.max(64) as f64;
     let sh = src_h.max(64) as f64;
     let longest = sw.max(sh);
     let scale = if longest > max_edge { max_edge / longest } else { 1.0 };
-    let w = (((sw * scale).round() as u32) / 16).max(4) * 16;
-    let h = (((sh * scale).round() as u32) / 16).max(4) * 16;
-    (w, h)
+    let even = |side: f64| ((side * scale).round() as u32 & !1).max(64);
+    (even(sw), even(sh))
 }
 
 /// Converts a top-down 32-bit BGRA image (`width * height * 4` bytes) into
@@ -1039,6 +1190,16 @@ struct ScreenShare<'a> {
     #[cfg(windows)]
     keyframe_owed: bool,
     stream_dims: Option<(u32, u32)>,
+    /// The longer side the GPU may be given: [`MAX_MONITOR_EDGE`] for a
+    /// monitor, until its encoder turns that down.
+    #[cfg(windows)]
+    gpu_edge: u32,
+    /// The longer side at most, as the picture is captured now.
+    #[cfg(windows)]
+    edge: u32,
+    /// Tells a viewer that uses the screen as a monitor when it's locked.
+    #[cfg(target_os = "linux")]
+    lock_watch: Option<LockWatch>,
     nv12: Vec<u8>,
     bgra: Vec<u8>,
     dur_hns: i64,
@@ -1059,6 +1220,9 @@ struct ScreenShare<'a> {
     camera: Option<platform::pc_camera::CameraCapture>,
     #[cfg(target_os = "linux")]
     wayland_dims: Option<(u32, u32)>,
+    /// The size a screen made for this view was asked to have.
+    #[cfg(linux_gst_nvenc)]
+    wayland_asked: Option<(u32, u32)>,
     #[cfg(target_os = "linux")]
     wayland: Option<WaylandScreenCaster>,
     #[cfg(target_os = "linux")]
@@ -1120,7 +1284,7 @@ impl<'a> ScreenShare<'a> {
         #[cfg(target_os = "linux")]
         let wayland_display = options.display.filter(|_| portal.is_some());
         #[cfg(target_os = "linux")]
-        let (wayland, wayland_dims) = if let Some(portal) = portal.as_deref_mut() {
+        let (wayland, wayland_dims, wayland_asked) = if let Some(portal) = portal.as_deref_mut() {
             anyhow::ensure!(!portal.is_closed(), "the Wayland portal closed the screen sharing session");
             if wayland_replacement_pending(stop) {
                 return Ok(None);
@@ -1131,8 +1295,23 @@ impl<'a> ScreenShare<'a> {
             }
             .copied()
             .ok_or_else(|| anyhow::anyhow!("that monitor isn't shared in this Wayland session"))?;
-            let (w, h) = source.size.unwrap_or((1920, 1080));
-            let dims = target_dimensions(w, h, options.max_size);
+            // Only NVIDIA's worker keeps the picture on the GPU: any other way it's
+            // copied and converted here, which past 2560 is too slow for a monitor.
+            #[cfg(linux_gst_nvenc)]
+            let on_gpu = codec == "h265" && platform::gst_nvenc::enabled();
+            #[cfg(not(linux_gst_nvenc))]
+            let on_gpu = false;
+            let edge = if on_gpu { monitor_edge(options) } else { MAX_PC_SCREEN_EDGE };
+            // A screen made for the viewer's monitor is as large as that, or as
+            // the largest picture this PC sends.
+            let ask_size = options
+                .monitor
+                .map(|monitor| dimensions_within(monitor.width, monitor.height, options.max_size, edge))
+                .and_then(|size| {
+                    size_to_ask(source, size, &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+                });
+            let (w, h) = ask_size.or(source.size).unwrap_or((1920, 1080));
+            let dims = dimensions_within(w, h, options.max_size, edge);
             {
                 let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
@@ -1157,6 +1336,7 @@ impl<'a> ScreenShare<'a> {
                             dims,
                             fps,
                             max_bitrate,
+                            ask_size.is_some(),
                         )?)
                     });
                     match worker {
@@ -1170,13 +1350,16 @@ impl<'a> ScreenShare<'a> {
                     }
                 }
                 raw_target
-                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
+                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims, ask_size))
                     .transpose()?
             };
-            (caster, Some(dims))
+            (caster, Some(dims), ask_size)
         } else {
-            (None, None)
+            (None, None, None)
         };
+        // Only a capture that takes over from the worker asks again.
+        #[cfg(all(target_os = "linux", not(linux_gst_nvenc)))]
+        let _ = wayland_asked;
         // The PC's webcam instead of its screen, at its own shape.
         #[cfg(target_os = "linux")]
         let (camera, camera_dims) = if options.camera {
@@ -1211,10 +1394,13 @@ impl<'a> ScreenShare<'a> {
         #[cfg(windows)]
         let selected_display = if chosen_window.is_none() && options.watch.is_none() {
             platform::browser::use_physical_pixels();
-            let Some(display) = platform::displays::for_capture(options.display) else {
+            let Some(display) = platform::extra_monitor::for_capture(options.display, stop) else {
                 sender.close();
                 return Err("the selected screen is unavailable");
             };
+            if options.monitor.is_some() {
+                platform::extra_monitor::used(display);
+            }
             Some(display)
         } else {
             None
@@ -1371,6 +1557,12 @@ impl<'a> ScreenShare<'a> {
             #[cfg(windows)]
             keyframe_owed: false,
             stream_dims,
+            #[cfg(windows)]
+            gpu_edge: monitor_edge(options),
+            #[cfg(windows)]
+            edge: monitor_edge(options),
+            #[cfg(target_os = "linux")]
+            lock_watch: None,
             nv12,
             bgra,
             dur_hns,
@@ -1388,6 +1580,8 @@ impl<'a> ScreenShare<'a> {
             camera,
             #[cfg(target_os = "linux")]
             wayland_dims,
+            #[cfg(linux_gst_nvenc)]
+            wayland_asked,
             #[cfg(target_os = "linux")]
             wayland,
             #[cfg(target_os = "linux")]
@@ -1428,6 +1622,8 @@ impl<'a> ScreenShare<'a> {
         step!(self.start_duplication());
         #[cfg(windows)]
         let gpu_device = self.gpu_device(place);
+        #[cfg(windows)]
+        self.fit_pipeline(gpu_device.is_some());
         let (dst_w, dst_h) = self.stream_size();
         #[cfg(target_os = "linux")]
         step!(self.capture_wayland_or_camera());
@@ -1586,10 +1782,12 @@ impl<'a> ScreenShare<'a> {
                         self.dxgi_capture = None;
                         self.dxgi_wait_started = None;
                         self.gpu_nv12 = None;
+                        let _ = crate::remote::show_prompt_on(&self.peer);
                     }
                     Some(platform::secure_desktop::Change::Gone) => {
                         tracing::info!(peer = %self.peer.short(), "the desktop is back; sharing it again");
                         self.told_locked = None;
+                        platform::secure_desktop_service::relay::desktop_is_back();
                         self.tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
                         self.dxgi_capture = None;
                         self.dxgi_retry_after = None;
@@ -1599,7 +1797,10 @@ impl<'a> ScreenShare<'a> {
                     }
                     None => {}
                 }
-                if self.secure_desktop.shown() {
+                // While the phone sees the prompt itself, it needs no notice.
+                // It gets one as soon as that ends with the prompt still up.
+                let sees_prompt = platform::secure_desktop_service::relay::is_active_for(&self.peer);
+                if self.secure_desktop.shown() && !sees_prompt {
                     // Asked at each look: Windows can mark the session
                     // locked a moment after the lock screen shows.
                     let locked = platform::unlock::this_session_locked();
@@ -1758,6 +1959,48 @@ impl<'a> ScreenShare<'a> {
         gpu_device
     }
 
+    /// Follows the picture onto the GPU or off it: through the processor, a
+    /// monitor's gets no larger than any other screen's.
+    #[cfg(windows)]
+    fn fit_pipeline(&mut self, on_gpu: bool) {
+        let edge = if on_gpu { self.gpu_edge } else { MAX_PC_SCREEN_EDGE };
+        if self.edge == edge {
+            return;
+        }
+        self.edge = edge;
+        // Players and windows keep their own size (`find_place`), and never get here:
+        // only a whole screen can be a monitor.
+        let (w, h) = self.screen_dims;
+        let dims = dimensions_within(w, h, self.options.max_size, edge);
+        if self.stream_dims.is_some_and(|now| now != dims) {
+            self.new_size();
+        }
+    }
+
+    /// The GPU's encoder turned the picture down: a smaller one, if it was larger
+    /// than any screen but a monitor gets. False when that wasn't it.
+    #[cfg(windows)]
+    fn give_gpu_less(&mut self) -> bool {
+        let large = self.stream_dims.is_some_and(|(w, h)| w.max(h) > MAX_PC_SCREEN_EDGE);
+        if !large || self.gpu_edge <= MAX_PC_SCREEN_EDGE {
+            return false;
+        }
+        tracing::info!("the GPU doesn't encode a picture this large; sending a smaller one");
+        self.gpu_edge = MAX_PC_SCREEN_EDGE;
+        self.edge = MAX_PC_SCREEN_EDGE;
+        self.new_size();
+        true
+    }
+
+    /// The next frame works out the stream's size again, with an encoder and a
+    /// stream config of its own.
+    #[cfg(windows)]
+    fn new_size(&mut self) {
+        self.stream_dims = None;
+        self.encoder = None;
+        self.gpu_nv12 = None;
+    }
+
     /// The size the stream is encoded at.
     fn stream_size(&mut self) -> (u32, u32) {
         match self.stream_dims {
@@ -1767,6 +2010,9 @@ impl<'a> ScreenShare<'a> {
                 let (src_w, src_h) = self.screen_dims;
                 #[cfg(target_os = "linux")]
                 let (src_w, src_h) = primary_screen_dimensions();
+                #[cfg(windows)]
+                let dims = dimensions_within(src_w, src_h, self.options.max_size, self.edge);
+                #[cfg(target_os = "linux")]
                 let dims = target_dimensions(src_w, src_h, self.options.max_size);
                 self.stream_dims = Some(dims);
                 dims
@@ -1781,7 +2027,7 @@ impl<'a> ScreenShare<'a> {
             // Nothing changed on the screen, and the phone has it: not copied,
             // converted and encoded again just yet.
             if let Some(received) = caster.latest_at() {
-                let pointer = portal.draws_pointer().then(x11_pointer).flatten();
+                let pointer = portal.draws_pointer().then(gamescope_pointer).flatten();
                 let wanted = self.encoder.is_none() || self.force_keyframe.load(Ordering::Relaxed);
                 if !self.still.send((received, pointer), wanted, Instant::now()) {
                     std::thread::sleep(self.frame_interval);
@@ -1792,10 +2038,10 @@ impl<'a> ScreenShare<'a> {
                 Ok(true) => {
                     if portal.draws_pointer() {
                         let (w, h) = caster.size;
-                        if let Some((cx, cy)) =
-                            self.drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
+                        if let Some(at) =
+                            self.drawn_pointer.place(gamescope_pointer(), (w, h), Instant::now())
                         {
-                            draw_cursor_pointer(&mut self.bgra, w, h, cx, cy);
+                            draw_cursor_pointer(&mut self.bgra, w, h, at, pointer_scale((w, h)));
                         }
                     }
                     if self.last_video.is_none() && self.encoder.is_some() {
@@ -1878,6 +2124,7 @@ impl<'a> ScreenShare<'a> {
                     luid,
                 ) {
                     Ok(enc) => Ok(enc),
+                    Err(_) if self.give_gpu_less() => return FrameStep::Skip,
                     Err(error) => {
                         tracing::info!(%error, "D3D11-aware hardware encoder unavailable; using CPU fallback");
                         self.gpu_pipeline_disabled = true;
@@ -1906,7 +2153,7 @@ impl<'a> ScreenShare<'a> {
                         session: nectarlink_core::MIRROR_SCREEN,
                         // Which screen, so a phone that swiped on can drop it (#826).
                         #[cfg(windows)]
-                        display: self.selected_display.map(platform::displays::Display::id),
+                        display: self.selected_display.map(platform::extra_monitor::id_of),
                         #[cfg(not(windows))]
                         display: self.wayland_display,
                     });
@@ -2099,6 +2346,12 @@ impl<'a> ScreenShare<'a> {
                         if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, self.stop)) {
                             active.video_ready = true;
                         }
+                        drop(active);
+                        #[cfg(target_os = "linux")]
+                        if self.options.monitor.is_some() {
+                            let (peer, runtime) = (self.peer, self.runtime);
+                            self.lock_watch.get_or_insert_with(|| LockWatch::start(runtime, peer));
+                        }
                     }
                     for (time_us, is_keyframe, bytes) in packets {
                         let kind = if is_keyframe { PacketKind::Keyframe } else { PacketKind::Frame };
@@ -2175,7 +2428,9 @@ impl<'a> ScreenShare<'a> {
                     if let (Some(target), Some(portal)) = (self.nvenc_target.take(), self.portal.as_deref()) {
                         tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
                         self.encoder = None;
-                        match WaylandScreenCaster::start(self.runtime, portal, target, (dst_w, dst_h)) {
+                        let asked = self.wayland_asked;
+                        match WaylandScreenCaster::start(self.runtime, portal, target, (dst_w, dst_h), asked)
+                        {
                             Ok(caster) => {
                                 self.wayland = Some(caster);
                                 return FrameStep::Skip;
@@ -2205,6 +2460,10 @@ impl<'a> ScreenShare<'a> {
                     ) {
                         tracing::warn!(error = %e, codec = self.codec.as_str(), "Video encoding failed; trying another encoder");
                         self.stats.rebuilds += 1;
+                        return FrameStep::Skip;
+                    }
+                    #[cfg(windows)]
+                    if on_gpu && self.codec == "h264" && self.give_gpu_less() {
                         return FrameStep::Skip;
                     }
                     #[cfg(windows)]
@@ -2268,6 +2527,11 @@ impl<'a> ScreenShare<'a> {
         self.sender.close();
         Ok(())
     }
+}
+
+/// The longer side a viewer's request may get, where the GPU encodes it.
+fn monitor_edge(options: &MirrorStart) -> u32 {
+    if options.monitor.is_some() { MAX_MONITOR_EDGE } else { MAX_PC_SCREEN_EDGE }
 }
 
 /// What a failed encode reports.
@@ -2388,7 +2652,7 @@ fn end_one_time_allow_later(peer: DeviceId, camera: bool) {
         if camera {
             node.set_pc_camera_session_allowed(peer, false);
         } else {
-            node.set_pc_mirror_session_allowed(peer, false);
+            node.pc_view_over(peer);
         }
     });
 }
@@ -2420,3 +2684,6 @@ fn cleanup_session(stop: &Arc<AtomicBool>) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, windows))]
+mod monitor_trial;

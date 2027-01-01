@@ -15,7 +15,10 @@ use nectarlink_protocol::{
 };
 
 use super::*;
-use crate::{QueueItem, QueueKind, QueueStatus};
+use crate::{
+    QueueItem, QueueKind, QueueStatus,
+    session::rules::{InVisit, rules_of},
+};
 
 /// What one visit hands over at most. More takes longer than the system gives the app.
 pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
@@ -175,7 +178,7 @@ impl Shared {
     /// On a PC: ends the visits that aren't allowed any more, now that "USB only" is on.
     pub(super) fn recheck_visits(&self) {
         let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
-        for visit in visits.iter().filter(|visit| !self.is_connection_allowed(&visit.conn)) {
+        for visit in visits.iter().filter(|visit| !self.is_connection_still_allowed(&visit.conn)) {
             visit.close(CLOSE_NORMAL, USB_ONLY);
         }
     }
@@ -191,16 +194,9 @@ impl Shared {
         self.end_visits();
     }
 
-    /// Whether this side takes message `t` in a visit: a PC only the question what waits, an
-    /// iPhone only what can be queued for it. Each still goes through its own checks.
+    /// Whether this device takes message `t` in a visit.
     pub(crate) fn visit_takes(&self, t: &str) -> bool {
-        match t {
-            types::PING => true,
-            types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !self.sleeps_here(),
-            types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => self.sleeps_here(),
-            types::CHAT_MESSAGE | types::CHAT_EDIT | types::CHAT_DELETE => self.sleeps_here(),
-            _ => false,
-        }
+        visit_takes(t, self.sleeps_here())
     }
 
     /// The same for a stream of service `svc`.
@@ -215,6 +211,17 @@ impl Shared {
         if let Some(visit) = self.visit_with(peer) {
             visit.close(CLOSE_NORMAL, UNPAIRED);
         }
+    }
+}
+
+/// Whether a side takes message `t` in a visit: a PC only the question what waits, an
+/// iPhone (`sleeps`) only what can be queued for it. Each still goes through its own checks.
+pub(crate) fn visit_takes(t: &str, sleeps: bool) -> bool {
+    match rules_of(t).map_or(InVisit::Nobody, |rules| rules.visit) {
+        InVisit::Nobody => false,
+        InVisit::Pc => !sleeps,
+        InVisit::IPhone => sleeps,
+        InVisit::Both => true,
     }
 }
 
@@ -343,7 +350,7 @@ fn goes_on(shared: &Shared, visit: &Session) -> bool {
     visit.is_alive()
         && shared.session(&visit.peer).is_none()
         && shared.doorbell_is_set(&visit.peer)
-        && shared.is_connection_allowed(&visit.conn)
+        && shared.is_connection_still_allowed(&visit.conn)
 }
 
 /// What came of handing over the chat's notes.
@@ -417,7 +424,7 @@ async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing
     // Removed, or sent another way, since the visit began.
     let Ok(Some((item, ..))) = shared.store.get_queue_item(id) else { return true };
     // The queue's own worker is on it: its app was opened this moment.
-    let Some(_lane) = hold_lane(shared, visit.peer, item.kind) else { return true };
+    let Some(mut lane) = hold_lane(shared, visit.peer, item.kind) else { return true };
     let Ok(Some((item, payload, blob, _))) = shared.store.get_queue_item(id) else { return true };
     if item.status != QueueStatus::Waiting {
         return true;
@@ -429,7 +436,7 @@ async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing
         | crate::QueuePayload::Recording { .. } => {
             drop(unanswered);
             *lock(&handing.transfer) = Some(item.id.clone());
-            transfer::deliver_queued_files(shared, &item, &payload).await;
+            transfer::deliver_queued_files(shared, &item, &payload, &mut lane).await;
             *lock(&handing.transfer) = None;
         }
         _ => deliver_queued_rpc(shared, visit, &item, &payload, blob).await,
@@ -529,6 +536,7 @@ mod tests {
             size: bytes,
             mtime_ms: 0,
             staged: false,
+            resolved: false,
             blake3: None,
         };
         QueueItem {
@@ -556,7 +564,7 @@ mod tests {
     fn a_visit_takes_whats_small_and_tells_of_the_rest() {
         const MB: u64 = 1024 * 1024;
         let failed = QueueItem {
-            status: QueueStatus::Failed { error: "no".into() },
+            status: QueueStatus::Failed { why: "no".into() },
             ..item("failed", QueueKind::Link, 0, &[])
         };
         let items = [

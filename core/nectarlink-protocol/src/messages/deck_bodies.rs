@@ -12,6 +12,9 @@ pub mod deck {
     /// Offered by PCs that list their audio outputs with each one's volume
     /// while a phone looks, and change one's volume or mute (#1731).
     pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
+    /// Offered by PCs that list their screens with each one's brightness while a
+    /// phone looks, and set it.
+    pub const PC_BRIGHTNESS: &str = "pc.brightness";
     /// Offered by PCs that report their Wi-Fi and Bluetooth in `deck.state`
     /// and turn them on or off for `pc.radio.set` (#636).
     pub const PC_RADIOS: &str = "pc.radios";
@@ -25,6 +28,8 @@ pub mod deck {
     pub const MAX_LABEL_BYTES: usize = 64;
     /// Maximum active audio output devices in a `DeckState` or a `PcOutputs`.
     pub const MAX_OUTPUT_DEVICES: usize = 32;
+    /// Maximum screens in a `PcBacklights`.
+    pub const MAX_BACKLIGHTS: usize = 16;
     /// Maximum `toggle` tiles on at once in a `DeckState`: every tile of every page.
     pub const MAX_TOGGLES_ON: usize = MAX_PAGES * MAX_TILES_PER_PAGE;
     /// Maximum bytes in an audio endpoint ID.
@@ -68,6 +73,10 @@ pub mod deck_kinds {
     /// Opens a small touchpad for the PC over the Deck, on the phone (#1704).
     /// The phone never presses it: the pointer moves with `remote.*` messages.
     pub const TOUCHPAD: &str = "touchpad";
+    /// Opens a group of a phone's apps in windows on the PC (#1085). Only in the
+    /// PC's own Deck: phones get such a tile as [`LAUNCH_APP`], which every
+    /// version knows and which it is to them.
+    pub const APP_GROUP: &str = "app_group";
 
     /// Kinds a phone asks about before pressing: they end what's running on the PC.
     pub fn needs_confirmation(kind: &str) -> bool {
@@ -120,7 +129,7 @@ pub mod deck_kinds {
             SHORTCUT => SHORTCUT,
             OPEN_URL => GLOBE,
             TYPE_TEXT => TEXT,
-            LAUNCH_APP => APP,
+            LAUNCH_APP | APP_GROUP => APP,
             RUN_COMMAND => TERMINAL,
             RESTART_PC => RESTART,
             SHUT_DOWN_PC => POWER,
@@ -148,7 +157,7 @@ pub mod deck_kinds {
             SHORTCUT => AMBER,
             OPEN_URL => BLUE,
             TYPE_TEXT => GREEN,
-            LAUNCH_APP => TEAL,
+            LAUNCH_APP | APP_GROUP => TEAL,
             RUN_COMMAND => CORAL,
             RESTART_PC => AMBER,
             SHUT_DOWN_PC => RED,
@@ -179,6 +188,7 @@ pub mod deck_kinds {
             OPEN_URL => "Open website",
             TYPE_TEXT => "Type text",
             LAUNCH_APP => "Launch app",
+            APP_GROUP => "App group",
             RUN_COMMAND => "Run command",
             RESTART_PC => "Restart",
             SHUT_DOWN_PC => "Shut down",
@@ -854,6 +864,97 @@ impl PcOutputSet {
         is_valid_output_id(&self.id)
             && (self.volume.is_some() || self.muted.is_some())
             && self.volume.is_none_or(|v| v <= 100)
+    }
+}
+
+/// One of the PC's screens with its brightness (`docs/protocol/deck.md` §2.9).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklight {
+    /// Means something only to that PC.
+    pub id: String,
+    /// The monitor's own name; empty when the PC doesn't know it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// A laptop's own screen.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub built_in: bool,
+    /// `0..=100`.
+    pub brightness: u8,
+}
+
+/// Never prints the screen's name or system ID in logs (protocol v0 §11).
+impl std::fmt::Debug for PcBacklight {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklight")
+            .field("built_in", &self.built_in)
+            .field("brightness", &self.brightness)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PcBacklight {
+    /// `None` without a usable ID; a long name is cut, an unusable one left out,
+    /// and the brightness kept within `0..=100`.
+    pub fn sanitized(self) -> Option<Self> {
+        if !is_valid_output_id(&self.id) {
+            return None;
+        }
+        let named = AudioOutputDevice { id: self.id.clone(), name: self.name, is_default: false };
+        let name = named.sanitized().map(|d| d.name).unwrap_or_default();
+        Some(PcBacklight { id: self.id, name, built_in: self.built_in, brightness: self.brightness.min(100) })
+    }
+}
+
+/// Body of `pc.backlights`: the PC's screens whose brightness it can set now.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklights {
+    #[serde(default)]
+    pub backlights: Vec<PcBacklight>,
+}
+
+impl PcBacklights {
+    /// Leaves out what isn't usable, an ID that came before, and any past
+    /// [`deck::MAX_BACKLIGHTS`].
+    pub fn sanitized(self) -> Self {
+        let mut backlights: Vec<PcBacklight> = Vec::new();
+        for backlight in self.backlights.into_iter().filter_map(PcBacklight::sanitized) {
+            if backlights.len() == deck::MAX_BACKLIGHTS {
+                break;
+            }
+            if backlights.iter().all(|known| known.id != backlight.id) {
+                backlights.push(backlight);
+            }
+        }
+        PcBacklights { backlights }
+    }
+}
+
+/// Body of `pc.backlights.watch`: whether the phone shows the brightness of the
+/// PC's screens.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklightsWatch {
+    pub on: bool,
+}
+
+/// Body of `pc.backlight.set`: sets the brightness (`0..=100`) of one of the
+/// PC's screens.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklightSet {
+    pub id: String,
+    pub brightness: u8,
+}
+
+/// Never prints the screen's system ID in logs (protocol v0 §11).
+impl std::fmt::Debug for PcBacklightSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklightSet").field("brightness", &self.brightness).finish_non_exhaustive()
+    }
+}
+
+impl PcBacklightSet {
+    /// Whether the ID is usable and the brightness within `0..=100`.
+    pub fn is_valid(&self) -> bool {
+        is_valid_output_id(&self.id) && self.brightness <= 100
     }
 }
 

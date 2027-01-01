@@ -26,7 +26,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "The NectarLink contributors"
+      VALUE "CompanyName", "The NectarLink Authors"
       VALUE "FileDescription", "NectarLink virtual camera"
       VALUE "FileVersion", "{version}"
       VALUE "InternalName", "nectarlink_vcam"

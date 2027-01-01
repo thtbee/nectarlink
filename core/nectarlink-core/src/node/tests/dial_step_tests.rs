@@ -103,22 +103,56 @@ fn a_session_that_ended_early_waits_and_forgets_non_lan_paths_only_if_very_short
     );
 }
 
+/// What [`maintain`] does around a dial that failed and a wait nothing cut
+/// short, with the screen on or off: how long it waited, in seconds.
+fn wait_after_failed_dial(backoff: &mut Duration, screen_on: bool) -> u64 {
+    let wait = redial_wait(*backoff, screen_on);
+    let next = backoff_after_failed_dial(wait, false, false, std::time::Instant::now(), &mut None);
+    *backoff = screen_off_backoff(wait, next, screen_on);
+    wait.as_secs()
+}
+
 #[test]
 fn an_absent_device_is_dialed_less_with_the_screen_off() {
-    let steps = |screen_on: bool| {
-        let (mut backoff, mut waited, mut dials) = (BACKOFF_MIN, Duration::ZERO, 0);
-        while waited < Duration::from_secs(3600) {
-            waited += backoff;
-            dials += 1;
-            let next = backoff_after_failed_dial(backoff, false, false, std::time::Instant::now(), &mut None);
-            backoff = screen_off_backoff(backoff, next, screen_on);
-        }
-        (backoff, dials)
+    let waits = |screen_on: bool| -> Vec<u64> {
+        let mut backoff = BACKOFF_MIN;
+        (0..12).map(|_| wait_after_failed_dial(&mut backoff, screen_on)).collect()
     };
-    let ((on, often), (off, seldom)) = (steps(true), steps(false));
-    assert_eq!((on, off), (BACKOFF_MAX, BACKOFF_SCREEN_OFF));
-    assert!(seldom * 2 < often, "{seldom} and {often}");
-    // The screen comes on: back to the usual pace.
-    let next = backoff_after_failed_dial(off, false, false, std::time::Instant::now(), &mut None);
-    assert_eq!(screen_off_backoff(off, next, true), BACKOFF_MAX);
+    assert_eq!(waits(true), [1, 2, 4, 8, 16, 32, 64, 120, 120, 120, 120, 120]);
+    // The first tries come as soon as ever.
+    assert_eq!(waits(false), [1, 2, 4, 8, 16, 32, 64, 120, 240, 480, 500, 500]);
+    // Ten minutes at most, with the jitter of up to a fifth.
+    assert!(BACKOFF_MAX_SCREEN_OFF.mul_f64(1.2) <= Duration::from_secs(600));
+}
+
+#[test]
+fn the_long_waits_start_over_once_the_screen_was_on() {
+    let mut backoff = BACKOFF_MAX_SCREEN_OFF;
+    let waits = [true, false, false, false].map(|on| wait_after_failed_dial(&mut backoff, on));
+    assert_eq!(waits, [120, 120, 240, 480]);
+}
+
+#[test]
+fn the_long_waits_start_over_once_the_device_was_here() {
+    // Away for hours with the screen off, then here for a few minutes.
+    let mut backoff = BACKOFF_MAX_SCREEN_OFF;
+    let SessionEnded::Wait { wait, next, .. } = session_ended(Duration::from_secs(150), backoff, false)
+    else {
+        panic!("a session of a few minutes waits before the next dial");
+    };
+    assert_eq!(wait, BACKOFF_MAX);
+    backoff = next;
+    let waits = [false; 3].map(|on| wait_after_failed_dial(&mut backoff, on));
+    assert_eq!(waits, [120, 240, 480], "not 500 s from the first one");
+}
+
+#[test]
+fn a_wake_inside_the_cooldown_leaves_the_long_waits_as_they_are() {
+    let now = std::time::Instant::now();
+    let after = |wait, last: Option<std::time::Instant>| {
+        let next = backoff_after_failed_dial(wait, true, false, now, &mut last.clone());
+        screen_off_backoff(wait, next, false)
+    };
+    assert_eq!(after(BACKOFF_MAX * 2, Some(now)), BACKOFF_MAX * 4);
+    assert_eq!(after(BACKOFF_MAX * 2, None), BACKOFF_MIN, "the first one starts them over");
 }

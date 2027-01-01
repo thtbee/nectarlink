@@ -195,7 +195,9 @@ impl Memory {
                 None => self.changed.remove(&peer),
             };
         }
-        if let Some(known) = self.pictures.iter_mut().find(|known| known.id == id) {
+        if let Some(known) = self.pictures.iter_mut().find(|known| known.id == id)
+            && known.sent.iter().any(|sent| sent.peer == peer && sent.order == order)
+        {
             known.sent.retain(|sent| sent.peer != peer);
             known.sent.extend(sent_before);
         }
@@ -271,14 +273,21 @@ impl Exchanged {
     }
 
     /// Notes a picture that came from `peer`. Call it before the picture is
-    /// put on the clipboard; it returns at once and looks at the picture meanwhile.
-    pub(crate) async fn received(self: &Arc<Self>, peer: DeviceId, bytes: Arc<Vec<u8>>) {
+    /// put on the clipboard; it returns at once and looks at the picture meanwhile, and
+    /// drops `turn` when that's done.
+    pub(crate) async fn received<T: Send + 'static>(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        bytes: Arc<Vec<u8>>,
+        turn: T,
+    ) {
         let arriving = self.arriving.clone().read_owned().await;
         let exchanged = self.clone();
         tokio::task::spawn_blocking(move || {
             let copied = exchanged.look(&bytes);
             exchanged.memory().received(&copied, peer, Instant::now());
             drop(arriving);
+            drop(turn);
         });
     }
 

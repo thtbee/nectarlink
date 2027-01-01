@@ -9,22 +9,28 @@
 //! API level 2 adds what a panel for a phone needs (first written for
 //! @vladikchi's Noctalia plugin, D511): a phone's switches and sessions, typing
 //! on it, and its Messages, Calls, Photos, Apps and the Deck a page at a time,
-//! with the actions on them (`local_api/`).
+//! with the actions on them (`local_api/`). Level 3 adds what a desktop widget
+//! shows, in one answer that can wait for a change (`widget.rs`).
 //!
 //! Security model:
 //! - Strictly bound to loopback (`127.0.0.1`).
 //! - Every request must carry `Authorization: Bearer <token>` matching the
 //!   256-bit random hex secret in `<data_dir>/api-token.json` (verified in
-//!   constant time).
+//!   constant time). Only `GET /v1/hello` answers without it, to show that this
+//!   is NectarLink (`nectarlink_actions::hello`).
 //! - Any request carrying an `Origin` header is rejected with `403 Forbidden`
 //!   so web pages opened in a browser cannot invoke the loopback API.
+//! - What a tool does passes the gateway AI agents pass (`leave.rs`): the same
+//!   questions in NectarLink's window, chosen folders and activity log.
 //! - A phone's notifications, messages, call history and photos answer only
 //!   while their own switch is on (`localApiPrivate`), and apps hidden on this
 //!   PC stay out.
 
 mod controls;
+mod leave;
 mod pages;
 mod privacy;
+mod widget;
 
 use std::{
     collections::HashMap,
@@ -55,9 +61,9 @@ use crate::settings::{DEFAULT_LOCAL_API_PORT, Settings};
 pub const DEFAULT_PORT: u16 = DEFAULT_LOCAL_API_PORT;
 
 /// What this API offers, in `GET /v1/devices` (`api`): 2 added sessions,
-/// switches, typing and pages (docs/api.md). Routes and fields only ever get
-/// added within `/v1`.
-pub const API_LEVEL: u32 = 2;
+/// switches, typing and pages, 3 what a widget shows, 4 clearing notifications from one
+/// (docs/api.md). Routes and fields only ever get added within `/v1`.
+pub const API_LEVEL: u32 = 4;
 
 /// File name inside `<data_dir>` storing the active port and 256-bit bearer token.
 pub const TOKEN_FILE_NAME: &str = "api-token.json";
@@ -79,6 +85,7 @@ mod server;
 mod token;
 
 pub(crate) use http::*;
+pub use leave::is_on;
 use routes::*;
 pub use server::*;
 pub use token::*;
@@ -132,37 +139,48 @@ pub(crate) fn write_pc_clipboard(text: &str) -> Result<(), String> {
     }
 }
 
+/// A name of a paired device.
+#[derive(Debug, Clone, Copy)]
+struct Named<'a> {
+    device: DeviceId,
+    name: &'a str,
+    /// The user gave it on this PC; else it's what the device calls itself.
+    given: bool,
+}
+
 /// The paired device `query` names: its full ID, the start of one, its name,
 /// or part of its name. `None` when it names no paired device, or more than
-/// one: a request never goes to a phone it didn't name.
-fn match_device<'a>(query: &str, devices: impl IntoIterator<Item = (DeviceId, &'a str)>) -> Option<DeviceId> {
+/// one: a request never goes to a phone it didn't name. A whole name wins over
+/// a part of another's only when the user gave it: a device can call itself
+/// anything.
+fn match_device<'a>(query: &str, devices: impl IntoIterator<Item = Named<'a>>) -> Option<DeviceId> {
     let query = query.trim();
     if query.is_empty() {
         return None;
     }
     let devices = devices.into_iter().collect::<Vec<_>>();
     if let Ok(id) = query.parse::<DeviceId>() {
-        return devices.iter().find(|(d, _)| *d == id).map(|(d, _)| *d);
+        return devices.iter().find(|d| d.device == id).map(|d| d.device);
     }
     let lower = query.to_lowercase();
     // A device can be here by two names: both say the same one.
-    let only = |fits: &dyn Fn(DeviceId, &str) -> bool| {
-        let mut found = devices.iter().filter(|(id, name)| fits(*id, name)).map(|(id, _)| *id);
+    let only = |fits: &dyn Fn(&Named<'_>) -> bool| {
+        let mut found = devices.iter().filter(|d| fits(d)).map(|d| d.device);
         let first = found.next()?;
         found.all(|id| id == first).then_some(first)
     };
-    only(&|_, name| name.to_lowercase() == lower).or_else(|| {
-        only(&|id, name| id.to_string().starts_with(&lower) || name.to_lowercase().contains(&lower))
+    only(&|d| d.given && d.name.to_lowercase() == lower).or_else(|| {
+        only(&|d| d.device.to_string().starts_with(&lower) || d.name.to_lowercase().contains(&lower))
     })
 }
 
 /// The paired devices by their own names, and by the ones the user gave them.
-fn device_names(s: &crate::state::AppState) -> Vec<(DeviceId, String)> {
+fn device_names(s: &crate::state::AppState) -> Vec<(DeviceId, String, bool)> {
     s.devices
         .iter()
         .flat_map(|d| {
-            let nickname = crate::settings::nickname_for(&d.id.to_string());
-            std::iter::once(d.info.name.clone()).chain(nickname).map(|name| (d.id, name))
+            let nickname = crate::settings::nickname_for(&d.id.to_string()).map(|name| (d.id, name, true));
+            std::iter::once((d.id, d.info.name.clone(), false)).chain(nickname)
         })
         .collect()
 }
@@ -170,7 +188,10 @@ fn device_names(s: &crate::state::AppState) -> Vec<(DeviceId, String)> {
 /// The paired device `query` names (see [`match_device`]).
 fn find_device(s: &crate::state::AppState, query: &str) -> Option<DeviceId> {
     let names = device_names(s);
-    match_device(query, names.iter().map(|(id, name)| (*id, name.as_str())))
+    match_device(
+        query,
+        names.iter().map(|(device, name, given)| Named { device: *device, name, given: *given }),
+    )
 }
 
 /// A named device that isn't paired (or names more than one).

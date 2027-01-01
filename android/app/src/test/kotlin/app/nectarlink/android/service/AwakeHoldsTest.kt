@@ -98,4 +98,17 @@ class AwakeHoldsTest {
         holds.hold("transfer:a", now = 100, forMs = -5)
         assertFalse(holds.prune(100))
     }
+
+    @Test
+    fun `a stream in use is renewed now and then, not for every packet`() {
+        val renewal = AwakeRenewal(everyMs = 1_000)
+        assertTrue("never taken yet", renewal.due(5))
+        assertFalse(renewal.due(6))
+        assertFalse(renewal.due(1_004))
+        assertTrue(renewal.due(1_005))
+        assertFalse(renewal.due(1_006))
+        renewal.taken(1_900)
+        assertFalse(renewal.due(2_100))
+        assertTrue(renewal.due(2_900))
+    }
 }

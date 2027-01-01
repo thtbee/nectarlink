@@ -133,7 +133,7 @@ Card {
             radius: Theme.pill(height)
             color: pill.fill
             scale: pillTap.pressed ? Theme.pressScale : 1
-            Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Lively on scale {}
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
@@ -179,6 +179,7 @@ Card {
     Column {
         width: parent.width
         spacing: 14
+        Glides {}
 
         Item {
             id: main
@@ -369,7 +370,7 @@ Card {
                     border.width: Theme.graphite ? 1 : 0
                     border.color: Theme.outlineVariant
                     scale: keyTap.pressed ? Theme.pressScale : 1
-                    Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Lively on scale {}
                     activeFocusOnTab: true
                     function press() {
                         PhoneCall.press(modelData)
@@ -420,7 +421,32 @@ Card {
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("The call's sound stays on the phone: this phone doesn't let apps reach it.")
+            text: qsTr("This phone doesn't let apps reach a call's sound.")
+        }
+
+        // The output chosen for calls isn't there (#1811): nothing plays aloud unasked.
+        Row {
+            objectName: "callAudioWaiting"
+            visible: !card.ringing && PhoneCall.callAudioWaiting
+            width: parent.width
+            spacing: 10
+            Txt {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - playHere.width - parent.spacing
+                role: "caption"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
+            }
+            Button {
+                id: playHere
+                objectName: "callPlayHere"
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                text: qsTranslate("Calls", "Play here")
+                onClicked: PhoneCall.playCallHere()
+            }
         }
 
         // ---- Bluetooth HFP / PC call audio (Linux only) ----

@@ -107,7 +107,9 @@ What each side holds:
   tries its next phone. The phone keeps its own count per PC too, so a
   PC that skips its limit still can't keep prompting, and a phone that lies
   about why it refused can only keep itself from being counted, never release
-  a key. The prompt names the PC as the phone knows it, not as the
+  a key. Phones can also start only three unlocks within five minutes without
+  one that works, whatever they answer, since each brings the PC's lock screen
+  up anew. The prompt names the PC as the phone knows it, not as the
   request says.
 - **Revocable:** unpairing, turning the feature off, changing the Windows
   password (which makes the ciphertext useless; the PC asks to re-enroll),
@@ -128,7 +130,8 @@ What each side holds:
   is locked. A Windows restart always asks for the real password once: when
   Windows signs in by itself after an update and locks the session ("use my
   sign-in info to finish setting up"), NectarLink answers only once Windows
-  has reported the session unlocked since that sign-in. It remembers that for
+  has reported the session unlocked for 30 seconds in a row since that sign-in
+  (it says "unlocked" for a moment before it locks by itself). It remembers that for
   the logon in a volatile registry value (gone at sign-out or restart) holding
   the session, its logon time and the user's SID, so a NectarLink restart or
   update inside the same logon doesn't ask again. It's noted only when Windows
@@ -167,7 +170,12 @@ What each side holds:
   to review.
 - **Installation:** registering a credential provider is a machine-wide
   change (HKLM, administrator). The installer would do it only when the user
-  turns the feature on, and remove it when it's off.
+  turns the feature on, and remove it when it's off. One account turning it off
+  mustn't end it for the others, whose passwords are sealed to the same machine
+  key: each account that uses it has a marker of its own under
+  `HKLM\Software\Nectarlink\UnlockUsers`, which only it and administrators can
+  delete, and the registration goes with the last one. The app adds it when it
+  starts to serve the lock screen. A marker unlocks nothing.
 
 ## Threat model
 
@@ -207,7 +215,9 @@ What each side holds:
    under Program Files, or System32): a DLL that SYSTEM loads from a
    user-writable folder would let any user process become SYSTEM. Enabling the
    feature copies and registers it with one administrator prompt; turning it
-   off removes it.
+   off removes it. (From 0.1.9 any install folder counts that only administrators
+   can change, with all folders above it, on a drive inside the PC:
+   `file_is_safe` in `desktop/update/src/win/permissions.rs`.)
 6. **It ships in builds**, behind the `unlock` toggle (off by default), and the
    PC doesn't offer `unlock.pc` until the credential provider is installed.
    Code signing stays open.

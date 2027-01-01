@@ -108,6 +108,35 @@ Item {
         // Keep on top only adds the hint (#1613). Windows takes the title bar,
         // its buttons and the place to drag from off a window whose flags are
         // anything but a bare Qt.Window unless they are named, so they are.
+        // Pinned to the taskbar, a window opens itself again, not NectarLink:
+        // the phone's screen (#1829) as an app's window does (#465).
+        function test_the_taskbar_knows_how_to_open_this_window_again() {
+            const windows = Mirror.windows
+            const screen = { command: "nl --task open-screen:phone", icon: "a.ico,0", appId: "Nectarlink.Screen.phone",
+                             name: "Pixel's screen", picture: "file:///a.png" }
+            compare(video().windowRelaunch, "", "where there are no pins")
+            compare(video().windowAppId, "")
+            try {
+                const info = JSON.parse(windows)[0]
+                info.device = "phoneid-long"
+                Mirror.relaunches = { "phoneid-long/#screen": JSON.stringify(screen),
+                                      "phoneid-long/com.maps": JSON.stringify({ command: "nl --task open-app", icon: "" }) }
+                Mirror.windows = JSON.stringify([info])
+                compare(JSON.parse(video().windowRelaunch), screen)
+                compare(video().windowAppId, "Nectarlink.Screen.phone")
+                compare(video().windowIcon, "file:///a.png")
+
+                Mirror.windows = JSON.stringify([Object.assign({}, info, { app: true, pkg: "com.maps", appKey: "com.maps",
+                                                                           title: "@Maps", icon: "file:///maps.png" })])
+                compare(JSON.parse(video().windowRelaunch).name, "Maps")
+                compare(video().windowAppId, "Nectarlink.App.phoneid-.com.maps")
+                compare(video().windowIcon, "file:///maps.png")
+            } finally {
+                Mirror.windows = windows
+                Mirror.relaunches = ({})
+            }
+        }
+
         function test_keep_on_top_keeps_the_title_bar() {
             const framed = Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint
                 | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint
@@ -174,6 +203,78 @@ Item {
                 verify(!mirror.mappingOn)
                 compare(mirror.localNotice, "Key mapping off")
             })
+        }
+
+        function enterQuestion() {
+            return find(mirror.contentItem, (i) => i.objectName === "mirrorEnterQuestion")
+        }
+        // Enter in the window, and the phone's word that the text stands by a Send button.
+        function enterBySend(modifiers) {
+            pressEnter(modifiers)
+            Mirror.enterBySend("test")
+        }
+        // Keys go to the window in front; the Enter itself does what it always does.
+        function pressEnter(modifiers) {
+            mirror.requestActivate()
+            tryVerify(() => mirror.active)
+            video().forceActiveFocus()
+            tryVerify(() => video().activeFocus)
+            Mirror.presses = []
+            keyClick(Qt.Key_Return, modifiers || Qt.NoModifier)
+            compare(Mirror.presses, [Preferences.enterSends ? "send" : "enter"])
+        }
+        function askAgain() {
+            enterQuestion().open = false
+            enterQuestion().enterAt = 0
+            Preferences.enterSends = false
+            Preferences.enterSendsAsked = false
+        }
+
+        function test_enter_beside_a_send_button_asks_once() {
+            askAgain()
+            const card = enterQuestion()
+            enterBySend()
+            verify(card.visible)
+            verify(video().activeFocus, "typing goes on")
+            verify(Preferences.enterSendsAsked)
+            verify(!Preferences.enterSends)
+            find(card, (i) => i.objectName === "mirrorEnterNewLine").clicked()
+            verify(!card.visible)
+            verify(!Preferences.enterSends)
+            verify(video().activeFocus)
+            enterBySend()
+            verify(!card.visible)
+        }
+
+        function test_yes_makes_enter_send() {
+            askAgain()
+            enterBySend()
+            verify(enterQuestion().visible)
+            find(enterQuestion(), (i) => i.objectName === "mirrorEnterSends").clicked()
+            verify(!enterQuestion().visible)
+            verify(Preferences.enterSends)
+            pressEnter()
+            askAgain()
+        }
+
+        function test_enter_isnt_asked_about_for_nothing() {
+            const card = enterQuestion()
+            // Another window's, one nobody pressed here, and one with Shift.
+            askAgain()
+            pressEnter()
+            Mirror.enterBySend("other")
+            verify(!card.visible)
+            askAgain()
+            Mirror.enterBySend("test")
+            verify(!card.visible)
+            enterBySend(Qt.ShiftModifier)
+            verify(!card.visible)
+            verify(!Preferences.enterSendsAsked)
+            // Changed by hand before.
+            Preferences.enterSendsAsked = true
+            enterBySend()
+            verify(!card.visible)
+            askAgain()
         }
 
         function test_a_landscape_mapping_waits_for_landscape() {
@@ -274,8 +375,8 @@ Item {
                 Mirror.windows = JSON.stringify([info])
                 Mirror.controlRequests = []
                 wait(20)
-                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."
-                        + " To control it through Huawei's HDC tool, see Settings › Control.")
+                compare(hint.text, "HarmonyOS only lets you view it here."
+                        + " To control it, set up HDC in Settings › Control.")
                 verify(!notify.visible, "nothing to notify")
                 verify(hint.parent.visible)
                 verify(!button("Lock phone").shown)
@@ -444,6 +545,25 @@ Item {
             }
         }
 
+        function test_without_the_graphics_card_the_picture_has_no_layer() {
+            // Its effect would draw nothing, and the picture with it (#1838).
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            const dark = () => button("Dark picture: swap light and dark") || button("Show the picture as it is")
+            try {
+                info.dark = true
+                Mirror.windows = JSON.stringify([info])
+                tryVerify(() => video().layer.enabled)
+                verify(dark().shown)
+                Appearance.withoutCard = true
+                verify(!video().layer.enabled)
+                verify(!dark().shown, "nothing swaps them")
+            } finally {
+                Appearance.withoutCard = false
+                Mirror.windows = windows
+            }
+        }
+
         function test_side_bar_runs_down_the_edge() {
             Preferences.mirrorToolbarLayout = "side"
             wait(20)
@@ -580,6 +700,151 @@ Item {
             pointer.canceled()
             compare(Mirror.touches, ["up"])
             verify(!pointer.down)
+        }
+
+        // A phone that takes a mouse (#1856), with the setting on.
+        function withMouse(change, test) {
+            const windows = Mirror.windows
+            Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { mouse: true }, change)])
+            Preferences.mirrorMouse = true
+            Mirror.mice = []
+            Mirror.touches = []
+            Mirror.presses = []
+            Mirror.scrolls = 0
+            try {
+                test(video())
+            } finally {
+                Preferences.mirrorMouse = false
+                Mirror.windows = windows
+                Mirror.mice = []
+                Mirror.touches = []
+                Mirror.presses = []
+            }
+        }
+
+        function test_the_mouse_is_a_finger_unless_asked_and_taken() {
+            const v = video()
+            verify(!mirror.realMouse)
+            withMouse({ mouse: false }, () => {
+                verify(!mirror.realMouse, "the phone takes no mouse")
+                mouseClick(v, 60, 200, Qt.RightButton)
+                mouseClick(v, 60, 200)
+                compare(Mirror.presses, ["back"])
+                compare(Mirror.touches, ["down", "up"])
+                compare(Mirror.mice, [])
+            })
+            withMouse({}, () => {
+                Preferences.mirrorMouse = false
+                verify(!mirror.realMouse, "a finger is the default")
+            })
+        }
+
+        // The phone's desktop takes the mouse as one with the setting off, and always has its window's size.
+        function test_a_desktop_has_a_mouse_and_its_windows_size() {
+            const size = Qt.size(mirror.width, mirror.height)
+            withMouse({ app: true, desktop: true, title: "Desktop", pkg: "app.nectarlink.desktop" }, () => {
+                Preferences.mirrorMouse = false
+                verify(mirror.phoneDesktop)
+                verify(mirror.realMouse)
+                verify(mirror.flexible)
+                compare(mirror.minimumWidth, 640)
+                verify(!find(mirror.contentItem, (i) => i.label === "Flex mode").shown)
+            })
+            compare(mirror.minimumWidth, 240)
+            verify(!mirror.realMouse)
+            // It grew to a desktop's least size: the next test has it as it was.
+            mirror.width = size.width
+            mirror.height = size.height
+            mirror.sizeSettled()
+            mirror.resizing = false
+            tryVerify(() => video().width === size.width, 1000)
+        }
+
+        function test_a_real_mouse_hovers_clicks_and_turns() {
+            withMouse({}, (v) => {
+                verify(mirror.realMouse)
+                const x = v.width / 2, y = v.height / 2
+                mouseMove(v, x, y)
+                tryVerify(() => Mirror.mice.length > 0, 1000, "it hovers")
+                tryCompare(Mirror.mice.slice(-1), "0", "0.50 0.50 0 0 0")
+                Mirror.mice = []
+                mousePress(v, x, y, Qt.RightButton)
+                mouseRelease(v, x, y, Qt.RightButton)
+                verify(Mirror.mice.indexOf("0.50 0.50 2 0 0") >= 0, "right-click is right-click")
+                compare(Mirror.mice[Mirror.mice.length - 1], "0.50 0.50 0 0 0")
+                mousePress(v, x, y, Qt.MiddleButton)
+                verify(Mirror.mice.indexOf("0.50 0.50 4 0 0") >= 0)
+                mouseRelease(v, x, y, Qt.MiddleButton)
+                mouseWheel(v, x, y, 0, -120)
+                compare(Mirror.mice[Mirror.mice.length - 1], "0.50 0.50 0 0 1")
+                compare(Mirror.presses, [], "no Back, no Home")
+                compare(Mirror.touches, [], "no finger")
+                compare(Mirror.scrolls, 0)
+                mouseClick(v, x, y, Qt.BackButton)
+                compare(Mirror.presses, ["back"], "the side button is Back")
+            })
+        }
+
+        function test_a_real_mouse_lets_go_when_the_window_loses_it() {
+            withMouse({}, (v) => {
+                mousePress(v, 60, 200)
+                const pointer = find(mirror.contentItem, (i) => i.letGo !== undefined)
+                compare(pointer.mouseButtons, 1)
+                pointer.canceled()
+                compare(pointer.mouseButtons, 0)
+                compare(Mirror.mice[Mirror.mice.length - 1], "away")
+                mouseRelease(v, 60, 200)
+                compare(Mirror.mice[Mirror.mice.length - 1], "away", "once")
+            })
+        }
+
+        // The user's own keys for the phone's buttons (#1857).
+        function test_own_shortcuts_press_the_phones_buttons() {
+            const v = video()
+            const windows = Mirror.windows
+            const alt = Qt.AltModifier
+            try {
+                mirror.requestActivate()
+                v.forceActiveFocus()
+                Mirror.presses = []
+                Mirror.texts = []
+                keyClick(Qt.Key_R, alt)
+                compare(Mirror.presses, [], "off until they're set")
+                Preferences.mirrorBackHotkey = "Alt+B"
+                Preferences.mirrorHomeHotkey = "Ctrl+Alt+H"
+                Preferences.mirrorRecentsHotkey = "alt + r"
+                Preferences.mirrorNotificationsHotkey = "Alt+/"
+                keyClick(Qt.Key_B, alt)
+                keyClick(Qt.Key_H, Qt.ControlModifier | alt)
+                keyClick(Qt.Key_R, alt)
+                keyClick(Qt.Key_Slash, alt)
+                compare(Mirror.presses, ["back", "home", "recents", "notifications"])
+                // The same letters alone still type.
+                keyClick("b")
+                compare(Mirror.texts, ["b"])
+
+                // An app's window has no recent apps or notifications of its own.
+                Mirror.presses = []
+                Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { app: true, title: "Maps", flexible: false })])
+                keyClick(Qt.Key_R, alt)
+                compare(Mirror.presses, [])
+                verify(mirror.localNotice.length > 0)
+                keyClick(Qt.Key_B, alt)
+                compare(Mirror.presses, ["back"])
+
+                // Without control nothing is pressed.
+                Mirror.presses = []
+                Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { canControl: false })])
+                keyClick(Qt.Key_B, alt)
+                compare(Mirror.presses, [])
+            } finally {
+                Mirror.windows = windows
+                mirror.localNotice = ""
+                Mirror.presses = []
+                Mirror.texts = []
+                for (const key of ["Back", "Home", "Recents", "Notifications"])
+                    Preferences["mirror" + key + "Hotkey"] = ""
+            }
         }
 
         function test_app_window_resize_passes_device_pixel_ratio() {

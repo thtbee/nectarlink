@@ -25,6 +25,7 @@ class ShizukuShellRulesTest {
     fun runsTheGrantsElevatedAsksForItsOwnPackage() {
         listOf(
             "pm grant $own android.permission.WRITE_SECURE_SETTINGS",
+            "pm grant --user 10 $own android.permission.WRITE_SECURE_SETTINGS",
             "appops set $own GET_USAGE_STATS allow",
             "appops set $own WRITE_SETTINGS allow",
             "cmd notification allow_dnd $own",
@@ -36,6 +37,8 @@ class ShizukuShellRulesTest {
     fun refusesAnythingElse() {
         listOf(
             "pm grant com.example.other android.permission.WRITE_SECURE_SETTINGS",
+            "pm grant --user 10 com.example.other android.permission.WRITE_SECURE_SETTINGS",
+            "pm grant --user all $own android.permission.WRITE_SECURE_SETTINGS",
             "pm grant $own android.permission.WRITE_SECURE_SETTINGS; reboot",
             "appops set $own GET_USAGE_STATS deny",
             "appops set com.example.other GET_USAGE_STATS allow",

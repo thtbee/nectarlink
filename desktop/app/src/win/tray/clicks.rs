@@ -177,6 +177,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     } else {
         &labels.pause_notifications
     });
+    let clear = to_wide(&labels.clear_notifications);
     menus_follow_dark_mode();
     // SAFETY: the menu and strings outlive TrackPopupMenuEx; the menu is
     // destroyed afterwards. SetForegroundWindow/WM_NULL are the documented
@@ -188,6 +189,16 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
             let _ = AppendMenuW(menu, MF_STRING, CMD_STOP_SHARING as usize, PCWSTR(stop.as_ptr()));
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         }
+        BATTERY_ROWS.with(|rows| {
+            let rows = rows.borrow();
+            for row in rows.iter() {
+                let text = to_wide(row);
+                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, PCWSTR(text.as_ptr()));
+            }
+            if !rows.is_empty() {
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+            }
+        });
         let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, PCWSTR(open.as_ptr()));
         // In bold: what the menu is for most often.
         let _ = SetMenuDefaultItem(menu, CMD_OPEN, 0);
@@ -196,6 +207,8 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, find_flags, CMD_FIND_PHONE as usize, PCWSTR(find.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_PAUSE_NOTIFICATIONS as usize, PCWSTR(pause.as_ptr()));
+        let clear_flags = if CAN_CLEAR.with(Cell::get) { MF_STRING } else { MF_STRING | MF_GRAYED };
+        let _ = AppendMenuW(menu, clear_flags, CMD_CLEAR_NOTIFICATIONS as usize, PCWSTR(clear.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_OPEN_LINK as usize, PCWSTR(link.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, find_flags, CMD_TAKE_PHOTO as usize, PCWSTR(take_photo.as_ptr()));
@@ -225,6 +238,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         CMD_FIND_PHONE => emit(TrayEvent::FindPhone),
         CMD_OPEN_LINK => emit(TrayEvent::OpenLinkOnPhone),
         CMD_PAUSE_NOTIFICATIONS => emit(TrayEvent::ToggleNotificationsPause),
+        CMD_CLEAR_NOTIFICATIONS => emit(TrayEvent::ClearNotifications),
         CMD_QUIT => emit(TrayEvent::Quit),
         _ => {}
     }

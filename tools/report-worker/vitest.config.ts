@@ -12,5 +12,6 @@ export default defineConfig(async () => ({
       },
     }),
   ],
-  test: { setupFiles: ["./test/setup.ts"] },
+  // Some send 55 pings one after the other, which takes seconds on a busy machine.
+  test: { setupFiles: ["./test/setup.ts"], testTimeout: 30_000 },
 }));

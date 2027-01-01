@@ -87,6 +87,7 @@ impl Node {
             self.shared.wake_supervisor_for_reconnect_on(&peer);
         } else {
             self.shared.forget_reconnect_on(&peer);
+            lock(&self.shared.pc_monitors).ended(&peer);
             self.shared.close_handshakes(&peer);
             if let Some(session) = self.shared.session(&peer) {
                 session.close(CLOSE_NORMAL, RECONNECT_OFF);
@@ -141,8 +142,18 @@ impl Node {
         if toggle == crate::toggles::TOGGLE {
             self.shared.toggles_toggled(peer, enabled);
         }
+        if toggle == crate::wifi_share::TOGGLE && !enabled {
+            crate::wifi_share::turned_off(&self.shared, peer);
+        }
         if toggle == crate::wallpaper::TOGGLE {
             self.shared.wallpaper_toggled(peer);
+        }
+        if toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE {
+            crate::deck::watched::permission_changed::<crate::deck::outputs::Outputs>(&self.shared, &peer);
+            crate::deck::watched::permission_changed::<crate::deck::backlights::Backlights>(
+                &self.shared,
+                &peer,
+            );
         }
         if (toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE)
             && let Some(session) = self.shared.session(&peer)
@@ -212,12 +223,16 @@ impl Node {
                 }
             }
         }
+        if toggle == crate::phone_screen::TOGGLE && !enabled {
+            self.shared.end_phone_screen_shown_to(&peer);
+        }
         // The app stops a webcam view that's on (it knows which share is the webcam).
         if toggle == crate::mirror::PC_CAMERA_TOGGLE && !enabled {
             lock(&self.shared.pc_camera_sessions).remove(&peer);
         }
         if toggle == crate::remote::TOGGLE && !enabled {
             lock(&self.shared.pc_control_sessions).remove(&peer);
+            self.shared.platform.secure_desktop_peer_gone(&peer);
         }
         // Only the switch that counts for this kind of device: `pc_mirror`
         // left on for a PC says nothing about what it may see.
@@ -232,7 +247,17 @@ impl Node {
         if screen_toggle && !enabled {
             self.shared.end_one_time_view(&peer);
         }
-        if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled && !only_looks {
+        // Nor is either switch about another phone.
+        if (toggle == crate::mirror::TOGGLE || screen_toggle)
+            && !enabled
+            && !only_looks
+            && !self.shared.both_phones(&peer)
+        {
+            // On a PC this switch is about the phone's screen here, not about
+            // what the PC sends.
+            if self.shared.is_phone() {
+                self.shared.end_mirror_sends(&peer);
+            }
             let mut sessions_to_stop = self.shared.stop_showing_all(&peer);
             for s in self.shared.take_outgoing_mirror_sessions(&peer) {
                 if !sessions_to_stop.contains(&s) {
@@ -266,6 +291,7 @@ impl Node {
         // Calls or their sound turned off: a call sounding on the other device comes back.
         if (toggle == crate::call_audio::TOGGLE || toggle == crate::calls::TOGGLE) && !enabled {
             self.shared.stop_call_audio(&peer);
+            self.shared.sound_not_carried(&peer);
             self.shared.stop_call_audio_test(&peer);
             let platform = self.shared.platform.clone();
             drop(self.shared.runtime.spawn_blocking(move || platform.call_audio_stop_requested(&peer)));
@@ -308,6 +334,58 @@ impl Node {
         } else {
             self.shared.end_one_time_view(&peer);
         }
+    }
+
+    /// `peer`'s view of this PC's screen ended here without anyone stopping it:
+    /// what was allowed for it once is over. After a lost connection a monitor
+    /// may still come back ([`MirrorStart::monitor`](crate::MirrorStart)).
+    pub fn pc_view_over(&self, peer: DeviceId) {
+        if !self.shared.monitor_is_lost(&peer) {
+            self.shared.end_one_time_view(&peer);
+        }
+    }
+
+    /// Whether `peer`, allowed once to use this PC's screen as a monitor, lost its
+    /// connection and could still come back to it without a question.
+    pub fn monitor_is_lost(&self, peer: DeviceId) -> bool {
+        self.shared.monitor_is_lost(&peer)
+    }
+
+    /// This PC's user stopped `peer`'s view of its screen. What it was allowed once
+    /// is over, and with the connection gone too, its monitor doesn't come back by
+    /// itself until someone there asks for it.
+    pub fn pc_view_stopped(&self, peer: DeviceId) {
+        self.shared.stop_view_for_good(&peer);
+    }
+
+    /// This PC's user stopped sharing: no other PC comes back by itself after that, wherever
+    /// it is now: at this screen, waiting for it, or not even connected.
+    pub fn pc_views_stopped(&self) {
+        match self.shared.store.list_peers() {
+            Ok(peers) => {
+                for peer in peers.iter().filter(|p| self.shared.is_desktop(&p.id)) {
+                    self.shared.stop_view_for_good(&peer.id);
+                }
+            }
+            Err(e) => tracing::warn!(error = %e, "can't tell which PCs may not come back"),
+        }
+    }
+
+    /// Whether that holds for `peer` now: until someone there asks.
+    pub fn pc_view_is_stopped(&self, peer: DeviceId) -> bool {
+        self.shared.monitor_was_stopped(&peer)
+    }
+
+    /// Another device sees this PC's screen now, which `peer` used as a monitor. To what
+    /// it was allowed once that's as a lost connection: it may come back for a moment.
+    pub fn pc_view_taken(&self, peer: DeviceId) {
+        self.shared.lose_one_time_view(&peer, true);
+    }
+
+    /// This PC slept: whoever said "Allow once" may be gone. Call before
+    /// [`Self::network_changed`], which finds the connections that didn't last.
+    pub fn slept(&self) {
+        lock(&self.shared.pc_monitors).slept();
     }
 
     /// Lets another PC use this PC's mouse and keyboard while it views its

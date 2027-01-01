@@ -8,6 +8,19 @@ pub(super) struct UinputDevice {
 }
 
 impl UinputDevice {
+    fn make() -> Option<Self> {
+        let device = Self::open();
+        if device.is_some() {
+            tracing::info!("made the virtual keyboard and mouse");
+        } else {
+            let made = std::io::Error::last_os_error();
+            // The older path was tried last, and its error would hide a refusal here.
+            let opened = std::fs::OpenOptions::new().write(true).open("/dev/uinput").err();
+            tracing::warn!(error = %opened.unwrap_or(made), "can't make the virtual keyboard and mouse");
+        }
+        device
+    }
+
     fn open() -> Option<Self> {
         let fd = open_uinput()?;
 
@@ -61,7 +74,12 @@ impl UinputDevice {
         let size = std::mem::size_of::<InputEvent>();
         // SAFETY: `ev` is a repr(C) `input_event` struct written atomically to `self.fd`.
         let written = unsafe { libc::write(self.fd, (&raw const ev).cast::<c_void>(), size) };
-        written == size as isize
+        let took = written == size as isize;
+        if !took {
+            let error = std::io::Error::last_os_error();
+            tracing::warn!(%error, "the virtual keyboard and mouse didn't take an event");
+        }
+        took
     }
 
     pub(super) fn syn(&self) -> bool {
@@ -95,9 +113,14 @@ impl UinputDevice {
         ok && self.syn()
     }
 
+    /// Presses `keycode` with `mods`, except what a phone has down, which stays so.
     pub(super) fn key_combo(&self, keycode: u16, mods: &[u16]) -> bool {
+        if is_held(keycode) {
+            return true;
+        }
+        let mods: Vec<u16> = mods.iter().copied().filter(|&m| !is_held(m)).collect();
         let mut ok = true;
-        for &m in mods {
+        for &m in &mods {
             ok &= self.emit(EV_KEY, m, 1);
         }
         ok &= self.emit(EV_KEY, keycode, 1);
@@ -134,7 +157,7 @@ static UINPUT: Mutex<Option<(std::time::Instant, Option<UinputDevice>)>> = Mutex
 pub(super) fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
     let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
     if guard.as_ref().is_none_or(|(at, device)| device.is_none() && at.elapsed() >= RETRY) {
-        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+        *guard = Some((std::time::Instant::now(), UinputDevice::make()));
     }
     let Some((made, Some(device))) = guard.as_ref() else { return false };
     std::thread::sleep(SETTLE.saturating_sub(made.elapsed()));
@@ -145,129 +168,77 @@ pub(super) fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
 pub fn prepare() {
     let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_none() {
-        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+        *guard = Some((std::time::Instant::now(), UinputDevice::make()));
     }
 }
 
-/// A uinput pointer that goes straight to a point on the screen, for
-/// Gamescope's Game Mode: Gamescope takes input only from devices, through
-/// libinput, so XTest moves just one Xwayland's pointer and there's no
-/// RemoteDesktop portal. Its axes count the screen's pixels, because
-/// Gamescope reads an absolute device's values as pixels and pins any
-/// larger range to the corner (ValveSoftware/gamescope#2458).
-pub(super) struct UinputPointer {
-    fd: c_int,
-    screen: (i32, i32),
-    /// The point it last went to.
-    last: std::cell::Cell<Option<(i32, i32)>>,
-}
+/// Where the virtual mouse last put Gamescope's pointer, and when.
+static AIMED: Mutex<Option<(std::time::Instant, (i32, i32))>> = Mutex::new(None);
+/// How long the pointer counts as still where it was put: X hears of a move a
+/// moment after it's sent.
+const JUST_NOW: std::time::Duration = std::time::Duration::from_millis(250);
+/// Further than any screen is wide: Gamescope stops the pointer at the edge.
+const PAST_THE_EDGE: i32 = -32_000;
 
-impl UinputPointer {
-    fn open(screen: (i32, i32)) -> Option<Self> {
-        let pointer = Self { fd: open_uinput()?, screen, last: std::cell::Cell::new(None) };
-        pointer.set_up().then_some(pointer)
-    }
-
-    fn set_up(&self) -> bool {
-        let ioctl_int = |request: c_ulong, value: u16| {
-            // SAFETY: `self.fd` is an open uinput descriptor; these requests take an int.
-            unsafe { libc::ioctl(self.fd, request, c_int::from(value)) >= 0 }
-        };
-        let axis = |code: u16, pixels: i32| {
-            let setup = UinputAbsSetup {
-                code,
-                absinfo: AbsInfo {
-                    value: 0,
-                    minimum: 0,
-                    maximum: axis_max(pixels),
-                    fuzz: 0,
-                    flat: 0,
-                    resolution: 0,
-                },
-            };
-            // SAFETY: `setup` is a repr(C) `struct uinput_abs_setup` that outlives the call.
-            ioctl_int(UI_SET_ABSBIT, code) && unsafe { libc::ioctl(self.fd, UI_ABS_SETUP, &setup) >= 0 }
-        };
-        // Mouse buttons make it a mouse with absolute axes to udev and
-        // libinput (as a virtual machine's tablet is), not a touchscreen.
-        let capable = [EV_SYN, EV_KEY, EV_ABS].into_iter().all(|ev| ioctl_int(UI_SET_EVBIT, ev))
-            && [BTN_LEFT, BTN_RIGHT, BTN_MIDDLE].into_iter().all(|btn| ioctl_int(UI_SET_KEYBIT, btn))
-            && axis(ABS_X, self.screen.0)
-            && axis(ABS_Y, self.screen.1);
-        if !capable {
-            return false;
-        }
-        let mut setup = UinputSetup {
-            id: InputId { bustype: BUS_VIRTUAL, vendor: 0x1d6b, product: 0x0106, version: 1 },
-            name: [0u8; 80],
-            ff_effects_max: 0,
-        };
-        let name = b"NectarLink Virtual Pointer";
-        setup.name[..name.len()].copy_from_slice(name);
-        // SAFETY: `setup` is a repr(C) `struct uinput_setup` that outlives the call.
-        unsafe { libc::ioctl(self.fd, UI_DEV_SETUP, &setup) >= 0 && libc::ioctl(self.fd, UI_DEV_CREATE) >= 0 }
-    }
-
-    pub(super) fn write(&self, events: &[(u16, u16, i32)]) -> bool {
-        let frames: Vec<InputEvent> = events
-            .iter()
-            .map(|&(type_, code, value)| InputEvent { tv_sec: 0, tv_usec: 0, type_, code, value })
-            .collect();
-        let size = std::mem::size_of_val(frames.as_slice());
-        // SAFETY: `frames` is a slice of repr(C) `input_event`s, `size` bytes long.
-        let written = unsafe { libc::write(self.fd, frames.as_ptr().cast::<c_void>(), size) };
-        written == size as isize
-    }
-
-    pub(super) fn move_to(&self, x: i32, y: i32) -> bool {
-        // The kernel drops a value an axis already has, but another device
-        // may have moved the pointer since: step off the point and back.
-        if self.last.get() == Some((x, y)) {
-            let off = if x > 0 { x - 1 } else { x + 1 };
-            if !self.write(&[(EV_ABS, ABS_X, off), (EV_SYN, SYN_REPORT, 0)]) {
-                return false;
-            }
-        }
-        let moved = self.write(&[(EV_ABS, ABS_X, x), (EV_ABS, ABS_Y, y), (EV_SYN, SYN_REPORT, 0)]);
-        self.last.set(moved.then_some((x, y)));
-        moved
-    }
-
-    /// Moves to `(x, y)`, then presses or lets go of `button` there: two
-    /// reports from one device, so the press can't land before the move.
-    pub(super) fn press_at(&self, x: i32, y: i32, button: u16, down: bool) -> bool {
-        self.move_to(x, y) && self.write(&[(EV_KEY, button, i32::from(down)), (EV_SYN, SYN_REPORT, 0)])
+/// Notes in the log which way taps reach Gamescope, when that changes.
+pub(super) fn note_tap_path(path: TouchPath) {
+    static NOTED: Mutex<Option<TouchPath>> = Mutex::new(None);
+    let mut noted = NOTED.lock().unwrap_or_else(|e| e.into_inner());
+    if noted.replace(path) != Some(path) {
+        tracing::info!(virtual_mouse = path == TouchPath::UinputMouse, "a tap went to Gamescope");
     }
 }
 
-/// The last value of an axis that counts `pixels` pixels: the last pixel
-/// [`normalized_to_pixels`] gives.
-pub(super) fn axis_max(pixels: i32) -> i32 {
-    (pixels - 1).max(1)
+/// Forgets where the pointer was put: something else moves it.
+pub(super) fn forget_aim() {
+    *AIMED.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
-impl Drop for UinputPointer {
-    fn drop(&mut self) {
-        // SAFETY: `self.fd` is a uinput descriptor owned by `self`.
-        unsafe {
-            let _ = libc::ioctl(self.fd, UI_DEV_DESTROY);
-            let _ = libc::close(self.fd);
-        }
+/// The moves that bring the pointer to `to`, from `known`, or by way of the
+/// top left corner when it could be anywhere.
+pub(super) fn moves_to(to: (i32, i32), known: Option<(i32, i32)>) -> Vec<(i32, i32)> {
+    match known {
+        Some(at) if at == to => Vec::new(),
+        Some(at) => vec![(to.0 - at.0, to.1 - at.1)],
+        None => vec![(PAST_THE_EDGE, PAST_THE_EDGE), to],
     }
 }
 
-pub(super) static UINPUT_POINTER: Mutex<Option<UinputPointer>> = Mutex::new(None);
+/// Moves Gamescope's pointer to a point (`0.0..=1.0`), with the virtual mouse.
+///
+/// Gamescope's Game Mode doesn't listen for a device that says where the
+/// pointer is (its `wlserver_new_input` takes a pointer's relative motion
+/// only), so this counts from where the mouse last put it. That holds while
+/// `held`, a button is down, and as long as X still has the pointer there.
+pub(super) fn mouse_to(x: f32, y: f32, held: bool) -> bool {
+    let now = super::gamescope_pointer::pointer();
+    let (w, h) = gamescope_size(now);
+    let to = normalized_to_pixels(x, y, w, h);
+    let mut aimed = AIMED.lock().unwrap_or_else(|e| e.into_inner());
+    let known = aimed
+        .filter(|&(when, at)| held || when.elapsed() < JUST_NOW || now.is_some_and(|(here, _)| here == at))
+        .map(|(_, at)| at)
+        // Never by the corner with a button down: that would drag there.
+        .or_else(|| now.filter(|_| held).map(|(here, _)| here));
+    let moved =
+        with_uinput(|mouse| moves_to(to, known).into_iter().all(|(dx, dy)| mouse.move_relative(dx, dy)));
+    *aimed = moved.then(|| (std::time::Instant::now(), to));
+    moved
+}
 
-/// Uses the uinput pointer for a `screen` of this size, made again when the
-/// screen's size changes.
-pub(super) fn with_uinput_pointer(screen: (i32, i32), f: impl FnOnce(&UinputPointer) -> bool) -> bool {
-    let mut pointer = UINPUT_POINTER.lock().unwrap_or_else(|e| e.into_inner());
-    if pointer.as_ref().is_none_or(|p| p.screen != screen) {
-        // The old device goes before the new one comes.
-        *pointer = None;
-        *pointer = UinputPointer::open(screen);
+/// The size of the screen Gamescope's pointer moves on.
+fn gamescope_size(now: Option<super::gamescope_pointer::PointerAt>) -> (i32, i32) {
+    now.and_then(|(_, (w, h))| Some((i32::try_from(w).ok()?, i32::try_from(h).ok()?)))
+        .unwrap_or_else(display_dimensions)
+}
+
+/// The size of the screen a point from the phone is on.
+pub(super) fn pointer_screen() -> (i32, i32) {
+    if gamescope_session() {
+        gamescope_size(super::gamescope_pointer::pointer())
+    } else {
+        display_dimensions()
     }
-    pointer.as_ref().is_some_and(f)
 }
 
 /// Whether this is Gamescope's own session (Steam's Game Mode), found once.
@@ -276,20 +247,26 @@ pub(super) fn gamescope_session() -> bool {
     *SESSION.get_or_init(super::gamescope::session)
 }
 
-/// Makes Gamescope's uinput pointer ahead of the first tap, as sharing its
-/// screen starts: libinput only reads a new device once udev has announced
-/// it, and the events before that are lost.
-pub(crate) fn prepare_gamescope_pointer() {
-    if gamescope_session() {
-        let _ = with_uinput_pointer(display_dimensions(), |_| true);
-    }
+/// Makes the virtual mouse ahead of the first tap, as sharing Gamescope's
+/// screen starts, and notes in the log how input gets there.
+pub(crate) fn prepare_gamescope_input() {
+    prepare();
+    let pointer = super::gamescope_pointer::pointer();
+    let (width, height) = pointer.map_or((0, 0), |(_, size)| size);
+    tracing::info!(
+        uinput = uinput_writable(),
+        pointer = pointer.is_some(),
+        width,
+        height,
+        "input for Gamescope's screen"
+    );
 }
 
 /// One way a tap from the phone's view of the screen reaches this PC.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum TouchPath {
-    /// The uinput pointer moves there and presses (Gamescope's Game Mode).
-    UinputPointer,
+    /// The virtual mouse moves there and presses (Gamescope's Game Mode).
+    UinputMouse,
     /// XTest moves there and presses (X11).
     XTest,
     /// xdotool moves there and presses (X11).
@@ -298,14 +275,15 @@ pub(super) enum TouchPath {
     MoveThenPress,
 }
 
-/// The ways a tap is tried, in order. Gamescope reads only input devices, so
-/// its session tries the uinput pointer first; the rest is as on any desktop.
+/// The ways a tap is tried, in order. Gamescope reads input devices, so its
+/// session tries the virtual mouse first. XTest comes next, whatever else is
+/// there: its Xwayland hands that on to Gamescope, for either server's windows.
 pub(super) fn touch_paths(gamescope: bool, wayland: bool) -> Vec<TouchPath> {
     let mut paths = Vec::with_capacity(4);
     if gamescope {
-        paths.push(TouchPath::UinputPointer);
+        paths.push(TouchPath::UinputMouse);
     }
-    if !wayland {
+    if gamescope || !wayland {
         paths.extend([TouchPath::XTest, TouchPath::Xdotool]);
     }
     paths.push(TouchPath::MoveThenPress);

@@ -36,6 +36,7 @@ import app.nectarlink.android.proximity.anyOn
 import app.nectarlink.android.service.PcAutoStart
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
 
 /**
  * A paired device's own page, titled with its name the whole way down: only what the
@@ -122,6 +123,14 @@ internal fun DevicePage(
                     onSetUp = env::setUpPower,
                     onCheckedChange = { core.setControlAllowed(device.id, it) },
                 )
+                SwitchRow(
+                    key = SettingRow.DEV_SCREEN_ASKS.key,
+                    title = stringResource(R.string.phone_screen_toggle),
+                    hint = stringResource(R.string.phone_screen_toggle_hint),
+                    checked = PHONE_SCREEN_TOGGLE !in device.accessOff,
+                    icon = NectarIcons.Pref.Screen,
+                    onCheckedChange = { core.setScreenAsksAllowed(device.id, it) },
+                )
             }
         }
         if (pc) PageNote(stringResource(R.string.pc_own_screens_note))
@@ -142,7 +151,7 @@ internal fun DevicePage(
                     SwitchRow(
                         key = SettingRow.DEV_AUTO_START.key,
                         title = stringResource(R.string.start_without_asking_toggle),
-                        hint = stringResource(R.string.start_without_asking_hint),
+                        hint = null,
                         checked = auto,
                         icon = NectarIcons.Pref.Camera,
                         needs = Needs.ELEVATED,
@@ -151,6 +160,28 @@ internal fun DevicePage(
                         onCheckedChange = { on -> env.onSetStartWithoutAsking(device.id, on) },
                     )
                 }
+            }
+        }
+
+        // One Wi-Fi network at a time, either way, with a tap on both devices (#1781).
+        if (pc) {
+            SettingsGroup(stringResource(R.string.wifi_group)) {
+                SwitchRow(
+                    key = SettingRow.DEV_WIFI.key,
+                    title = stringResource(R.string.wifi_toggle),
+                    hint = stringResource(R.string.wifi_toggle_hint),
+                    checked = WIFI_SHARE_TOGGLE !in device.accessOff,
+                    icon = NectarIcons.Wifi,
+                    onCheckedChange = { on -> core.setDeviceAccess(device.id, WIFI_SHARE_TOGGLE, on) },
+                )
+                // Also while that's off, and says so: search leads here.
+                NavRow(
+                    key = SettingRow.DEV_WIFI_SHARE.key,
+                    title = stringResource(R.string.wifi_share_row),
+                    hint = wifiShareBlocked(device) ?: stringResource(R.string.wifi_share_row_hint),
+                    icon = NectarIcons.Wifi,
+                    onClick = { env.go(SettingsPage.Sub(SettingsSub.WIFI, device.id)) },
+                )
             }
         }
 
@@ -253,7 +284,6 @@ internal fun DevicePage(
             ActionRow(
                 key = SettingRow.DEV_UNPAIR.key,
                 title = stringResource(R.string.action_unpair),
-                hint = stringResource(R.string.settings_unpair_hint, device.name),
                 button = stringResource(R.string.action_unpair),
                 danger = true,
                 onClick = { env.askUnpair(device) },
@@ -262,7 +292,7 @@ internal fun DevicePage(
     }
 }
 
-/** The device's badge, its name large, and whether it's connected; then what this page is for. */
+/** The device's badge, its name large, and whether it's connected. */
 @Composable
 private fun DeviceHeader(device: Device) {
     Column(Modifier.fillMaxWidth()) {
@@ -277,7 +307,6 @@ private fun DeviceHeader(device: Device) {
                 ConnectionLine(device.online)
             }
         }
-        PageNote(stringResource(R.string.settings_device_intro, device.name), Modifier.padding(start = 0.dp))
         Spacer(Modifier.height(2.dp))
     }
 }

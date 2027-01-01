@@ -83,6 +83,12 @@ impl State {
         }
     }
 
+    /// `peer` isn't paired any more.
+    pub(crate) fn forget(&self, peer: &DeviceId) {
+        lock(&self.watchers).remove(peer);
+        lock(&self.asked).remove(peer);
+    }
+
     fn was_asked(&self, phone: &DeviceId) -> bool {
         lock(&self.asked).contains(phone)
     }
@@ -271,6 +277,9 @@ mod tests {
         assert!(state.was_asked(&phone));
         state.set_asked(phone, false);
         assert!(!state.was_asked(&phone));
+        state.set_asked(phone, true);
+        state.forget(&phone);
+        assert!(!state.was_asked(&phone), "it was unpaired");
     }
 
     #[test]

@@ -2,9 +2,13 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 name: iOS
 
-# The iPhone app: the Rust core for iPhones and the simulator, the app, its unit
-# and screen tests. ci.yml doesn't build any of it.
+# The iPhone app: the Rust core for iPhones and the simulator, the app and its unit
+# tests. ci.yml doesn't build any of it. The screen tests take most of the time on a
+# Mac, so main and pull requests go without: they run once a week, when this is started
+# by hand, and on feat/ios. Once a week the tests also run on the oldest iOS (ios-26.yml).
 on:
+  schedule:
+    - cron: "17 3 * * 0"  # Sundays, 03:17 UTC
   push:
     # ios/on-26 only starts ios-26.yml.
     branches: [main, feat/ios, "ios/**", "!ios/on-26"]
@@ -95,7 +99,7 @@ jobs:
               [.artifacts[] | select(.expired | not) | .workflow_run
                | select(.repository_id == .head_repository_id)] | first | .id // empty'
           }
-          manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party/netwatch third_party/iroh-mdns-address-lookup)
+          manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party)
           core=ios-core-$(hash_of core scripts/build-ios-core.sh tools/xtask assets/fonts LICENSES docs/design/tokens.json \
             CHANGELOG.md docs/CHANGELOG.zh-CN.md "${manifests[@]}")
           deps=ios-deps-$(hash_of "${manifests[@]}")
@@ -332,10 +336,13 @@ jobs:
   # Every screen in every state, looked at and photographed. Each test opens the app
   # anew, so six Macs share them (share-screen-tests.py) instead of one taking hours.
   # Each is done before the simulator gets slow (simulator.sh). They run when a unit test failed too: the app is there.
+  # feat/ios has them on every push, as it can't be started by hand before main has this file.
   screens:
     name: Screens (${{ matrix.share }})
     needs: [changes, app]
-    if: ${{ !cancelled() && needs.app.outputs.built == 'true' }}
+    if: >-
+      !cancelled() && needs.app.outputs.built == 'true'
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/feat/ios')
     runs-on: xcode-27
     timeout-minutes: 65
     strategy:
@@ -385,6 +392,13 @@ jobs:
             ${{ runner.temp }}/ios/*.xcresult
           if-no-files-found: warn
           retention-days: 7
+
+  # The same app on the oldest iOS it's for, once a week. After the screens, as Macs are few.
+  oldest:
+    name: Oldest iOS
+    needs: [app, screens]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.app.outputs.built == 'true' }}
+    uses: ./.github/workflows/ios-26.yml
 
   # The app as it would go to the store, for real iPhones, without Apple's
   # signature: it links, and this is its size. On the ios/ branches only when the

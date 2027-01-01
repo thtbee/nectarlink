@@ -11,6 +11,10 @@
 # commit with a fresh stamp: that's how a stable feed that has sat for months
 # is signed again.
 #
+# An older version than the one there is refused: a run from before that's started
+# again, say, would hide the newest one from everybody who doesn't have it yet.
+# TAKE_BACK=true allows it, to take a release back (channels.yml by hand).
+#
 #   publish-feed.sh <stable|nightly> <feed.json> <feed.sig.json>
 set -euo pipefail
 
@@ -40,6 +44,19 @@ for attempt in 1 2 3 4 5; do
             "(see \`desktop/app/src/feed.rs\` on main). Written by the release and" \
             "nightly workflows; don't edit by hand." > "${dir}/README.md"
         git -C "${dir}" add README.md
+    fi
+    if [ "${TAKE_BACK:-false}" != true ] && [ -f "${dir}/${channel}.json" ]; then
+        python3 - "${dir}/${channel}.json" "${version}" <<'PY'
+import json, re, sys
+
+def order(version):
+    *release, nightly = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-nightly\.(\d+))?", version).groups()
+    return [int(n) for n in release], nightly is None, int(nightly or 0)
+
+there = json.load(open(sys.argv[1]))["version"]
+if order(sys.argv[2]) < order(there):
+    sys.exit(f"::error::{there} is out already, so the feed isn't pointed back at {sys.argv[2]}")
+PY
     fi
     cp "${feed}" "${dir}/${channel}.json"
     cp "${signed}" "${dir}/${channel}.sig.json"

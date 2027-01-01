@@ -149,7 +149,8 @@ impl WebcamConfig {
     }
 
     pub fn from_cbor(bytes: &[u8]) -> Result<WebcamConfig, crate::ProtocolError> {
-        ciborium::from_reader(bytes).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))
+        ciborium::from_reader(bytes)
+            .map_err(|e| crate::ProtocolError::BadMessage(crate::error::decoding_error(&e)))
     }
 
     pub fn is_valid(&self) -> bool {

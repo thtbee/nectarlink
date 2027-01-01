@@ -7,6 +7,10 @@ use super::*;
 /// Handles `mirror.*` on a session. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
+    // Between two phones nothing below counts, its switches least of all.
+    if shared.both_phones(&peer) {
+        return crate::phone_screen::handle(shared, session, env).await;
+    }
     let platform = shared.platform.clone();
     match env.t.as_str() {
         // A phone asks this PC to play its sound (#398): the PC asks back
@@ -24,7 +28,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // chooses what to share.
         types::MIRROR_VIEW_ASK if is_local_desktop(shared) => {
             let reply = if shared.we_offer(mirror::VIEW_ASK) && shared.toggle_on(&peer, TOGGLE) {
-                tokio::task::spawn_blocking(move || platform.phone_screen_asked(&peer));
+                tokio::task::spawn_blocking(move || platform.phone_offers_screen(&peer));
                 Envelope::empty(types::OK)
             } else {
                 Envelope::error(ErrorCode::Denied, "this PC doesn't show this phone's screen")
@@ -92,12 +96,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 options
             };
             let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
+            let options = without_unoffered_continue(options, shared.we_offer(mirror::APP_CONTINUE));
+            let options = without_unoffered_monitor(options, pc_viewer && shared.we_offer(mirror::MONITOR));
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
             } else if desktop && options.camera {
                 mirror::CAMERA
             } else if options.sound_only {
                 mirror::SOUND
+            } else if options.shows_desktop() {
+                mirror::DESKTOP
             } else if options.app.is_some() {
                 mirror::VIRTUAL_DISPLAY
             } else if desktop && options.watch.is_some() {
@@ -119,6 +127,27 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 None if desktop => pc_mirror_allowed(shared, &peer),
                 None => shared.toggle_on(&peer, TOGGLE),
             };
+            // Lost a moment ago, not stopped: the yes it had counts on.
+            let takes_monitor = asks_for_screen && options.monitor.is_some() && options.is_valid();
+            // Nor to a screen that another device sees now: it goes on waiting, and what it
+            // was allowed stays as it is. One that couldn't come back anyway hears that.
+            let in_use = asks_for_screen
+                && options.no_prompt
+                && (allowed || (takes_monitor && shared.monitor_is_lost(&peer)))
+                && shared.platform.screen_is_anothers(&peer);
+            let came_back = !allowed && !in_use && takes_monitor && shared.monitor_comes_back(&peer).await;
+            let allowed = allowed || came_back;
+            // It may see it, but there's nothing to send.
+            let mut cant_show = false;
+            let mut stopped = false;
+            if asks_for_screen {
+                let by_itself = options.no_prompt;
+                stopped = by_itself && shared.monitor_was_stopped(&peer);
+                if !in_use {
+                    let mut monitors = shared.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+                    monitors.asked(&peer, takes_monitor, by_itself);
+                }
+            }
             let reply = if !options.is_valid() || (!desktop && (options.window.is_some() || options.camera)) {
                 Envelope::error(ErrorCode::BadMessage, "invalid mirroring options")
             } else if options.camera && !shared.we_offer(needs) {
@@ -131,6 +160,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // Both at once would show each other in each other, and one's
                 // stop (session 0) would end both.
                 Envelope::error(ErrorCode::Other(mirror::ERR_VIEWS_YOU.into()), "this PC views yours")
+            } else if stopped {
+                // It hadn't heard of that, its connection being gone.
+                Envelope::error(ErrorCode::Other(mirror::ERR_STOPPED.into()), "this PC's user stopped it")
+            } else if in_use {
+                Envelope::error(
+                    ErrorCode::Other(mirror::ERR_IN_USE.into()),
+                    "another device sees this screen",
+                )
+            } else if !allowed && asks_for_screen && options.no_prompt {
+                // It comes back by itself, with nobody there who asked for anything.
+                Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")
             } else if !allowed {
                 if desktop && options.app.is_none() && options.watch.is_none() {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
@@ -142,6 +182,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 }
             } else if !shared.we_offer(needs) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
+            } else if !desktop
+                && options.session == mirror::SCREEN
+                && !options.sound_only
+                && shared.phone_screen_shown()
+            {
+                // One at a time sees this phone's screen, and its user said yes to that one.
+                Envelope::error(ErrorCode::Busy, "this phone shows its screen to another phone")
             } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't support app profiles")
             } else if let Some(Err(refusal)) = if desktop {
@@ -175,6 +222,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     Err(reason) => {
                         tracing::warn!(reason, "can't ask to share the screen");
                         if desktop {
+                            cant_show = !pc_viewer;
                             Envelope::error(ErrorCode::Denied, reason)
                         } else {
                             Envelope::error(ErrorCode::Internal, "the phone couldn't ask")
@@ -182,7 +230,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     }
                 }
             };
+            // Nothing came of it: with no view to end, that yes would stay for good.
+            if came_back && reply.t != types::OK {
+                shared.end_one_time_view(&peer);
+            }
             session.send(reply.reply_to(env.id)).await?;
+            if cant_show {
+                // `DENIED` alone reads as a question that's open on this PC.
+                super::pc::notice(session, mirror::SCREEN, mirror::NOTICE_PC_CAPTURE_FAILED).await?;
+            }
         }
         types::MIRROR_STOP => {
             let MirrorStop { session: mirroring, reason } = env.body()?;
@@ -321,7 +377,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 shared.proximity_allows_now(&peer)
             };
-            let has_cap = shared.we_offer(needs);
+            let has_cap = shared.we_offer(needs)
+                && (!matches!(input, MirrorInput::Mouse { .. }) || shared.we_offer(mirror::INPUT_MOUSE));
             let allowed = mirror_on && remote_input_on && has_cap;
             if let Some(reason) =
                 input_refusal(desktop, mirror_on, remote_input_on, has_cap, input.is_valid())
@@ -329,7 +386,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let kind = if mirroring == mirror::SCREEN { "screen" } else { "app_window" };
                 crate::input_drops::dropped(&peer, kind, reason);
             }
-            if allowed && input.is_valid() {
+            let typed = matches!(input, MirrorInput::Text { .. } | MirrorInput::Key { .. });
+            if allowed && input.is_valid() && typed && crate::typed_late::is_too_late(env, &session.typed) {
+                crate::input_drops::dropped(&peer, "screen", "late");
+            } else if allowed && input.is_valid() {
                 let _ =
                     tokio::task::spawn_blocking(move || platform.mirror_input(&peer, mirroring, input)).await;
             } else if mirroring == mirror::SCREEN && mirror_on && input.is_valid() {
@@ -451,13 +511,24 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(code, why)
             } else if !enter.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid pointer.enter")
+            } else if !crate::pointer::let_in(shared, session) {
+                tracing::info!(reason = crate::pointer::POINTER_BUSY, "the PC's mouse can't come over");
+                pointer_busy()
             } else {
+                crate::pointer::end(session).await;
                 let p = platform.clone();
-                match tokio::task::spawn_blocking(move || p.pointer_enter(&peer, enter.edge, enter.y))
-                    .await
-                    .unwrap_or_else(|e| Err(e.to_string()))
-                {
-                    Ok(screen) if screen.is_valid() => Envelope::new(types::POINTER_ENTER, &screen)?,
+                let entered =
+                    tokio::task::spawn_blocking(move || p.pointer_enter(&peer, enter.edge, enter.y))
+                        .await
+                        .unwrap_or_else(|e| Err(e.to_string()));
+                if !entered.as_ref().is_ok_and(PointerScreen::is_valid) {
+                    crate::pointer::let_out(shared, session);
+                }
+                match entered {
+                    Ok(screen) if screen.is_valid() => {
+                        crate::pointer::begin(shared, session, enter.motion);
+                        Envelope::new(types::POINTER_ENTER, &screen)?
+                    }
                     Ok(_) => Envelope::error(ErrorCode::Internal, "the phone couldn't measure its pointer"),
                     Err(reason) if reason == crate::remote::ACCESSIBILITY_REQUIRED => {
                         tracing::info!(reason, "the PC's mouse can't come over");
@@ -465,6 +536,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             ErrorCode::Other(crate::remote::ERR_ACCESSIBILITY_REQUIRED.into()),
                             reason,
                         )
+                    }
+                    Err(reason) if reason == crate::pointer::POINTER_BUSY => {
+                        tracing::info!(reason, "the PC's mouse can't come over");
+                        pointer_busy()
                     }
                     // `unsupported` with its own words: a PC from before them reads it as before.
                     Err(reason) if reason == super::ASKS_FIRST => {
@@ -486,10 +561,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let _ = tokio::task::spawn_blocking(move || platform.pointer_move(&peer, moved)).await;
             }
         }
+        types::POINTER_MOTION => crate::pointer::handle_motion(session, env.body()?),
+        // Awaited, so clicks and what comes after them keep their order.
+        types::POINTER_ACT => crate::pointer::handle_act(shared, session, env.body()?).await,
         types::POINTER_WHERE => {
             let reply = if let Err((code, why)) = pointer_taken(shared, &peer, false) {
                 Envelope::error(code, why)
             } else {
+                crate::pointer::settled(shared, session).await;
                 match tokio::task::spawn_blocking(move || platform.pointer_where(&peer)).await.ok().flatten()
                 {
                     Some(at) if at.is_valid() => Envelope::new(types::POINTER_WHERE, &at)?,
@@ -499,8 +578,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::POINTER_LEAVE => {
+            crate::pointer::end(session).await;
             // Awaited, so a leave always finishes before a subsequent pointer.enter.
             let _ = tokio::task::spawn_blocking(move || platform.pointer_leave(&peer)).await;
+            crate::pointer::let_out(shared, session);
         }
         types::MIRROR_APPS => {
             // A phone that looks after its apps lists them for a PC even
@@ -545,6 +626,41 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
+        types::MIRROR_APP_ICONS => {
+            let request: AppIconsGet = env.body()?;
+            let reply = if !shared.toggle_on(&peer, TOGGLE) {
+                Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
+            } else if !shared.we_offer(mirror::APP_ICONS) {
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't send app icons")
+            } else if !request.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "not a list of apps")
+            } else {
+                // A secondary profile's only where both sides tell profiles apart.
+                let profiles =
+                    shared.we_offer(mirror::APP_PROFILES) && peer_offers(shared, &peer, mirror::APP_PROFILES);
+                let asked = unique_icon_keys(request.apps);
+                let wanted: Vec<AppIconKey> =
+                    asked.iter().filter(|k| profiles || k.user_id.is_none()).cloned().collect();
+                let found = if wanted.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    tokio::task::spawn_blocking(move || platform.phone_app_icons(&wanted))
+                        .await
+                        .unwrap_or_else(|e| Err(e.to_string()))
+                };
+                match found {
+                    Ok(found) => {
+                        let icons = answer_icons(asked, found, profiles);
+                        Envelope::new(types::MIRROR_APP_ICONS_LIST, &AppIconsList { icons })?
+                    }
+                    Err(reason) => {
+                        tracing::warn!(reason, "can't get the apps' icons");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't get the icons")
+                    }
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
         _ => return Ok(false),
     }
     Ok(true)
@@ -568,10 +684,15 @@ impl Shared {
     }
 }
 
+/// Another mouse is here, or this device's own is on yet another one.
+fn pointer_busy() -> Envelope {
+    Envelope::error(ErrorCode::Other(crate::pointer::ERR_POINTER_BUSY.into()), crate::pointer::POINTER_BUSY)
+}
+
 /// Whether this device takes `peer`'s mouse: a phone with mirroring on for
 /// that PC (#107); a PC, another PC's only with remote input on for it, like
 /// a phone's touchpad, asking once when it's off (`ask`, D432).
-fn pointer_taken(
+pub(crate) fn pointer_taken(
     shared: &Shared,
     peer: &DeviceId,
     ask: bool,
@@ -634,7 +755,8 @@ pub(super) fn input_refusal(
 }
 
 /// Normalizes main user `0` -> `None`, drops invalid packages/users, clears
-/// unknown profile kinds, and keeps at most one entry per `(pkg, user_id)`.
+/// unknown profile kinds and malformed icon revisions, and keeps at most one
+/// entry per `(pkg, user_id)`.
 pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
     let mut seen = std::collections::HashSet::new();
     apps.retain_mut(|a| {
@@ -643,6 +765,9 @@ pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
         }
         if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
             a.profile_kind = None;
+        }
+        if !a.icon_rev.as_deref().is_some_and(is_icon_rev) {
+            a.icon_rev = None;
         }
         // Turned off, removed and the rest are for the main user's apps only (#762).
         if a.user_id.is_some() {
@@ -656,6 +781,68 @@ pub(super) fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
     });
 }
 
+/// Main user `0` -> `None`, each app once, first-named order.
+pub(super) fn unique_icon_keys(mut keys: Vec<AppIconKey>) -> Vec<AppIconKey> {
+    let mut seen = std::collections::HashSet::new();
+    keys.retain_mut(|k| {
+        if k.user_id == Some(0) {
+            k.user_id = None;
+        }
+        seen.insert(k.clone())
+    });
+    keys
+}
+
+/// Main user `0` -> `None`; drops an invalid icon along with its revision,
+/// and a malformed revision alone.
+fn sanitize_icon(icon: &mut PhoneAppIcon) {
+    if icon.user_id == Some(0) {
+        icon.user_id = None;
+    }
+    if !icon.png.as_deref().is_some_and(is_valid_hd_icon) {
+        icon.png = None;
+        icon.rev = None;
+    } else if !icon.rev.as_deref().is_some_and(is_icon_rev) {
+        icon.rev = None;
+    }
+}
+
+/// The phone's `mirror.apps.icons.list`: one entry for each of `asked`, in its
+/// order, with what `found` has for it. Blank for an app it has nothing for,
+/// and for a secondary profile's unless `profiles`. Nothing else goes.
+pub(super) fn answer_icons(
+    asked: Vec<AppIconKey>,
+    mut found: Vec<PhoneAppIcon>,
+    profiles: bool,
+) -> Vec<PhoneAppIcon> {
+    for icon in &mut found {
+        sanitize_icon(icon);
+    }
+    asked
+        .into_iter()
+        .map(|AppIconKey { pkg, user_id }| {
+            let at = (profiles || user_id.is_none())
+                .then(|| found.iter().position(|i| i.pkg == pkg && i.user_id == user_id))
+                .flatten();
+            match at {
+                Some(at) => found.swap_remove(at),
+                None => PhoneAppIcon { pkg, user_id, rev: None, png: None },
+            }
+        })
+        .collect()
+}
+
+/// A phone's `mirror.apps.icons.list` as a PC takes it: only the apps in
+/// `asked`, each once, without what isn't fit to keep. A blank entry stays: it
+/// says the phone has no icon for that app.
+pub(super) fn keep_asked_icons(asked: &[AppIconKey], icons: &mut Vec<PhoneAppIcon>) {
+    let mut wanted: std::collections::HashSet<AppIconKey> = asked.iter().cloned().collect();
+    icons.retain_mut(|icon| {
+        sanitize_icon(icon);
+        wanted.remove(&AppIconKey { pkg: icon.pkg.clone(), user_id: icon.user_id })
+    });
+}
+
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
 /// within [`ICONS_BUDGET`] all together, and the whole answer inside one
 /// frame ([`MAX_FRAME_LEN`]): icons go first, last ones first, then apps.
@@ -664,14 +851,15 @@ pub(super) fn fit_apps(apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
 }
 
 /// Every app of the phone's main user for a PC that asked for them all
-/// (#762): no icons (the usual list has those), at most
+/// (#762): no icons or their revisions (the usual list has those), at most
 /// [`mirror::MAX_ALL_APPS`], inside one frame.
-fn fit_all_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
+pub(super) fn fit_all_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
     for app in &mut apps {
         if app.user_id == Some(0) {
             app.user_id = None;
         }
         app.icon = None;
+        app.icon_rev = None;
     }
     apps.retain(|a| a.user_id.is_none());
     fit_within(apps, mirror::MAX_ALL_APPS)

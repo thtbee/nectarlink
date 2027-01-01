@@ -3,6 +3,8 @@
 pluginManagement {
     repositories {
         google()
+        // Maven Central turns GitHub's runners away at times (429). Google's copy of it is asked first there.
+        if (System.getenv("GITHUB_ACTIONS") == "true") maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -12,6 +14,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        if (System.getenv("GITHUB_ACTIONS") == "true") maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         // libadb-android (wireless debugging, for Elevated; GPL-3.0-or-later
         // or Apache-2.0) is published only there; nothing else may come

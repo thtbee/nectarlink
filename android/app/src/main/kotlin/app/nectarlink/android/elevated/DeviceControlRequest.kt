@@ -15,6 +15,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
+import app.nectarlink.android.notifications.questionUri
 
 /**
  * Another paired phone asked to use this device as its touchpad and keyboard
@@ -26,6 +28,7 @@ object DeviceControlRequest {
     private const val ACTION_ALLOW = "app.nectarlink.android.CONTROL_ALLOW"
     private const val ACTION_DISMISS = "app.nectarlink.android.CONTROL_DISMISS"
     private const val EXTRA_DEVICE = "device"
+    private const val NOTIFICATION_ID = 0x4E43_0000
 
     fun show(context: Context, deviceId: String, deviceName: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -35,11 +38,10 @@ object DeviceControlRequest {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_device_control), NotificationManager.IMPORTANCE_HIGH),
         )
-        val id = notificationId(deviceId)
         fun action(name: String) = PendingIntent.getBroadcast(
             context,
-            id * 2 + if (name == ACTION_ALLOW) 0 else 1,
-            Intent(context, Receiver::class.java).setAction(name).putExtra(EXTRA_DEVICE, deviceId),
+            0,
+            Intent(context, Receiver::class.java).setAction(name).setData(questionUri("control", deviceId)).putExtra(EXTRA_DEVICE, deviceId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
@@ -52,14 +54,16 @@ object DeviceControlRequest {
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.action_allow), action(ACTION_ALLOW))
             .addAction(0, context.getString(R.string.action_not_now), action(ACTION_DISMISS))
+            .setGroup(ownGroup(tag(deviceId)))
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
+        runCatching { NotificationManagerCompat.from(context).notify(tag(deviceId), NOTIFICATION_ID, notification) }
     }
 
     fun dismiss(context: Context, deviceId: String) =
-        NotificationManagerCompat.from(context).cancel(notificationId(deviceId))
+        NotificationManagerCompat.from(context).cancel(tag(deviceId), NOTIFICATION_ID)
 
-    private fun notificationId(deviceId: String) = 0x4E43_0000 or (deviceId.hashCode() and 0xFFFF)
+    /** The whole ID: two devices' questions never take each other's place. */
+    private fun tag(deviceId: String) = "device_control:$deviceId"
 
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {

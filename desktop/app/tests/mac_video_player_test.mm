@@ -7,6 +7,7 @@
 //   test FILE play    from the start to the end
 //   test FILE jump    pauses, jumps to half a second, plays on to the end
 //   test FILE close   closed while it plays
+//   test FILE past    opened at a place after its end, plays from the start
 
 #include "../cpp/mac_video_player.mm"
 
@@ -76,7 +77,7 @@ void next(NLVideoNews news)
 {
     if (news.phase == NLVideoFailed)
         leave(4);
-    if (mode == "play") {
+    if (mode == "play" || mode == "past") {
         if (news.phase == NLVideoEnded)
             leave(0);
         return;
@@ -146,7 +147,8 @@ int main(int argc, char **argv)
     std::ifstream stream(argv[1], std::ios::binary);
     file.assign(std::istreambuf_iterator<char>(stream), {});
     mode = argv[2];
-    player = nl_mac_video_open({nullptr, readFile, gotPicture, gotNews, said, done}, file.size(), 0, 0);
+    const int64_t from = mode == "past" ? 60'000'000 : 0;
+    player = nl_mac_video_open({nullptr, readFile, gotPicture, gotNews, said, done}, file.size(), from, 0);
 
     // The picture at the place it jumped to, still paused.
     dispatch_source_t look = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());

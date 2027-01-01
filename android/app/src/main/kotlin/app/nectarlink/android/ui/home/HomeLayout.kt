@@ -42,9 +42,11 @@ object HomeCardItemIds {
     const val SEND_CLIPBOARD = "sendClipboard"
     const val BROWSE_PC_FILES = "browsePcFiles"
     const val CHAT = "chat"
+    const val SHARE_WIFI = "shareWifi"
 
     // System & power card
     const val RADIOS = "radios"
+    const val BRIGHTNESS = "brightness"
     const val RECORD = "record"
     const val RING = "ring"
     const val UNLOCK = "unlock"
@@ -61,6 +63,7 @@ object HomeCardItemIds {
     const val PEER_SEND_CLIPBOARD = "sendClipboard"
     const val PEER_CHAT = "chat"
     const val PEER_CONTROL = "control"
+    const val PEER_SCREEN = "seeScreen"
 }
 
 /** Named card size steps; each card only exposes the sizes designed for it. */
@@ -136,8 +139,10 @@ data class HomeLayout(
          * 3: from test builds, with the main actions on the PC's own card.
          * 4: every action is on Control, Send or System & power again, as in version 2
          * (see [HomeLayoutRules.normalizeLoaded]).
+         * 5: See screen is on another phone's card.
+         * 6: the PC's brightness is on System & power, unless its items were picked.
          */
-        const val CURRENT_VERSION = 4
+        const val CURRENT_VERSION = 6
         const val MIN_COLUMNS = 1
         const val MAX_COLUMNS = 3
         const val DEFAULT_COLUMNS = 2
@@ -216,6 +221,8 @@ object HomeLayoutRules {
                 HomeCardItemIds.BROWSE_PC_FILES,
                 HomeCardItemIds.CHAT,
             ),
+            // For a few times a year: only once it's picked.
+            optionalItems = listOf(HomeCardItemIds.SHARE_WIFI),
         ),
         CardSpec(
             id = HomeCardIds.SOUND,
@@ -234,6 +241,7 @@ object HomeLayoutRules {
             hideable = true,
             defaultItems = listOf(
                 HomeCardItemIds.RADIOS,
+                HomeCardItemIds.BRIGHTNESS,
                 HomeCardItemIds.RECORD,
                 HomeCardItemIds.RING,
                 HomeCardItemIds.UNLOCK,
@@ -280,11 +288,12 @@ object HomeLayoutRules {
             allowWide = true,
             hideable = false,
             defaultItems = listOf(
-                HomeCardItemIds.PEER_RING,
+                HomeCardItemIds.PEER_SCREEN,
+                HomeCardItemIds.PEER_CONTROL,
                 HomeCardItemIds.PEER_SEND_FILES,
                 HomeCardItemIds.PEER_SEND_CLIPBOARD,
+                HomeCardItemIds.PEER_RING,
                 HomeCardItemIds.PEER_CHAT,
-                HomeCardItemIds.PEER_CONTROL,
             ),
         ),
         CardSpec(
@@ -503,6 +512,16 @@ object HomeLayoutRules {
         if (raw.v == 3 && kind == HomeDeviceKind.PC) {
             moveMainActionsBack(cleaned, raw.cards)
         }
+        if (raw.v < 5 && kind == HomeDeviceKind.PEER) {
+            // See screen is new: it shows on the card, first, whatever its owner chose of the rest.
+            val at = cleaned.indexOfFirst { it.id == HomeCardIds.PEER }
+            specFor(kind, HomeCardIds.PEER)?.takeIf { at >= 0 }?.let { spec ->
+                cleaned[at] = cleaned[at].let { it.copy(items = withItemsInPlace(it.items.orEmpty(), listOf(HomeCardItemIds.PEER_SCREEN), spec)) }
+            }
+        }
+        if (raw.v < 6 && kind == HomeDeviceKind.PC) {
+            addBrightnessIfUnpicked(cleaned)
+        }
 
         val addedIds = LinkedHashSet<String>()
         for (defaultIndex in catalogue.indices) {
@@ -644,6 +663,16 @@ object HomeLayoutRules {
                     card.copy(items = withItemsInPlace(own, back, spec))
                 }
             }
+        }
+    }
+
+    /** Brightness is new: it shows on a card that still has the default items, in their order. */
+    private fun addBrightnessIfUnpicked(cards: MutableList<HomeCardEntry>) {
+        val at = cards.indexOfFirst { it.id == HomeCardIds.SYSTEM_POWER }
+        val spec = specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)
+        if (at < 0 || spec == null) return
+        if (cards[at].items == spec.defaultItems - HomeCardItemIds.BRIGHTNESS) {
+            cards[at] = cards[at].copy(items = spec.defaultItems)
         }
     }
 

@@ -59,6 +59,29 @@ Item {
             compare(Report.lastPrepare.parts, 31)
         }
 
+        // The phone's user taps Share once for a report.
+        function test_the_paired_devices_are_asked_once() {
+            sheet.step = 1
+            sheet.makeReport()
+            compare(Report.lastPrepare.ask, 2)
+            sheet.togglePart(8)
+            compare(Report.lastPrepare.ask, 0)
+            // Back, a word fixed, Next.
+            sheet.step = 0
+            sheet.step = 1
+            sheet.makeReport()
+            compare(Report.lastPrepare.ask, 1)
+            sheet.togglePart(16)
+            compare(Report.lastPrepare.ask, 0)
+            sheet.togglePart(16)
+            compare(Report.lastPrepare.ask, 1)
+            // Opened again: a new report.
+            sheet.close()
+            sheet.open()
+            sheet.makeReport()
+            compare(Report.lastPrepare.ask, 2)
+        }
+
         // Reports with nothing written could seldom be answered (#1556, #1602). Still
         // possible to send: the log may be enough.
         function test_says_when_nothing_was_written() {

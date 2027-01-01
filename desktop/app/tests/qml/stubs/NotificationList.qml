@@ -53,6 +53,7 @@ QtObject {
         latestDevice = ""
         latestKey = ""
         undoLabel = ""
+        rowKeys = []
         dismissCalls = []
         dismissGroupCalls = []
         dismissAllCalls = []
@@ -66,14 +67,19 @@ QtObject {
         appRules = ({})
         pcApps = []
         removeAppCalls = []
+        setOwnPopupsCalls = []
         markSeenCalls = []
         opensInApp = false
         openInAppCalls = []
         pictures = ({})
+        shapes = ({})
         openPictureCalls = []
     }
 
     function countFor(device) { return count }
+    // The rows a test shows, as "<device>|<key>".
+    property var rowKeys: []
+    function rowOf(device, key) { return rowKeys.indexOf(device + "|" + key) }
     function dismiss(device, key) { dismissCalls = dismissCalls.concat([{ device: device, key: key }]) }
     function dismissGroup(device, app) { dismissGroupCalls = dismissGroupCalls.concat([{ device: device, app: app }]) }
     function dismissAll(device) { dismissAllCalls = dismissAllCalls.concat([device]) }
@@ -90,11 +96,16 @@ QtObject {
         next[app] = rule
         appRules = next
     }
+    property var setOwnPopupsCalls: []
+    function setOwnPopups(app, on) { setOwnPopupsCalls = setOwnPopupsCalls.concat([{ app: app, on: on }]) }
     function runsOnPc(app) { return pcApps.indexOf(app) >= 0 }
     // The pictures there are, by imageId, and which were opened outside the app.
     property var pictures: ({})
     property var openPictureCalls: []
     function picture(image) { return pictures[image] || "" }
+    // Their height for their width, where it's known before they've loaded.
+    property var shapes: ({})
+    function pictureShape(image) { return shapes[image] || 0 }
     function openPicture(image) { openPictureCalls = openPictureCalls.concat([image]) }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
     function canOpenInApp(device, key) { return opensInApp }

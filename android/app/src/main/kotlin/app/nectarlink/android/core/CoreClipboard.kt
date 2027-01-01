@@ -86,6 +86,7 @@ internal class CoreClipboard(
     /** Whether [pcId]'s queued clips are being looked at (tests: a look from a stopped run lets go). */
     internal fun isSettlingForTest(pcId: String): Boolean = pcId in clipsSettling
 
+    private val copies = CopyOrder()
     private val copyingClipboardHistory = ThreadLocal<Boolean>()
     private val pendingClipboardImage = java.util.concurrent.atomic.AtomicReference<PendingClipboardImage?>(null)
 
@@ -284,11 +285,14 @@ internal class CoreClipboard(
         if (text.isBlank()) return
         startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
         if (!PhoneClipboard.syncPasswords(context) || PhoneClipboard.isRecentEcho(text, null)) return
+        val copy = copies.next()
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
             val currentNode = node ?: return@launch
             var sentAny = false
+            copies.goes(copy)
             for (pc in autoClipboardTargets()) {
+                if (copies.isReplaced(copy)) break
                 val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardPrivate(pc.id, text) }
                     .onSuccess {
@@ -316,6 +320,7 @@ internal class CoreClipboard(
         lastAutoSentClip = key
         lastAutoSentAtMs = now
         PhoneClipboard.recordLocalCopy(text, html)
+        val copy = copies.next()
         host.scope.launch(Dispatchers.IO) {
             if (Build.FINGERPRINT.startsWith("generic") || Build.HARDWARE.contains("ranchu")) {
                 delay(80)
@@ -323,7 +328,9 @@ internal class CoreClipboard(
             host.awaitStart()
             val currentNode = node ?: return@launch
             var sentAny = false
+            copies.goes(copy)
             for (pc in autoClipboardTargets()) {
+                if (copies.isReplaced(copy)) break
                 val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardRich(pc.id, text, html, null) }
                     .onSuccess {
@@ -362,6 +369,7 @@ internal class CoreClipboard(
      * background cap with a notice, and respects per-device clipboard sharing and proximity.
      */
     fun onElevatedClipboardImageChanged(event: Elevated.ClipboardImageEvent) {
+        val copy = copies.next()
         host.scope.launch(Dispatchers.IO) {
             autoImageSendLock.withLock {
                 host.awaitStart()
@@ -468,7 +476,9 @@ internal class CoreClipboard(
                         }
                         startupClipboardGate.onLiveActivity(Elevated.helperGeneration)
                         val sentIds = mutableSetOf<String>()
+                        copies.goes(copy)
                         for (pcId in sendTargetIds) {
+                            if (copies.isReplaced(copy)) break
                             val startedAtMs = System.currentTimeMillis()
                             runCatching { currentNode.sendClipboardImageLive(pcId, image.mime, image.bytes) }
                                 .onSuccess {
@@ -508,6 +518,7 @@ internal class CoreClipboard(
         if (takenAtMs <= newestScreenshotAtMs.getAndAccumulate(takenAtMs, ::maxOf)) return
         fun stillAllowed() = takenAtMs == newestScreenshotAtMs.get() &&
             takenAtMs >= PhoneClipboard.screenshotSyncSince(context) && RecentPhotos.hasImageAccess(context)
+        val copy = copies.next()
         // A slow older transfer must complete before a newer one writes the clipboard.
         host.runScope?.launch(Dispatchers.IO) {
             autoImageSendLock.withLock {
@@ -546,8 +557,9 @@ internal class CoreClipboard(
                 val sendTargetIds = (postDecision as? AutoClipboardImage.Decision.Proceed)?.targetIds
                     ?: return@withLock
                 val sentIds = mutableSetOf<String>()
+                copies.goes(copy)
                 for (pcId in sendTargetIds) {
-                    if (!stillAllowed()) break
+                    if (!stillAllowed() || copies.isReplaced(copy)) break
                     val startedAtMs = System.currentTimeMillis()
                     runCatching { currentNode.sendClipboardImageLive(pcId, image.mime, image.bytes) }
                         .onSuccess {

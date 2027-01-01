@@ -137,7 +137,8 @@ pub fn parse_gsettings_wallpaper_uri(raw: &str) -> Option<PathBuf> {
 /// picture, or the folder of one of Plasma's own. The file also keeps screens,
 /// activities and slideshows that aren't in use any more, so the one that fits
 /// best counts: the kind of wallpaper in use, on the `activity` in use, on the
-/// first screen.
+/// first screen. `None` too when the first screen shows pictures and none was
+/// ever chosen for it: Plasma's default (see [`plasma_default`]).
 pub fn parse_kde_wallpaper_config(content: &str, activity: Option<&str>) -> Option<PathBuf> {
     // The group names of the line before, `[Containments][1][Wallpaper]...`.
     let groups = |line: &str| -> Option<Vec<String>> {
@@ -176,7 +177,57 @@ pub fn parse_kde_wallpaper_config(content: &str, activity: Option<&str>) -> Opti
             is("lastScreen", "0"),
         )
     };
-    images.into_iter().max_by_key(|(id, plugin, _)| fits(id, plugin)).map(|(_, _, path)| path)
+    let best = images.into_iter().max_by_key(|(id, plugin, _)| fits(id, plugin));
+    let in_use = (true, true, true);
+    let default_shown = screens.keys().any(|id| fits(id, "org.kde.image") == in_use);
+    match best {
+        Some((id, plugin, _)) if default_shown && fits(&id, &plugin) != in_use => None,
+        best => best.map(|(_, _, path)| path),
+    }
+}
+
+/// `key` in `group` of a KDE settings file.
+fn kde_value<'a>(content: &'a str, group: &str, key: &str) -> Option<&'a str> {
+    let mut inside = false;
+    content.lines().map(str::trim).find_map(|line| {
+        if line.starts_with('[') {
+            inside = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) == Some(group);
+            return None;
+        }
+        let (name, value) = line.split_once('=').filter(|_| inside)?;
+        (name.trim() == key && !value.trim().is_empty()).then(|| value.trim())
+    })
+}
+
+/// The wallpaper Plasma shows until one is chosen, which its settings don't
+/// name: the one of the global theme in use, or Plasma's own, "Next". Looked up
+/// in the settings folders `config` and the data folders `data`, first to last.
+fn plasma_default(config: &[PathBuf], data: &[PathBuf]) -> Option<PathBuf> {
+    // A name in these files becomes part of a path.
+    let plain = |name: &str| !name.contains('/') && !name.starts_with('.');
+    let theme = config
+        .iter()
+        .filter_map(|dir| fs::read_to_string(dir.join("kdeglobals")).ok())
+        .find_map(|globals| kde_value(&globals, "KDE", "LookAndFeelPackage").map(str::to_owned))
+        .filter(|name| plain(name))
+        .unwrap_or_else(|| "org.kde.breeze.desktop".into());
+    let named = data
+        .iter()
+        .filter_map(|dir| {
+            fs::read_to_string(dir.join("plasma/look-and-feel").join(&theme).join("contents/defaults")).ok()
+        })
+        .find_map(|defaults| kde_value(&defaults, "Wallpaper", "Image").map(str::to_owned))
+        .filter(|name| plain(name));
+    named
+        .into_iter()
+        .chain(["Next".to_owned()])
+        .find_map(|name| data.iter().map(|dir| dir.join("wallpapers").join(&name)).find(|path| path.exists()))
+}
+
+/// The folders in the list `name`, or in `or` when it isn't set.
+fn folders(name: &str, or: &str) -> Vec<PathBuf> {
+    let list = std::env::var(name).ok().filter(|list| !list.is_empty()).unwrap_or_else(|| or.to_owned());
+    std::env::split_paths(&list).filter(|dir| dir.is_absolute()).collect()
 }
 
 /// The activity in use, from Plasma's `kactivitymanagerdrc`.
@@ -333,7 +384,16 @@ fn wallpaper_from(place: Place) -> Option<PathBuf> {
         Place::Plasma => {
             let activities = config("kactivitymanagerdrc").unwrap_or_default();
             let settings = config("plasma-org.kde.plasma.desktop-appletsrc")?;
-            parse_kde_wallpaper_config(&settings, parse_kde_activity(&activities))
+            parse_kde_wallpaper_config(&settings, parse_kde_activity(&activities)).or_else(|| {
+                let own = dirs::config_dir();
+                let configs = own.iter().flat_map(|dir| [dir.clone(), dir.join("kdedefaults")]);
+                let configs: Vec<_> = configs.chain(folders("XDG_CONFIG_DIRS", "/etc/xdg")).collect();
+                let data: Vec<_> = dirs::data_dir()
+                    .into_iter()
+                    .chain(folders("XDG_DATA_DIRS", "/usr/local/share:/usr/share"))
+                    .collect();
+                plasma_default(&configs, &data)
+            })
         }
         Place::Hyprpaper => parse_hyprpaper_wallpaper(&config("hypr/hyprpaper.conf")?),
         Place::Nitrogen => parse_nitrogen_wallpaper(&config("nitrogen/bg-saved.cfg")?),
@@ -431,6 +491,57 @@ Image=file:///home/me/second-screen.png
             parse_kde_wallpaper_config(config, activity),
             Some(PathBuf::from("/usr/share/wallpapers/Next/"))
         );
+    }
+
+    #[test]
+    fn plasmas_default_isnt_another_activitys_picture() {
+        let config = "\
+[Containments][1]
+activityId=now
+lastScreen=0
+wallpaperplugin=org.kde.image
+
+[Containments][8]
+activityId=before
+lastScreen=0
+wallpaperplugin=org.kde.image
+
+[Containments][8][Wallpaper][org.kde.image][General]
+Image=file:///home/me/before.png
+";
+        assert_eq!(parse_kde_wallpaper_config(config, Some("now")), None);
+        assert_eq!(
+            parse_kde_wallpaper_config(config, Some("before")),
+            Some(PathBuf::from("/home/me/before.png"))
+        );
+    }
+
+    #[test]
+    fn plasmas_default_is_the_global_themes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (config, data) = (dir.path().join("config"), dir.path().join("data"));
+        let wallpaper = |name: &str| data.join("wallpapers").join(name);
+        let look = |theme: &str| {
+            let contents = data.join("plasma/look-and-feel").join(theme).join("contents");
+            fs::create_dir_all(&contents).unwrap();
+            contents.join("defaults")
+        };
+        let found = || plasma_default(std::slice::from_ref(&config), std::slice::from_ref(&data));
+        fs::create_dir_all(&config).unwrap();
+        assert_eq!(found(), None);
+
+        fs::create_dir_all(wallpaper("Next")).unwrap();
+        fs::create_dir_all(wallpaper("Flow")).unwrap();
+        assert_eq!(found(), Some(wallpaper("Next")));
+        fs::write(look("org.kde.breeze.desktop"), "[Wallpaper]\nImage=Flow\n").unwrap();
+        assert_eq!(found(), Some(wallpaper("Flow")), "Breeze, when no theme was chosen");
+
+        fs::create_dir_all(wallpaper("Mountain")).unwrap();
+        fs::write(look("mine"), "[kdeglobals][KDE]\nImage=no\n\n[Wallpaper]\nImage=Mountain\n").unwrap();
+        fs::write(config.join("kdeglobals"), "[General]\nx=1\n[KDE]\nLookAndFeelPackage=mine\n").unwrap();
+        assert_eq!(found(), Some(wallpaper("Mountain")));
+        fs::write(look("mine"), "[Wallpaper]\nImage=../../elsewhere\n").unwrap();
+        assert_eq!(found(), Some(wallpaper("Next")), "never outside the wallpapers");
     }
 
     #[test]

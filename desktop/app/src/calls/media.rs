@@ -28,31 +28,53 @@ fn ongoing_calls<T>(f: impl FnOnce(&mut OngoingCalls) -> T) -> T {
     f(ONGOING_CALLS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
 }
 
-/// The phones with a call ringing or going on, and whether PC media was seen
-/// to for each one's call.
+/// The calls ringing or going on, by phone, and whether PC media was seen to
+/// for them.
 #[derive(Default)]
-pub(crate) struct OngoingCalls(HashMap<DeviceId, bool>);
+pub(crate) struct OngoingCalls(HashMap<DeviceId, PhoneCalls>);
+
+/// A phone can have several: one of its own, and one in each app.
+#[derive(Default)]
+struct PhoneCalls {
+    ids: HashSet<String>,
+    handled: bool,
+}
 
 impl OngoingCalls {
-    /// `device`'s call rings or goes on: what to do with PC media now, if
+    /// `device`'s call `id` rings or goes on: what to do with PC media now, if
     /// anything (see [`media_for_call`]).
     pub(crate) fn ongoing(
         &mut self,
         device: DeviceId,
+        id: &str,
         media: CallMedia,
         skip_quiet: bool,
         quiet_ringing: bool,
     ) -> Option<CallMedia> {
-        let handled = self.0.entry(device).or_insert(false);
-        let (now, handled_after) = media_for_call(*handled, media, skip_quiet, quiet_ringing);
-        *handled = handled_after;
+        let calls = self.0.entry(device).or_default();
+        if !calls.ids.contains(id) {
+            calls.ids.insert(id.to_owned());
+        }
+        let (now, handled_after) = media_for_call(calls.handled, media, skip_quiet, quiet_ringing);
+        calls.handled = handled_after;
         now
     }
 
-    /// `device`'s call ended, or the phone went: whether that was the last
-    /// call, so what the calls did to PC media is undone.
-    pub(crate) fn ended(&mut self, device: DeviceId) -> bool {
-        self.0.remove(&device).is_some() && self.0.is_empty()
+    /// `device`'s call `id` ended, or the phone went with all of them (`None`):
+    /// whether that was the last call, so what the calls did to PC media is undone.
+    pub(crate) fn ended(&mut self, device: DeviceId, id: Option<&str>) -> bool {
+        let Some(calls) = self.0.get_mut(&device) else { return false };
+        match id {
+            Some(id) => {
+                calls.ids.remove(id);
+            }
+            None => calls.ids.clear(),
+        }
+        if !calls.ids.is_empty() {
+            return false;
+        }
+        self.0.remove(&device);
+        self.0.is_empty()
     }
 }
 
@@ -65,7 +87,7 @@ pub(super) fn note_call_ongoing(device: DeviceId, call: &CallState) {
         && call.incoming
         && phone_keeps_quiet(device, call);
     ongoing_calls(|c| {
-        let now = c.ongoing(device, media, skip_quiet, quiet_ringing);
+        let now = c.ongoing(device, &call.id, media, skip_quiet, quiet_ringing);
         crate::media_interruptions::call_ongoing(now);
     });
 }
@@ -113,9 +135,11 @@ pub fn call_sound_here() {
     crate::media_interruptions::call_sound_here();
 }
 
-pub(super) fn note_call_ended(device: DeviceId) {
+/// `device`'s call `id` is over, or all of them (`None`). PC media stays as the calls had it
+/// until the last one is.
+pub(super) fn note_call_ended(device: DeviceId, id: Option<&str>) {
     let all_done = ongoing_calls(|c| {
-        let all_done = c.ended(device);
+        let all_done = c.ended(device, id);
         if all_done {
             crate::media_interruptions::calls_ended();
         }

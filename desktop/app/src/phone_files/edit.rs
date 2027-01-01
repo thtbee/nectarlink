@@ -49,7 +49,7 @@ pub fn rename(path: String, name: String) -> String {
 /// A name for a new folder that isn't taken in the folder shown.
 pub fn new_folder_name() -> String {
     let base = tr!("PhoneFiles", "New folder");
-    state(|s| free_name(&base, |n| s.folder.entries.iter().any(|e| e.name.eq_ignore_ascii_case(n))))
+    state(|s| free_name(&base, |n| s.folder.entries.iter().any(|e| name_key(&e.name) == name_key(n))))
 }
 
 /// Makes a folder called `name` in the folder shown: "" when it goes ahead,
@@ -86,7 +86,7 @@ pub fn new_folder(name: String) -> String {
 /// already in `to`, `to` and the folders it's in (a folder can't go into
 /// itself), the same path twice, and anything that isn't a path.
 pub(crate) fn plan_move(paths: &[String], to: &str, existing: &[String]) -> Vec<(String, String)> {
-    let mut taken: HashSet<String> = existing.iter().map(|n| n.to_lowercase()).collect();
+    let mut taken: HashSet<String> = existing.iter().map(|n| name_key(n)).collect();
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for path in paths {
@@ -97,8 +97,8 @@ pub(crate) fn plan_move(paths: &[String], to: &str, existing: &[String]) -> Vec<
         if parent == to || to == path || to.starts_with(&format!("{path}/")) {
             continue;
         }
-        let name = free_name(name, |n| taken.contains(&n.to_lowercase()));
-        taken.insert(name.to_lowercase());
+        let name = free_name(name, |n| taken.contains(&name_key(n)));
+        taken.insert(name_key(&name));
         out.push((path.clone(), join(to, &name)));
     }
     out
@@ -154,7 +154,7 @@ pub fn move_items(paths: Vec<String>) {
         let mut report = MoveReport { single, to: shown_path(&to), ..MoveReport::default() };
         let mut ended = None;
         for (from, dest) in planned {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 break;
             }
             match node.storage_rename(device, from, dest, false).await {
@@ -261,7 +261,7 @@ fn run_delete(picked: Vec<(String, String)>, for_good: bool, skip_trash: bool) {
         let mut report = DeleteReport { single, ..DeleteReport::default() };
         let mut ended = None;
         for (path, _) in picked {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 break;
             }
             // The phone moves a photo, video or song to its trash, and says

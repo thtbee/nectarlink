@@ -59,7 +59,7 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Keep trying to send to offline devices for")
-                    description: qsTranslate("SettingsPage", "How long copied items wait for an offline device before they are dropped.")
+                    description: qsTranslate("SettingsPage", "For Send clipboard. What you only copy doesn't wait.")
                     Segmented {
                         objectName: "offlineClipboardRetry"
                         options: [
@@ -80,7 +80,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.clipboard
                     title: qsTranslate("SettingsPage", "Clipboard follows control")
-                    description: qsTranslate("SettingsPage", "Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
+                    description: qsTranslate("SettingsPage", "When you start controlling the phone, or move the mouse into its window.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Clipboard follows control")
                         checked: Preferences.flowFollowClipboard
@@ -118,8 +118,8 @@ SettingsSection {
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Clear copied codes")
                     description: Qt.platform.os === "linux"
-                        ? qsTranslate("SettingsPage", "Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.")
-                        : qsTranslate("SettingsPage", "Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.")
+                        ? qsTranslate("SettingsPage", "Clears an automatically copied code after 45 seconds. Needs a Wayland desktop such as KDE Plasma or Sway.")
+                        : qsTranslate("SettingsPage", "Clears an automatically copied code after 45 seconds.")
                     opacity: Preferences.autoCopyOtp ? 1.0 : 0.5
                     Toggle {
                         label: qsTranslate("SettingsPage", "Clear copied codes")
@@ -139,8 +139,8 @@ SettingsSection {
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Sync copied passwords")
                     description: Qt.platform.os === "linux"
-                        ? qsTranslate("SettingsPage", "Lets you send what password managers mark private. On Linux, you need to send it yourself each time.")
-                        : qsTranslate("SettingsPage", "Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
+                        ? qsTranslate("SettingsPage", "For what password managers mark private. On Linux you send it yourself each time.")
+                        : qsTranslate("SettingsPage", "Also sends what password managers mark private. Never kept in history. The phone clears it after a minute if Android lets it.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Sync copied passwords")
                         checked: Preferences.syncPasswords
@@ -157,11 +157,11 @@ SettingsSection {
                     readonly property bool platformExcluded: Qt.platform.os !== "linux"
                     visible: !platformExcluded
                     iconPath: StrokeIcons.photo
-                    title: qsTranslate("SettingsPage", "Make copied photos smaller for apps that only take PNG")
-                    description: qsTranslate("SettingsPage", "Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.")
+                    title: qsTranslate("SettingsPage", "Smaller photos for apps that need PNG")
+                    description: qsTranslate("SettingsPage", "At most 2048 px. Other apps get the original photo.")
                     Toggle {
                         objectName: "smallerCopiedPhotoPngToggle"
-                        label: qsTranslate("SettingsPage", "Make copied photos smaller for apps that only take PNG")
+                        label: qsTranslate("SettingsPage", "Smaller photos for apps that need PNG")
                         checked: Preferences.smallerCopiedPhotoPng
                         onToggled: (on) => Preferences.smallerCopiedPhotoPng = on
                     }
@@ -220,7 +220,7 @@ SettingsSection {
                     opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Move a copied item to the top")
-                    description: qsTranslate("SettingsPage", "Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.")
+                    description: qsTranslate("SettingsPage", "When it's already in history. Pinned clips stay where they are.")
                     Toggle {
                         objectName: "clipboardMoveToTop"
                         label: qsTranslate("SettingsPage", "Move a copied item to the top")
@@ -250,7 +250,7 @@ SettingsSection {
                     opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
                     iconPath: StrokeIcons.clipboard
                     title: qsTranslate("SettingsPage", "Keep clipboard history for")
-                    description: qsTranslate("SettingsPage", "How long unpinned clips stay.")
+                    description: qsTranslate("SettingsPage", "Pinned clips always stay.")
                     Segmented {
                         objectName: "clipboardRetention"
                         enabled: clipboardHistoryControls.historyOn
@@ -284,12 +284,13 @@ SettingsSection {
 
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Shelf"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.clipboard
                     title: qsTranslate("SettingsPage", "Paste clip on double-click")
-                    description: qsTranslate("SettingsPage", "Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.")
+                    description: qsTranslate("SettingsPage", "Pastes into the active window and puts your clipboard back. Off, it only copies.")
                     Toggle {
                         objectName: "shelfPasteOnDoubleClick"
                         label: qsTranslate("SettingsPage", "Paste clip on double-click")
@@ -315,7 +316,7 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Close Shelf after leaving it")
-                    description: qsTranslate("SettingsPage", "How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.")
+                    description: qsTranslate("SettingsPage", "How long it waits after you click away.")
                     Segmented {
                         objectName: "shelfAutoCloseDelay"
                         options: [
@@ -336,7 +337,6 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.settingsPhone
                     title: qsTranslate("SettingsPage", "Show which device each clip came from")
-                    description: qsTranslate("SettingsPage", "Lists the device name under each clip in the Shelf.")
                     Toggle {
                         objectName: "shelfShowClipDevice"
                         label: qsTranslate("SettingsPage", "Show which device each clip came from")
@@ -351,7 +351,7 @@ SettingsSection {
                     visible: !platformExcluded
                     iconPath: StrokeIcons.desktop
                     title: qsTranslate("SettingsPage", "Open Shelf at screen edge")
-                    description: qsTranslate("SettingsPage", "Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.")
+                    description: qsTranslate("SettingsPage", "On the main screen, but not over a full-screen app or game.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Open Shelf at screen edge")
                         checked: Boolean(shelfControls.controls.edgeEnabled)

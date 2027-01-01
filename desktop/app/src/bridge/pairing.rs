@@ -56,10 +56,12 @@ pub mod qobject {
         /// "unreachable", "not_pairing" or "other".
         #[qproperty(QString, failure)]
         /// What this PC knows keeps a phone from reaching it: "network",
-        /// "firewall", "public" or "". Read by `checkReach`.
+        /// "firewall", "public", "elsewhere" or "". Read by `checkReach`.
         #[qproperty(QString, blocker)]
         /// The name of a VPN that's up on this PC, or "".
         #[qproperty(QString, vpn)]
+        /// With "public": the network `makePrivate` is about, or "" where that's not known.
+        #[qproperty(QString, public_network)]
         /// Looking, or waiting for the fix.
         #[qproperty(bool, reach_busy)]
         /// Devices nearby in pairing mode: `[{ id, name }]`.
@@ -88,6 +90,10 @@ pub mod qobject {
         /// rights), then looks again.
         #[qinvokable]
         fn allow_in_firewall(self: Pin<&mut Pairing>);
+        /// Sets `publicNetwork` to Private in Windows (asks for administrator
+        /// rights), then looks again.
+        #[qinvokable]
+        fn make_private(self: Pin<&mut Pairing>);
         /// Leaves pairing mode.
         #[qinvokable]
         fn cancel(self: Pin<&mut Pairing>);
@@ -126,6 +132,9 @@ pub struct PairingRust {
     failure: QString,
     blocker: QString,
     vpn: QString,
+    public_network: QString,
+    /// What Windows knows that network by.
+    public_network_id: String,
     reach_busy: bool,
     nearby: QList<QVariant>,
     /// The link currently shown, to re-encode only when it changes.
@@ -361,28 +370,39 @@ impl qobject::Pairing {
     }
 
     pub fn check_reach(self: Pin<&mut Self>) {
-        self.read_reach(false);
+        self.read_reach(|| {});
     }
 
     pub fn allow_in_firewall(self: Pin<&mut Self>) {
-        self.read_reach(true);
+        self.read_reach(|| {
+            crate::doctor::fix("firewall");
+        });
     }
 
-    /// Both ask the system, so on a thread of their own.
-    fn read_reach(mut self: Pin<&mut Self>, allow: bool) {
+    pub fn make_private(self: Pin<&mut Self>) {
+        // The one that was named when the user said yes.
+        let id = self.public_network_id.clone();
+        if !id.is_empty() {
+            self.read_reach(move || crate::doctor::set_private(&id));
+        }
+    }
+
+    /// Runs `first`, then looks. Both ask the system, so on a thread of their own.
+    fn read_reach(mut self: Pin<&mut Self>, first: impl FnOnce() + Send + 'static) {
         if self.reach_busy {
             return;
         }
         self.as_mut().set_reach_busy(true);
         let qt = self.qt_thread();
         let spawned = std::thread::Builder::new().name("pairing-reach".into()).spawn(move || {
-            if allow {
-                crate::doctor::fix("firewall");
-            }
-            let (blocker, vpn) = std::panic::catch_unwind(crate::doctor::pairing_reach).unwrap_or_default();
+            first();
+            let reach = std::panic::catch_unwind(crate::doctor::pairing_reach).unwrap_or_default();
             let _ = qt.queue(move |mut object| {
-                object.as_mut().set_blocker(QString::from(blocker.map_or("", |b| b.as_str())));
-                object.as_mut().set_vpn(QString::from(&vpn.unwrap_or_default()));
+                let (name, id) = reach.public_network.unwrap_or_default();
+                object.as_mut().rust_mut().public_network_id = id;
+                object.as_mut().set_public_network(QString::from(&name));
+                object.as_mut().set_blocker(QString::from(reach.blocker.map_or("", |b| b.as_str())));
+                object.as_mut().set_vpn(QString::from(&reach.vpn.unwrap_or_default()));
                 object.set_reach_busy(false);
             });
         });

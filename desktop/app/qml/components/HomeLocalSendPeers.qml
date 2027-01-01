@@ -7,10 +7,17 @@ import app.nectarlink
 // The nearby LocalSend devices with a Send button each, or why there are none.
 // Paired devices aren't listed: they send through NectarLink, and a line says so.
 Column {
+    id: peers
     required property Item page
     required property FileDialog localsendFilePicker
 
     spacing: 10
+    // Looked for again and again: the ones that are still there stay.
+    readonly property var found: page.localsendPeers
+    onFoundChanged: listed.sync(found)
+    Component.onCompleted: listed.sync(found)
+    SyncModel { id: listed }
+    Glides {}
     Txt {
         width: parent.width
         visible: page.localsendPeers.length === 0 || !HomeDiscovery.localsendReceiving
@@ -18,8 +25,8 @@ Column {
         muted: true
         wrapMode: Text.WordWrap
         text: HomeDiscovery.localsendReceiving
-            ? qsTranslate("HomePage", "Listening for LocalSend devices on your Wi‑Fi network.")
-            : qsTranslate("HomePage", "LocalSend port 53317 is busy on this PC (another LocalSend app may be running).")
+            ? qsTranslate("HomePage", "No LocalSend devices nearby.")
+            : qsTranslate("HomePage", "Another app is using LocalSend's port (53317).")
     }
     Txt {
         objectName: "localsendPairedNote"
@@ -28,13 +35,14 @@ Column {
         role: "bodySmall"
         muted: true
         wrapMode: Text.WordWrap
-        text: qsTranslate("HomePage", "Your paired devices send through NectarLink and aren't listed here.")
+        text: qsTranslate("HomePage", "Paired devices aren't listed here.")
     }
     Repeater {
-        model: page.localsendPeers
+        model: listed
         delegate: Item {
             id: peerRow
-            required property var modelData
+            required property string json
+            readonly property var modelData: JSON.parse(json)
             required property int index
             width: parent.width
             height: Math.max(36, peerInfoCol.height + 8)

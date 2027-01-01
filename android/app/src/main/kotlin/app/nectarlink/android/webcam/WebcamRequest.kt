@@ -15,6 +15,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.MainActivity
 
 /** A PC asking for this phone's camera as a webcam (`webcam.start`). */
@@ -71,6 +73,8 @@ object WebcamRequests {
         }
         createChannel(context)
         val openIntent = Intent(context, MainActivity::class.java).apply {
+            // Other notifications about this PC open the same screen: this one only ever stands for the camera.
+            data = questionUri("webcam", request.pcId)
             putExtra("webcam_pc", request.pcId)
             putExtra("webcam_height", request.height)
             putExtra("webcam_camera", request.camera)
@@ -108,6 +112,7 @@ object WebcamRequests {
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, request.pcId))
             .build()
         return runCatching {
             NotificationManagerCompat.from(context).notify(TAG, request.pcId.hashCode(), notification)

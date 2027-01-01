@@ -34,7 +34,9 @@ import app.nectarlink.core.SmsThread
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The phone's text messages, for PCs (docs/protocol/sms.md): lists
@@ -49,7 +51,37 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     private var observer: ContentObserver? = null
     private val notify = Runnable { onChange() }
 
+    /** Names and photos looked up so far, until the phone's contacts change. */
+    private class Known {
+        val people = ConcurrentHashMap<String, Pair<String?, String?>>()
+        val photos = ConcurrentHashMap<String, Optional<ByteArray>>()
+    }
+
+    @Volatile
+    private var known = Known()
+    private var contactsObserver: ContentObserver? = null
+
+    /**
+     * Follows the contacts, so that one text doesn't look up every conversation's people and
+     * pack their photos again. Without it nothing is kept from one list to the next.
+     */
+    private fun watchContacts() {
+        if (contactsObserver != null || !granted(context, Manifest.permission.READ_CONTACTS)) return
+        runCatching {
+            contactsObserver = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) {
+                    known = Known()
+                }
+            }.also { resolver.registerContentObserver(ContactsContract.AUTHORITY_URI, true, it) }
+            known = Known()
+        }.onFailure {
+            contactsObserver = null
+            Log.w(TAG, "couldn't watch contacts: ${it.javaClass.name}")
+        }
+    }
+
     fun start() {
+        watchContacts()
         if (observer != null || !canRead(context)) return
         runCatching {
             observer = object : ContentObserver(handler) {
@@ -73,6 +105,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     fun stop() {
         observer?.let { obs -> runCatching { resolver.unregisterContentObserver(obs) } }
         observer = null
+        contactsObserver?.let { obs -> runCatching { resolver.unregisterContentObserver(obs) } }
+        contactsObserver = null
+        known = Known()
         handler.removeCallbacks(notify)
     }
 
@@ -170,11 +205,27 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     }
 
     /**
-     * The texts of a conversation not read yet; with [unseenOnly], only the new ones the phone
+     * The messages of a conversation not read yet; with [unseenOnly], only the new ones the phone
      * hasn't shown as seen (the ones its messaging app has a notification for). The others, left
      * unread or marked so, are only unread.
      */
     private fun unreadIn(thread: Long, unseenOnly: Boolean = false): UInt =
+        unreadTexts(thread, unseenOnly) + unreadPictureMessages(thread, unseenOnly)
+
+    /** Picture messages, and every text in a group. */
+    internal fun unreadPictureMessages(thread: Long, unseenOnly: Boolean): UInt =
+        resolver.query(
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms._ID),
+            "${Telephony.Mms.THREAD_ID} = ? AND ${Telephony.Mms.MESSAGE_BOX} = ?" +
+                // Not the reports about messages sent, which the store keeps with them.
+                " AND ${Telephony.Mms.MESSAGE_TYPE} IN ($MMS_TO_DOWNLOAD, $MMS_RECEIVED)" +
+                " AND ${Telephony.Mms.READ} = 0" + if (unseenOnly) " AND ${Telephony.Mms.SEEN} = 0" else "",
+            arrayOf(thread.toString(), Telephony.Mms.MESSAGE_BOX_INBOX.toString()),
+            null,
+        )?.use { it.count.toUInt() } ?: 0u
+
+    private fun unreadTexts(thread: Long, unseenOnly: Boolean): UInt =
         resolver.query(
             Telephony.Sms.CONTENT_URI,
             arrayOf(Telephony.Sms._ID),
@@ -230,7 +281,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             Telephony.Sms.SUBSCRIPTION_ID,
         )
         val (selection, args) = page(Telephony.Sms.THREAD_ID, Telephony.Sms.DATE, thread, before)
-        return queryWithSim(Telephony.Sms.CONTENT_URI, columns, selection, args, "${Telephony.Sms.DATE} DESC")?.use { c ->
+        val found = queryWithSim(Telephony.Sms.CONTENT_URI, columns, selection, args, "${Telephony.Sms.DATE} DESC")
+        // No answer isn't "no texts": a PC would empty the conversation it shows.
+        return (found ?: throw ReadFailure.Failed("no answer")).use { c ->
             buildList {
                 while (size < limit && c.moveToNext()) {
                     val type = c.getInt(4)
@@ -249,7 +302,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                     )
                 }
             }
-        }.orEmpty()
+        }
     }
 
     /**
@@ -455,11 +508,12 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
      */
     private inner class Contacts {
         private val allowed = granted(context, Manifest.permission.READ_CONTACTS)
-        private val found = HashMap<String, Pair<String?, String?>>()
+        /** What's looked up goes where it was asked for, also when the contacts change meanwhile. */
+        private val kept = if (contactsObserver != null) known else Known()
         private val country by lazy { countryIso(context) }
 
-        private fun lookup(address: String): Pair<String?, String?> = found.getOrPut(address) {
-            if (!allowed) return@getOrPut null to null
+        private fun lookup(address: String): Pair<String?, String?> = kept.people.getOrPut(address) {
+            if (!allowed) return null to null
             val kind = SmsAddress.kind(address)
             if (kind == SmsAddress.Kind.EMAIL) return@getOrPut emailLookup(address) ?: (null to null)
             val e164 = if (kind == SmsAddress.Kind.NUMBER) {
@@ -505,7 +559,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
         fun name(number: String): String? = lookup(number).first
 
-        fun photo(number: String): ByteArray? {
+        fun photo(number: String): ByteArray? =
+            kept.photos.getOrPut(number) { Optional.ofNullable(readPhoto(number)) }.orElse(null)
+
+        private fun readPhoto(number: String): ByteArray? {
             val uri = lookup(number).second?.let(Uri::parse) ?: return null
             return runCatching {
                 val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
@@ -537,11 +594,16 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private const val MMS_CACHE_DIR = "mms"
         private const val MMS_CACHE_TTL_MS = 5 * 60 * 1000L
         private const val RECENT_SMS_WINDOW_MS = 60_000L
+        /** Picture messages of the last minute looked through for a notification's text. */
+        private const val RECENT_MMS = 10
         /** What a conversation whose latest message is a picture says. */
         private const val PICTURE_SNIPPET = "Picture"
         // MMS address types (PduHeaders.FROM and TO).
         private const val PDU_FROM = 137
         private const val PDU_TO = 151
+        // MMS message types (PduHeaders.MESSAGE_TYPE_NOTIFICATION_IND and MESSAGE_TYPE_RETRIEVE_CONF).
+        private const val MMS_TO_DOWNLOAD = 130
+        private const val MMS_RECEIVED = 132
         private const val MAX_SIM_LABEL = 64
 
         private val required = arrayOf(
@@ -602,6 +664,26 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private fun sendingSim(sim: String?): Int? = sim?.toIntOrNull()?.takeIf { it >= 0 }
             ?: runCatching { SmsManager.getDefaultSmsSubscriptionId() }.getOrNull()?.takeIf { it >= 0 }
 
+        /**
+         * Whether SIM [sim] is no longer in the phone, or off: Android drops a text sent on it
+         * without a word. False when the SIMs can't be read, or aren't yet after a restart.
+         */
+        @SuppressLint("MissingPermission")
+        private fun simGone(context: Context, sim: String?): Boolean {
+            if (sim == null || !canListSims(context)) return false
+            val active = runCatching {
+                context.getSystemService(SubscriptionManager::class.java)
+                    ?.activeSubscriptionInfoList.orEmpty().map { it.subscriptionId }
+            }.getOrDefault(emptyList())
+            return isGone(sim, active).also { if (it) Log.w(TAG, "the SIM to text on isn't in the phone") }
+        }
+
+        /** Whether [sim] is a SIM's ID that isn't among the [active] ones; never when there are none. */
+        internal fun isGone(sim: String, active: List<Int>): Boolean {
+            val id = sim.toIntOrNull()?.takeIf { it >= 0 } ?: return false
+            return active.isNotEmpty() && id !in active
+        }
+
         /** The SmsManager for SIM [sim] (a subscription ID), or the default one. */
         private fun managerFor(context: Context, sim: String?): SmsManager {
             val default = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -634,7 +716,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             val now = System.currentTimeMillis()
             val minDate = minOf(aroundTimeMs, now) - RECENT_SMS_WINDOW_MS
             val maxDate = maxOf(aroundTimeMs, now) + RECENT_SMS_WINDOW_MS
-            return runCatching {
+            return isRecentMms(context, trimmed, minDate, maxDate) || runCatching {
                 context.contentResolver.query(
                     Telephony.Sms.CONTENT_URI,
                     arrayOf(Telephony.Sms.BODY),
@@ -650,9 +732,36 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             }.getOrDefault(false)
         }
 
+        /** The same among picture messages, which every text in a group is. */
+        internal fun isRecentMms(context: Context, text: String, minDate: Long, maxDate: Long): Boolean = runCatching {
+            val resolver = context.contentResolver
+            val ids = resolver.query(
+                Telephony.Mms.CONTENT_URI,
+                arrayOf(Telephony.Mms._ID),
+                // Their dates are in seconds.
+                "${Telephony.Mms.DATE} >= ? AND ${Telephony.Mms.DATE} <= ?",
+                arrayOf((minDate / 1000).toString(), (maxDate / 1000 + 1).toString()),
+                "${Telephony.Mms.DATE} DESC",
+            )?.use { c -> buildList { while (size < RECENT_MMS && c.moveToNext()) add(c.getLong(0)) } }.orEmpty()
+            ids.any { id ->
+                resolver.query(
+                    Uri.parse("content://mms/part"),
+                    arrayOf(Telephony.Mms.Part.TEXT),
+                    "${Telephony.Mms.Part.MSG_ID} = ? AND ${Telephony.Mms.Part.CONTENT_TYPE} = 'text/plain'",
+                    arrayOf(id.toString()),
+                    null,
+                )?.use { c ->
+                    var same = false
+                    while (!same && c.moveToNext()) same = c.getString(0)?.trim() == text
+                    same
+                } == true
+            }
+        }.getOrDefault(false)
+
         /**
          * Sends an SMS or MMS (when `attachments` is non-empty) to `to`, on
-         * SIM [sim] (a subscription ID) or the phone's default.
+         * SIM [sim] (a subscription ID) or the phone's default. Not at all when that SIM is
+         * gone: another one would text from a number nobody picked.
          */
         fun send(
             context: Context,
@@ -661,7 +770,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             attachments: List<SmsAttachment> = emptyList(),
             sim: String? = null,
         ): Boolean = try {
-            if (!granted(context, Manifest.permission.SEND_SMS)) {
+            if (!granted(context, Manifest.permission.SEND_SMS) || simGone(context, sim)) {
                 false
             } else {
                 val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
@@ -754,7 +863,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             val cleaned = to.map { it.trim() }.filter { it.isNotEmpty() }
             val recipients = asStored(context, cleaned, sim, preferDirect = cleaned.size < 2).distinct()
             when {
-                !granted(context, Manifest.permission.SEND_SMS) -> false
+                !granted(context, Manifest.permission.SEND_SMS) || simGone(context, sim) -> false
                 recipients.size < 2 -> send(context, recipients, body, attachments, sim)
                 body.isBlank() && attachments.isEmpty() -> false
                 else -> sendMms(context, managerFor(context, sim), recipients, body, attachments)

@@ -29,19 +29,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -58,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,7 +82,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -104,22 +105,26 @@ import app.nectarlink.android.R
 import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.audio.PcSoundMutedChip
 import app.nectarlink.android.clipboard.SendActivity
-import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreMirror
 import app.nectarlink.android.core.InputDrops
-import app.nectarlink.android.ui.deck.deckTileIcon
-import app.nectarlink.android.ui.deck.deckTileLabel
-import app.nectarlink.android.ui.deck.isLiveHighlighted
-import app.nectarlink.android.ui.deck.liveBadgeText
-import app.nectarlink.android.ui.deck.opensTouchpad
-import app.nectarlink.android.ui.deck.rememberDeckTilePress
+import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
 import app.nectarlink.android.ui.kit.TextButton
-import app.nectarlink.android.ui.remote.ScreenAction.Builtin
+import app.nectarlink.android.ui.remote.pages.Act
+import app.nectarlink.android.ui.remote.pages.ControlPage
+import app.nectarlink.android.ui.remote.pages.EditedBar
+import app.nectarlink.android.ui.remote.pages.EditedSide
+import app.nectarlink.android.ui.remote.pages.EditedSides
+import app.nectarlink.android.ui.remote.pages.FullScreenEditCard
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PageStage
+import app.nectarlink.android.ui.remote.pages.Runs
+import app.nectarlink.android.ui.remote.pages.ScreenEditing
+import app.nectarlink.android.ui.remote.pages.rememberScreenButtons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.PenSample
@@ -145,6 +150,9 @@ private fun isSystemAutoRotateOn(context: Context): Boolean =
             0,
         ) == 1
     }.getOrDefault(false)
+
+/** The pad over the picture needs this much width; a tablet has it upright too. */
+private const val PAD_MIN_WIDTH_DP = 600
 
 /** What [PcMirrorView] keys its view-only state by while it shows the PC's webcam. */
 private const val PC_CAMERA_SOURCE = "camera"
@@ -182,18 +190,21 @@ internal fun PcMirrorView(
     resolution: Int = if (watch != null) 1080 else 720,
     frameRate: Int = 30,
     onStreamQuality: () -> Unit = {},
-    screenControls: ScreenControls = ScreenControls.Default,
+    /** The page whose buttons these are, and what it works with; without, there are no buttons. */
+    page: ControlPage? = null,
+    stage: PageStage? = null,
+    /** Somebody edits the page's buttons where they are; null while nobody does. */
+    editing: ScreenEditing? = null,
+    /** Starts editing from full screen; the card's pencil is in the header. */
+    onEdit: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val activeActions = if (isFullScreen) {
-        screenControls.fullscreen.leftActions + screenControls.fullscreen.rightActions
-    } else {
-        screenControls.normal.actions
-    }
+    val screen = page?.screen ?: PageKinds.screen()
+    val activeButtons = if (isFullScreen) screen.left.buttons + screen.right.buttons else screen.bar.buttons
     // The PC's webcam is view only, as an app window is: its place in what follows.
     val viewOnly = window ?: PC_CAMERA_SOURCE.takeIf { camera }
     val controlsEnabled = watch == null && viewOnly == null
-    val showDeckControls = controlsEnabled && activeActions.any { it is ScreenAction.Deck }
+    val showDeckControls = controlsEnabled && activeButtons.any { it.act is Act.Deck }
     // Only what this view uses of the PC, so other state changes don't recompose it.
     val pcInfo by remember(core, pcId, showDeckControls) {
         core.state.map { PcViewInfo.of(it.device(pcId), showDeckControls) }.distinctUntilChanged()
@@ -209,9 +220,11 @@ internal fun PcMirrorView(
     val mirrorConfig by core.pcMirrorConfig.collectAsStateWithLifecycle()
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
     val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
+    val held by core.pcMirrorHeld.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
+    val heldFor = held?.takeIf { it.pcId == pcId }?.why
     // Another source helps when the picked one is gone; the whole screen is worth asking for again.
-    val chooseAfterFailure = onChooseSource.takeIf { viewOnly != null || selectedDisplay != null }
+    val chooseAfterFailure = onChooseSource.takeIf { heldFor == null && (viewOnly != null || selectedDisplay != null) }
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
     val effectiveCodec = activeConfig?.codec ?: "h264"
 
@@ -235,7 +248,29 @@ internal fun PcMirrorView(
     // Full screen only: Touch (direct taps) or Mouse (pointer ring dragged like a touchpad).
     // Pauses back to Touch when leaving full screen for portrait.
     var controlMode by remember(pcId) { mutableStateOf(PcControlModePrefs.get(context, pcId)) }
-    val mouseActive = isFullScreen && controlMode == PcControlMode.Mouse && controlsEnabled
+    // Full-screen immersion mode: hide sidebars/overlay controls, restore from the faint top handle (#1308).
+    var controlsHidden by rememberSaveable(pcId) { mutableStateOf(false) }
+    // The Gamepad over the picture, from its button until Leave. With the phone upright it's away, not
+    // left: it comes back sideways, and the game keeps its controller meanwhile.
+    var padOpen by rememberSaveable(pcId) { mutableStateOf(false) }
+    var padMouse by rememberSaveable(pcId) { mutableStateOf(false) }
+    var padChoosing by remember(pcId) { mutableStateOf(false) }
+    // Its parts as somebody arranges them now, as they'd be saved; null while nobody does.
+    var padDraft by rememberSaveable(pcId) { mutableStateOf<String?>(null) }
+    val padFits = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || configuration.screenWidthDp >= PAD_MIN_WIDTH_DP
+    val padShown = padOpen && padFits && isFullScreen && controlsEnabled && !captureFailed && editing == null
+    val padShows = when {
+        controlsHidden || showKeyboardBar -> PcPadShows.NOTHING
+        padMouse -> PcPadShows.MOUSE
+        else -> PcPadShows.PAD
+    }
+    val padUp = padShown && padShows == PcPadShows.PAD
+    // With the Gamepad the pointer is always the one a finger drags, whatever full screen is set to:
+    // it reaches small buttons, and what lies under the bar.
+    val mouseActive = isFullScreen && controlsEnabled &&
+        if (padShown) padShows != PcPadShows.PAD else controlMode == PcControlMode.Mouse
+    // Its own mouse mode. Hiding the controls or typing doesn't move the PC's pointer in the middle of a game.
+    val pointerShown = mouseActive && (!padShown || padMouse)
     val mouseSensitivity = touchpadSensitivity ?: 1f
     val typedState: MutableState<TextFieldValue> =
         rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
@@ -296,8 +331,6 @@ internal fun PcMirrorView(
     }
     var appZoomEnabled by remember(pcId, viewOnly, sourceSelectionTick, isFullScreen) { mutableStateOf(false) }
 
-    // Full-screen immersion mode: hide sidebars/overlay controls, restore from the faint top handle (#1308).
-    var controlsHidden by rememberSaveable(pcId) { mutableStateOf(false) }
     var autoHiddenControls by remember(pcId) { mutableStateOf(false) }
     var revealedControlsAtMs by remember(pcId) { mutableLongStateOf(0L) }
     val autoHideGamepad by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
@@ -310,18 +343,23 @@ internal fun PcMirrorView(
         }
     }
 
-    // Physical USB-C / Bluetooth controller passthrough while viewing the PC screen (#1308).
+    // A USB-C / Bluetooth controller attached to the phone (#1308) and the pad over the picture play
+    // the same controller on the PC, which is plugged in and out here for both.
+    val padTouch = remember(pcId) { java.util.concurrent.atomic.AtomicReference(PadSnapshot()) }
+    var padDrawn by remember(pcId) { mutableStateOf(PadSnapshot()) }
+    val padOptions by remember(context) { GamepadPrefs.options(context) }.collectAsStateWithLifecycle()
+    var padAttempt by remember(pcId) { mutableIntStateOf(0) }
     val padRef = remember(pcId) { java.util.concurrent.atomic.AtomicReference(PadSnapshot()) }
     var padAccess by remember(pcId) { mutableStateOf<Core.PadAccess?>(null) }
+    // Read by the handlers as a touch or a button comes, between two compositions.
+    val padSends = remember(pcId) { java.util.concurrent.atomic.AtomicBoolean(false) }
     var padPluggedIn by remember(pcId) { mutableStateOf(false) }
     var padDriverWarned by remember(pcId) { mutableStateOf(false) }
     val padLifecycle = LocalLifecycleOwner.current.lifecycle
-    val padLifecycleState by padLifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    // Not collectAsStateWithLifecycle: that stops looking just as the state falls below STARTED.
+    val padLifecycleState by padLifecycle.currentStateFlow.collectAsState()
     val padOnScreen = padLifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val physicalPadEligible = controlsEnabled && pcInfo.takesGamepad && !showKeyboardBar
-    val padAllowedState = padAccess == Core.PadAccess.Allowed && padOnScreen &&
-        physicalPadEligible && pcInfo.online && !captureFailed && secureScreen == null
-    val padSending by rememberUpdatedState(padAllowedState)
     val physicalGamepad = rememberPhysicalGamepadBridge(
         enabled = physicalPadEligible,
         trackSnapshotState = false,
@@ -329,6 +367,7 @@ internal fun PcMirrorView(
             if (isFullScreen && controlsEnabled && PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHideGamepad,
                     currentlyHidden = currentControlsHidden,
+                    choosing = padChoosing || padDraft != null,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedControlsAtMs,
@@ -338,58 +377,88 @@ internal fun PcMirrorView(
                 autoHiddenControls = true
             }
         },
-        onSnapshotChanged = { snap, buttonsOrTriggersChanged, _ ->
-            padRef.set(snap)
-            if (padSending) {
-                core.remotePad(pcId, snap, coalesce = !buttonsOrTriggersChanged)
+        onSnapshotChanged = { snap, urgent, _ ->
+            val before = padTouch.get().merge(padRef.getAndSet(snap))
+            val after = padTouch.get().merge(snap)
+            padDrawn = after
+            if (padSends.get() && padDraft == null && after != before) {
+                core.remotePad(pcId, after, coalesce = !(urgent || after.isUrgentAfter(before)))
             }
         },
+    )
+    val padWanted = controlsEnabled && pcInfo.online && !pcInfo.onlyBluetooth && !captureFailed && secureScreen == null &&
+        // Arranging the pad leaves a controller that's plugged in where it is, and plugs none in.
+        padOnScreen && (padDraft == null || padAccess == Core.PadAccess.Allowed) && (padOpen || (pcInfo.takesGamepad && physicalGamepad.hasController))
+    val padAllowedState = padAccess == Core.PadAccess.Allowed && padWanted
+    SideEffect { padSends.set(padAllowedState) }
+
+    fun onPadTouch(next: PadSnapshot) {
+        val before = padTouch.getAndSet(next).merge(padRef.get())
+        val after = next.merge(padRef.get())
+        padDrawn = after
+        if (padSends.get() && padDraft == null && after != before) core.remotePad(pcId, after, coalesce = !after.isUrgentAfter(before))
+    }
+
+    /** What the PC's controller has down now: nothing while the pad is arranged. */
+    fun padHeld(): PadSnapshot = if (padDraft != null) PadSnapshot() else padTouch.get().merge(padRef.get())
+    LaunchedEffect(padDraft != null) {
+        if (padDraft != null && padSends.get()) core.remotePad(pcId, PadSnapshot(), coalesce = false)
+    }
+    // The mouse, the keyboard, the options or Windows' question came: every finger lets go. Here too,
+    // because a pad that's gone at once can't say so itself.
+    val padTakesTouches = padUp && !padChoosing && padDraft == null && secureScreen == null
+    LaunchedEffect(padTakesTouches) { if (!padTakesTouches) onPadTouch(PadSnapshot()) }
+    val padRumbling = rememberPadRumble(
+        core, pcId,
+        on = padAllowedState && padOptions.rumble && padDraft == null,
+        controllerId = physicalGamepad.connectedDevices.firstOrNull()?.id,
     )
     val physicalPadRecent = rememberPhysicalGamepadRecentlyActive(physicalGamepad.lastActivityMs)
     KeepScreenOn(pcInfo.online && physicalPadRecent)
 
     val padDriverText = stringResource(R.string.gamepad_driver_text, pcName)
-    LaunchedEffect(
-        pcId,
-        pcInfo.online,
-        pcInfo.takesGamepad,
-        controlsEnabled,
-        captureFailed,
-        secureScreen,
-        physicalGamepad.hasController,
-        padOnScreen,
-    ) {
-        val wantPad = controlsEnabled && pcInfo.takesGamepad && pcInfo.online &&
-            !captureFailed && secureScreen == null && physicalGamepad.hasController && padOnScreen
-        if (!wantPad) {
+    val currentPadShown by rememberUpdatedState(padShown)
+    LaunchedEffect(pcId, padWanted, padAttempt) {
+        if (!padWanted) {
             if (padPluggedIn || padAccess != null) {
                 padPluggedIn = false
                 padAccess = null
                 padRef.set(PadSnapshot())
+                padTouch.set(PadSnapshot())
+                padDrawn = PadSnapshot()
                 core.remotePadOff(pcId)
             }
             return@LaunchedEffect
         }
         padPluggedIn = true
-        var result = core.remotePadPlugIn(pcId, padRef.get())
-        while (result == Core.PadAccess.Denied && pcInfo.online) {
+        keepPadPluggedIn({ core.remotePadPlugIn(pcId, padHeld()) }, { core.remoteCheck(pcId) }) { result ->
             padAccess = result
-            delay(1_500)
-            result = core.remotePadPlugIn(pcId, padRef.get())
-        }
-        padAccess = result
-        if (result == Core.PadAccess.DriverMissing && !padDriverWarned) {
-            padDriverWarned = true
-            Toast.makeText(context, padDriverText, Toast.LENGTH_LONG).show()
+            // The Gamepad has a card for it.
+            if (result == Core.PadAccess.DriverMissing && !padDriverWarned && !currentPadShown) {
+                padDriverWarned = true
+                Toast.makeText(context, padDriverText, Toast.LENGTH_LONG).show()
+            }
         }
     }
-    LaunchedEffect(pcId, padAllowedState, physicalGamepad.hasController) {
-        if (!padAllowedState || !physicalGamepad.hasController) return@LaunchedEffect
+    // Also with nothing held, while somebody types: a PC without news for a minute unplugs it.
+    LaunchedEffect(pcId, padAllowedState) {
+        if (!padAllowedState) return@LaunchedEffect
         while (true) {
-            core.remotePad(pcId, padRef.get(), coalesce = true)
-            delay(100L)
+            core.remotePad(pcId, padHeld(), coalesce = true)
+            delay(PAD_REPEAT_MS)
         }
     }
+    // What the pad says. After a lost link it goes on from "offline" to playing, without a word in between.
+    var padWasAway by remember(pcId) { mutableStateOf(false) }
+    LaunchedEffect(pcInfo.online, padAccess) {
+        if (!pcInfo.online) padWasAway = true else if (padAccess != null) padWasAway = false
+    }
+    val padSays = when {
+        pcInfo.onlyBluetooth -> Core.PadAccess.OnlyBluetooth
+        !pcInfo.online || (padWasAway && padAccess == null) -> Core.PadAccess.Offline
+        else -> padAccess
+    }
+    FeelLostLink(pcId, padSays, felt = padShown && padOptions.vibration && padOnScreen)
     LaunchedEffect(physicalGamepad.hasController, autoHiddenControls) {
         if (!physicalGamepad.hasController && autoHiddenControls) {
             controlsHidden = false
@@ -430,7 +499,10 @@ internal fun PcMirrorView(
     }
     val session = viewingSession
     val canView = session != null && (watch != null || pcInfo.online)
-    var requestTick by remember(pcId) { mutableIntStateOf(0) }
+    var requestTick by rememberSaveable(pcId) { mutableIntStateOf(0) }
+    // What somebody here asked for last: this page, another source, Try again. Saved, so the
+    // phone turning, or coming back to the app, isn't one of them.
+    var askedFor by rememberSaveable(pcId, watch) { mutableStateOf<String?>(null) }
     val attempt = remember(core, pcId, watch, session, canView, requestTick, sourceSelectionTick) { Any() }
     val surfaceState: MutableState<DecoderTarget<Surface>?> = remember { mutableStateOf(null) }
     val surface by surfaceState
@@ -523,8 +595,8 @@ internal fun PcMirrorView(
         }
     }
 
-    LaunchedEffect(mouseActive) {
-        if (mouseActive) {
+    LaunchedEffect(pointerShown) {
+        if (pointerShown) {
             if (PcControlModePrefs.takeMouseHint(context)) {
                 showMouseHint = true
             }
@@ -539,8 +611,8 @@ internal fun PcMirrorView(
             showMouseHint = false
         }
     }
-    LaunchedEffect(mouseActive, attempt, hasRenderedFrame, captureFailed) {
-        if (mouseActive && hasRenderedFrame && !captureFailed && !swipe.awaitingFrame) {
+    LaunchedEffect(pointerShown, attempt, hasRenderedFrame, captureFailed) {
+        if (pointerShown && hasRenderedFrame && !captureFailed && !swipe.awaitingFrame) {
             core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.MOVE, pointerPos.x, pointerPos.y))
         }
     }
@@ -594,7 +666,47 @@ internal fun PcMirrorView(
         overlayRevealTick++
     }
 
+    // How the phone was turned before the Gamepad laid it sideways.
+    var padTurnedFrom by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun openPad() {
+        // Where the pointer starts, for the first tap on Mouse.
+        if (controlMode == PcControlMode.Touch) pointerPos = MouseModeMath.initialPointer(lastTouchPos)
+        padMouse = false
+        padChoosing = false
+        showKeyboardBar = false
+        padOpen = true
+        if (!padFits) {
+            val (lock, byButton) = rotateLock to enteredViaButton
+            padTurnedFrom = {
+                rotateLock = lock
+                enteredViaButton = byButton
+            }
+            // Turned by hand now, so holding the phone upright doesn't close full screen.
+            enteredViaButton = true
+            rotateLock = true
+        }
+    }
+
+    fun leavePad() {
+        padOpen = false
+        padMouse = false
+        padChoosing = false
+        padDraft = null
+        controlsHidden = false
+        autoHiddenControls = false
+        padTurnedFrom?.invoke()
+        padTurnedFrom = null
+    }
+    // The pad lies on the whole picture; two fingers on it are two controls.
+    LaunchedEffect(padUp) { if (padUp) zoom = PcZoom() }
+
     fun enterFullScreen(fromButton: Boolean) {
+        // Full screen opens without it; only turning the phone back brings it back.
+        if (fromButton) {
+            padOpen = false
+            padDraft = null
+        }
         enteredViaButton = fromButton
         overlayVisible = true
         overlayRevealTick++
@@ -604,6 +716,7 @@ internal fun PcMirrorView(
     fun exitFullScreen(fromManualCollapse: Boolean) {
         if (fromManualCollapse) {
             suppressAutoEnterInLandscape = true
+            if (padOpen) leavePad()
         }
         enteredViaButton = false
         rotateLock = null
@@ -622,10 +735,20 @@ internal fun PcMirrorView(
     BackHandler(enabled = isFullScreen) {
         if (showKeyboardBar) {
             showKeyboardBar = false
+        } else if (editing != null) {
+            editing.state.back()
+        } else if (padShown) {
+            leavePad()
         } else {
             exitFullScreen(fromManualCollapse = true)
         }
     }
+    GamepadBackHandler(
+        physicalGamepad,
+        // A lost link comes back by itself, and so should the game.
+        playing = if (padShown) !showKeyboardBar && padDraft == null && (padAllowedState || padSays == Core.PadAccess.Offline) else padAllowedState,
+        alwaysTwice = padShown,
+    )
 
     // Observe Settings.System.ACCELEROMETER_ROTATION changes in real time.
     DisposableEffect(context) {
@@ -812,6 +935,9 @@ internal fun PcMirrorView(
             "PcMirrorView",
             "startPcMirror maxSize=$maxSize fps=$frameRate bitrate=$bitrate sound=$withSound",
         )
+        val wanted = "$sourceSelectionTick/$requestTick"
+        val byPerson = askedFor != wanted
+        askedFor = wanted
         val request = core.startPcMirror(
             pcId,
             maxSize = maxSize,
@@ -823,7 +949,16 @@ internal fun PcMirrorView(
             sound = withSound,
             window = window,
             camera = camera,
-        ) ?: return@LaunchedEffect
+            byPerson = byPerson,
+        )
+        if (request == null) {
+            // Not sent, as the PC still asks its user: a yes brings the picture here all the same.
+            if (core.pcMirrorHeld.value == CoreMirror.Held(pcId, CoreMirror.Why.ASKING)) {
+                asked = true
+                initialRequestFinished = true
+            }
+            return@LaunchedEffect
+        }
         asked = true
         if (initialRequest) {
             // Let the queued request clear the old video cache before starting the decoder.
@@ -1035,7 +1170,7 @@ internal fun PcMirrorView(
     } else {
         FullScreenControlsLayout.Overlay
     }
-    val useRails = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && controlsLayout != FullScreenControlsLayout.Overlay
+    val useRails = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !padShown && controlsLayout != FullScreenControlsLayout.Overlay
     val compactRail = controlsLayout == FullScreenControlsLayout.IconRails
     val viewportDescription = stringResource(
         if (mouseActive) R.string.pc_mirror_viewport_desc_mouse else R.string.pc_mirror_viewport_desc,
@@ -1065,12 +1200,6 @@ internal fun PcMirrorView(
     val leftClickLabel = stringResource(R.string.pc_mirror_left_click)
     val rightClickLabel = stringResource(R.string.pc_mirror_right_click)
     val taskViewLabel = stringResource(R.string.pc_mirror_task_view)
-    val escLabel = stringResource(R.string.remote_key_esc)
-    val escDescription = stringResource(R.string.remote_key_esc_desc)
-    val copyLabel = stringResource(R.string.remote_key_copy)
-    val pasteLabel = stringResource(R.string.remote_key_paste)
-    val undoLabel = stringResource(R.string.remote_key_undo)
-    val switchWindowLabel = stringResource(R.string.deck_default_switch_window)
     val keyboardLabel = stringResource(
         if (showKeyboardBar) R.string.pc_mirror_hide_keyboard else R.string.pc_mirror_keyboard,
     )
@@ -1079,11 +1208,13 @@ internal fun PcMirrorView(
     val qualityA11yLabel = stringResource(R.string.pc_mirror_quality_desc, qualityLabel)
     // The screen on show, or on its way after a swipe.
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
-    val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
+    val screenLabel = stringResource(R.string.pc_mirror_screen, displays.shownNumber(shownScreen))
     val switchMonitorLabel = stringResource(R.string.screen_controls_monitor)
+    val sendClipboardLabel = stringResource(R.string.action_send_clipboard)
     val canUseVideo = canView && hasRenderedFrame && !captureFailed
     val currentCanZoom by rememberUpdatedState(canUseVideo)
-    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
+    // A touch on the picture while the buttons are edited isn't meant for the PC.
+    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null && editing == null
     val currentCanSendInput by rememberUpdatedState(canSendInput)
     // Why a touch on the picture goes nowhere, for the activity log (#1631).
     val blockedReason = InputDrops.screenBlockedReason(
@@ -1121,129 +1252,98 @@ internal fun PcMirrorView(
     }
 
     val qualityButton = ViewerButton(qualityShortLabel, qualityA11yLabel, onClick = onStreamQuality)
-    val buttons = mutableMapOf<ScreenAction, ViewerButton>(
-        Builtin.Mode to ViewerButton(
-            modeLabel, modeDescription, NectarIcons.forMirrorMode(mouseActive), selected = mouseActive,
-            onClick = ::toggleControlMode,
-        ),
-        Builtin.RightClick to ViewerButton(rightClickLabel, icon = Builtin.RightClick.icon) {
-            rightClick(if (isFullScreen) onStatus else null)
-        },
-        Builtin.TaskView to ViewerButton(taskViewLabel, icon = Builtin.TaskView.icon) {
-            core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents"))
-        },
-        Builtin.Keyboard to ViewerButton(keyboardLabel, icon = NectarIcons.forKeyboard(showKeyboardBar), selected = showKeyboardBar) {
-            showKeyboardBar = !showKeyboardBar
-        },
-        Builtin.Escape to ViewerButton(escLabel, escDescription) { core.remoteKey(pcId, "escape", onStatus = onStatus) },
-        Builtin.Copy to ViewerButton(copyLabel, icon = Builtin.Copy.icon) { core.remoteKey(pcId, "copy", onStatus = onStatus) },
-        Builtin.Paste to ViewerButton(pasteLabel, icon = Builtin.Paste.icon) { core.remoteKey(pcId, "paste", onStatus = onStatus) },
-        Builtin.SwitchWindow to ViewerButton(switchWindowLabel, icon = Builtin.SwitchWindow.icon) {
-            core.remoteKey(pcId, "tab", listOf("alt"), onStatus)
-        },
-        Builtin.Undo to ViewerButton(undoLabel, icon = Builtin.Undo.icon) { core.remoteKey(pcId, "undo", onStatus = onStatus) },
-        Builtin.Quality to qualityButton,
+    // What some actions are here: the picture has a pointer, a keyboard and screens of its own.
+    val here = buildMap {
+        put(
+            "touch_or_mouse",
+            ViewerButton(
+                modeLabel, modeDescription, NectarIcons.forMirrorMode(mouseActive), selected = mouseActive,
+                onClick = ::toggleControlMode,
+            ),
+        )
+        // Only with a pointer: a touch clicks where it lands.
+        if (mouseActive) put("left_click", ViewerButton(leftClickLabel, icon = NectarIcons.LeftClick, onClick = ::leftClick))
+        put("right_click", ViewerButton(rightClickLabel, icon = NectarIcons.RightClick) { rightClick(if (isFullScreen) onStatus else null) })
+        put(
+            "task_view",
+            ViewerButton(taskViewLabel, icon = NectarIcons.TaskView) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents")) },
+        )
+        put(
+            "keyboard",
+            ViewerButton(keyboardLabel, icon = NectarIcons.forKeyboard(showKeyboardBar), selected = showKeyboardBar) {
+                showKeyboardBar = !showKeyboardBar
+            },
+        )
+        put("quality", qualityButton)
+        if (showScreens) {
+            put(
+                "monitor",
+                ViewerButton(screenLabel, "$screenLabel. $switchMonitorLabel", NectarIcons.Desktop) { showScreenPicker = true },
+            )
+        }
+        put("send_clipboard", ViewerButton(sendClipboardLabel, icon = NectarIcons.Send) { SendActivity.sendClipboardNow(context, pcId) })
+    }
+    val buttons = rememberScreenButtons(
+        page = page?.takeIf { controlsEnabled },
+        stage = stage,
+        here = here,
+        deckState = pcInfo.deckState,
+        canPress = { currentCanSendInput && session != null && viewingSession === session },
+        session = attempt,
     )
-    if (mouseActive) buttons[Builtin.LeftClick] = ViewerButton(leftClickLabel, icon = Builtin.LeftClick.icon, onClick = ::leftClick)
-    if (showScreens) {
-        buttons[Builtin.Monitor] = ViewerButton(screenLabel, "$screenLabel. $switchMonitorLabel", Builtin.Monitor.icon) {
-            showScreenPicker = true
-        }
-    }
+    // The bar and the sides have buttons of their own: what's down on the ones that went is let go.
+    val showing = if (padShown) emptySet<String>() else activeButtons.mapTo(HashSet()) { it.id }
+    LaunchedEffect(buttons.presses, showing) { buttons.presses?.keepOnly(showing) }
 
-    if (showDeckControls && !captureFailed) {
-        val resources = LocalResources.current
-        val deckTiles = remember(pcInfo.deckLayout) {
-            pcInfo.deckLayout?.pages.orEmpty().flatMap { it.tiles }.associateBy { it.id }
-        }
-        val canPress: (DeckTile) -> Boolean = { tile ->
-            currentCanSendInput && session != null && viewingSession === session &&
-                core.state.value.device(pcId)?.takeIf { it.online }?.deckLayout?.pages?.any { tile in it.tiles } == true
-        }
-        val pressDeck = rememberDeckTilePress(pcId, pcName, attempt, canPress) { tile ->
-            swipeScope.launch {
-                if (!canPress(tile)) return@launch
-                val message = when (core.deckPress(pcId, tile.id)) {
-                    Core.DeckPressResult.Ok, Core.DeckPressResult.Failed -> null
-                    Core.DeckPressResult.NotFound -> resources.getString(R.string.screen_controls_missing_tile)
-                    Core.DeckPressResult.Offline -> resources.getString(R.string.remote_offline_text, pcName)
-                    Core.DeckPressResult.Denied -> {
-                        val access = core.remoteCheck(pcId)
-                        onStatus(access)
-                        val text = when (access) {
-                            Core.RemoteAccess.Allowed -> R.string.deck_commands_denied_title
-                            Core.RemoteAccess.Denied -> R.string.remote_denied_title
-                            Core.RemoteAccess.Offline -> R.string.remote_offline_text
-                            Core.RemoteAccess.Unsupported -> R.string.remote_unsupported_text
-                        }
-                        resources.getString(text, pcName)
-                    }
-                }
-                if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            }
-        }
-        val state = pcInfo.deckState
-        for (ref in activeActions.filterIsInstance<ScreenAction.Deck>()) {
-            // The viewer has a pointer of its own: Deck's touchpad is no button here.
-            val tile = deckTiles[ref.id]?.takeUnless { isNumberedDeckTileId(it.id) || opensTouchpad(it) } ?: continue
-            key(ref) {
-                val label = deckTileLabel(tile)
-                val badge = state?.let { liveBadgeText(tile, it) }
-                buttons[ref] = ViewerButton(
-                    label = label,
-                    description = if (badge == null) label else stringResource(R.string.deck_tile_with_badge, label, badge),
-                    icon = deckTileIcon(tile, state),
-                    selected = state != null && isLiveHighlighted(tile, state),
-                    enabled = canSendInput,
-                ) { pressDeck(tile) }
-            }
-        }
-    }
-
-    val customFullscreen = screenControls.fullscreen != ScreenControls.Default.fullscreen
-    val normalActions = screenControls.normal.actions.filter { it in buttons }
-    val leftActions = screenControls.fullscreen.leftActions.filter { it in buttons }
-    val rightActions = screenControls.fullscreen.rightActions.filter { it in buttons }
-    val (startActions, endActions) = if (customFullscreen && layoutDirection == LayoutDirection.Rtl) {
-        rightActions to leftActions
+    val standardScreen = PageKinds.screen()
+    val customFullscreen = screen.left != standardScreen.left || screen.right != standardScreen.right
+    // The way to the Gamepad: under Keyboard on the left side as it comes. Where somebody changed the
+    // sides it waits in the ⋮, so their layout doesn't move.
+    val padButton = if (isFullScreen && controlsEnabled && pcInfo.takesGamepad) {
+        ViewerButton(stringResource(R.string.gamepad_open), icon = NectarIcons.Gamepad, id = "gamepad", onClick = ::openPad)
     } else {
-        leftActions to rightActions
+        null
+    }
+    val leftButtons = screen.left.buttons.flatMap { button ->
+        listOfNotNull(buttons.of(button), padButton?.takeIf { !customFullscreen && button.act == Act.Named("keyboard") })
+    }
+    val rightButtons = screen.right.buttons.mapNotNull(buttons::of)
+    // Once they're changed the left side is on the left in every language.
+    val mirroredSides = customFullscreen && layoutDirection == LayoutDirection.Rtl
+    val (startButtons, endButtons) = if (mirroredSides) {
+        rightButtons to leftButtons
+    } else {
+        leftButtons to rightButtons
     }
     // Upright (the card, or full screen without room for side rails) the full-screen rails'
     // buttons sit in a bar of icons under the picture, with the screen switch, the phone's
     // clipboard, rotate (in full screen) and full screen: nothing sits over the picture's top
     // edge, where a camera cutout may be. Sideways with room for them, the rails stay.
-    val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || (!useRails && !controlsHidden))
-    // What has no button of its own goes in the ⋮ menu: the default buttons the screen
-    // controls hide and, from the card, playing the PC's sound here.
+    val editLabel = stringResource(R.string.pages_edit)
+    val useIconBar = controlsEnabled && !captureFailed && !padShown && (!isFullScreen || (!useRails && !controlsHidden))
+    // What has no button of its own goes in the ⋮ menu: the standard buttons that were taken
+    // out and, from the card, playing the PC's sound here.
     val menuActions = if (controlsEnabled && !captureFailed) {
-        val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
-        val hidden = defaults.filterNot { it in activeActions }.mapNotNull { buttons[it] }
+        val waiting = if (isFullScreen) PageKinds.STANDARD_SIDES.filter { name -> activeButtons.none { it.act == Act.Named(name) } } else screen.inMenu
+        val hidden = waiting.mapNotNull(buttons::named)
         if (!isFullScreen && soundOffered) {
             hidden + ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) }
         } else {
-            hidden
+            hidden + listOfNotNull(padButton?.takeIf { customFullscreen })
         }
     } else {
         emptyList()
     }
-    val sendClipboardLabel = stringResource(R.string.action_send_clipboard)
     val rotateLabel = stringResource(R.string.pc_mirror_rotate)
     val iconBarButtons = if (useIconBar) {
-        // In the card, the controls set for it in Customize screen controls when they've been
-        // changed; otherwise the full-screen rails' buttons, with the screen switch.
-        val customNormal = !isFullScreen && screenControls.normal.actions != ScreenControls.Default.normal.actions
-        val rails = if (customNormal) {
-            normalActions
+        // In the card the bar's own; in full screen what the sides have, with the screen switch.
+        val own = if (isFullScreen) {
+            val missing = listOf("monitor", "send_clipboard").filter { name -> activeButtons.none { it.act == Act.Named(name) } }
+            startButtons + endButtons + missing.mapNotNull(buttons::named)
         } else {
-            (startActions + endActions).let {
-                if (Builtin.Monitor in buttons && Builtin.Monitor !in it) it + Builtin.Monitor else it
-            }
-                // Mouse mode works only in full screen, so the card leaves its switch out.
-                .filter { isFullScreen || it != Builtin.Mode }
+            screen.bar.buttons.mapNotNull(buttons::of)
         }
-        rails.map { buttons.getValue(it) } + listOfNotNull(
-            ViewerButton(sendClipboardLabel, icon = NectarIcons.Send) { SendActivity.sendClipboardNow(context, pcId) },
+        own + listOfNotNull(
             // Rotate only in full screen; the card turns to full screen by turning the phone.
             if (isFullScreen) ViewerButton(rotateLabel, icon = NectarIcons.ScreenRotation, onClick = ::rotate) else null,
             // Full screen hides its controls from here too, as from the rails (#1308).
@@ -1289,9 +1389,9 @@ internal fun PcMirrorView(
                             RadioButton(selected = current, onClick = null)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(stringResource(R.string.pc_mirror_screen, index + 1), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.pc_mirror_screen, displays.shownNumber(index)), style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    "${screen.width} × ${screen.height}",
+                                    screen.detail(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1337,10 +1437,17 @@ internal fun PcMirrorView(
         )
     }
 
+    // The last picture stays under the pad, dimmed, while the PC is away.
+    var everRendered by remember(pcId) { mutableStateOf(false) }
+    LaunchedEffect(hasRenderedFrame) { if (hasRenderedFrame) everRendered = true }
+    val padKeepsPicture = padUp && everRendered && !hasRenderedFrame && !swipe.awaitingFrame
+    var padPointing by remember { mutableStateOf(false) }
+
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
-    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 3)
+    val pencilShares = railWidth >= RAIL_PAIR_WIDTH
+    val railTiles = maxOf(startButtons.size, endButtons.size + if (customFullscreen) 0 else if (pencilShares) 3 else 4)
     // Outside full screen the card takes the picture's own shape, so no black bars show
     // above and below it, and the viewer is only as tall as its content: what's left over
     // goes to whatever sits under it (the touchpad). A failed capture keeps the room its
@@ -1354,10 +1461,14 @@ internal fun PcMirrorView(
             .then(if (isFullScreen) Modifier.imePadding() else Modifier),
     ) {
         Row(modifier = if (inlineWindow || hugPicture) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
-            if (useRails && startActions.isNotEmpty()) {
+            if (useRails && (startButtons.isNotEmpty() || editing != null)) {
                 FullScreenRail(width = railWidth, tiles = railTiles, modifier = Modifier.palmGuard(pen) { currentPenTaken }) { h ->
-                    for (id in startActions) key(id) {
-                        RailButton(buttons.getValue(id), h, iconOnly = compactRail)
+                    if (editing != null) {
+                        EditedSide(editing, if (mirroredSides) screen.right else screen.left, h, iconOnly = compactRail)
+                        return@FullScreenRail
+                    }
+                    for (button in startButtons) key(button.id) {
+                        RailButton(button, h, iconOnly = compactRail)
                     }
                 }
             }
@@ -1394,6 +1505,7 @@ internal fun PcMirrorView(
                         modifier = Modifier
                             .fillMaxSize()
                             .semantics { contentDescription = viewportDescription }
+                            .then(if (padShown && padMouse) Modifier.watchFinger { padPointing = it } else Modifier)
                             .pcMirrorPointerGestures(
                                 state = viewState,
                                 pcId = pcId,
@@ -1433,7 +1545,7 @@ internal fun PcMirrorView(
                 // A screen on its way shows its card, which stays under its picture as it fades in.
                 if (anchorScreen != null && (swipe.awaitingFrame || swipe.fade.value < 1f)) {
                     ScreenCard(
-                        number = swipe.anchor + 1,
+                        number = displays.shownNumber(swipe.anchor),
                         width = anchorScreen.width.toInt(),
                         height = anchorScreen.height.toInt(),
                         ring = swipe.ring,
@@ -1446,10 +1558,11 @@ internal fun PcMirrorView(
                     swipe = swipe,
                     aspect = { aspect },
                     baseCorner = pageCorner,
-                    shown = { hasRenderedFrame && !captureFailed },
+                    shown = { (hasRenderedFrame || padKeepsPicture) && !captureFailed },
                     zoom = { zoom },
                     zoomSpills = { currentZoomSpills },
                 )
+                if (padKeepsPicture) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
                 if (snap != null && snap.index == swipe.anchor) {
                     SnapshotPage(
                         snap,
@@ -1476,7 +1589,7 @@ internal fun PcMirrorView(
                         SnapshotPage(snap, neighbourModifier)
                     } else if (neighbourScreen != null) {
                         ScreenCard(
-                            number = neighbour + 1,
+                            number = displays.shownNumber(neighbour),
                             width = neighbourScreen.width.toInt(),
                             height = neighbourScreen.height.toInt(),
                             ring = false,
@@ -1485,11 +1598,12 @@ internal fun PcMirrorView(
                     }
                 }
 
-                // A switch keeps its own card up instead.
-                if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null) {
+                // A switch keeps its own card up instead, and a pad says itself that the PC is away.
+                if (((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null) && !(padUp && !pcInfo.online)) {
                     PcMirrorStatusCard(
                         pcName = pcName,
                         captureFailed = captureFailed,
+                        held = heldFor,
                         pcOnline = watch != null || pcInfo.online,
                         onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,
@@ -1501,7 +1615,7 @@ internal fun PcMirrorView(
                 }
 
                         // Mouse mode pointer ring: marks where the next click lands, independent of stream lag.
-                        if (mouseActive && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging) {
+                        if (pointerShown && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging) {
                             MouseRing(viewState, aspect)
                         }
 
@@ -1549,12 +1663,12 @@ internal fun PcMirrorView(
 
                     PcMirrorControlsOverlay(
                         state = viewState,
-                        mouseActive = mouseActive,
+                        mouseActive = pointerShown,
                         reducedMotion = reducedMotion,
                         isFullScreen = isFullScreen,
                         controlsEnabled = controlsEnabled,
                         captureFailed = captureFailed,
-                        customFullscreen = customFullscreen,
+                        customFullscreen = customFullscreen && !padShown,
                         controlsHidden = controlsHidden,
                         iconBar = useIconBar,
                         hiddenActions = menuActions,
@@ -1575,7 +1689,15 @@ internal fun PcMirrorView(
                         },
                         onEnterFullScreen = { enterFullScreen(fromButton = true) },
                         onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
+                        onEdit = onEdit.takeIf { editing == null },
                     )
+                    if (editing != null && isFullScreen) {
+                        FullScreenEditCard(
+                            editing,
+                            runs = if (useRails) Runs.DOWN else Runs.RIGHT,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                        )
+                    }
                     if (watch != null || withSound) {
                         PcSoundMutedChip(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
                     }
@@ -1583,7 +1705,7 @@ internal fun PcMirrorView(
 
                 // Keyboard input bar: sits below the weight(1f) video container inside the center
                 // column so side rails stay full height and opening the IME never covers the picture.
-                if (controlsEnabled && !captureFailed && showKeyboardBar) {
+                if (controlsEnabled && !captureFailed && showKeyboardBar && editing == null) {
                     PcMirrorKeysRow(
                         typedState = typedState,
                         pcId = pcId,
@@ -1592,6 +1714,8 @@ internal fun PcMirrorView(
                         canSendInput = canSendInput,
                         isFullScreen = isFullScreen,
                         keyboardFocusRequester = keyboardFocusRequester,
+                        presses = buttons.presses,
+                        onStatus = onStatus,
                     )
                 }
 
@@ -1616,7 +1740,14 @@ internal fun PcMirrorView(
                 }
 
                 // The bar of icons under the picture (see useIconBar).
-                if (useIconBar) {
+                if (editing != null && useIconBar) {
+                    if (isFullScreen) {
+                        EditedSides(editing, Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(8.dp))
+                    } else {
+                        // Full screen is where the sides are edited.
+                        EditedBar(editing, screen.bar, dark = false) { IconBarButton(iconBarButtons.last(), dark = false) }
+                    }
+                } else if (useIconBar) {
                     IconBar(
                         buttons = iconBarButtons,
                         menu = menuActions,
@@ -1637,10 +1768,14 @@ internal fun PcMirrorView(
                 }
             }
 
-            if (useRails && (endActions.isNotEmpty() || !customFullscreen)) {
+            if (useRails && (endButtons.isNotEmpty() || !customFullscreen || editing != null)) {
                 FullScreenRail(width = railWidth, tiles = railTiles, modifier = Modifier.palmGuard(pen) { currentPenTaken }) { h ->
-                    for (id in endActions) key(id) {
-                        RailButton(buttons.getValue(id), h, iconOnly = compactRail)
+                    if (editing != null) {
+                        EditedSide(editing, if (mirroredSides) screen.left else screen.right, h, iconOnly = compactRail)
+                        return@FullScreenRail
+                    }
+                    for (button in endButtons) key(button.id) {
+                        RailButton(button, h, iconOnly = compactRail)
                     }
                     if (!customFullscreen) {
                         RailTile(
@@ -1672,13 +1807,26 @@ internal fun PcMirrorView(
                                 modifier = Modifier.size(NectarIconSize.Md),
                             )
                         }
-                        RailTile(
-                            height = h,
-                            selected = false,
-                            description = exitFullScreenLabel,
-                            onClick = { exitFullScreen(fromManualCollapse = true) },
-                        ) {
-                            ExpandCollapseIcon(isFullScreen = true)
+                        val pencil: @Composable (Modifier) -> Unit = { size ->
+                            if (onEdit != null) {
+                                RailTile(height = h, selected = false, description = editLabel, onClick = onEdit, modifier = size) {
+                                    Icon(painterResource(NectarIcons.Edit), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+                                }
+                            }
+                        }
+                        // The pencil shares the last place where both are wide enough to hit, so the others keep theirs.
+                        if (!pencilShares) pencil(Modifier)
+                        Row(Modifier.widthIn(max = RAIL_TILE_MAX_WIDTH), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (pencilShares) pencil(Modifier.weight(1f))
+                            RailTile(
+                                height = h,
+                                selected = false,
+                                description = exitFullScreenLabel,
+                                onClick = { exitFullScreen(fromManualCollapse = true) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                ExpandCollapseIcon(isFullScreen = true)
+                            }
                         }
                     }
                 }
@@ -1703,6 +1851,45 @@ internal fun PcMirrorView(
                 onBumpOverlay = { bumpOverlay() },
                 onStreamQuality = onStreamQuality,
                 onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
+            )
+        }
+
+        if (padShown) {
+            PcPadOverlay(
+                pcName = pcName,
+                shows = padShows,
+                access = padSays,
+                held = secureScreen != null,
+                controllerName = if (physicalGamepad.hasController) physicalGamepad.primaryName.orEmpty() else null,
+                choosing = padChoosing,
+                onChoosing = { padChoosing = it },
+                pad = { padDrawn },
+                onTouch = ::onPadTouch,
+                onPad = { padMouse = false },
+                onMouse = { padMouse = true },
+                onKeyboard = { showKeyboardBar = true },
+                onRightClick = { rightClick(onStatus) },
+                onEscape = { if (canSendInput) core.remoteKey(pcId, "escape", onStatus = onStatus) },
+                pointing = padPointing,
+                options = padOptions,
+                onOptions = { GamepadPrefs.setOptions(context, it) },
+                autoHide = autoHideGamepad,
+                onAutoHide = { GamepadPrefs.setAutoHideControls(context, it) },
+                onHideControls = {
+                    controlsHidden = true
+                    autoHiddenControls = false
+                },
+                onRetry = {
+                    padAccess = null
+                    padAttempt++
+                },
+                onOpenDownload = {
+                    swipeScope.launch { Toast.makeText(context, core.openLinkOnPc(pcId, DRIVER_DOWNLOAD), Toast.LENGTH_SHORT).show() }
+                },
+                onLeave = ::leavePad,
+                rumbling = padRumbling,
+                draft = padDraft?.let(PadArrangement::read),
+                onDraft = { padDraft = it?.write() },
             )
         }
 

@@ -80,6 +80,15 @@ pub enum Error {
     /// this PC now, so it doesn't take its mouse either.
     #[error("the phone asks before it shares its screen")]
     AsksFirst,
+    /// Another mouse is on the device, or its own is on yet another one, so it
+    /// doesn't take this one.
+    #[error("another mouse is on the device")]
+    PointerBusy,
+    /// The phone does as much for this PC as it does at once (a read of a photo or
+    /// video, [`Node::photo_read`](crate::Node::photo_read), or of its texts or
+    /// calls): asking again in a moment works.
+    #[error("the phone is busy")]
+    Busy,
     /// The PC won't start an unlock this phone asked for, or this phone
     /// didn't ask: the reason says which check failed (#981).
     #[error("can't unlock the PC: {0}")]
@@ -141,11 +150,31 @@ impl From<ProtocolError> for Error {
                 ErrorCode::NotFound => Error::NotFound,
                 ErrorCode::VersionTooOld => Error::VersionTooOld { side: Side::Local },
                 ErrorCode::Other(code) if code == crate::proximity::PHONE_AWAY => Error::PhoneAway,
-                other => Error::Protocol(format!("{other}: {msg}")),
+                ErrorCode::Other(code) if code == crate::pointer::ERR_POINTER_BUSY => Error::PointerBusy,
+                // Logged and shown: no more than a line of the other device's own words.
+                other => Error::Protocol(format!("{other}: {msg}").chars().take(200).collect()),
             },
             ProtocolError::Io(e) => Error::Network(e.to_string()),
             ProtocolError::Closed => Error::Offline,
             other => Error::Protocol(other.to_string()),
+        }
+    }
+}
+
+impl Error {
+    /// Whether a file wasn't written because another version of it is there than the ones it
+    /// may replace ([`crate::Node::storage_write_over`]).
+    pub fn is_another_version(&self) -> bool {
+        let code = nectarlink_protocol::messages::storage::CHANGED;
+        matches!(self, Error::Protocol(why) if why.strip_prefix(code).is_some_and(|rest| rest.starts_with(':')))
+    }
+
+    /// The answer to something a device is asked for again later: one that's
+    /// too busy now didn't refuse it, as `From` takes it to.
+    pub(crate) fn of_answer(err: ProtocolError) -> Self {
+        match err {
+            ProtocolError::Remote { code: ErrorCode::Busy, .. } => Error::Busy,
+            err => err.into(),
         }
     }
 }
@@ -192,6 +221,14 @@ mod chain_tests {
         fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
             Some(&self.0)
         }
+    }
+
+    #[test]
+    fn a_busy_device_doesnt_refuse() {
+        let remote = |code| ProtocolError::Remote { code, msg: "too many requests at once".into() };
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Busy)), Error::Busy));
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Denied)), Error::Denied));
+        assert!(matches!(Error::of_answer(remote(ErrorCode::Unsupported)), Error::Unsupported));
     }
 
     #[test]

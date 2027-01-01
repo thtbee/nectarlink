@@ -109,10 +109,12 @@ Check "the firewall lets phones in" ([bool](FirewallRule))
 Check "license notices are included" ((Get-Item (Join-Path $dir 'THIRD-PARTY-NOTICES.txt')).Length -gt 100KB)
 $task = UpdateTask
 Check "the update task is registered" ($null -ne $task)
-Check "the update task runs the installed app as SYSTEM" (
+$updater = Join-Path $dir 'updater\nectarlink-updater.exe'
+Check "the updater is in a folder of its own" (Test-Path $updater)
+Check "the update task runs the updater as SYSTEM" (
     $task.Definition.Principal.UserId -match '^(SYSTEM|S-1-5-18|NT AUTHORITY\\SYSTEM)$' -and
-    $task.Definition.Actions.Item(1).Path.Trim('"') -eq $exe -and
-    $task.Definition.Actions.Item(1).Arguments -eq '--update-service')
+    $task.Definition.Actions.Item(1).Path.Trim('"') -eq $updater -and
+    $task.Definition.Actions.Item(1).Arguments -eq '--service')
 # 4: the DACL. Signed-in users may read and run it, not change it. Windows
 # reports the rights it maps them to (GRGX comes back as 0x1200a9), so check
 # the access masks rather than the text.
@@ -172,6 +174,8 @@ Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
 Check "the app quits when asked" ($app.WaitForExit(15000))
 Check "it shut down cleanly" ($app.ExitCode -eq 0)
 
+# As the app leaves it beside a download (updater/download.rs).
+Set-Content (Join-Path $shared 'updates\update.sig.json') '{}'
 Write-Host "Uninstalling"
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
 # The uninstaller runs from a copy in %TEMP%, so it returns before it's done.
@@ -207,8 +211,10 @@ Check "the app is installed in the chosen folder" (Test-Path $customExe)
 Check "nothing went into Program Files" (-not (Test-Path $dir))
 Check "the chosen folder is locked like Program Files" (Test-Locked $custom)
 Check "the folder setup created above it is locked too" (Test-Locked $top)
-Check "an admin-only folder gets the update task" (
-    $null -ne ($task = UpdateTask) -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $customExe)
+$task = UpdateTask
+Check "an admin-only folder gets the update task" ($null -ne $task)
+$path = $task.Definition.Actions.Item(1).Path.Trim('"')
+Check "it runs the updater in the chosen folder ($path)" ((Test-Path $path) -and (Split-Path $path) -eq (Join-Path $custom 'updater'))
 Check "the chosen folder is remembered" ((Get-ItemProperty $reg).InstallDir -eq $custom -and (Get-ItemProperty $reg).AdminOnlyFolder -eq 1)
 $customEventLog = Get-ItemProperty $eventLogKey -ErrorAction SilentlyContinue
 Check "the unlock event log source points to the chosen folder" (
@@ -216,6 +222,8 @@ Check "the unlock event log source points to the chosen folder" (
     $customEventLog.EventMessageFile -eq (Join-Path $custom 'nectarlink_credprov.dll') -and
     $customEventLog.TypesSupported -eq 7)
 $updateLog = Join-Path ([IO.Path]::GetTempPath()) 'custom-update.progress'
+# Setup only adds to a file that starts like this, as its window makes it.
+Set-Content $updateLog 'nectarlink progress'
 $run = Start-Process $Setup -ArgumentList "/S /PROGRESS=$updateLog" -Wait -PassThru
 Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
 if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
@@ -228,6 +236,7 @@ if (Select-String -Path $updateLog -Pattern '^error ' -Quiet) {
 }
 Check "an update goes to the chosen folder" ((Test-Path $customExe) -and -not (Test-Path $dir) -and
     -not (Select-String -Path $updateLog -Pattern '^error ' -Quiet))
+Check "setup told how it went" (Select-String -Path $updateLog -Pattern '^done' -Quiet)
 Check "an update keeps the update task" ($null -ne (UpdateTask))
 Start-Process (Join-Path $custom 'uninstall.exe') -ArgumentList '/S' -Wait
 $deadline = (Get-Date).AddSeconds(60)

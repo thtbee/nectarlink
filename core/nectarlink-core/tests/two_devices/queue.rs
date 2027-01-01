@@ -62,7 +62,7 @@ async fn queue_survives_node_restart_and_delivers_on_reconnect() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
+async fn a_queued_file_goes_as_it_is_now_and_a_deleted_one_fails_cleanly() {
     use nectarlink_core::QueueStatus;
 
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -102,11 +102,14 @@ async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
         .node
         .send_files(
             phone_id,
-            vec![OutgoingFile {
-                name: "modified.txt".into(),
-                folder: None,
-                source: FileSource::Path(modified_path.clone()),
-            }],
+            vec![
+                outgoing(src.path(), "beside it.txt", b"unchanged"),
+                OutgoingFile {
+                    name: "modified.txt".into(),
+                    folder: None,
+                    source: FileSource::Path(modified_path.clone()),
+                },
+            ],
         )
         .await
         .unwrap();
@@ -128,27 +131,24 @@ async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
     std::fs::write(&modified_path, b"modified-after-queuing-different-length").unwrap();
 
     let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    let received = wait_transfer(&mut phone, &modified_id, "the changed file and its neighbour", saved).await;
+    let texts: Vec<Vec<u8>> = received.iter().map(|path| std::fs::read(path).unwrap()).collect();
+    assert_eq!(texts, [b"unchanged".to_vec(), b"modified-after-queuing-different-length".to_vec()]);
     let received =
         wait_transfer(&mut phone, &valid_id, "valid file still delivered past failed items", saved).await;
     assert_eq!(std::fs::read(&received[0]).unwrap(), b"good-bytes");
 
-    eventually("two items queued", || pc.node.send_queue(Some(phone_id)).unwrap().len() == 2).await;
+    eventually("one item queued", || pc.node.send_queue(Some(phone_id)).unwrap().len() == 1).await;
 
     let queue = pc.node.send_queue(Some(phone_id)).unwrap();
-    assert_eq!(queue.len(), 2);
     let missing_item = queue.iter().find(|i| i.id == missing_id).unwrap();
     assert!(matches!(
         &missing_item.status,
-        QueueStatus::Failed { error } if error.contains("File was deleted before sending: missing.txt")
-    ));
-    let modified_item = queue.iter().find(|i| i.id == modified_id).unwrap();
-    assert!(matches!(
-        &modified_item.status,
-        QueueStatus::Failed { error } if error.contains("File was modified before sending: modified.txt")
+        QueueStatus::Failed { why: nectarlink_core::NotSent::FileGone { name } } if name == "missing.txt"
     ));
 
-    // Clearing finished items removes both failed entries.
-    assert_eq!(pc.node.clear_finished_queue_items(Some(phone_id)).unwrap(), 2);
+    // Clearing finished items removes the failed entry.
+    assert_eq!(pc.node.clear_finished_queue_items(Some(phone_id)).unwrap(), 1);
     assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
 
     // Also verify retry_queue_item when a toggle caused a failure while queued:
@@ -608,7 +608,7 @@ async fn a_queued_link_whose_answer_is_lost_opens_once() {
     wait_online(&mut pc, phone_id).await;
     let failed = |pc: &TestDevice| {
         pc.node.send_queue(Some(phone_id)).unwrap().iter().any(|item| {
-            matches!(&item.status, QueueStatus::Failed { error } if error == "Sent, but the device didn't answer")
+            matches!(&item.status, QueueStatus::Failed { why: nectarlink_core::NotSent::NoAnswer })
         })
     };
     eventually("the queued link failed as unanswered", || failed(&pc)).await;
@@ -676,6 +676,39 @@ async fn a_queued_link_not_yet_written_when_the_session_ends_waits_and_opens_onc
     wait_online(&mut pc, phone_id).await;
     eventually("the queued link drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
     assert_eq!(*phone.platform.links.lock().unwrap(), [url]);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A device opens 30 links from another at once, then one a second. A longer queue waits
+/// for that instead of losing links: each opens once, in order, and what was queued behind
+/// them follows.
+#[tokio::test(flavor = "multi_thread")]
+async fn links_past_the_limit_wait_their_turn_and_each_opens_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let urls: Vec<String> = (0..34).map(|i| format!("https://example.com/many/{i}")).collect();
+    for url in &urls {
+        pc.node.open_link(phone_id, url.clone()).await.expect("queued while offline");
+    }
+    pc.node.send_clipboard(phone_id, "behind the links".into()).await.expect("queued while offline");
+
+    let started = tokio::time::Instant::now();
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("the queue empty", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    assert!(started.elapsed() >= Duration::from_secs(3), "the last ones waited: {:?}", started.elapsed());
+    assert_eq!(*phone.platform.links.lock().unwrap(), urls);
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["behind the links"]);
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

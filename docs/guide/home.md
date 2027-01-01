@@ -19,7 +19,7 @@ At **Small**, the phone card is one row, and Now playing gets a card of its own,
 The phone's screen in the picture shows the theme's colors. To show a picture there instead, go to **Settings › Appearance › Phone picture**:
 
 - **Theme** (the default) keeps the theme's look.
-- **Phone's wallpaper** shows each phone's own home-screen wallpaper. The phone sends a small copy when it connects and again when you change its wallpaper. It needs NectarLink 0.1.7 on the phone, and **Photos** on for that phone, on this PC and on the phone. On Android 13 and later the phone needs **All files access** to read its wallpaper; before Android 13 the photos permission is enough. The Google Play version can't read it on Android 13 and later. A live wallpaper keeps the theme's look. Under the setting, each phone that can't show its wallpaper says why.
+- **Phone's wallpaper** shows each phone's own home-screen wallpaper. The phone sends a small copy when it connects and again when you change its wallpaper. It needs NectarLink 0.1.7 on the phone, and **Photos** on for that phone, on this PC and on the phone. On Android 13 and later the phone needs **All files access** to read its wallpaper; before Android 13 the photos permission is enough. The Google Play version can't read it on Android 13 and later. A live wallpaper keeps the theme's look, and so does one with a style on it (such as **Blur** on OnePlus) when Android gives NectarLink another picture than the one you see. If your lock screen has the same picture, that one is shown, without the style. Under the setting, each phone that can't show its wallpaper says why.
 - **Custom image…** lets you pick a picture on this PC. It's cut to a phone screen's shape and shown for every phone.
 
 The battery ring and the text on the screen stay readable on any picture, and a new one fades in.
@@ -28,7 +28,7 @@ The battery ring and the text on the screen stay readable on any picture, and a 
 
 The first time you change a phone's Home, that phone keeps its own layout. A phone you haven't changed uses the default. With two or more phones paired, **Use for all phones** (in the bar you see while customizing) gives every phone the layout you're looking at.
 
-Layouts stay on this PC. They aren't synced to the phone or to other PCs, and unpairing a phone removes its layout.
+Layouts stay on this PC. They aren't synced to the phone or to other PCs, and unpairing a phone removes its layout, from either side.
 
 ## Changing a card from its menu
 
@@ -65,7 +65,7 @@ Phone controls shows small toggles, all the same size, in the order you chose: t
 
 - A phone setting the phone doesn't allow shows a lock. Click it to see why.
 - **Video** stays dimmed until a video plays on this PC. Hover over it to see why.
-- **Mic** starts and stops the phone's microphone, the same as **Phone as microphone** in **Settings › Sound and media**. Tap **Start** on the phone when it asks. One phone at a time: starting it here stops another phone's. When this phone can't, **Mic** is dimmed, with why under the toggles. If you had already arranged Home, add it with **Choose what it shows…**.
+- **Mic** starts and stops the phone's microphone, the same as **Phone as microphone** in **Settings › Sound and media**. Tap **Start** on the phone when it asks. One phone at a time: starting it here stops another phone's. When another phone starts its microphone by itself, the one in use stays, and a notification offers **Switch**. When this phone can't, **Mic** is dimmed, with why under the toggles. If you had already arranged Home, add it with **Choose what it shows…**.
 - Hover over **Speaker**, **Video**, **Phone sound** or **Mic** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
 - **Phone sound** shows while the phone can send its sound. While it plays, a **Phone sound volume** slider shows under the toggles.
 - **Small** shows only the toggles, all of them. **Medium** adds the **Phone sound volume** slider. **Large** adds **Ring**, **Vibrate** and **Silent**, the volumes (media, ring, notification and alarm), **Brightness** and **Automatic brightness**. What the phone can't change is greyed, with why under it.
@@ -74,7 +74,7 @@ Phone controls shows small toggles, all the same size, in the order you chose: t
 
 ## Customizing
 
-Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
+Click the pencil (**Customize Home**) at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
 
 - **Move a card:** drag it from anywhere on the card. The other cards make room, and a soft outline shows where it will land. Let go and it settles there. `Esc` while you're still holding it puts it back. Near the top or bottom of the window, Home scrolls.
 - **Resize a card:** drag its left or right edge to make it wider or narrower, a column at a time. Drag its bottom edge to step through its sizes. The corner does both. A small label says what you'll get, such as **Large · 7 columns**.

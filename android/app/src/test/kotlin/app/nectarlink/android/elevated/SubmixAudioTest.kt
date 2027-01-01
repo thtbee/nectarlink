@@ -5,7 +5,7 @@ package app.nectarlink.android.elevated
 import android.app.Application
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import app.nectarlink.android.elevated.InputServer.SubmixWay
+import app.nectarlink.android.elevated.HelperSound.SubmixWay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,7 +32,7 @@ class SubmixAudioTest {
             SubmixWay.LEGACY_SOURCE,
         )
         for (sdk in listOf(31, 35, 37)) {
-            assertEquals("sdk=$sdk", expected, InputServer.submixWays(sdk))
+            assertEquals("sdk=$sdk", expected, HelperSound.submixWays(sdk))
         }
     }
 
@@ -44,28 +44,28 @@ class SubmixAudioTest {
             SubmixWay.LEGACY_SOURCE,
         )
         for (sdk in listOf(26, 29, 30)) {
-            assertEquals("sdk=$sdk", expected, InputServer.submixWays(sdk))
+            assertEquals("sdk=$sdk", expected, HelperSound.submixWays(sdk))
         }
     }
 
     @Test
     fun buildSubmixAttributesSetsRemoteSubmixPresetAndFixedVolumeTag() {
         val frameworkTag = AudioRecord::class.java.getField("SUBMIX_FIXED_VOLUME").get(null) as String
-        assertEquals(frameworkTag, InputServer.SUBMIX_FIXED_VOLUME_TAG)
+        assertEquals(frameworkTag, HelperSound.SUBMIX_FIXED_VOLUME_TAG)
 
-        val fixed = InputServer.buildSubmixAttributes(fixedVolume = true)
+        val fixed = HelperSound.buildSubmixAttributes(fixedVolume = true)
         val fixedPreset = fixed.javaClass.getMethod("getCapturePreset").invoke(fixed) as Int
         @Suppress("UNCHECKED_CAST")
         val fixedTags = fixed.javaClass.getMethod("getTags").invoke(fixed) as Set<String>
         assertEquals(MediaRecorder.AudioSource.REMOTE_SUBMIX, fixedPreset)
-        assertTrue("fixedVolume tag must be set", InputServer.SUBMIX_FIXED_VOLUME_TAG in fixedTags)
+        assertTrue("fixedVolume tag must be set", HelperSound.SUBMIX_FIXED_VOLUME_TAG in fixedTags)
 
-        val plain = InputServer.buildSubmixAttributes(fixedVolume = false)
+        val plain = HelperSound.buildSubmixAttributes(fixedVolume = false)
         val plainPreset = plain.javaClass.getMethod("getCapturePreset").invoke(plain) as Int
         @Suppress("UNCHECKED_CAST")
         val plainTags = plain.javaClass.getMethod("getTags").invoke(plain) as Set<String>
         assertEquals(MediaRecorder.AudioSource.REMOTE_SUBMIX, plainPreset)
-        assertFalse("plain attributes must not set fixedVolume", InputServer.SUBMIX_FIXED_VOLUME_TAG in plainTags)
+        assertFalse("plain attributes must not set fixedVolume", HelperSound.SUBMIX_FIXED_VOLUME_TAG in plainTags)
     }
 
     @Test
@@ -75,8 +75,8 @@ class SubmixAudioTest {
         var allFailed = false
         var reportedWay: SubmixWay? = null
 
-        val started = InputServer.startSubmixRecorder(
-            ways = InputServer.submixWays(35),
+        val started = HelperSound.startSubmixRecorder(
+            ways = HelperSound.submixWays(35),
             open = { way ->
                 tried += way
                 when (way) {
@@ -109,7 +109,7 @@ class SubmixAudioTest {
         val first = IllegalStateException("shell failed")
         val last = IllegalStateException("legacy failed")
 
-        val started = InputServer.startSubmixRecorder(
+        val started = HelperSound.startSubmixRecorder(
             ways = listOf(SubmixWay.SHELL_FIXED_VOLUME, SubmixWay.LEGACY_SOURCE),
             open = { it },
             start = { way -> throw if (way == SubmixWay.SHELL_FIXED_VOLUME) first else last },
@@ -134,7 +134,7 @@ class SubmixAudioTest {
 
     @Test
     fun streamDeviceAudioDoesNotTakeInjectorOrPressVolumeUp() {
-        val methods = InputServer::class.java.declaredMethods
+        val methods = InputServer::class.java.declaredMethods + HelperSound::class.java.declaredMethods
         assertTrue(
             "raiseSubmixVolume must not exist (injected KEYCODE_VOLUME_UP raised phone volume to 100%, #1550)",
             methods.none { it.name == "raiseSubmixVolume" },

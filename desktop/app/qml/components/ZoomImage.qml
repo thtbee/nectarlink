@@ -12,6 +12,12 @@ import app.nectarlink
 Item {
     id: root
     property alias source: picture.source
+    // A small one of it that's there already, shown until the picture is (a
+    // thumbnail, read as the grid reads it: then it's there at once).
+    property alias preview: small.source
+    property alias previewSize: small.sourceSize
+    // The picture as it's painted, for what flies out of its thumbnail (Opener).
+    readonly property alias paper: paper
     readonly property alias status: picture.status
     readonly property alias zoom: image.zoom
     readonly property alias panX: image.panX
@@ -130,10 +136,11 @@ Item {
         id: image
         objectName: "zoomImage"
         // How much bigger or smaller the picture is drawn to fit.
-        readonly property real fit: picture.implicitWidth > 0 && picture.implicitHeight > 0
-            ? Math.min(width / picture.implicitWidth, height / picture.implicitHeight) : 0
-        readonly property real paintedWidth: picture.implicitWidth * fit
-        readonly property real paintedHeight: picture.implicitHeight * fit
+        readonly property Item measured: small.status === Image.Ready && picture.status !== Image.Ready ? small : picture
+        readonly property real fit: measured.implicitWidth > 0 && measured.implicitHeight > 0
+            ? Math.min(width / measured.implicitWidth, height / measured.implicitHeight) : 0
+        readonly property real paintedWidth: measured.implicitWidth * fit
+        readonly property real paintedHeight: measured.implicitHeight * fit
         property real zoom: 1
         onZoomChanged: {
             if (zoom > 2)
@@ -199,28 +206,41 @@ Item {
 
         // Sized by hand: with PreserveAspectFit, Qt reads the picture so it
         // covers sourceSize, a small one blown up and a long one far too big.
-        Image {
-            id: picture
+        Item {
+            id: paper
             anchors.centerIn: parent
             width: image.paintedWidth
             height: image.paintedHeight
-            autoTransform: true
-            asynchronous: true
-            sourceSize: Qt.size(root.readSize, root.readSize)
-            smooth: true
-            mipmap: true
-        }
-        // The whole picture over the reduced one while it's looked at up
-        // close; one too large to open just stays reduced.
-        Image {
-            objectName: "zoomImageWhole"
-            anchors.fill: parent
-            visible: status === Image.Ready
-            autoTransform: true
-            asynchronous: true
-            source: root.closeUp && root.reduced && picture.status === Image.Ready ? picture.source : ""
-            fillMode: Image.PreserveAspectFit
-            mipmap: true
+            Image {
+                id: small
+                objectName: "zoomImagePreview"
+                anchors.fill: parent
+                visible: picture.status !== Image.Ready
+                autoTransform: true
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+            }
+            Image {
+                id: picture
+                anchors.fill: parent
+                autoTransform: true
+                asynchronous: true
+                sourceSize: Qt.size(root.readSize, root.readSize)
+                smooth: true
+                mipmap: true
+            }
+            // The whole picture over the reduced one while it's looked at up
+            // close; one too large to open just stays reduced.
+            Image {
+                objectName: "zoomImageWhole"
+                anchors.fill: parent
+                visible: status === Image.Ready
+                autoTransform: true
+                asynchronous: true
+                source: root.closeUp && root.reduced && picture.status === Image.Ready ? picture.source : ""
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+            }
         }
     }
 }

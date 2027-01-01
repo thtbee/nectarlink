@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use zbus::blocking::connection::Builder;
+use zbus::connection::Builder;
 
 use super::*;
 use crate::linux::tests::TestBus;
@@ -81,7 +81,7 @@ impl Gatt {
     async fn register_application(
         &self,
         app: OwnedObjectPath,
-        _options: HashMap<String, OwnedValue>,
+        _options: HashMap<String, OwnedVariant>,
         #[zbus(header)] header: zbus::message::Header<'_>,
         #[zbus(connection)] conn: &zbus::Connection,
     ) -> Result<(), HelloError> {
@@ -118,7 +118,7 @@ impl Advertiser {
     async fn register_advertisement(
         &self,
         ad: OwnedObjectPath,
-        _options: HashMap<String, OwnedValue>,
+        _options: HashMap<String, OwnedVariant>,
         #[zbus(header)] header: zbus::message::Header<'_>,
         #[zbus(connection)] conn: &zbus::Connection,
     ) -> Result<(), HelloError> {
@@ -138,7 +138,7 @@ impl Advertiser {
         let ids = Vec::<String>::try_from(props["ServiceUUIDs"].try_clone().unwrap()).unwrap();
         assert!(ids.is_empty() || ids == [IDS.service]);
         let data =
-            HashMap::<String, OwnedValue>::try_from(props["ServiceData"].try_clone().unwrap()).unwrap();
+            HashMap::<String, OwnedVariant>::try_from(props["ServiceData"].try_clone().unwrap()).unwrap();
         if let Some(value) = data.get(IDS.service) {
             assert_eq!(super::super::value_bytes(value).as_deref(), Some(&SERVICE_DATA[..]));
         }
@@ -191,17 +191,15 @@ impl Headset {
 
 fn bluez(bus: &TestBus, given: Given) -> (Connection, Core) {
     let core: Core = Arc::new(Mutex::new(given));
-    let conn = Builder::address(bus.address.as_str())
-        .and_then(|b| b.serve_at("/", zbus::fdo::ObjectManager))
-        .and_then(|b| b.serve_at("/org/bluez", Agents(core.clone())))
-        .and_then(|b| b.serve_at(ADAPTER_PATH, Adapter(core.clone())))
-        .and_then(|b| b.serve_at(ADAPTER_PATH, Gatt(core.clone())))
-        .and_then(|b| b.serve_at(ADAPTER_PATH, Advertiser(core.clone())))
-        .and_then(|b| b.serve_at(HEADSET_PATH, Headset))
-        .and_then(|b| b.name(BLUEZ))
-        .and_then(|b| b.build())
-        .unwrap();
-    (conn, core)
+    let builder = Builder::address(bus.address.as_str())
+        .serve_at("/", zbus::fdo::ObjectManager)
+        .serve_at("/org/bluez", Agents(core.clone()))
+        .serve_at(ADAPTER_PATH, Adapter(core.clone()))
+        .serve_at(ADAPTER_PATH, Gatt(core.clone()))
+        .serve_at(ADAPTER_PATH, Advertiser(core.clone()))
+        .serve_at(HEADSET_PATH, Headset)
+        .name(BLUEZ);
+    (Connection::open(builder).unwrap(), core)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -250,7 +248,7 @@ impl Desk for TestDesk {
 fn write(conn: &Connection, core: &Core, hello: &[u8]) -> Result<(), String> {
     let app = given(core).app.clone().unwrap();
     let device = ObjectPath::from_static_str_unchecked(DEVICE_PATH);
-    let options = HashMap::from([("device", Value::from(device)), ("type", Value::from("request"))]);
+    let options = HashMap::from([("device", Variant::from(device)), ("type", Variant::from("request"))]);
     let body = (hello, options);
     let wrote = conn.call_method(Some(app.as_str()), HELLO_PATH, Some(CHARACTERISTIC), "WriteValue", &body);
     wrote.map(drop).map_err(|e| kind(&e))
@@ -259,7 +257,7 @@ fn write(conn: &Connection, core: &Core, hello: &[u8]) -> Result<(), String> {
 fn changed(conn: &Connection, interface: &str, name: &str, value: bool) {
     let path = if interface == ADAPTER { ADAPTER_PATH } else { DEVICE_PATH };
     let gone: [&str; 0] = [];
-    let body = (interface, HashMap::from([(name, Value::from(value))]), gone.as_slice());
+    let body = (interface, HashMap::from([(name, Variant::from(value))]), gone.as_slice());
     conn.emit_signal(None::<&str>, path, PROPERTIES, "PropertiesChanged", &body).unwrap();
 }
 
@@ -293,11 +291,10 @@ fn an_iphone_says_who_it_is_and_is_rung() {
     let rule = zbus::MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
         .sender(app)
-        .unwrap()
         .path(RING_PATH)
-        .unwrap()
-        .build();
-    let mut signals = MessageIterator::for_match_rule(rule, &conn, Some(8)).unwrap();
+        .build()
+        .unwrap();
+    let mut signals = conn.matching(rule, 8).unwrap();
     for ring in [[3_u8; 16], [4; 16]] {
         assert!(bell.ring(DEVICE_PATH, &ring));
         let signal = signals.next().unwrap().unwrap();

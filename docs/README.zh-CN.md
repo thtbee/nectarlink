@@ -37,14 +37,16 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 
 | | 下载 | 需要 |
 |---|---|---|
-| **Windows (x64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x64-setup.exe) | Windows 10 (2004+) 或 11，64 位 Intel 或 AMD |
-| **Windows (ARM64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-arm64-setup.exe) | Windows 11 on ARM（Snapdragon） |
-| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-macos-universal.dmg) | macOS 14.4 或更新，Apple 芯片或 Intel。尚未由 Apple 签名：首次打开请看[入门指南](guide/getting-started.md) |
-| **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
-| **Linux (ARM64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink_0.1.7_arm64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/nectarlink-0.1.7-1.aarch64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-aarch64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-linux-aarch64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 ARM |
-| **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.7/Nectarlink-0.1.7-android.apk) | Android 8.0 或更新 |
+| **Windows (x64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x64-setup.exe) | Windows 10 (2004+) 或 11，64 位 Intel 或 AMD |
+| **Windows (ARM64)** | [安装程序 (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-arm64-setup.exe) | Windows 11 on ARM（Snapdragon） |
+| **Mac（预览版）** | [磁盘镜像 (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-macos-universal.dmg) | macOS 14.4 或更新，Apple 芯片或 Intel。尚未由 Apple 签名：首次打开请看[入门指南](guide/getting-started.md) |
+| **Linux (x86_64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_amd64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.x86_64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x86_64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-x86_64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 Intel 或 AMD |
+| **Linux (ARM64)** | [一条命令](#on-linux)，或 [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_arm64.deb)、[.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.aarch64.rpm)、[AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-aarch64.AppImage) 或 [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-aarch64.tar.gz) | Ubuntu 24.04 或更新、Debian 13、Fedora 40 或更新，64 位 ARM |
+| **Android** | [应用 (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk) | Android 8.0 或更新 |
 
 应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。Mac 版暂时还不会自动更新：请直接用新版本覆盖安装。
+
+GitHub 很慢或打不开？[nectarlink.org/zh-CN/download](https://nectarlink.org/zh-CN/download#mirror) 提供同样的文件，从项目自己的地址 `downloads.nectarlink.org` 下载。
 
 <a id="on-linux"></a>
 
@@ -57,6 +59,22 @@ curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install
 ```
 
 它会为你的系统挑选合适的包（apt 用 .deb，dnf 或 zypper 用 .rpm，其它系统用 tarball），先对照该版本发布的 SHA-256 校验再连同依赖一起安装。接着它还会把手机配置为摄像头、配置为键鼠、只对本地网络放行防火墙。要全部卸载，在命令末尾用 `sh -s -- --uninstall` 代替 `sh` 即可。细节见 [Linux 安装指南](guide/getting-started.md#on-linux)。
+
+如果你更喜欢 Flatpak，社区软件源 [FlatPark](https://flatpark.org/apps/org.nectarlink.desktop/) 为 64 位 Intel 和 AMD 电脑打包了正式版：
+
+```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark org.nectarlink.desktop
+```
+
+在那里，有些功能需要额外权限，有些无法使用：见 [Flatpak（来自 FlatPark）](guide/getting-started.md#flatpak-from-flatpark)。
+
+社区里还有其他人打包 NectarLink。Arch 用户可以用 AUR 中的 [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink-bin)，由 nagar 和 crux 维护。在 64 位 Intel 和 AMD 的 Debian 和 Ubuntu 上，装好 [deb-get](https://github.com/wimpysworld/deb-get)（由 Martin Wimpress 和贡献者维护）后运行 `deb-get install nectarlink`。Nix flake 由我们自己维护：见[使用 Nix](#使用-nix)。
+
+### 在 Android 上使用 Obtainium
+
+如果你用 [Obtainium](https://github.com/ImranR98/Obtainium) 更新应用，可以在手机上[把 NectarLink 添加进去](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.nectarlink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fthtbee%2Fnectarlink%22%2C%22author%22%3A%22thtbee%22%2C%22name%22%3A%22NectarLink%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ENectarlink-%5B0-9.%5D%2B-android%5B.%5Dapk%24%5C%22%7D%22%7D)。它从 GitHub Releases 获取同一个 APK，不含 Nightly。
 
 > [!NOTE]
 > SmartScreen 第一次运行 Windows 安装程序时可能弹出警告，因为它还没有代码签名：选择 **More info**，再点 **Run anyway**。在 Android 上，安装时按提示允许你的浏览器或文件管理器安装应用。
@@ -98,18 +116,18 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - **手机控制**：在电脑上管理勿扰、响铃、音量、手电筒、亮度、Wi-Fi 和蓝牙。
 
 **在手机上使用电脑**
-- **触控板、空射鼠标、键盘、语音输入和演示遥控。**
+- **触控板、空中鼠标、键盘、语音输入和演示遥控。**
 - **在手机上看到电脑屏幕**，并可用手机操控。
 - **Deck**：为电脑打造的 Stream Deck 风格按钮网格（媒体、快捷方式、应用、OBS Studio、命令），带实时音量和静音。
 - **锁定、睡眠和唤醒**电脑。
 
 **摄像头和声音**
 - 手机作为**摄像头**，可用于 Zoom、Teams、Meet、OBS 和系统相机应用。
-- **连续互通相机**：用手机拍照或扫描文档，直接出现在电脑的剪贴板上。
+- **拍照和扫描文档**：用手机拍照或扫描文档，直接出现在电脑的剪贴板上。
 - 手机作为电脑的**扬声器**，还有**录音机**，录音直接保存到电脑。
 - 手机上播放的声音直接传到电脑，无需投屏窗口。
 - 手机作为**麦克风**，供 Discord、Zoom、OBS 或 Teams 使用，通过 VB-CABLE 等虚拟声卡。
-- **在手机上播放**：把电脑正在播放的视频无缝搬到手机上继续看。
+- **在手机上播放**：把电脑正在播放的视频搬到手机上继续看。
 
 **以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、带剪贴板历史的滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接诊断（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语、法语和波斯语。
 
@@ -120,10 +138,10 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 | 配对与双向 TLS | 是 | 是 | 是 |
 | 文件与文件夹传输 | 是 | 是 | 是 |
 | 照片浏览与下载 | 是 | 是 | 是 |
-| 连续互通相机 | 是 | 是 | 是 |
+| 拍照和扫描文档 | 是 | 是 | 是 |
 | 通话与短信查看 | 是 | 是 | 是 |
 | 手机快捷开关与音量 | 是 | 是 | 是 |
-| 剪贴板文本与图片同步 | 是 | 是 | 是（双向文本、接收图片） |
+| 剪贴板文本与图片同步 | 是 | 是 | 是 |
 | 系统通知 | 是 | 是 | 是（系统横幅） |
 | 手机屏幕镜像 | 是 | 是 | 是（H.264） |
 | 屏幕录制（MP4） | 是 | 是 | 是（H.264） |
@@ -134,11 +152,11 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 ## 隐私优先的设计
 
 - **本地优先。** 设备直接通过你的网络、USB 线或 Tailscale 通信。一切都不经过服务器，也没有账号。
-- **端到端加密。** 每条连接都是带 TLS 1.3 的 QUIC，用配对时交换的设备密钥认证。密钥受 Windows DPAPI、macOS Keychain 和 Android Keystore 保护；Linux 目前仅靠文件权限。
+- **端到端加密。** 每条连接都是带 TLS 1.3 的 QUIC，用配对时交换的设备密钥认证。密钥受 Windows DPAPI、macOS Keychain 和 Android Keystore 保护；Linux 靠文件权限保护，你也可以打开密钥环保护。
 - **共享内容由你决定。** 每台已配对设备都有各自的功能开关。对电脑的远程控制、shell 命令和手机存储默认关闭，直到你主动开放。
-- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭）、一个可关闭的每日计数、你选择发送的问题报告，以及在你打开时的**移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
+- **唯一的联网流量**是访问 GitHub 的更新检查（可关闭；无法访问 GitHub 时改用项目自己的 `downloads.nectarlink.org`）、一个可关闭的每日计数、你选择发送的问题报告，以及在你打开时的**通过移动数据连接**，它会中继那些它读不了的加密流量。语音输入使用手机自带的语音识别，可能由手机识别服务的厂商服务器处理。
 
-每日计数会发送应用版本和渠道、平台、系统版本、Android 上的手机品牌和型号，以及前一天各功能的成功与失败次数。它带有一个随机的 128 位 ID，只用于统计安装数量。电脑版和 GitHub 版默认开启，F-Droid 版默认关闭。Google Play 版在你第一次打开时询问一次，你同意前一直关闭。调试版什么都不发送。Android 在安装后或你打开它后，等一天才发送第一次计数。在 **设置 › 存储与隐私** 里关闭 **发送每日计数** 会删除这个 ID，重新打开会生成新的 ID。电脑上的打包者可以设置 `NECTARLINK_NO_DAILY_COUNT=1`。
+每日计数会发送应用版本和渠道、平台、系统版本、Android 上的手机品牌和型号，以及前一天各功能的成功与失败次数。它带有一个随机的 128 位 ID，只为这项计数而生成。为了统计一周内有多少部不同的手机连接过已配对的设备，报告服务还会随手机 ID 的带密钥哈希保存它前一天是否连接过：只有“是”或“否”，30 天后删除。每日计数在电脑版和 GitHub 版默认开启，在 F-Droid 版默认关闭。Google Play 版在你第一次打开时询问一次，你同意前一直关闭。调试版什么都不发送。Android 在安装后或你打开它后，等一天才发送第一次计数。在 **设置 › 存储与隐私** 里关闭 **发送每日计数** 会删除这个 ID，重新打开会生成新的 ID。电脑上的打包者可以设置 `NECTARLINK_NO_DAILY_COUNT=1`。
 
 细节见[隐私与安全](guide/privacy-and-security.md)和[安全模型](technical/security-model.md)。
 
@@ -215,6 +233,7 @@ desktop/
   shellmenu/             Windows Explorer context-menu send handler        (GPL)
   thumbprov/             Windows Explorer thumbnail provider for phone files (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
+  plasma/                Widget for KDE Plasma 6                           (GPL)
   packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
@@ -278,7 +297,7 @@ nix run .#cli                     # 运行 CLI 客户端
 nix develop                       # 进入开发环境
 ```
 
-x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` Cachix 缓存](https://nectarlink.cachix.org)里，Nix 会直接下载，而不是本地构建那约二十分钟。按标签运行发布版，例如 `nix run github:thtbee/nectarlink/v0.1.7`；使用缓存有两种方式：
+x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` Cachix 缓存](https://nectarlink.cachix.org)里，Nix 会直接下载，而不是本地构建那约二十分钟。按标签运行发布版，例如 `nix run github:thtbee/nectarlink/v0.1.8`；使用缓存有两种方式：
 
 - **Nix 询问时点“是”。** flake 在 `nixConfig` 里声明了这个缓存，Nix 会问一次是否信任它。你的用户需要在 `trusted-users` 里，或者传 `--accept-flake-config`。
 - **或者永久添加**：用 [Cachix](https://docs.cachix.org/installation) 执行 `cachix use nectarlink`。没有 Cachix，就自己把它加进 `/etc/nix/nix.conf`（或 NixOS 的 `nix.settings`）：

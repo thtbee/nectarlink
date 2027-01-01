@@ -65,9 +65,24 @@ class MirrorConsentTest {
 
     @Test
     fun theSoundIsExplainedOtherwise() {
-        assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = false, askOn = false))
+        assertEquals(
+            Step.ExplainSound,
+            MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = false, askOn = false, canCaptureSound = false),
+        )
         assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = true))
         assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = true, askOn = true))
+    }
+
+    /** "Always allow this PC" promises no more questions: only Android's own is left, as after an Allow in the notification. */
+    @Test
+    fun alwaysAllowNeverAsksMoreThanAllow() {
+        for (audio in listOf(false, true)) for (canCapture in listOf(false, true)) for (play in listOf(false, true)) {
+            fun step(answered: Boolean) = MirrorRequests.firstStep(
+                audio, openedUnasked = false, byHelper = false, askOn = false,
+                canCaptureSound = canCapture, play = play, answered = answered,
+            )
+            assertEquals("audio $audio, may record $canCapture, play $play", step(answered = true), step(answered = false))
+        }
     }
 
     @Test
@@ -76,13 +91,38 @@ class MirrorConsentTest {
         assertEquals(R.string.mirror_request_text, MirrorRequests.requestText(soundOnly = false, askOn = true))
         // The sound's line says already that Android asks.
         assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = false))
-        assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = true))
+        assertEquals(R.string.mirror_ask_sound_text, MirrorRequests.requestText(soundOnly = true, askOn = true))
     }
 
     @Test
     fun aTappedRequestGoesStraightToAndroidsPrompt() {
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true))
         assertEquals(Step.Share, MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = false))
+    }
+
+    @Test
+    fun aTapOnTheRequestAsksWhereAndroidDoesnt() {
+        assertEquals(
+            Step.Ask,
+            MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true, promptWaived = true),
+        )
+        // Nor in the Play build while Elevated runs: the screen goes through that.
+        assertEquals(
+            Step.Ask,
+            MirrorRequests.firstStep(audio = false, openedUnasked = false, byHelper = false, askOn = true, play = true, elevated = true),
+        )
+    }
+
+    @Test
+    fun anAnswerInTheNotificationIsntAskedForAgain() {
+        fun answered(audio: Boolean, canCaptureSound: Boolean = true, play: Boolean = false) = MirrorRequests.firstStep(
+            audio, openedUnasked = false, byHelper = false, askOn = false, canCaptureSound = canCaptureSound, play = play, answered = true,
+        )
+        assertEquals(Step.Share, answered(audio = false))
+        assertEquals(Step.Share, answered(audio = true))
+        // Android asks for the sound's permission next, so it's explained first.
+        assertEquals(Step.ExplainSound, answered(audio = true, canCaptureSound = false))
+        assertEquals(Step.ExplainSound, answered(audio = true, play = true))
     }
 
     @Test
@@ -105,10 +145,12 @@ class MirrorConsentTest {
             Step.Ask,
             MirrorRequests.firstStep(audio = false, openedUnasked = true, byHelper = false, askOn = true, promptWaived = true),
         )
-        // Without a waived prompt, Android consent still explains sound first.
+        // Without a waived prompt, the sound is explained until its permission is there.
         assertEquals(
             Step.ExplainSound,
-            MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = false, promptWaived = false),
+            MirrorRequests.firstStep(
+                audio = true, openedUnasked = true, byHelper = false, askOn = false, promptWaived = false, canCaptureSound = false,
+            ),
         )
     }
 

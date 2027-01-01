@@ -144,6 +144,7 @@ fn file(dir: &tempfile::TempDir) -> crate::QueuePayload {
             size: meta.len(),
             mtime_ms: crate::store::file_mtime_ms(&meta),
             staged: false,
+            resolved: false,
             blake3: None,
         }],
         share_on_arrival: false,
@@ -190,7 +191,7 @@ async fn what_waited_two_weeks_for_an_iphone_is_dropped_and_said() {
             dropped.push((item.id, item.title, item.status, link));
         }
     }
-    let expired = || crate::QueueStatus::Expired { error: "Expired (waited more than 14 days)".into() };
+    let expired = || crate::QueueStatus::Expired { why: crate::NotSent::ExpiredTwoWeeks };
     let expected: Vec<(String, String, crate::QueueStatus, Option<String>)> = vec![
         ("old film".into(), "Holiday.mp4".into(), expired(), None),
         ("old link".into(), "NectarLink".into(), expired(), Some("https://nectarlink.org".into())),
@@ -232,10 +233,7 @@ async fn nothing_changes_for_what_waits_for_an_android_phone() {
     assert_eq!(item.expires_at, now - DAY);
     let _ = node.expire_stale_queue_items().unwrap();
     let item = node.shared.store.get_queue_item("film").unwrap().unwrap().0;
-    assert_eq!(
-        item.status,
-        crate::QueueStatus::Expired { error: "Expired (waited more than 7 days)".into() }
-    );
+    assert_eq!(item.status, crate::QueueStatus::Expired { why: crate::NotSent::ExpiredWeek });
     while let Ok(event) = events.try_recv() {
         assert!(!matches!(event, NodeEvent::QueueDropped { .. }), "{event:?}");
     }

@@ -36,6 +36,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Phone screen on this PC"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -46,8 +47,8 @@ SettingsSection {
                         : Preferences.mirrorQuality === "smoother"
                         ? qsTranslate("SettingsPage", "A softer picture that holds up better on weak Wi-Fi.")
                         : Preferences.mirrorQuality === "adaptive"
-                        ? qsTranslate("SettingsPage", "Starts at Balanced and lowers the picture while this PC can't keep up, then goes back up once it can.")
-                        : qsTranslate("SettingsPage", "For the phone's screen and app windows, from the next time you open them.")
+                        ? qsTranslate("SettingsPage", "Lowers the picture quality while this PC can't keep up.")
+                        : qsTranslate("SettingsPage", "Applies the next time you open a window.")
                     Segmented {
                         options: [
                             { value: "balanced", label: qsTranslate("SettingsPage", "Balanced") },
@@ -69,7 +70,7 @@ SettingsSection {
                         ? qsTranslate("SettingsPage", "Smoother motion where the phone's screen refreshes that fast. Uses more battery, Wi-Fi and PC.")
                         : Preferences.mirrorFps < 60
                         ? qsTranslate("SettingsPage", "Half the frames: easier on the phone's battery and weak Wi-Fi.")
-                        : qsTranslate("SettingsPage", "For the phone's screen and app windows, from the next time you open them.")
+                        : qsTranslate("SettingsPage", "Applies the next time you open a window.")
                     Segmented {
                         options: [
                             { value: "30", label: "30" },
@@ -86,7 +87,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.keyboard
                     title: qsTranslate("SettingsPage", "Enter sends messages")
-                    description: Format.withKeys(qsTranslate("SettingsPage", "When you type on the phone from this PC, Enter presses the app's Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone."))
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Enter sends messages")
                         checked: Preferences.enterSends
@@ -100,7 +101,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.settingsPointer
                     title: qsTranslate("SettingsPage", "Right-click is a long press")
-                    description: qsTranslate("SettingsPage", "In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
+                    description: qsTranslate("SettingsPage", "For menus and selecting. Esc is Back. Shift+click is a long press either way.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Right-click is a long press")
                         checked: Preferences.rightClickLongPress
@@ -109,6 +110,56 @@ SettingsSection {
                 }
 
                 Divider { width: parent.width }
+
+                // #1856. Touch stays the default: every app knows a finger.
+                ListRow {
+                    objectName: "mirrorMouseRow"
+                    // The phones that are here and take only taps, whatever this says.
+                    readonly property string tapsOnly: {
+                        AppController.capsRevision
+                        if (!Preferences.mirrorMouse || !settingsLogic)
+                            return ""
+                        return settingsLogic.devices.filter((d) => d.online && d.role !== "pc" && !Mirror.takesMouse(d.id))
+                            .map((d) => d.name).join(", ")
+                    }
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsPointer
+                    title: qsTranslate("SettingsPage", "Real mouse in apps")
+                    newKey: "mirror-mouse"
+                    description: qsTranslate("SettingsPage", "Apps get hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.")
+                    reason: tapsOnly.length > 0
+                        ? qsTranslate("SettingsPage", "Still a finger on %1: it needs Elevated and NectarLink 0.1.9.").arg(tapsOnly) : ""
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Real mouse in apps")
+                        checked: Preferences.mirrorMouse
+                        onToggled: (on) => Preferences.mirrorMouse = on
+                    }
+                }
+
+                Divider { width: parent.width }
+
+                // Only with a phone here that says it can, or to turn it off again.
+                ListRow {
+                    id: phoneDesktopRow
+                    objectName: "phoneDesktopRow"
+                    readonly property bool offered: {
+                        AppController.capsRevision
+                        return !!settingsLogic && settingsLogic.devices.some((d) => d.online && d.role !== "pc" && Mirror.offersDesktop(d.id))
+                    }
+                    visible: offered || Preferences.phoneDesktop
+                    width: parent.width
+                    iconPath: StrokeIcons.desktop
+                    title: qsTranslate("SettingsPage", "Phone's desktop in a window")
+                    newKey: "phone-desktop"
+                    description: qsTranslate("SettingsPage", "A button on Apps opens the phone's own desktop, such as Samsung DeX. Still a trial: it may not come up on every phone.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Phone's desktop in a window")
+                        checked: Preferences.phoneDesktop
+                        onToggled: (on) => Preferences.phoneDesktop = on
+                    }
+                }
+
+                Divider { width: parent.width; visible: phoneDesktopRow.visible }
 
                 ListRow {
                     width: parent.width
@@ -129,7 +180,7 @@ SettingsSection {
                     iconPath: StrokeIcons.more
                     title: qsTranslate("SettingsPage", "Toolbar layout")
                     newKey: "toolbar-layout"
-                    description: qsTranslate("SettingsPage", "Top bar and Compact keep the most used buttons in one row and the rest behind More. Side bar shows them all, down the window's left or right edge. A right-click on the toolbar changes it too.")
+                    description: qsTranslate("SettingsPage", "Side bar shows every button. The other two keep some behind More.")
                     Segmented {
                         maxWidth: toolbarLayoutRow.width
                         options: [
@@ -148,7 +199,7 @@ SettingsSection {
                     iconPath: StrokeIcons.window
                     title: qsTranslate("SettingsPage", "Toolbar beside the picture")
                     newKey: "toolbar-beside"
-                    description: qsTranslate("SettingsPage", "Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
+                    description: qsTranslate("SettingsPage", "The window grows to make room.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Toolbar beside the picture")
                         checked: Preferences.mirrorToolbarOutside
@@ -172,7 +223,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: Icons.desktop
                     title: qsTranslate("SettingsPage", "Resolution")
-                    description: qsTranslate("SettingsPage", "Use the phone's settings or set the quality here for the next stream.")
+                    description: qsTranslate("SettingsPage", "Applies the next time you share.")
                     Segmented {
                         maxWidth: pcScreenResolutionRow.width
                         options: [
@@ -189,6 +240,8 @@ SettingsSection {
                 Divider { width: parent.width }
                 ListRow {
                     id: pcScreenFpsRow
+                    // Its title is the mirroring one's too, so links and search need a name.
+                    objectName: "pc-screen-frame-rate"
                     width: parent.width
                     iconPath: Icons.bolt
                     title: qsTranslate("SettingsPage", "Frame rate")
@@ -203,6 +256,26 @@ SettingsSection {
                         ]
                         value: String(Preferences.pcScreenFps)
                         onPicked: (value) => Preferences.pcScreenFps = Number(value)
+                    }
+                }
+                Divider { width: parent.width; visible: extraMonitorRow.visible }
+                // #1808: one that a virtual display driver makes, shown on another PC.
+                ListRow {
+                    id: extraMonitorRow
+                    objectName: "extraMonitorRow"
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.window
+                    title: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
+                    description: qsTranslate("SettingsPage", "30 seconds after another PC stops showing it. It's back in its place when that PC shows it again.")
+                    property string searchKeywords: qsTranslate("SettingsPage", "virtual monitor")
+                    newKey: "extra-monitor"
+                    Toggle {
+                        objectName: "extraMonitorToggle"
+                        label: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
+                        checked: Preferences.extraMonitorFollows
+                        onToggled: (on) => Preferences.extraMonitorFollows = on
                     }
                 }
             }

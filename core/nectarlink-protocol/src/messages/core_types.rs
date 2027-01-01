@@ -54,6 +54,9 @@ pub mod types {
     pub const PAIR_REVEAL: &str = "pair.reveal";
     pub const PAIR_CONFIRM: &str = "pair.confirm";
     pub const PAIR_DONE: &str = "pair.done";
+    /// The host's last word: it stored the pairing. Only to an initiator that reads it
+    /// (`PairConfirmed::reads_stored`).
+    pub const PAIR_STORED: &str = "pair.stored";
     pub const PAIR_REVOKE: &str = "pair.revoke";
 
     pub const NOTIFY_SNAPSHOT: &str = "notify.snapshot";
@@ -158,6 +161,10 @@ pub mod types {
     pub const MIRROR_RESIZE: &str = "mirror.resize";
     pub const MIRROR_INPUT: &str = "mirror.input";
     pub const MIRROR_APPS: &str = "mirror.apps";
+    /// PC → phone: sharper icons for some of its apps (`AppIconsGet`).
+    pub const MIRROR_APP_ICONS: &str = "mirror.apps.icons";
+    /// Answer to [`MIRROR_APP_ICONS`] (`AppIconsList`).
+    pub const MIRROR_APP_ICONS_LIST: &str = "mirror.apps.icons.list";
     /// PC → phone: uninstall this app (`AppUninstall`); answered `ok` once it's gone.
     pub const MIRROR_APP_UNINSTALL: &str = "mirror.apps.uninstall";
     /// PC → phone: do one thing to one of its apps (`AppManage`, #762);
@@ -171,10 +178,16 @@ pub mod types {
     pub const MIRROR_MOUSE: &str = "mirror.mouse";
     pub const POINTER_ENTER: &str = "pointer.enter";
     pub const POINTER_MOVE: &str = "pointer.move";
+    /// The mouse's moves as totals (`crate::pointer`): a `PointerMotion`, where a
+    /// datagram won't do, and a `PointerAct` for a button or the wheel.
+    pub const POINTER_MOTION: &str = "pointer.motion";
+    pub const POINTER_ACT: &str = "pointer.act";
     pub const POINTER_WHERE: &str = "pointer.where";
     pub const POINTER_LEAVE: &str = "pointer.leave";
     pub const REMOTE_CHECK: &str = "remote.check";
     pub const REMOTE_INPUT: &str = "remote.input";
+    /// PC → phone: how its controller vibrates now (`PadRumble`), not answered.
+    pub const REMOTE_RUMBLE: &str = "remote.rumble";
     pub const PHONE_TOGGLES: &str = "phone.toggles";
     pub const PHONE_TOGGLE_SET: &str = "phone.toggle.set";
     pub const DECK_LAYOUT: &str = "deck.layout";
@@ -198,6 +211,12 @@ pub mod types {
     pub const PC_OUTPUTS: &str = "pc.outputs";
     /// Phone → PC: changes one output's volume or mute.
     pub const PC_OUTPUT_SET: &str = "pc.output.set";
+    /// Phone → PC: starts or stops [`PC_BACKLIGHTS`].
+    pub const PC_BACKLIGHTS_WATCH: &str = "pc.backlights.watch";
+    /// PC → phone: the PC's screens with their brightness, not answered.
+    pub const PC_BACKLIGHTS: &str = "pc.backlights";
+    /// Phone → PC: sets one screen's brightness.
+    pub const PC_BACKLIGHT_SET: &str = "pc.backlight.set";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
@@ -233,6 +252,16 @@ pub mod types {
     pub const FILES_CANCEL: &str = "files.cancel";
     pub const FILES_PAUSED: &str = "files.paused";
     pub const WAKE_RELAY: &str = "wake.relay";
+    /// One Wi-Fi network for the other device, without its password (docs/protocol/wifi.md).
+    /// Sent only to a device offering `wifi.join`.
+    pub const WIFI_OFFER: &str = "wifi.offer";
+    /// The password of a network offered to this device, once its user agreed; answered with
+    /// the same type.
+    pub const WIFI_KEY: &str = "wifi.key";
+    /// What became of an offered network; not answered.
+    pub const WIFI_RESULT: &str = "wifi.result";
+    /// The offer is taken back; not answered.
+    pub const WIFI_CANCEL: &str = "wifi.cancel";
     pub const AUDIO_PCM: &str = "audio.pcm";
     /// Asks a phone to send its home-screen wallpaper now and again whenever
     /// it changes, or to stop (`docs/protocol/wallpaper.md`). Sent only to a
@@ -240,6 +269,24 @@ pub mod types {
     pub const WALLPAPER_WATCH: &str = "wallpaper.watch";
     /// A phone's home-screen wallpaper, or why it doesn't send it.
     pub const WALLPAPER_IMAGE: &str = "wallpaper.image";
+    /// PC to phone: a UAC consent prompt is up (`SdHostHello`), signed by the SYSTEM helper.
+    pub const SD_HELLO: &str = "sd.hello";
+    /// Phone to PC: joins that session (`SdPhoneHello`), signed by the enrolled phone.
+    pub const SD_JOIN: &str = "sd.join";
+    /// Either way: one end-to-end encrypted record (`SdPacket`).
+    pub const SD_PACKET: &str = "sd.packet";
+    /// Either way: the session is over (`SdEnd`).
+    pub const SD_END: &str = "sd.end";
+    /// PC to phone: the elevated setup step asks the phone to show a code (`SdEnrollStart`).
+    pub const SD_ENROLL_START: &str = "sd.enroll.start";
+    /// Phone to PC: the phone's half of the code-based exchange (`SdEnrollPhone`).
+    pub const SD_ENROLL_PHONE: &str = "sd.enroll.phone";
+    /// PC to phone: the setup step's half and confirmation (`SdEnrollHost`).
+    pub const SD_ENROLL_HOST: &str = "sd.enroll.host";
+    /// Phone to PC: the phone pinned the host key and confirms (`SdEnrollDone`).
+    pub const SD_ENROLL_DONE: &str = "sd.enroll.done";
+    /// Either way: enrollment stopped or failed (`SdEnrollEnd`).
+    pub const SD_ENROLL_END: &str = "sd.enroll.end";
 }
 
 /// What kind of device this is.
@@ -569,9 +616,18 @@ pub struct Hello {
     /// (see [`PairConfirmed::account`]): how a device paired before 0.1.8 learns it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// Which computer the sender runs on, as this receiver sees it (see
+    /// [`PairConfirmed::computer`]): how a device paired before 0.1.9 learns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
 }
 
 impl Hello {
+    /// [`Hello::computer`] when it's well formed, else nothing.
+    pub fn computer(&self) -> Option<&str> {
+        self.computer.as_deref().filter(|id| is_valid_install_id(id))
+    }
+
     /// [`Hello::account`] when it's well formed, else nothing.
     pub fn account(&self) -> Option<&str> {
         self.account.as_deref().filter(|id| is_valid_install_id(id))
@@ -599,6 +655,10 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+    /// Whether the sender wants only a USB cable: a session that loses its cable then isn't
+    /// taken to the network. Absent from apps before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb_only: Option<bool>,
 }
 
 /// A key for an iPhone's share sheet (docs/protocol/send-helper.md).
@@ -834,6 +894,9 @@ pub struct PairAccept {
     /// See [`PairConfirmed::account`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// See [`PairConfirmed::computer`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -870,6 +933,16 @@ pub struct PairConfirmed {
     /// Absent from phones, and from computers before 0.1.8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// Which computer this is by its hardware, in the install ID's form and made for this
+    /// receiver alone. Two computers with a copy of one Windows share the install ID and
+    /// the account; this tells them apart. Absent where the system doesn't tell, and
+    /// before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
+    /// In an initiator's `pair.done`: it waits for `pair.stored` and closes the connection
+    /// itself. A version that doesn't say so (before 0.1.9) knows only the host's close.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reads_stored: bool,
 }
 
 impl PairConfirmed {
@@ -879,6 +952,7 @@ impl PairConfirmed {
         let mut confirmed: Self = env.body().unwrap_or_default();
         confirmed.install_id = confirmed.install_id.filter(|id| is_valid_install_id(id));
         confirmed.account = confirmed.account.filter(|id| is_valid_install_id(id));
+        confirmed.computer = confirmed.computer.filter(|id| is_valid_install_id(id));
         confirmed
     }
 }

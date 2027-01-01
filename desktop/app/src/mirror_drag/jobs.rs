@@ -5,10 +5,13 @@ use super::*;
 
 // ---- Bringing an item over ----
 
-fn relayed(device: DeviceId) -> bool {
-    core_host::host().hub.read(|s| {
-        s.device(&device)
-            .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+/// Whether `device` is only connected over the internet.
+pub(crate) fn relayed(device: DeviceId) -> bool {
+    core_host::try_host().is_some_and(|host| {
+        host.hub.read(|s| {
+            s.device(&device)
+                .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+        })
     })
 }
 
@@ -59,7 +62,7 @@ pub fn cancel_item(key: &str) {
 pub(super) fn cancel(jobs: Vec<Job>) {
     let node = core_host::node();
     for job in jobs {
-        job.cancel.notify_one();
+        job.cancel.cancel();
         if let (Some(node), Some(transfer)) = (node.as_ref(), job.transfer.as_deref()) {
             node.cancel_transfer(transfer);
         }
@@ -236,13 +239,20 @@ pub(crate) fn photo_failed(token: u64) {
     finished(token, Err(why(&Error::Internal(String::new()))));
 }
 
-fn fetch_file(node: Node, device: DeviceId, token: u64, path: String, name: String, cancel: Arc<Notify>) {
+fn fetch_file(
+    node: Node,
+    device: DeviceId,
+    token: u64,
+    path: String,
+    name: String,
+    cancel: CancellationToken,
+) {
     core_host::spawn(async move {
         let dir = staging_dir(&staging_root(), device, token);
         let dest = dir.join(staged_name(&name, None));
         match read_to_file(&node, device, path, &dir, &dest, token, &cancel).await {
-            Ok(true) => finished(token, Ok(dest)),
-            Ok(false) => {
+            Ok(()) => finished(token, Ok(dest)),
+            Err(_) if cancel.is_cancelled() => {
                 let _ = tokio::fs::remove_dir_all(&dir).await;
             }
             Err(e) => {
@@ -254,59 +264,47 @@ fn fetch_file(node: Node, device: DeviceId, token: u64, path: String, name: Stri
     });
 }
 
+/// Whether job `token` is only here because the pointer rests on its item.
+fn is_prefetch(token: u64) -> bool {
+    state(|s| s.jobs.get(&token).is_some_and(|job| job.prefetch))
+}
+
 /// Writes the phone's file `remote` to `dest` (through a partial file in
-/// `dir`, so nothing reads it half-written): `false` when it was cancelled.
-async fn read_to_file(
+/// `dir`, so nothing reads it half-written).
+pub(super) async fn read_to_file(
     node: &Node,
     device: DeviceId,
     remote: String,
     dir: &Path,
     dest: &Path,
     token: u64,
-    cancel: &Notify,
-) -> Result<bool, Error> {
-    use tokio::io::AsyncWriteExt;
-
-    let (meta, mut recv) = tokio::select! {
-        opened = node.storage_read_stream(device, remote, 0, None) => opened?,
-        _ = cancel.notified() => return Ok(false),
-    };
-    // Only resting the pointer on it brings just small files, whatever size
-    // the phone listed.
-    if meta.length > PREFETCH_MAX && state(|s| s.jobs.get(&token).is_some_and(|job| job.prefetch)) {
-        return Err(Error::TooLarge);
-    }
+    cancel: &CancellationToken,
+) -> Result<(), Error> {
     tokio::fs::create_dir_all(dir).await?;
     let partial = dir.join(".partial");
-    let mut file = tokio::fs::File::create(&partial).await?;
-    let mut written = 0u64;
-    progress(token, 0, meta.length);
     loop {
-        let read = tokio::select! {
-            read = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(STREAM_CHUNK)) => read,
-            _ = cancel.notified() => return Ok(false),
-        };
-        let chunk = match read {
-            Ok(chunk) => chunk.map_err(|e| Error::Network(e.to_string()))?,
-            Err(_) => return Err(Error::Timeout),
-        };
-        let Some(chunk) = chunk else { break };
-        written += chunk.len() as u64;
-        if written > meta.length {
-            return Err(Error::Protocol("more bytes than announced".into()));
+        let file = tokio::fs::File::create(&partial).await?;
+        // Only resting the pointer on it brings just small files, whatever size
+        // the phone listed, and none over Away mode.
+        let prefetch = is_prefetch(token);
+        let options = StorageFetchOptions::new(PHONE_BACK_WITHIN)
+            .max_size(if prefetch { PREFETCH_MAX } else { u64::MAX })
+            .cancel(cancel.clone())
+            .may_go_on(|| !is_prefetch(token) || !relayed(device))
+            .progress(|at| progress(token, at.done, at.size));
+        match node.storage_fetch(device, remote.clone(), file, partial.clone(), options).await {
+            // Pressed meanwhile: now it's wanted, however large.
+            Err(Error::TooLarge) if prefetch && !is_prefetch(token) && !cancel.is_cancelled() => {}
+            fetched => {
+                fetched?;
+                break;
+            }
         }
-        file.write_all(&chunk).await?;
-        progress(token, written, meta.length);
     }
-    if written != meta.length {
-        return Err(Error::Network("the file came in part".into()));
-    }
-    file.flush().await?;
-    drop(file);
     // Before it's there to drag, as for any file the phone sends.
     nectarlink_core::mark_from_elsewhere(&partial);
     tokio::fs::rename(&partial, dest).await?;
-    Ok(true)
+    Ok(())
 }
 
 pub(super) fn progress(token: u64, done: u64, total: u64) {

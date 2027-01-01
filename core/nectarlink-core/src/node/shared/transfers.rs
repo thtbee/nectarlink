@@ -115,7 +115,7 @@ impl Shared {
         for id in ids {
             if let Ok(env) = Envelope::new(
                 types::FILES_CANCEL,
-                &nectarlink_protocol::messages::FilesControl { id: id.clone() },
+                &nectarlink_protocol::messages::FilesControl { id: self.id_over_there(&id) },
             ) && session.send(env).await.is_ok()
             {
                 sent.push(id);
@@ -140,6 +140,48 @@ impl Shared {
         let Some(session) = self.session(&peer) else { return };
         let shared = self.clone();
         self.runtime.spawn(async move { shared.deliver_transfer_cancels(&session, vec![id]).await });
+    }
+
+    /// Notes that the send `id` began anew this many `times`.
+    pub(crate) fn note_begun_anew(&self, id: &str, times: u8) {
+        if times > 0 {
+            lock(&self.begun_anew).insert(id.to_owned(), times);
+        }
+    }
+
+    /// The ID the other device knows the transfer `id` by. A send whose files changed after a part
+    /// of them went out has another one there each time, so the old part never becomes the start of
+    /// the new file. Here it stays the one send.
+    pub(crate) fn id_over_there(&self, id: &str) -> String {
+        match lock(&self.begun_anew).get(id) {
+            Some(times) => format!("{id}-r{times}"),
+            None => id.to_owned(),
+        }
+    }
+
+    /// The transfer the other device calls `id` ([`Self::id_over_there`]). `None` for what a send
+    /// was called before it began anew: that's over.
+    pub(crate) fn id_here<'a>(&self, id: &'a str) -> Option<&'a str> {
+        if let Some((own, times)) = id.rsplit_once("-r")
+            && let Ok(times) = times.parse::<u8>()
+        {
+            let now = lock(&self.begun_anew).get(own).copied();
+            if now.is_some() || self.store.has_queue_item(own) {
+                return now.is_none_or(|now| now == times).then_some(own);
+            }
+        }
+        (!lock(&self.begun_anew).contains_key(id)).then_some(id)
+    }
+
+    /// Tells `peer` to let go of what it has of a send under `old`, its ID there until now.
+    pub(crate) fn drop_over_there(self: &Arc<Self>, peer: DeviceId, old: String) {
+        let Some(session) = self.session(&peer) else { return };
+        self.runtime.spawn(async move {
+            let control = nectarlink_protocol::messages::FilesControl { id: old };
+            if let Ok(env) = Envelope::new(types::FILES_CANCEL, &control) {
+                let _ = session.send(env).await;
+            }
+        });
     }
 
     /// Tells the apps of queued send `q_item` as a transfer in `state`, if it's one of files.

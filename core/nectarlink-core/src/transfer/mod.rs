@@ -23,7 +23,9 @@ use nectarlink_protocol::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
+use own_file::open_resolved;
+
+use crate::{Error, NotSent, Result, events::NodeEvent, node::Shared, session::Session};
 
 /// The device toggle that allows files for a device.
 pub(crate) const TOGGLE: &str = "files";
@@ -286,6 +288,9 @@ pub fn storable_name(name: &str) -> String {
 #[derive(Debug)]
 pub enum FileSource {
     Path(PathBuf),
+    /// A path without links in it, for a file that was checked: refused each time it's opened
+    /// if a link has taken its place ([`own_file::open_resolved`]).
+    Resolved(PathBuf),
     /// An open file (e.g. a descriptor the Android app got for a shared
     /// item). Must be seekable for resuming.
     File(std::fs::File),
@@ -348,26 +353,81 @@ fn probe_entry(path: &Path) -> EntryState {
     }
 }
 
+/// The highest number a taken name gets. After it comes a random one.
+const LAST_NUMBER: u32 = 10_000;
+/// How many names that look free but can't be taken are tried before a random one.
+const MAX_REFUSED: u32 = 20;
+
 /// `dir/name`, or `dir/name (2).ext` and so on if that's taken (including by a
-/// dangling symlink).
+/// dangling symlink). It only looks: [`at_free_name`] takes the name.
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
-    let first = dir.join(name);
-    if matches!(probe_entry(&first), EntryState::Free) {
-        return first;
-    }
+    free_path_from(dir, name, 1).0
+}
+
+/// [`unique_path`] from number `from` on (1 is `name` itself), and the number it
+/// has, `None` for the random name after the last one.
+fn free_path_from(dir: &Path, name: &str, from: u32) -> (PathBuf, Option<u32>) {
     let (stem, ext) = match name.rfind('.') {
         Some(dot) if dot > 0 => (&name[..dot], &name[dot..]),
         _ => (name, ""),
     };
-    for n in 2..=10_000 {
-        let candidate = dir.join(format!("{stem} ({n}){ext}"));
+    for n in from..=LAST_NUMBER {
+        let candidate = if n == 1 { dir.join(name) } else { dir.join(format!("{stem} ({n}){ext}")) };
         match probe_entry(&candidate) {
-            EntryState::Free => return candidate,
+            EntryState::Free => return (candidate, Some(n)),
             EntryState::Occupied => continue,
+            EntryState::Error if n == 1 => continue,
             EntryState::Error => break,
         }
     }
-    dir.join(format!("{stem} ({}){ext}", new_id()))
+    (dir.join(format!("{stem} ({}){ext}", new_id())), None)
+}
+
+/// Runs `take` with `dir/name`, or `dir/name (2).ext` and so on, until it could take
+/// one, and returns that path with what `take` did. A name can look free and still be
+/// refused: Android doesn't let an app make a file its list of files has as another
+/// app's, or as this one's from before it was installed again. The next number is
+/// tried then, a few times, and at last a random name. `take` must never replace what's
+/// there. In a folder that takes no files at all, the first refusal is the answer.
+pub(crate) fn at_free_name<T>(
+    dir: &Path,
+    name: &str,
+    take: impl FnMut(&Path) -> std::io::Result<T>,
+) -> std::io::Result<(PathBuf, T)> {
+    at_free_name_from(dir, name, &mut 1, take)
+}
+
+/// [`at_free_name`] from number `next` on (1 is `name` itself), which becomes the one
+/// after what was taken. For many files of one name, which would each look through
+/// all the numbers the ones before them took.
+pub(super) fn at_free_name_from<T>(
+    dir: &Path,
+    name: &str,
+    next: &mut u32,
+    mut take: impl FnMut(&Path) -> std::io::Result<T>,
+) -> std::io::Result<(PathBuf, T)> {
+    use std::io::ErrorKind;
+    let mut from = *next;
+    let mut refused = 0;
+    let mut folder_works = false;
+    loop {
+        let (path, number) = free_path_from(dir, name, from);
+        let e = match take(&path) {
+            Ok(taken) => {
+                *next = number.unwrap_or(LAST_NUMBER) + 1;
+                return Ok((path, taken));
+            }
+            Err(e) => e,
+        };
+        let Some(number) = number else { return Err(e) };
+        match e.kind() {
+            ErrorKind::AlreadyExists => {}
+            ErrorKind::PermissionDenied if folder_works || takes_a_file(dir) => folder_works = true,
+            _ => return Err(e),
+        }
+        refused += 1;
+        from = if refused < MAX_REFUSED { number + 1 } else { LAST_NUMBER + 1 };
+    }
 }
 
 pub(crate) fn new_id() -> String {
@@ -601,6 +661,7 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
 }
 
 mod open;
+pub(crate) mod own_file;
 mod recv;
 mod send;
 mod speed;

@@ -7,7 +7,7 @@
 
 use std::{
     sync::Mutex,
-    time::{Duration, Instant},
+    time::{Duration, SystemTime},
 };
 
 use nectarlink_core::DeviceId;
@@ -27,6 +27,10 @@ const TOAST_KEY: &str = "view";
 /// same view back within this time isn't announced again.
 const SAME_VIEW: Duration = Duration::from_secs(15);
 
+/// Another PC's view that comes back is announced each time, as its monitor comes
+/// back by itself, but no more than once in this time: a bad connection drops often.
+const PC_AGAIN: Duration = Duration::from_secs(60);
+
 /// Who views what of this PC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct View {
@@ -37,14 +41,18 @@ struct View {
 #[derive(Debug, Default)]
 struct Sign {
     now: Option<View>,
-    /// The last view, and when it ended.
-    ended: Option<(View, Instant)>,
+    /// The last view, and when it ended. By the clock on the wall, which goes on
+    /// while this PC sleeps.
+    ended: Option<(View, SystemTime)>,
+    /// The view announced last, and when.
+    announced: Option<(View, SystemTime)>,
 }
 
 impl Sign {
     /// Takes in what's viewed now. `Some(true)` when a new view started,
-    /// `Some(false)` when something else changed, `None` when nothing did.
-    fn follow(&mut self, view: Option<View>, now: Instant) -> Option<bool> {
+    /// `Some(false)` when something else changed, `None` when nothing did. `pc`: it's
+    /// another PC's.
+    fn follow(&mut self, view: Option<View>, pc: bool, now: SystemTime) -> Option<bool> {
         if self.now == view {
             return None;
         }
@@ -53,12 +61,19 @@ impl Sign {
         }
         self.now = view;
         let view = view?;
-        let back = self.ended.is_some_and(|(v, at)| v == view && now.duration_since(at) < SAME_VIEW);
-        Some(!back)
+        // A clock set back since says nothing: announced then.
+        let within = |last: Option<(View, SystemTime)>, time: Duration| {
+            last.is_some_and(|(v, at)| v == view && now.duration_since(at).is_ok_and(|ago| ago < time))
+        };
+        let known = if pc { within(self.announced, PC_AGAIN) } else { within(self.ended, SAME_VIEW) };
+        if !known {
+            self.announced = Some((view, now));
+        }
+        Some(!known)
     }
 }
 
-static SIGN: Mutex<Sign> = Mutex::new(Sign { now: None, ended: None });
+static SIGN: Mutex<Sign> = Mutex::new(Sign { now: None, ended: None, announced: None });
 
 /// Follows what phones view from now on. Call once the tray icon is up.
 pub fn start() {
@@ -72,9 +87,10 @@ fn follow() {
     // Play on phone was started here, for a player the user picked.
     let peer = crate::pc_mirror::active_peer().filter(|_| !crate::pc_mirror::is_watching());
     let view = peer.map(|peer| View { peer, camera: crate::pc_mirror::is_camera_active() });
+    let pc = peer.is_some_and(|peer| crate::pc_viewers::is_pc(&peer));
     let mut sign = SIGN.lock().unwrap_or_else(|e| e.into_inner());
     let was = sign.now;
-    let started = sign.follow(view, Instant::now());
+    let started = sign.follow(view, pc, SystemTime::now());
     if sign.now == was {
         return;
     }
@@ -147,17 +163,37 @@ mod tests {
 
     #[test]
     fn a_view_is_announced_once_and_a_turned_phone_is_the_same_view() {
-        let (mut sign, t) = (Sign::default(), Instant::now());
+        let (mut sign, t) = (Sign::default(), SystemTime::now());
         let screen = Some(View { peer: PHONE, camera: false });
         let webcam = Some(View { peer: PHONE, camera: true });
-        assert_eq!(sign.follow(None, t), None);
-        assert_eq!(sign.follow(screen, t), Some(true));
-        assert_eq!(sign.follow(screen, t), None);
+        assert_eq!(sign.follow(None, false, t), None);
+        assert_eq!(sign.follow(screen, false, t), Some(true));
+        assert_eq!(sign.follow(screen, false, t), None);
         // Turned: gone and back a moment later.
-        assert_eq!(sign.follow(None, t), None);
-        assert_eq!(sign.follow(screen, t + SAME_VIEW / 2), Some(false));
-        assert_eq!(sign.follow(webcam, t + SAME_VIEW / 2), Some(true), "the webcam is another view");
-        sign.follow(None, t + SAME_VIEW);
-        assert_eq!(sign.follow(webcam, t + SAME_VIEW * 3), Some(true), "much later is a new view");
+        assert_eq!(sign.follow(None, false, t), None);
+        assert_eq!(sign.follow(screen, false, t + SAME_VIEW / 2), Some(false));
+        assert_eq!(sign.follow(webcam, false, t + SAME_VIEW / 2), Some(true), "the webcam is another view");
+        sign.follow(None, false, t + SAME_VIEW);
+        assert_eq!(sign.follow(webcam, false, t + SAME_VIEW * 3), Some(true), "much later is a new view");
+    }
+
+    /// Its monitor comes back by itself, so its user hears of it, also after a short loss.
+    #[test]
+    fn a_pc_that_comes_back_is_announced_each_time_but_once_a_minute_at_most() {
+        let (mut sign, t) = (Sign::default(), SystemTime::now());
+        let at = |s| t + Duration::from_secs(s);
+        let monitor = Some(View { peer: PHONE, camera: false });
+        let mut back = |s| {
+            sign.follow(None, true, at(s - 3));
+            sign.follow(monitor, true, at(s))
+        };
+        assert_eq!(back(3), Some(true));
+        assert_eq!(back(70), Some(true), "gone for 3 seconds");
+        assert_eq!(back(90), Some(false), "and again right after");
+        assert_eq!(back(131), Some(true));
+        assert_eq!(sign.follow(monitor, true, at(300)), None, "it never went");
+        // Asleep for the night, or the clock was set back.
+        sign.follow(None, true, at(140));
+        assert_eq!(sign.follow(monitor, true, t - Duration::from_secs(60)), Some(true));
     }
 }

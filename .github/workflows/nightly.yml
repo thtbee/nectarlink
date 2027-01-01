@@ -188,8 +188,8 @@ jobs:
       contents: write  # the release and the feed
     needs: [plan, build, signer]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    timeout-minutes: 40
+    # Holds FEED_SIGNING_KEY and the second place's keys, for main and release tags only.
     environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
@@ -219,7 +219,7 @@ jobs:
         run: |
           set -euo pipefail
           cd files
-          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk install.sh > SHA256SUMS.txt
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.plasmoid *.apk install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
           compare=""
           if [ -n "$PREVIOUS" ]; then
@@ -235,7 +235,10 @@ jobs:
             "$compare" \
             "" \
             "Trying it out? Tell us how it goes in the Hive on Discord: https://nectarlink.org/discord" > notes.md
-          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
+          # Out already when this job was cut off after it and is run again: then only the rest is left.
+          there=$(bash ../source/.github/scripts/release-there.sh "v$VERSION" SHA256SUMS.txt)
+          [ "$there" = yes ] && { echo "::notice::v$VERSION is out already, with these files"; exit 0; }
+          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.plasmoid *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
           # The debug symbols and the R8 mapping, which read crash reports from this
@@ -251,6 +254,7 @@ jobs:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: bash source/.github/scripts/sign-feed.sh seal source nightly.json nightly.sig.json
       - name: Publish the nightly feed
+        id: feed
         run: bash source/.github/scripts/publish-feed.sh nightly nightly.json nightly.sig.json
       - name: Tell Discord
         env:
@@ -260,13 +264,28 @@ jobs:
           printf '%s\n' "$CHANGES" | python3 source/.github/scripts/discord-post.py \
             "Nightly $NUMBER · $NAME ($VERSION)" \
             "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+      # And nightly.10, which CI's upgrade check starts from (ci.yml, "Check the upgrade from").
       - name: Keep the last six nightlies
         run: |
           set -euo pipefail
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isPrerelease,createdAt \
             --jq '[.[] | select(.isPrerelease and (.tagName | test("-nightly\\.[0-9]+$")))] | sort_by(.createdAt) | reverse | .[6:] | .[].tagName' |
           while read -r tag; do
-            [ "$tag" = "v$VERSION" ] && continue
+            [ "$tag" = "v$VERSION" ] || [ "$tag" = "v0.1.8-nightly.10" ] && continue
             echo "removing $tag"
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
+      # Last, and also when a step after the feed failed: what's on GitHub is out by now, and
+      # nothing here holds it up. It fails loudly; second-place.yml does it again.
+      - name: Copy it to the second place
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET }}
+        run: python3 source/.github/scripts/second-place.py nightly.sig.json --files files
+      - name: Check that the apps get it
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          SECOND: ${{ secrets.R2_ENDPOINT != '' && '--second' || '' }}
+        run: python3 source/.github/scripts/check-published.py nightly.sig.json $SECOND

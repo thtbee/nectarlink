@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
 import androidx.core.graphics.scale
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.core.MediaAction
@@ -49,6 +50,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
     /** The players last sent, by ID, for commands. */
     @Volatile
     private var controllers: Map<String, MediaController> = emptyMap()
+    private val commands = PlayerCommands { delayMs, task -> main.postDelayed(task, delayMs) }
     @Volatile
     var activeSeedColor: UInt? = null
         private set
@@ -85,6 +87,7 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
         manager.removeOnActiveSessionsChangedListener(sessionsChanged)
         watched.forEach { (controller, callback) -> controller.unregisterCallback(callback) }
         watched.clear()
+        commands.stop()
         main.removeCallbacks(publish)
         scheduled = false
         worker.execute {
@@ -104,9 +107,14 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
         for (controller in current) {
             if (watched.keys.any { it.sessionToken == controller.sessionToken }) continue
             val callback = object : MediaController.Callback() {
-                override fun onMetadataChanged(metadata: MediaMetadata?) = schedule()
-                override fun onPlaybackStateChanged(state: PlaybackState?) = schedule()
+                override fun onMetadataChanged(metadata: MediaMetadata?) = changed()
+                override fun onPlaybackStateChanged(state: PlaybackState?) = changed()
                 override fun onSessionDestroyed() = schedule()
+
+                private fun changed() {
+                    commands.changed(controller.sessionToken)
+                    schedule()
+                }
             }
             controller.registerCallback(callback, main)
             watched[controller] = callback
@@ -155,17 +163,10 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
             ?: metadata.text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
             ?: return null
         val state = controller.playbackState
-        val playing = state?.state == PlaybackState.STATE_PLAYING ||
-            state?.state == PlaybackState.STATE_BUFFERING
+        val playing = state?.isPlaying == true
         val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).takeIf { it > 0 }
-        val position = state?.let { s ->
-            val moved = if (playing && s.lastPositionUpdateTime > 0) {
-                ((SystemClock.elapsedRealtime() - s.lastPositionUpdateTime) * s.playbackSpeed).toLong()
-            } else {
-                0L
-            }
-            (s.position + moved).coerceAtLeast(0).let { if (duration != null) it.coerceAtMost(duration) else it }
-        }
+        val position = state?.positionAt(SystemClock.elapsedRealtime())?.coerceAtLeast(0)
+            ?.let { if (duration != null) it.coerceAtMost(duration) else it }
         val bits = state?.actions ?: 0L
         val actions = buildList {
             if (bits and (PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE) != 0L) add(MediaAction.PLAY)
@@ -266,15 +267,64 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
     /** A PC's command for one of the players last sent. */
     fun command(player: String, action: MediaAction, position: ULong?) {
         val controller = controllers[player] ?: throw MediaFailure.NotFound()
-        val controls = controller.transportControls
-        when (action) {
-            MediaAction.PLAY -> controls.play()
-            MediaAction.PAUSE -> controls.pause()
-            MediaAction.NEXT -> controls.skipToNext()
-            MediaAction.PREVIOUS -> controls.skipToPrevious()
-            MediaAction.SEEK -> controls.seekTo(position?.toLong() ?: throw MediaFailure.Unsupported())
+        if (action == MediaAction.SEEK && position == null) throw MediaFailure.Unsupported()
+        commands.send(controller.sessionToken, SessionPlayer(controller), action, position?.toLong())
+    }
+
+    private inner class SessionPlayer(private val controller: MediaController) : PlayerCommands.Player {
+        override val app: String = controller.packageName
+
+        override fun now(withTrack: Boolean): PlayerCommands.Seen? = runCatching {
+            val state = controller.playbackState ?: return null
+            val metadata = if (withTrack) controller.metadata else null
+            val now = SystemClock.elapsedRealtime()
+            PlayerCommands.Seen(
+                playing = state.isPlaying,
+                state = state.state,
+                track = metadata?.let { m -> TRACK_KEYS.joinToString("\u0001") { m.getString(it).orEmpty() } },
+                queueItem = state.activeQueueItemId,
+                positionMs = state.positionAt(now),
+                speed = state.playbackSpeed,
+                atMs = now,
+            )
+        }.getOrNull()
+
+        override fun control(action: MediaAction, position: Long?) {
+            val controls = controller.transportControls
+            when (action) {
+                MediaAction.PLAY -> controls.play()
+                MediaAction.PAUSE -> controls.pause()
+                MediaAction.NEXT -> controls.skipToNext()
+                MediaAction.PREVIOUS -> controls.skipToPrevious()
+                MediaAction.SEEK -> position?.let(controls::seekTo)
+            }
+        }
+
+        override fun key(action: MediaAction) {
+            val code = when (action) {
+                MediaAction.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
+                MediaAction.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
+                MediaAction.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
+                MediaAction.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                MediaAction.SEEK -> return
+            }
+            Log.i(TAG, "$action as a media key for $app")
+            val at = SystemClock.uptimeMillis()
+            controller.dispatchMediaButtonEvent(KeyEvent(at, at, KeyEvent.ACTION_DOWN, code, 0))
+            controller.dispatchMediaButtonEvent(KeyEvent(at, at, KeyEvent.ACTION_UP, code, 0))
         }
     }
+
+    private val PlaybackState.isPlaying: Boolean
+        get() = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
+
+    /** Where it is at [now] (`SystemClock.elapsedRealtime`), by what it last said. */
+    private fun PlaybackState.positionAt(now: Long): Long =
+        if (isPlaying && lastPositionUpdateTime > 0) {
+            position + ((now - lastPositionUpdateTime) * playbackSpeed).toLong()
+        } else {
+            position
+        }
 
     /** Current playback position in seconds of the active media session, if any. */
     fun activePositionSeconds(): UInt? {
@@ -340,6 +390,13 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
         /** Position jitter that isn't a seek. */
         const val POSITION_SLACK_MS = 1_500L
         const val TAG = "PhoneMedia"
+        /** What tells one track from another. */
+        val TRACK_KEYS = listOf(
+            MediaMetadata.METADATA_KEY_MEDIA_ID,
+            MediaMetadata.METADATA_KEY_TITLE,
+            MediaMetadata.METADATA_KEY_DISPLAY_TITLE,
+            MediaMetadata.METADATA_KEY_ARTIST,
+        )
         const val SETTLE_MS = 200L
         const val MAX_PLAYERS = 4
         /** Artwork's longest side, in pixels. */

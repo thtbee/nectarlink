@@ -57,6 +57,9 @@ pub mod unlock {
     pub const FROM_PHONE_NOT_READY: &str = "from-phone: not ready";
     /// A request from a phone is already waiting on the lock screen.
     pub const FROM_PHONE_BUSY: &str = "from-phone: busy";
+    /// Phones asked too often without an unlock that worked: it takes no more
+    /// for some minutes. From 0.1.9; a phone before that shows its one text.
+    pub const FROM_PHONE_TOO_OFTEN: &str = "from-phone: too often";
 
     pub(crate) fn name_ok(s: &str) -> bool {
         !s.is_empty() && s.len() <= MAX_NAME && !s.chars().any(char::is_control)

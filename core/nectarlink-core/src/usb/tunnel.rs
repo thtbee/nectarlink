@@ -16,13 +16,12 @@ pub(super) enum TunnelProof {
     Unsupported,
 }
 
-/// Probes the phone through `shell` (one adb shell command, its output or `None`): who
-/// owns the provider, then the default user, then each other user, until one is `phone`.
+/// Probes the phone through `shell` ([`ask_app`]) until one of its users' apps is `phone`.
 /// Only a phone whose app adb shows without the provider, at a version from before it,
 /// counts as an older app; nothing else vouches for a listener.
 #[cfg(feature = "adb")]
 pub(super) async fn prove_tunnel<F, Fut>(
-    mut shell: F,
+    shell: F,
     pc: &DeviceId,
     nonce: &str,
     phone: &DeviceId,
@@ -31,20 +30,48 @@ where
     F: FnMut(String) -> Fut,
     Fut: std::future::Future<Output = Option<String>>,
 {
-    match probe_owner(&shell(owner_command()).await.unwrap_or_default()) {
-        ProbeOwner::App => {}
-        ProbeOwner::OlderApp => return TunnelProof::Unsupported,
-        ProbeOwner::Unknown => return TunnelProof::NoAnswer,
+    let mut proof = TunnelProof::NoAnswer;
+    let owner = ask_app(shell, pc, nonce, |output| {
+        match probe_answer(output) {
+            Some(id) if id == *phone => proof = TunnelProof::Vouched,
+            Some(_) => proof = TunnelProof::Refused,
+            None => {}
+        }
+        proof == TunnelProof::Vouched
+    })
+    .await;
+    match owner {
+        ProbeOwner::App => proof,
+        ProbeOwner::OlderApp => TunnelProof::Unsupported,
+        ProbeOwner::Unknown => TunnelProof::NoAnswer,
     }
-    let mut named_another = false;
+}
+
+/// Asks a phone's app the probe through `shell` (one adb shell command, its output or
+/// `None`): who owns the provider, then the default user, then each other user, handing each
+/// answer to `enough` until it says so. Returns the owner; only for [`ProbeOwner::App`] was
+/// anything else asked.
+#[cfg(feature = "adb")]
+pub(super) async fn ask_app<F, Fut>(
+    mut shell: F,
+    pc: &DeviceId,
+    nonce: &str,
+    mut enough: impl FnMut(&str) -> bool,
+) -> ProbeOwner
+where
+    F: FnMut(String) -> Fut,
+    Fut: std::future::Future<Output = Option<String>>,
+{
+    let owner = probe_owner(&shell(owner_command()).await.unwrap_or_default());
+    if owner != ProbeOwner::App {
+        return owner;
+    }
     let mut users: Vec<Option<u32>> = vec![None];
     let mut listed = false;
     while let Some(user) = users.pop() {
         let output = shell(probe_command(user, pc, nonce)).await.unwrap_or_default();
-        match probe_answer(&output) {
-            Some(id) if id == *phone => return TunnelProof::Vouched,
-            Some(_) => named_another = true,
-            None => {}
+        if enough(&output) {
+            break;
         }
         if !listed {
             listed = true;
@@ -52,7 +79,7 @@ where
             users = parse_users(&output).into_iter().take(MAX_PROBED_USERS).rev().map(Some).collect();
         }
     }
-    if named_another { TunnelProof::Refused } else { TunnelProof::NoAnswer }
+    owner
 }
 
 /// Gives the phone `nonce` through adb. Returns whether `am` says it went through.
@@ -164,6 +191,26 @@ pub(crate) async fn exchange_hello(
     .map_err(|_| Error::Timeout)?
 }
 
+/// What the relay socket asks the system to hold each way, as much as iroh asks for its own.
+const RELAY_BUFFER: usize = 7 * 1024 * 1024;
+
+/// The socket between iroh and the cable. The system's default holds about a millisecond of a
+/// fast cable's data: each short wait dropped packets, which slowed the transfer down (#1805).
+/// Linux gives at most `net.core.rmem_max` and `wmem_max`.
+async fn relay_socket() -> std::io::Result<UdpSocket> {
+    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+    let socket = socket2::SockRef::from(&udp);
+    for (which, asked) in [
+        ("receive", socket.set_recv_buffer_size(RELAY_BUFFER)),
+        ("send", socket.set_send_buffer_size(RELAY_BUFFER)),
+    ] {
+        if let Err(e) = asked {
+            tracing::debug!(which, error = %e, "the USB relay keeps the system's buffer");
+        }
+    }
+    Ok(udp)
+}
+
 /// Binds the phone's USB tunnel listener: `preferred_port`, or the next free one of
 /// [`USB_PORT_COUNT`] (another Android profile with NectarLink holds it; profiles share
 /// the loopback). A port outside that range would never be reached by the PC, so there
@@ -238,7 +285,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                     .as_deref()
                     .is_some_and(|nonce| node.usb_nonces.take(&pc_id, nonce, Instant::now()));
                 let Some(iroh_port) = node.bound_v4_port() else { return };
-                let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return };
+                let Ok(udp) = relay_socket().await else { return };
                 let Ok(bridge_addr) = udp.local_addr() else { return };
                 let bridge_port = bridge_addr.port();
 
@@ -287,18 +334,19 @@ pub(crate) async fn connect_usb_tunnel(
     let _ = stream.set_nodelay(true);
 
     let local_name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-    let PeerHello { id: phone_id, name: phone_name, .. } =
+    let PeerHello { id: phone_id, name: phone_name, usb_only, .. } =
         exchange_hello(&mut stream, &shared.id, &local_name, nonce).await?;
     if phone_id == shared.id {
         return Err(Error::Protocol("cannot connect USB tunnel to self".into()));
     }
     let iroh_port =
         shared.bound_v4_port().ok_or_else(|| Error::Internal("no local IPv4 QUIC port".into()))?;
-    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.map_err(|e| Error::Network(e.to_string()))?;
+    let udp = relay_socket().await.map_err(|e| Error::Network(e.to_string()))?;
     let bridge_addr = udp.local_addr().map_err(|e| Error::Network(e.to_string()))?;
     let bridge_port = bridge_addr.port();
 
     let tunnel_cancel = shared.cancel.child_token();
+    shared.note_usb_only_there(phone_id, usb_only);
     shared.register_usb_bridge_port(bridge_port, phone_id);
 
     let node = shared.clone();
@@ -417,7 +465,7 @@ pub(super) async fn run_forwarded_session(
         return Tunnel::NeedsNonce(phone_id);
     };
     let Some(iroh_port) = shared.bound_v4_port() else { return Tunnel::Ended };
-    let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return Tunnel::Ended };
+    let Ok(udp) = relay_socket().await else { return Tunnel::Ended };
     let Ok(bridge_addr) = udp.local_addr() else { return Tunnel::Ended };
     let bridge_port = bridge_addr.port();
 
@@ -435,6 +483,7 @@ pub(super) async fn run_forwarded_session(
     });
 
     let tunnel_cancel = cancel.child_token();
+    shared.note_usb_only_there(phone_id, phone_usb_only);
     shared.register_usb_bridge_port(bridge_port, phone_id);
     shared.on_usb_tunnel_connected(
         phone_id,
@@ -491,12 +540,13 @@ pub(super) async fn relay_until_silent(
     stream: TcpStream,
     udp: UdpSocket,
     default_target: SocketAddr,
-    known: impl Fn(SocketAddr) -> bool + Send,
+    known: impl Fn(SocketAddr) -> bool + Send + Sync,
     ignored: Option<tokio::sync::watch::Receiver<u64>>,
     cancel: CancellationToken,
     silence_limit: Duration,
 ) {
     let (tcp_read, mut tcp_write) = stream.into_split();
+    let known = &known;
     let udp_recv = Arc::new(udp);
     let udp_send = udp_recv.clone();
     let udp_again = udp_recv.clone();
@@ -608,7 +658,12 @@ pub(super) async fn relay_until_silent(
             }
             owed_on_recv.sent();
             tcp_read.read_exact(&mut buf[..len]).await?;
-            let dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            let mut dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            // The last sender is gone, as the tunnel's check is once it's done: what comes
+            // now is for this node, which may not have sent anything here yet.
+            if dest != default_target && !known(dest) {
+                dest = default_target;
+            }
             greetings_on_recv.came(&buf[..len]);
             let _ = udp_send.send_to(&buf[..len], dest).await;
         }

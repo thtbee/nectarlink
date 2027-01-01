@@ -5,8 +5,10 @@ package app.nectarlink.android.elevated
 import java.io.IOException
 import java.io.InputStream
 import java.io.Reader
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Mac
@@ -40,6 +42,7 @@ internal object HelperProof {
     /** A line of signing in, the first request with it: an app window's is the longest, a few hundred. */
     internal const val MAX_SIGN_IN_CHARS = 1024
     private const val CONTEXT = "nectarlink-helper-2"
+    private const val REACH_PAUSE_MS = 500L
 
     fun nonce(): String = ByteArray(NONCE_BYTES).also(SecureRandom()::nextBytes).toHex()
 
@@ -123,6 +126,23 @@ internal object HelperProof {
             throw e
         }
     }
+
+    /**
+     * [open] for a helper that was already running, which may be the only one to be had: with no
+     * Wi-Fi, Wireless debugging can't start another (#1791). One that's there but didn't sign the
+     * app in, because it was busy, is asked once more. Where nothing listens it's gone.
+     */
+    fun <T> reach(pauseMs: Long = REACH_PAUSE_MS, open: () -> T): T = try {
+        open()
+    } catch (e: IOException) {
+        if (nothingListens(e)) throw e
+        Thread.sleep(pauseMs)
+        open()
+    }
+
+    /** Whether every loopback address refused the connection ([Loopback.connect]). */
+    private fun nothingListens(e: IOException): Boolean =
+        e is ConnectException && e.suppressed.none { it is SocketTimeoutException }
 
     /** One line, read byte by byte so nothing after it is taken from the stream. */
     private fun readLine(input: InputStream): String {

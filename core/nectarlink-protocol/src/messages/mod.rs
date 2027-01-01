@@ -17,13 +17,16 @@ mod media_bodies;
 mod mirror_bodies;
 mod notify_bodies;
 mod photos_bodies;
+mod picture_size;
 mod power_bodies;
+mod secure_desktop_bodies;
 mod sms_bodies;
 mod storage_bodies;
 mod tasks_bodies;
 mod toggles_bodies;
 mod unlock_bodies;
 mod wallpaper_bodies;
+mod wifi_bodies;
 
 pub use bridge_bodies::*;
 pub use calls_bodies::*;
@@ -41,13 +44,16 @@ pub use media_bodies::*;
 pub use mirror_bodies::*;
 pub use notify_bodies::*;
 pub use photos_bodies::*;
+pub use picture_size::picture_size;
 pub use power_bodies::*;
+pub use secure_desktop_bodies::*;
 pub use sms_bodies::*;
 pub use storage_bodies::*;
 pub use tasks_bodies::*;
 pub use toggles_bodies::*;
 pub use unlock_bodies::*;
 pub use wallpaper_bodies::*;
+pub use wifi_bodies::*;
 
 /// Width and height from a JPEG's first start-of-frame header, without decoding
 /// its pixels. Compressed size alone does not bound what a decoder allocates.
@@ -95,14 +101,6 @@ fn jpeg_dimensions(jpeg: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
-/// Width and height from a PNG's header.
-fn png_dimensions(png: &[u8]) -> Option<(u32, u32)> {
-    let header = png.strip_prefix(b"\x89PNG\r\n\x1a\n")?.get(4..16)?;
-    let size = header.strip_prefix(b"IHDR")?;
-    let side = |at: usize| Some(u32::from_be_bytes(size.get(at..at + 4)?.try_into().ok()?));
-    Some((side(0)?, side(4)?))
-}
-
 /// The longest side of a small picture sent with something else: an avatar, an icon, a
 /// contact's photo, a cover.
 pub const SMALL_PICTURE_SIDE: u32 = 1024;
@@ -111,8 +109,7 @@ pub const SMALL_PICTURE_SIDE: u32 = 1024;
 /// describe thousands of pixels a side, and whoever shows it makes room for all of them.
 /// Such a picture is left out; what it came with stays.
 pub fn is_oversized_picture(picture: &[u8]) -> bool {
-    jpeg_dimensions(picture)
-        .or_else(|| png_dimensions(picture))
+    picture_size(std::io::Cursor::new(picture))
         .is_some_and(|(width, height)| width.max(height) > SMALL_PICTURE_SIDE)
 }
 

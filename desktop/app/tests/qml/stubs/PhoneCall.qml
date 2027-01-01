@@ -28,7 +28,7 @@ QtObject {
     function stopCallAudioTest() { testStops++ }
     function pollCallAudioTest() { testPolls++ }
     property string contacts: "[]"
-    // The lists the Calls page shows (tst_iphone).
+    // The lists the Calls page shows (tst_iphone, tst_mediamotion).
     property string callLog: "[]"
     property string logStatus: "ready"
     property string contactsStatus: "ready"
@@ -39,7 +39,7 @@ QtObject {
     function open(device) {}
     function refresh() {}
     function loadOlder() {}
-    function chooseSim(id) {}
+    function chooseSim(id) { sim = id }
     property string copied: ""
     function copy(number) { copied = number }
     property bool canDial: false
@@ -61,6 +61,17 @@ QtObject {
     property bool callAudioTestAvailable: false
     property string callMic: ""
     property string callMics: "[]"
+    property string callSpeaker: ""
+    property string callSpeakers: "[]"
+    property bool callSpeakerMissing: false
+    property string callsDevice: ""
+    property bool callAudioWaiting: false
+    property bool voiceChatWaiting: false
+    property int playsHere: 0
+    function playCallHere() { playsHere++ }
+    function playVoiceChatHere() { playsHere++ }
+    function chooseCallSpeaker(id) { callSpeaker = id }
+    function refreshCallSpeakers() {}
     property string callerPhoto: ""
     property bool canHold: false
     property bool handsFree: false

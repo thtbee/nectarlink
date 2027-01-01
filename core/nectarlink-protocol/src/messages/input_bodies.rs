@@ -39,6 +39,23 @@ pub enum MirrorInput {
     Text { text: String },
     /// Gamepad controller state (XInput-style buttons bitmask, stick axes, and triggers).
     Gamepad { buttons: u16, lx: i16, ly: i16, rx: i16, ry: i16, lt: u8, rt: u8 },
+    /// The PC's mouse as a mouse, with hover and its own buttons (#1856), only
+    /// to a phone that offers [`mirror::INPUT_MOUSE`]. Always the whole mouse,
+    /// as in [`MirrorMouse`]: where it is, every button held (1 left, 2 right,
+    /// 4 middle) and the notches the wheel turned (positive: right / down).
+    /// `away`: it left the picture, so nothing is under it any more.
+    Mouse {
+        x: f32,
+        y: f32,
+        #[serde(default, skip_serializing_if = "no_buttons")]
+        buttons: u8,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        dx: f32,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        dy: f32,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        away: bool,
+    },
 }
 
 fn is_first_finger(pointer: &u8) -> bool {
@@ -130,6 +147,8 @@ impl std::fmt::Debug for MirrorInput {
             MirrorInput::Key { key } => write!(f, "Key({key})"),
             MirrorInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
             MirrorInput::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInput::Mouse { away: true, .. } => f.write_str("Mouse(away)"),
+            MirrorInput::Mouse { buttons, .. } => write!(f, "Mouse({buttons:#04x})"),
         }
     }
 }
@@ -152,6 +171,13 @@ impl MirrorInput {
             MirrorInput::Key { key } => mirror_keys::ALL.contains(&key.as_str()),
             MirrorInput::Text { text } => !text.is_empty() && text.len() <= mirror::MAX_TEXT_BYTES,
             MirrorInput::Gamepad { .. } => true,
+            MirrorInput::Mouse { x, y, buttons, dx, dy, away } => {
+                let mouse = MirrorMouse { x: *x, y: *y, buttons: *buttons, dx: *dx, dy: *dy };
+                // Gone from the picture, it holds nothing and turns nothing.
+                mouse.is_valid()
+                    && *buttons <= MirrorMouse::LEFT | MirrorMouse::RIGHT | MirrorMouse::MIDDLE
+                    && (!*away || (*buttons == 0 && *dx == 0.0 && *dy == 0.0))
+            }
         }
     }
 }
@@ -185,6 +211,11 @@ impl PointerEdge {
 pub struct PointerEnter {
     pub edge: PointerEdge,
     pub y: f32,
+    /// Only to a device that offers [`mirror::POINTER_MOTION`]: the moves come
+    /// as totals, mostly in datagrams, with this number as their `visit`
+    /// ([`crate::pointer`]). `None`: as `pointer.move`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<u32>,
 }
 
 impl PointerEnter {
@@ -312,6 +343,10 @@ pub mod remote {
     pub const MAX_TEXT_BYTES: usize = 256;
     /// Most modifiers on a key press.
     pub const MAX_MODS: usize = 4;
+    /// Most keys down at once in a `Hold`.
+    pub const MAX_HELD_KEYS: usize = 8;
+    /// Most mouse buttons down at once in a `Hold`.
+    pub const MAX_HELD_BUTTONS: usize = 3;
     /// Stream service and operation when falling back from datagrams.
     pub const SERVICE: &str = "remote";
     pub const OP_MOTION: &str = "motion";
@@ -368,6 +403,19 @@ impl PadState {
     pub fn is_valid(&self) -> bool {
         self.buttons & !remote::PAD_BUTTONS == 0
     }
+}
+
+/// Body of `remote.rumble`: how the phone's controller vibrates now, as a game on
+/// the PC asked (`docs/protocol/remote.md` §3.1). Only to a phone that offers
+/// `input.rumble`. Each has both motors, so the next one replaces it; both at 0 is still.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PadRumble {
+    /// The heavy, slow motor, 0 to 255.
+    #[serde(default)]
+    pub strong: u8,
+    /// The light, quick one.
+    #[serde(default)]
+    pub weak: u8,
 }
 
 /// A mouse button on the PC (`docs/protocol/remote.md` §3).
@@ -455,6 +503,39 @@ pub mod remote_keys {
     pub const TASK_VIEW: &str = "task_view";
     pub const LOCK: &str = "lock";
 
+    pub const INSERT: &str = "insert";
+    pub const PRINT_SCREEN: &str = "print_screen";
+    pub const VOLUME_UP: &str = "volume_up";
+    pub const VOLUME_DOWN: &str = "volume_down";
+    pub const VOLUME_MUTE: &str = "volume_mute";
+    pub const MEDIA_PLAY_PAUSE: &str = "media_play_pause";
+    pub const MEDIA_NEXT: &str = "media_next";
+    pub const MEDIA_PREVIOUS: &str = "media_previous";
+
+    /// Keys that came with `input.hold`: a PC that doesn't offer it refuses them.
+    pub const NAMED_WITH_HOLD: &[&str] = &[
+        INSERT,
+        PRINT_SCREEN,
+        VOLUME_UP,
+        VOLUME_DOWN,
+        VOLUME_MUTE,
+        MEDIA_PLAY_PAUSE,
+        MEDIA_NEXT,
+        MEDIA_PREVIOUS,
+    ];
+    /// Signs, by what they type. They came with `input.hold` too.
+    pub const SIGNS: &[&str] = &["-", "=", "[", "]", ";", "'", ",", ".", "/", "\\", "`"];
+
+    /// Whether only a PC that offers `input.hold` takes `key` with `mods`: the keys
+    /// that came with it, and a letter or digit on its own.
+    pub fn needs_hold(key: &str, mods: &[KeyMod]) -> bool {
+        NAMED_WITH_HOLD.contains(&key) || SIGNS.contains(&key) || (mods.is_empty() && is_letter_or_digit(key))
+    }
+
+    fn is_letter_or_digit(key: &str) -> bool {
+        matches!(key.as_bytes(), [b] if b.is_ascii_lowercase() || b.is_ascii_digit())
+    }
+
     pub const SHORTCUTS: &[&str] = &[COPY, PASTE, CUT, UNDO, SELECT_ALL, TASK_VIEW, LOCK];
 
     /// Whether `mods` are few enough, and each there once.
@@ -468,18 +549,42 @@ pub mod remote_keys {
         if !are_valid_mods(mods) {
             return false;
         }
-        if NAMED.contains(&key) {
+        if NAMED.contains(&key) || needs_hold(key, mods) {
             return true;
         }
         if SHORTCUTS.contains(&key) {
             return mods.is_empty();
         }
-        // Single ASCII lowercase letter or digit is valid when combined with at
-        // least one modifier (e.g. Ctrl+C, Win+L, Alt+1).
-        if let [b] = key.as_bytes() {
-            return !mods.is_empty() && (b.is_ascii_lowercase() || b.is_ascii_digit());
-        }
-        false
+        is_letter_or_digit(key)
+    }
+}
+
+/// The keys a [`RemoteInput::Hold`] can have down.
+pub mod held_keys {
+    use super::remote_keys;
+
+    pub const CTRL: &str = "ctrl";
+    pub const ALT: &str = "alt";
+    pub const SHIFT: &str = "shift";
+
+    const LETTERS_AND_DIGITS: &[&str] = &[
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
+        "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+    ];
+    const MODIFIERS: &[&str] = &[CTRL, ALT, SHIFT];
+
+    /// `name` as this version knows it, or `None` for a key it doesn't know.
+    pub fn known(name: &str) -> Option<&'static str> {
+        [remote_keys::NAMED, LETTERS_AND_DIGITS, MODIFIERS, remote_keys::NAMED_WITH_HOLD, remote_keys::SIGNS]
+            .into_iter()
+            .flatten()
+            .find(|known| **known == name)
+            .copied()
+    }
+
+    /// Whether `key` changes what other keys do.
+    pub fn is_modifier(key: &str) -> bool {
+        MODIFIERS.contains(&key) || key == remote_keys::WIN
     }
 }
 
@@ -640,6 +745,32 @@ pub enum RemoteInput {
     Gesture { gesture: TouchGesture },
     /// The PC's screen magnifier. Only to PCs that offer `input.magnifier`.
     Magnify { action: MagnifyAction },
+    /// Every key and mouse button that is down now. Only to PCs that offer
+    /// `input.hold`; repeated while anything is down, so the PC lets go of
+    /// everything when it stops.
+    Hold {
+        /// Counts up with each one of a session: an older one changes nothing.
+        n: u32,
+        /// Names of [`held_keys`]. One the PC doesn't know is left out there.
+        #[serde(default)]
+        keys: Vec<String>,
+        #[serde(default, deserialize_with = "known_buttons")]
+        buttons: Vec<MouseButton>,
+    },
+}
+
+/// The buttons this version knows: a newer one must not cost the rest.
+fn known_buttons<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Vec<MouseButton>, D::Error> {
+    let names = Vec::<String>::deserialize(from)?;
+    Ok(names
+        .iter()
+        .filter_map(|name| match name.as_str() {
+            "left" => Some(MouseButton::Left),
+            "right" => Some(MouseButton::Right),
+            "middle" => Some(MouseButton::Middle),
+            _ => None,
+        })
+        .collect())
 }
 
 /// Never prints typed text (protocol v0 §11).
@@ -661,6 +792,10 @@ impl std::fmt::Debug for RemoteInput {
             RemoteInput::PadOff => f.write_str("PadOff"),
             RemoteInput::Gesture { gesture } => write!(f, "Gesture({gesture:?})"),
             RemoteInput::Magnify { action } => write!(f, "Magnify({action:?})"),
+            // Which keys they are is what was typed.
+            RemoteInput::Hold { keys, buttons, .. } => {
+                write!(f, "Hold({} keys, {} buttons)", keys.len(), buttons.len())
+            }
         }
     }
 }
@@ -699,6 +834,9 @@ impl RemoteInput {
             RemoteInput::Pad { pad } => pad.is_valid(),
             RemoteInput::PadOff => true,
             RemoteInput::Gesture { .. } | RemoteInput::Magnify { .. } => true,
+            RemoteInput::Hold { keys, buttons, .. } => {
+                keys.len() <= remote::MAX_HELD_KEYS && buttons.len() <= remote::MAX_HELD_BUTTONS
+            }
         }
     }
 
@@ -740,8 +878,8 @@ impl RemoteInput {
         if body.len() > remote::MAX_DATAGRAM_BYTES {
             return Err(crate::ProtocolError::FrameTooLarge(body.len()));
         }
-        let input: Self =
-            ciborium::from_reader(body).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))?;
+        let input: Self = ciborium::from_reader(body)
+            .map_err(|e| crate::ProtocolError::BadMessage(crate::error::decoding_error(&e)))?;
         if !input.is_valid() || !input.is_datagram_allowed() {
             return Err(crate::ProtocolError::BadMessage("invalid remote input datagram".into()));
         }

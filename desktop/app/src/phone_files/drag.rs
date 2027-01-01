@@ -46,8 +46,15 @@ fn sweep_later(root: PathBuf) {
 
 /// Whether a drive with `free` bytes free (`None`: can't tell) takes `bytes`
 /// more and keeps [`DRAG_SPACE_MARGIN`].
-pub(super) fn has_room(free: Option<u64>, bytes: u64) -> bool {
+pub(crate) fn has_room(free: Option<u64>, bytes: u64) -> bool {
     free.is_none_or(|free| free >= bytes.saturating_add(DRAG_SPACE_MARGIN))
+}
+
+/// Whether the drive under `folder` has room for `bytes` more ([`has_room`]).
+pub(super) async fn has_room_in(folder: &Path, bytes: u64) -> bool {
+    let at = folder.to_path_buf();
+    let free = tokio::task::spawn_blocking(move || crate::platform::free_space(&at)).await.ok().flatten();
+    has_room(free, bytes)
 }
 
 /// What a drag carries: the files and folders it brought over to their place
@@ -71,7 +78,7 @@ async fn stage_drag(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     picked: Vec<(String, StorageEntry)>,
     root: &Path,
     dest: &Path,
@@ -79,10 +86,8 @@ async fn stage_drag(
     tokio::fs::create_dir_all(dest).await?;
     let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
     let plan = plan_download(node, device, stop, picked, dest).await?;
-    let bytes: u64 = plan.files.iter().map(|f| f.size).sum();
-    let at = root.to_path_buf();
-    let free = tokio::task::spawn_blocking(move || crate::platform::free_space(&at)).await.ok().flatten();
-    if !has_room(free, bytes) {
+    let bytes = plan.bytes();
+    if !has_room_in(root, bytes).await {
         return Ok(Staged::NoRoom(bytes));
     }
     let report = download_planned(node, device, token, stop, &plan, single).await?;
@@ -143,13 +148,13 @@ pub fn prepare_drag(paths: Vec<String>) {
             }
             Ok(Staged::NoRoom(bytes)) => show_message(tr!(
                 "PhoneFiles",
-                "There isn't room on this PC to bring them over to drag: they need %1. Free up some space and drag again.",
+                "Not enough room on this PC. They need %1. Free up some space, then drag again.",
                 size_text(bytes)
             )),
             Err(Failed::Stopped) => {}
             Err(Failed::Error(e)) => {
                 tracing::debug!(error = %e, "can't bring phone files over to drag them");
-                show_message(why(&e));
+                show_message(why_not_here(&e));
             }
         }
     });

@@ -4,7 +4,10 @@
 //! network notifications, ringing. Window chrome lives in C++
 //! (`cpp/native_window.cpp`) because it hooks Qt's native event handling.
 
-pub mod admin_folder;
+pub use nectarlink_update::win::{
+    admin_folder, elevated, http, scope, secure_random, unlock_users, update_off,
+};
+
 pub mod audio;
 pub mod audio_in;
 pub mod audio_out;
@@ -12,6 +15,7 @@ pub mod autostart;
 pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
+pub mod brightness;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
@@ -21,16 +25,15 @@ pub mod crash_note;
 pub mod displays;
 pub mod doctor;
 pub mod edge_drop;
-pub mod elevated;
 pub mod encoder_memory;
 pub mod encoder_pump;
+pub mod extra_monitor;
 #[cfg(test)]
 pub mod fake_encoder_mft;
 pub mod gpu_video;
 pub mod h264;
 mod hdr;
 pub mod hidden_admin;
-pub mod http;
 pub mod icon;
 pub mod image;
 pub mod input;
@@ -41,19 +44,26 @@ mod limited;
 pub mod magnifier;
 pub mod media_sessions;
 pub mod media_tray;
+pub mod mic_setup;
+pub mod mic_use;
 pub mod mp4;
 pub mod net;
 pub mod pen;
 pub mod player_window;
 pub mod pointer_hooks;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 mod recycle;
 pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
+mod secure_desktop_buttons;
+pub mod secure_desktop_code;
+pub mod secure_desktop_service;
 pub mod send_menu;
 pub mod session_end;
+pub mod setup_asks;
 pub mod share;
 pub mod share_target;
 pub mod shell;
@@ -68,14 +78,15 @@ pub mod toast;
 pub mod tray;
 mod tray_hook;
 pub mod unlock;
-pub mod update_off;
 pub mod usb_driver;
 pub mod vcam;
 mod video_shader;
 pub(crate) mod video_source;
+pub(crate) use video_source::screen_keeper;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
+pub mod wifi_share;
 pub mod window_capture;
 pub mod wol;
 
@@ -92,13 +103,13 @@ use windows::{
                 HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD,
                 RRF_RT_REG_SZ, RegGetValueW,
             },
-            SystemInformation::GetTickCount64,
+            SystemInformation::{GetSystemFirmwareTable, GetTickCount64, RSMB},
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             WindowsAndMessaging::{
-                SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-                SystemParametersInfoW,
+                GetSystemMetrics, SM_REMOTESESSION, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
             },
         },
     },
@@ -170,6 +181,18 @@ pub fn machine_guid() -> Option<String> {
 /// [`machine_guid`].
 pub fn account_id() -> Option<String> {
     unlock::current_user_sid()
+}
+
+/// This PC by its hardware: the UUID in its firmware, which another PC with a copy of this
+/// Windows doesn't share, though its [`machine_guid`] and [`account_id`] are the same.
+#[allow(unsafe_code)]
+pub fn computer_id() -> Option<String> {
+    // SAFETY: without a buffer it only says how long the tables are.
+    let size = unsafe { GetSystemFirmwareTable(RSMB, 0, None) };
+    let mut tables = vec![0u8; usize::try_from(size).ok()?];
+    // SAFETY: writes at most the length of the buffer passed.
+    let read = unsafe { GetSystemFirmwareTable(RSMB, 0, Some(&mut tables)) };
+    nectarlink_desktop_logic::smbios::system_uuid(tables.get(..usize::try_from(read).ok()?)?)
 }
 
 #[allow(unsafe_code)]
@@ -367,6 +390,13 @@ fn colorref_rgb(color: u32) -> [u8; 3] {
     [(color & 0xFF) as u8, ((color >> 8) & 0xFF) as u8, ((color >> 16) & 0xFF) as u8]
 }
 
+/// Whether this session is shown over Remote Desktop.
+#[allow(unsafe_code)]
+pub fn remote_session() -> bool {
+    // SAFETY: reads a number; no pointers.
+    unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
+}
+
 /// Whether the user turned off animations in Windows settings.
 #[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {
@@ -452,14 +482,6 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
         .map(|()| free)
 }
 
-/// Fills `buf` from the system-preferred cryptographic RNG (CNG). False on failure.
-#[allow(unsafe_code)]
-pub fn secure_random(buf: &mut [u8]) -> bool {
-    use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
-    // SAFETY: BCryptGenRandom writes exactly `buf.len()` bytes into `buf`.
-    unsafe { BCryptGenRandom(None, buf, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok()
-}
-
 /// Keeps Windows' multithreaded COM apartment for as long as the app runs.
 ///
 /// windows-rs caches each agile WinRT factory (the radios', for one) in a
@@ -503,6 +525,13 @@ pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn this_pc_says_the_same_id_each_time() {
+        let id = computer_id();
+        assert!(id.as_ref().is_none_or(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())));
+        assert_eq!(id, computer_id());
+    }
 
     #[test]
     fn a_colorref_is_blue_green_red() {

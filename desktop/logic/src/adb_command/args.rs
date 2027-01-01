@@ -49,7 +49,7 @@ const ON_THE_PHONE: &[&str] = &[
 /// A command ready to run on a phone.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdbCommand {
-    /// What adb gets after the phone's serial.
+    /// What adb gets after the phone's number.
     pub args: Vec<String>,
     /// The PC's side of a forward this makes or removes (`tcp:5000`). adb keeps one list
     /// for all devices, so whose it is has to be checked before it runs.
@@ -136,20 +136,38 @@ pub fn parse(line: &str, windows: bool) -> Result<AdbCommand, Refusal> {
     Ok(AdbCommand { args, forward })
 }
 
-/// Everything adb gets to run `command` on the phone it calls `serial`.
+/// Reads `text`, a list of commands to run one after another, one on each line; empty lines
+/// don't count. What each line says, or the number of the first line that can't run, as an
+/// editor counts them, and why.
+pub fn parse_list(text: &str, windows: bool) -> Result<Vec<String>, (usize, Refusal)> {
+    let mut commands = Vec::new();
+    for (at, line) in text.lines().enumerate() {
+        let line = line.trim_start();
+        if line.is_empty() {
+            continue;
+        }
+        parse(line, windows).map_err(|refusal| (at + 1, refusal))?;
+        commands.push(line.to_owned());
+    }
+    if commands.is_empty() { Err((1, Refusal::Empty)) } else { Ok(commands) }
+}
+
+/// Everything adb gets to run `command` over its one connection numbered `transport`
+/// (`-t`). A serial (`-s`) could be another device's by the time adb starts, or two devices'
+/// at once; adb finds no device once that connection is gone.
 ///
 /// `-H` with an address, and not `localhost`, makes adb take its server for another
 /// computer's: it uses the one that runs, and never starts one. A server started from
 /// here would be a child of this command and end with it, for every program that uses adb.
 /// It also keeps the environment (`ADB_SERVER_SOCKET`) from naming another server.
-pub fn full_args(server: SocketAddr, serial: &str, command: &AdbCommand) -> Vec<String> {
+pub fn full_args(server: SocketAddr, transport: u64, command: &AdbCommand) -> Vec<String> {
     let mut args = vec![
         "-H".to_owned(),
         server.ip().to_string(),
         "-P".to_owned(),
         server.port().to_string(),
-        "-s".to_owned(),
-        serial.to_owned(),
+        "-t".to_owned(),
+        transport.to_string(),
     ];
     args.extend(command.args.iter().cloned());
     args
@@ -389,6 +407,18 @@ mod tests {
     }
 
     #[test]
+    fn a_list_has_a_command_on_each_line_and_says_which_one_is_wrong() {
+        let text = "push a.apk /data/local/tmp/\r\n\n  adb shell pm list \n\t\nreboot\n";
+        assert_eq!(
+            parse_list(text, true).unwrap(),
+            ["push a.apk /data/local/tmp/", "adb shell pm list ", "reboot"]
+        );
+        let wrong = "shell id\n\nkill-server\nconnect x";
+        assert_eq!(parse_list(wrong, true), Err((3, Refusal::Server("kill-server".into()))));
+        assert_eq!(parse_list(" \n\n", true), Err((1, Refusal::Empty)));
+    }
+
+    #[test]
     fn a_forward_says_which_one_it_changes() {
         let local = |line: &str| parse(line, true).unwrap().forward;
         assert_eq!(local("forward tcp:5000 tcp:80").as_deref(), Some("tcp:5000"));
@@ -405,8 +435,8 @@ mod tests {
         let command = parse("shell id -u", true).unwrap();
         let server = "127.0.0.1:5037".parse().unwrap();
         assert_eq!(
-            full_args(server, "PIXEL9", &command),
-            ["-H", "127.0.0.1", "-P", "5037", "-s", "PIXEL9", "shell", "id -u"]
+            full_args(server, 12, &command),
+            ["-H", "127.0.0.1", "-P", "5037", "-t", "12", "shell", "id -u"]
         );
     }
 }

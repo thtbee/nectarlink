@@ -8,7 +8,7 @@ pub(crate) fn thumb_path(device: DeviceId, id: &str) -> PathBuf {
 }
 
 pub(crate) fn write_thumb(device: DeviceId, id: &str, jpeg: &[u8]) -> Option<PathBuf> {
-    if jpeg.is_empty() {
+    if !crate::icons::is_picture(jpeg) {
         return None;
     }
     let dir = thumbs_dir(device);

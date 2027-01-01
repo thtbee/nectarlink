@@ -148,10 +148,15 @@ class AnrTraceTest {
         )
         assertEquals("service", AnrTrace.kind("executing service app.nectarlink.android/.service.LinkService"))
         assertEquals("job", AnrTrace.kind("No response to onStopJob"))
+        assertEquals("startup", AnrTrace.kind("Process ProcessRecord{1a2b app.nectarlink.android} failed to complete startup"))
         assertEquals("other", AnrTrace.kind("Mum's phone"))
         assertEquals("input", AnrTrace.kind("user request after error: Input dispatching timed out"))
         assertNull(AnrTrace.kind(null))
         assertEquals("not responding", AnrTrace.message(null))
+
+        // Off the screen Android only says "bg anr"; the dump knows what timed out, from Android 12 on.
+        assertEquals("in the background", AnrTrace.kind("bg anr", null))
+        assertEquals("broadcast", AnrTrace.kind("bg anr", "Broadcast of Intent { act=android.intent.action.SCREEN_OFF }"))
 
         // Subject sub-reason beats a generic exit description.
         assertEquals(

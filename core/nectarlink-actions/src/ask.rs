@@ -38,8 +38,17 @@ impl Shown {
     }
 }
 
+/// The IDs of the photos action `id` is about, if it's about photos.
+pub(crate) fn photo_ids(id: &str, args: &Value) -> Option<Vec<String>> {
+    let ids = args.get("ids").filter(|_| matches!(id, "photos.save" | "photos.delete"))?;
+    Some(ids.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+}
+
 /// How long looking up names on the phone may hold up the window.
 const NAMES_WAIT: Duration = Duration::from_secs(2);
+
+/// The window's words for an upload that may replace a file.
+const REPLACES: &str = "The file with that name, for good";
 
 fn line(label: &str, value: impl Into<String>) -> Line {
     (label.to_owned(), value.into())
@@ -104,6 +113,14 @@ pub(crate) fn lines(
             if id == "notification.reply" {
                 shown.details.push(line("message", text(args, "text")));
             }
+            // What the button is about: the amount, the place. It's part of what's approved,
+            // so a notification that says something else by then isn't pressed.
+            if id != "notification.dismiss"
+                && let Some(says) = note.text.as_deref().filter(|t| !t.trim().is_empty())
+            {
+                let start: String = says.chars().take(2_000).collect();
+                shown.details.push(line("text", lines_spelled_out(&start)));
+            }
         }
         "call.dial" => {
             shown.target.push(line("to", spelled_out(text(args, "number"))));
@@ -148,9 +165,15 @@ pub(crate) fn lines(
         }
         "photos.save" | "photos.delete" => {
             shown.target.push(line("photos", texts(args, "ids").len().to_string()));
+            if id == "photos.delete" {
+                shown.target.push(line("does", "trash"));
+            }
         }
         "storage.upload" => {
             shown.target.push(line("to", spelled_out(text(args, "path"))));
+            if args.get("replace") == Some(&Value::Bool(true)) {
+                shown.target.push(line("replaces", REPLACES));
+            }
         }
         "storage.save" | "storage.mkdir" | "storage.delete" => {
             shown.target.push(line("path", spelled_out(text(args, "path"))));

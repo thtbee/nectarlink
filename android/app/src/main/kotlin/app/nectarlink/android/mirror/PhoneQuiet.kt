@@ -82,6 +82,16 @@ object PhoneQuiet {
     }
 
     /**
+     * Quiet again after the media volume was turned up. Headphones plugged in since [start]
+     * have a volume of their own, so that one is noted first, to give back too.
+     */
+    fun again(context: Context) {
+        start(context)
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
+    }
+
+    /**
      * Gives the media volume back, unless the user turned it up meanwhile
      * (then theirs stays). Nothing to do if [start] didn't turn it down.
      */
@@ -90,6 +100,9 @@ object PhoneQuiet {
         quieting = false
         val app = context.applicationContext ?: context
         val prefs = prefs(app)
+        // Every start of the app comes by here, on the main thread and also while the phone boots,
+        // when Android's sound service may not answer yet: ask it only with a volume to give back.
+        if (outputs == null && !prefs.contains(KEY_SPEAKER) && !prefs.contains(KEY_OTHER)) return
         val audio = app.getSystemService(AudioManager::class.java) ?: return
         val now = if (isSpeakerMediaOutput(app)) KEY_SPEAKER else KEY_OTHER
         val volume = prefs.getInt(now, -1)

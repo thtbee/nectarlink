@@ -19,8 +19,10 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
+import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.core.ReconnectPolicy
+import app.nectarlink.android.mirror.WheelOverSlider
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.usb.AdbState
 import app.nectarlink.core.MirrorInputEvent
@@ -110,6 +112,7 @@ object Elevated {
     private const val METHOD_WIRELESS = "wireless"
     /** Whether the Elevated helper brings NectarLink back if the phone closes it (#1165). */
     private const val WATCHDOG = "watchdog"
+    private const val ANY_PAIRED = "any_paired"
     /** The version [compileIfUpdated] last asked Android to compile. */
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
@@ -124,6 +127,8 @@ object Elevated {
     private const val GAVE = "gave"
     /** How long the helper may take over one command that turning Elevated off gives back. */
     private const val GIVE_BACK_MS = 5_000L
+    /** And for USB debugging off, which may end the helper before it answers. */
+    private const val USB_DEBUGGING_OFF_MS = 2_000L
     /** How long after the helper starts the compile waits, so Android has recorded which code starting up uses. */
     private const val COMPILE_AFTER_MS = 2 * 60_000L
 
@@ -192,7 +197,11 @@ object Elevated {
     /** Whether [flag] (one of [NectarlinkServiceContract].CAP_*) is active right now. */
     fun hasCapability(flag: Long): Boolean {
         if (input != null) {
-            return flag != NectarlinkServiceContract.CAP_CALL_AUDIO || callAudioSupported
+            return when (flag) {
+                NectarlinkServiceContract.CAP_CALL_AUDIO -> callAudioSupported
+                NectarlinkServiceContract.CAP_CLIPBOARD_SYNC -> mainUser
+                else -> true
+            }
         }
         val client = serviceClient
         if (client != null && client.isConnected) {
@@ -415,7 +424,9 @@ object Elevated {
     //
     // Wireless debugging turns itself off when Wi-Fi drops or changes, and
     // comes back (NectarLink turns it on, or the user does) a moment after
-    // the new network is up. A single attempt on the network change is
+    // the new network is up. The helper runs on through that with USB debugging
+    // on; without it Android stops adbd, and everything adbd started. Then
+    // it has to start again. A single attempt on the network change is
     // usually too early, so Elevated retries with a backoff while the phone
     // is on Wi-Fi, and starts right away when wireless debugging turns on.
 
@@ -554,6 +565,17 @@ object Elevated {
             retryJob = null
             if (!held) start()
         }
+    }
+
+    /**
+     * Whether Elevated, not running now, may start without anyone doing anything: what a picture
+     * that ended with its helper waits for (`CableReturn`). The same ways as [scheduleRetry]'s.
+     */
+    fun startsByItself(): Boolean {
+        if (!::context.isInitialized || held || !consented() || BankingPause.isPaused(context)) return false
+        if (hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())) return true
+        if (keptHelper() != null || usbCable()) return true
+        return paired() && onWifi() && (wirelessDebuggingOn() || mayTurnOnWirelessDebugging())
     }
 
     /** No retry waiting. A helper that ended early is still waited out next time ([HelperRestarts]). */
@@ -833,6 +855,9 @@ object Elevated {
             val expectedMethod = expectedKeptMethod()
             if (keptHelper() != null && keptMethod() != expectedMethod) dropKeptHelperLocked()
             _state.value = State.Starting
+            // One that still runs comes before any start, also with a cable in: a helper the PC
+            // starts ends with the cable, and away from Wi-Fi nothing could follow it (#1791).
+            if (expectedMethod != null && reconnectToKeptHelperLocked(expectedMethod)) return@withLock true
             // A cable to a PC comes before Wireless debugging, and for a while after a
             // helper the PC started ended, Wireless debugging isn't tried at all (#1272).
             val paths = ElevatedPaths.order(
@@ -873,7 +898,6 @@ object Elevated {
      * why; null when Wireless debugging isn't reachable.
      */
     private suspend fun startOverWirelessDebuggingLocked(): Boolean? {
-        if (reconnectToKeptHelperLocked(METHOD_WIRELESS)) return true
         turnOnWirelessDebugging()
         // A connection from before is stale once the helper stopped
         // (wireless debugging went off with the old network): start fresh.
@@ -1063,7 +1087,7 @@ object Elevated {
         return runCatching {
             shizukuActive = expectedMethod == METHOD_SHIZUKU
             rootActive = expectedMethod == METHOD_ROOT
-            connectSocketLocked(kept.port, kept.token)
+            connectSocketLocked(kept.port, kept.token, kept = true)
             Log.i(TAG, "back on the helper kept running ($expectedMethod)")
             true
         }.getOrElse {
@@ -1186,6 +1210,21 @@ object Elevated {
     }
 
     /**
+     * Turns USB debugging on or off, as the user asked: with it on, Android keeps adbd, and the
+     * helper it started, when the Wi-Fi drops (#1791). Turning Elevated off turns it off again
+     * when it was turned on here ([giveBack]). False when NectarLink may not write it.
+     */
+    fun setUsbDebugging(on: Boolean): Boolean {
+        val written = runCatching {
+            Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, if (on) 1 else 0)
+        }.onFailure { Log.i(TAG, "can't change USB debugging", it) }.getOrDefault(false)
+        if (written) {
+            if (on) noteGiven(listOf(GiveBack.Shared.UsbDebugging)) else forgetGiven(GiveBack.Shared.UsbDebugging)
+        }
+        return written
+    }
+
+    /**
      * Whether the Elevated helper brings NectarLink back if the phone closes it
      * in the background (#1165). On by default once Elevated is set up: it does
      * nothing while the app runs normally, backs off up to a cap, and never
@@ -1200,26 +1239,65 @@ object Elevated {
         syncWatchdog()
     }
 
-    /** Tells the running helper whether to watch and restart the app if its connection drops (#1165). */
+    /**
+     * Whether any device is paired, once the core has read them: with none, the helper leaves a
+     * closed app closed. Kept, so a new process tells the helper right before its core is up.
+     */
+    fun setAnyPaired(any: Boolean) {
+        if (!::context.isInitialized || prefs().getBoolean(ANY_PAIRED, true) == any) return
+        prefs().edit { putBoolean(ANY_PAIRED, any) }
+        syncWatchdog()
+    }
+
+    /**
+     * Tells the running helper whether to watch and restart the app if its connection drops
+     * (#1165), and whether to keep it unfrozen (#1784).
+     */
     fun syncWatchdog() {
         val writer = input ?: return
         if (!::context.isInitialized) return
         send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
+        syncUnfrozen(writer)
     }
 
-    /** Immediately tells the running helper not to restart the app (called at the start of Quit). */
+    /**
+     * Whether the helper keeps this NectarLink unfrozen when asked ([KeepUnfrozen]). Only the main
+     * user's: another one says nothing, or it would end what the main user's asked for.
+     */
+    private val keptUnfrozenHere: Boolean
+        get() = mainUser && KeepUnfrozen.phoneNeedsIt(BackgroundAccess.detectOem(), Build.VERSION.SDK_INT)
+
+    /** Asks the helper to keep this process unfrozen, on phones that need it ([KeepUnfrozen]). */
+    private fun syncUnfrozen(writer: Writer) {
+        if (!keptUnfrozenHere) return
+        val wanted = staysConnected(settingEnabled = true)
+        send(writer, InputServer.stayAwakeLine(if (wanted) android.os.Process.myPid() else 0))
+    }
+
+    /** Immediately tells the running helper not to restart the app, nor keep it unfrozen (called at the start of Quit). */
     fun disarmWatchdog() {
         val writer = input ?: return
         send(writer, "${InputServer.WATCHDOG} 0")
+        if (keptUnfrozenHere) send(writer, InputServer.stayAwakeLine(0))
     }
 
-    private fun watchdogArmedForHelper(): Boolean = !usbHelper && AppWatchdog.shouldArm(
-        settingEnabled = watchdogEnabled(),
+    /**
+     * Whether this NectarLink is the phone's main user's, not one in a work profile, a clone or
+     * for a second user. The helper's clipboard and what it starts again are the main user's.
+     */
+    private val mainUser: Boolean get() = android.os.Process.myUid() / PER_USER_RANGE == 0
+
+    private fun watchdogArmedForHelper(): Boolean = !usbHelper && mainUser && staysConnected(watchdogEnabled())
+
+    /** Whether NectarLink is meant to stay connected in the background, and [settingEnabled]. */
+    private fun staysConnected(settingEnabled: Boolean): Boolean = AppWatchdog.shouldArm(
+        settingEnabled = settingEnabled,
         backgroundServiceEnabled = app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(context),
         usbOnly = app.nectarlink.android.ui.Preferences.isUsbOnlyEnabled(context),
         appQuit = app.nectarlink.android.ui.Preferences.isAppQuit(context),
         held = held,
         bankingPaused = BankingPause.isPaused(context),
+        anyPaired = prefs().getBoolean(ANY_PAIRED, true),
     )
 
     /**
@@ -1242,7 +1320,7 @@ object Elevated {
         val granted = { context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED }
         if (granted()) return onGranted()
         if (!running) return
-        runCommand(InputServer.SECURE_SETTINGS_GRANT)
+        runCommand(HelperAllowedCommands.SECURE_SETTINGS_GRANT)
         // The helper runs `pm grant` after the line goes out: what needs the permission
         // waits for it, rather than finding it missing straight away.
         scope.launch {
@@ -1259,7 +1337,7 @@ object Elevated {
     private fun giveBackSecureSettingsIfUnneeded() {
         val granted = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         if (SecureSettingsGrant.givesBack(BuildConfig.PLAY, needsSecureSettings(), granted)) {
-            runCommand(InputServer.SECURE_SETTINGS_REVOKE)
+            runCommand(HelperAllowedCommands.SECURE_SETTINGS_REVOKE)
         }
     }
 
@@ -1308,7 +1386,10 @@ object Elevated {
         if (needsSecureSettings() &&
             context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED
         ) {
-            add("pm grant $pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
+            // `pm grant` is for the main user unless it's told otherwise.
+            val user = android.os.Process.myUid() / PER_USER_RANGE
+            val whose = if (user == 0) "" else "--user $user "
+            add("pm grant $whose$pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
         }
         // Lets Telecom bind the calling companion: mute, speaker, hold and
         // the keypad from a PC.
@@ -1354,6 +1435,12 @@ object Elevated {
         prefs().edit { putStringSet(GAVE, noted + given.map { it.key }) }
     }
 
+    /** [given] is no longer Elevated's to give back. */
+    private fun forgetGiven(given: GiveBack.Shared) {
+        val noted = prefs().getStringSet(GAVE, null).orEmpty()
+        if (given.key in noted) prefs().edit { putStringSet(GAVE, noted - given.key) }
+    }
+
     /**
      * Gives back, through the running helper, what Elevated granted NectarLink
      * ([GiveBack.commands]): the user turned Elevated off. Each command waits for the
@@ -1365,11 +1452,19 @@ object Elevated {
         lock.withLock {
             val writer = input ?: return@withLock false
             val given = prefs().getStringSet(GAVE, null).orEmpty()
+            if (keptUnfrozenHere && !ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq ${KeepUnfrozen.GIVE_BACK}" }) {
+                Log.i(TAG, "the phone's own freezer didn't take NectarLink back")
+            }
             for (cmd in GiveBack.commands(context.packageName, Build.VERSION.SDK_INT, given)) {
                 if (!ackedWriteTo(writer, GIVE_BACK_MS) { seq -> "CW $seq $cmd" }) Log.i(TAG, "giving back didn't work: $cmd")
             }
             // The helper went away on the way: what's noted stays noted.
-            input === writer
+            val gaveBack = input === writer
+            // After everything else: Android may end the helper with it, before it answers.
+            if (gaveBack && GiveBack.Shared.UsbDebugging.key in given) {
+                ackedWriteTo(writer, USB_DEBUGGING_OFF_MS) { seq -> "CW $seq ${GiveBack.USB_DEBUGGING_OFF}" }
+            }
+            gaveBack
         }
     }
 
@@ -1392,24 +1487,31 @@ object Elevated {
         check(first.startsWith("ready ") && port != null) { "the helper said ${first.ifEmpty { "nothing" }}" }
         connectSocketLocked(port, token)
         keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token), METHOD_WIRELESS)
-        // Watches the helper: when its shell ends, Elevated stops.
+        // This connection to adbd ends when Wireless debugging goes off, which Android does each
+        // time the Wi-Fi drops or changes. That isn't the helper ending (#1791): it goes on while
+        // USB debugging keeps adbd running, and otherwise Android ends both. Its own connection
+        // says which ([connectSocketLocked]).
         Thread {
             runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "helper: $line") } }
-            if (shell === stream) {
-                input = null
-                helper = null
-                runCatching { socket?.close() }
-                helperEnded()
-                if (_state.value == State.Running) _state.value = idleState()
-                notifyChange()
-                scheduleRetry()
+            scope.launch {
+                val ended = lock.withLock {
+                    (shell === stream).also { if (it) { shell = null; discardConnection() } }
+                }
+                if (ended) {
+                    Log.i(TAG, "the connection to Wireless debugging ended")
+                    checkHelper()
+                }
             }
         }.start()
     }
 
-    /** Connects to the helper listening on [port]; [overUsb] when a PC started it over USB. */
-    private fun connectSocketLocked(port: Int, token: String, overUsb: Boolean = false) {
-        val local = HelperProof.open(port, token, "H", PROOF_MS)
+    /**
+     * Connects to the helper listening on [port]; [overUsb] when a PC started it over USB,
+     * [kept] when it ran before and may be the only one to be had ([HelperProof.reach]).
+     */
+    private fun connectSocketLocked(port: Int, token: String, overUsb: Boolean = false, kept: Boolean = false) {
+        val open = { HelperProof.open(port, token, "H", PROOF_MS) }
+        val local = if (kept) HelperProof.reach(open = open) else open()
         usbHelper = overUsb
         usbEndedAt = null
         restarts.up(now())
@@ -1424,6 +1526,7 @@ object Elevated {
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
         send(writer, "${InputServer.WATCHDOG} ${if (watchdogArmedForHelper()) 1 else 0}")
+        syncUnfrozen(writer)
         giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
@@ -1460,6 +1563,14 @@ object Elevated {
                         Log.i(TAG, "helper: ${line.removePrefix(InputServer.DIAG)}")
                         return@forEach
                     }
+                    if (line.startsWith(InputServer.UNFROZEN)) {
+                        KeepUnfrozen.State.of(line.removePrefix(InputServer.UNFROZEN))?.let { state ->
+                            // The core writes it to the activity log a report shows, and to logcat with it.
+                            runCatching { app.nectarlink.core.logKeptUnfrozen(state.word) }
+                                .onFailure { Log.i(TAG, "keeping NectarLink unfrozen: ${state.word}") }
+                        }
+                        return@forEach
+                    }
                     if (line.startsWith(CallAudio.ENDED)) {
                         val why = line.removePrefix(CallAudio.ENDED)
                         callAudioEnded.set(why)
@@ -1487,12 +1598,17 @@ object Elevated {
                         onScreenLitHere()
                         return@forEach
                     }
+                    if (app.nectarlink.android.mirror.ViewerTouches.helperSaid(line)) return@forEach
+                    if (line == InputServer.VIEWER_REFUSED) {
+                        app.nectarlink.android.mirror.PcInput.sayHere(context)
+                        return@forEach
+                    }
                     if (line == "BLOCKED") {
                         inputRefusal.blocked()
                         onInputBlocked()
                     }
-                    if (line.startsWith(InputServer.CLIP_IMAGE_PREFIX) ||
-                        line.startsWith(InputServer.CLIP_IMAGE_LARGE_PREFIX)
+                    if (line.startsWith(HelperClipboard.CLIP_IMAGE_PREFIX) ||
+                        line.startsWith(HelperClipboard.CLIP_IMAGE_LARGE_PREFIX)
                     ) {
                         parseClipboardImageEvent(line)?.let(onClipboardImageChanged)
                         return@forEach
@@ -1526,6 +1642,7 @@ object Elevated {
                 input = null
                 helper = null
                 pickupSocket = null
+                app.nectarlink.android.mirror.ViewerTouches.helperGone()
                 shizukuActive = false
                 rootActive = false
                 clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
@@ -1600,6 +1717,16 @@ object Elevated {
     }
 
     /**
+     * The user tapped Set up: a PC on a cable may start Elevated again after it was
+     * turned off, and does so now when it's plugged in already.
+     */
+    suspend fun setUpOverUsb(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
+        setHeld(false)
+        startOverUsb()
+    }
+
+    /**
      * Whether Elevated may start: always outside Play; in the Play build only once the
      * user accepted its disclosure. Checked by [start], by [startOverUsbLocked]
      * itself, which every start over USB goes through (a PC on USB would otherwise
@@ -1621,11 +1748,16 @@ object Elevated {
     private suspend fun startOverUsbLocked(): Boolean {
         if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
-        val (port, token) = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, ::newToken, grants()) ?: return false
+        // The PC refuses the whole request over a grant it doesn't know, and a grant for a
+        // second user is one: that one waits for a start on the phone itself.
+        val asked = grants().filterNot { "--user" in it }
+        val (port, token) = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, ::newToken, asked) ?: return false
         return runCatching {
             dropKeptHelperLocked()
             connectSocketLocked(port, token, overUsb = true)
             Log.i(TAG, "started over USB")
+            // Set up with a cable instead of a pairing code: nothing left to type.
+            PairingNotification.dismiss(context)
             cancelRetry()
             true
         }.getOrElse {
@@ -1667,6 +1799,7 @@ object Elevated {
         val writer = input
         input = null
         helper = null
+        app.nectarlink.android.mirror.ViewerTouches.helperGone()
         callAudioSupported = false
         // A helper that stays when its connection closes (#1246) is told to stop. One that hangs
         // may not take even that: its connection closes all the same, and never holds this up.
@@ -1718,6 +1851,10 @@ object Elevated {
         cancelRetry()
         val gaveBack = giveBack()
         stop()
+        // Without the helper NectarLink still has the permission to do this one itself.
+        if (!gaveBack && GiveBack.Shared.UsbDebugging.key in prefs().getStringSet(GAVE, null).orEmpty()) {
+            setUsbDebugging(false)
+        }
         prefs().edit {
             putBoolean(PAIRED, false)
             putBoolean(ROOT, false)
@@ -1801,8 +1938,11 @@ object Elevated {
 
     // ---- Input ----
 
-    /** The PC's input as real events; false if Elevated isn't running. */
-    fun handle(event: MirrorInputEvent): Boolean {
+    /**
+     * The PC's input as real events; false if Elevated isn't running. From a phone or tablet that
+     * sees this screen ([viewer]) the helper looks at what's in front first ([InputServer.VIEWER]).
+     */
+    fun handle(event: MirrorInputEvent, viewer: Boolean = false): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
             if (Thread.currentThread() === offMain.sender) {
@@ -1817,19 +1957,32 @@ object Elevated {
         if (input == null) return false
         if (Thread.currentThread() === offMain.sender) {
             val (w, h) = screen()
-            return handleOn(null, w, h, event)
+            return handleOn(null, w, h, event, screenFinger(), viewer)
         }
-        return offMain.post(HelperInput("screen", event) {
+        return offMain.post(HelperInput(if (viewer) "viewer" else "screen", event) {
             val (w, h) = screen()
-            handleOn(null, w, h, it)
+            handleOn(null, w, h, it, screenFinger(), viewer)
         })
     }
 
+    /** The density the wheel's finger moves by on the phone's screen; null with that off. */
+    private fun screenFinger(): Float? = if (WheelAsFinger.isOn(context)) density() else null
+
     /**
      * The PC's input on display [display] (an app window's, [w] × [h]
-     * pixels), or the screen when null.
+     * pixels), or the screen when null. With [finger], the display's density,
+     * the wheel scrolls as a finger does ([WheelFinger]), except over a
+     * slider ([WheelOverSlider]); not through the system service, which
+     * can't take a finger away without lifting it.
      */
-    fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent): Boolean {
+    fun handleOn(
+        display: Int?,
+        w: Float,
+        h: Float,
+        event: MirrorInputEvent,
+        finger: Float? = null,
+        viewer: Boolean = false,
+    ): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
             if (Thread.currentThread() === offMain.sender) {
@@ -1838,7 +1991,7 @@ object Elevated {
             return offMain.post(HelperInput("service $display", event) { handleOnWithService(client, display, w, h, it) })
         }
         val writer = input ?: return false
-        val to = display?.let { "@$it " }.orEmpty()
+        val to = if (viewer) "${InputServer.VIEWER} " else display?.let { "@$it " }.orEmpty()
         val line = to + when (event) {
             is MirrorInputEvent.Touch -> {
                 val action = when (event.action) {
@@ -1852,6 +2005,8 @@ object Elevated {
             }
             is MirrorInputEvent.Scroll -> if (event.page) {
                 PageSwipe.line(event.x * w, event.y * h, w, h, density(), down = event.dy > 0)
+            } else if (finger != null && !WheelOverSlider.atPointer(display, event.x * w, event.y * h, finger)) {
+                WheelFinger.line(WheelFinger.Turn(event.x * w, event.y * h, event.dx, event.dy, w, h, finger))
             } else {
                 "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             }
@@ -1878,6 +2033,9 @@ object Elevated {
                     send(writer, "${to}B $clip") && send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
                 }
             }
+            is MirrorInputEvent.Mouse -> MouseEvents.line(
+                MouseEvents.Line(event.x * w, event.y * h, event.buttons.toInt(), event.dx, event.dy, event.away),
+            )
             is MirrorInputEvent.Gamepad ->
                 "G ${event.buttons} ${event.lx} ${event.ly} ${event.rx} ${event.ry} ${event.lt} ${event.rt}"
         }
@@ -1966,6 +2124,8 @@ object Elevated {
                     client.setClipboard(event.text, null, false) &&
                         client.injectKey(targetDisplay, KeyEvent.KEYCODE_PASTE, 0)
             }
+            // The system service has no mouse to inject, and this phone doesn't offer one then.
+            is MirrorInputEvent.Mouse -> true
             is MirrorInputEvent.Gamepad ->
                 client.injectGamepad(
                     targetDisplay,
@@ -2283,7 +2443,7 @@ object Elevated {
                 if (parts.size < 6) return null
                 val seq = parts[1].toLongOrNull()?.takeIf { it > 0L } ?: return null
                 val mime = parts[2].trim().lowercase().takeIf { it.startsWith("image/") } ?: return null
-                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..InputServer.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
+                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
                 val uri = runCatching { String(decoder.decode(parts[4]), Charsets.UTF_8) }
                     .getOrNull()?.takeIf(String::isNotBlank) ?: return null
                 val timestampMs = parts[5].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -2307,13 +2467,13 @@ object Elevated {
      */
     fun fetchClipboardImage(
         seq: Long,
-        maxBytes: Int = InputServer.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
+        maxBytes: Int = HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
     ): ByteArray? {
         if (seq <= 0L || maxBytes <= 0) return null
         if (Looper.myLooper() == Looper.getMainLooper()) return null
         val (port, token) = helper ?: return null
         return runCatching {
-            HelperProof.open(port, token, "${InputServer.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
+            HelperProof.open(port, token, "${HelperClipboard.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
                 stream.soTimeout = CLIPBOARD_IMAGE_FETCH_MS
                 val dataIn = java.io.DataInputStream(stream.inputStream)
                 val len = dataIn.readInt()
@@ -2457,7 +2617,7 @@ object Elevated {
     fun reconnectNotificationListener(): Boolean {
         val writer = input ?: return false
         val user = android.os.Process.myUid() / PER_USER_RANGE
-        return send(writer, "C ${InputServer.listenerReconnectCommand(user)}")
+        return send(writer, "C ${HelperAllowedCommands.listenerReconnectCommand(user)}")
     }
 
     /** Runs an allowed shell command through the Elevated helper or system service. */
@@ -2479,6 +2639,7 @@ object Elevated {
         if (client != null) {
             return client.clearClipboard(text)
         }
+        if (!mainUser) return false
         val writer = input ?: return false
         val b64 = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
         return send(writer, "X $b64")
@@ -2487,9 +2648,10 @@ object Elevated {
     /**
      * Reads the phone's current clipboard once through the shell helper (#1315).
      * Returns [ClipboardRead.Unavailable] when the helper isn't running, doesn't
-     * answer within [CLIPBOARD_READ_MS], or on the main thread.
+     * answer within [CLIPBOARD_READ_MS], on the main thread, or outside the main user.
      */
     fun readClipboard(): ClipboardRead {
+        if (!mainUser) return ClipboardRead.Unavailable
         val writer = input ?: return ClipboardRead.Unavailable
         if (Looper.myLooper() == Looper.getMainLooper()) return ClipboardRead.Unavailable
         val seq = ackedWriteSeq.incrementAndGet()
@@ -2521,6 +2683,7 @@ object Elevated {
         val writer = input ?: return false
         val clip = clipLine(text, html, sensitive) ?: return false
         if (display != null) return send(writer, "@$display B $clip")
+        if (!mainUser) return false
         if (Looper.myLooper() == Looper.getMainLooper()) return false
         return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
             if (!took) Log.i(TAG, "the helper didn't put a clip on the clipboard; the app does")
@@ -2565,13 +2728,15 @@ object Elevated {
     /**
      * Has the helper watch the clipboard, or stop: it only needs to while some
      * device takes this phone's copies by itself. On some phones (a Xiaomi
-     * with HyperOS) its watching left paste empty in every app (#655).
+     * with HyperOS) its watching left paste empty in every app (#655). Never
+     * outside the main user, whose clipboard it would be.
      */
     fun setClipboardWatch(on: Boolean) {
-        if (clipboardWatchWanted == on) return
-        clipboardWatchWanted = on
+        val wanted = on && mainUser
+        if (clipboardWatchWanted == wanted) return
+        clipboardWatchWanted = wanted
         val writer = input ?: return
-        send(writer, "W ${if (on) 1 else 0}")
+        send(writer, "W ${if (wanted) 1 else 0}")
     }
 
     /** Turns the physical screen panel off or back on while mirroring. */
@@ -2596,6 +2761,13 @@ object Elevated {
         get() = input != null && activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION) == null
 
     /**
+     * True when the PC's mouse can be a mouse here (#1856): the shell helper injects it. Not on a
+     * phone that refuses the helper's input, where Assist can play a finger's tap but no mouse.
+     */
+    val supportsMouse: Boolean
+        get() = supportsMultiTouch && !inputRefusal.refused
+
+    /**
      * Lifts the PC's fingers still down on [display] (null: the phone's own
      * screen), once that mirroring ends (#739): a key held on the PC when the
      * link dropped never sends its own lift.
@@ -2605,8 +2777,21 @@ object Elevated {
         send(writer, display?.let { "@$it MX" } ?: "MX")
     }
 
+    /** The phone or tablet that saw this screen is gone: the helper stops looking for fingers here. */
+    fun viewerGone() {
+        val writer = input ?: return
+        send(writer, InputServer.VIEWER_GONE)
+    }
+
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
     val supportsAppProfiles: Boolean get() = HelperOffers.appProfiles(helperConnected)
+
+    /** Whether an app window can go on with what its app has open on the phone, and give it back. */
+    val supportsAppContinue: Boolean get() = HelperOffers.appContinue(helperConnected, Build.VERSION.SDK_INT)
+
+    /** Whether a PC can have this phone's desktop in a window. */
+    fun supportsDesktop(context: Context): Boolean =
+        HelperOffers.desktop(helperConnected, supportsMouse, DesktopMode.of(context))
 
     /**
      * True when a PC may look after this phone's apps through the shell
@@ -2619,7 +2804,7 @@ object Elevated {
         get() = HelperOffers.appManage(
             play = BuildConfig.PLAY,
             connected = helperConnected,
-            mainUser = android.os.Process.myUid() / PER_USER_RANGE == 0,
+            mainUser = mainUser,
         )
 
     /**
@@ -2667,7 +2852,7 @@ object Elevated {
         val noLauncher: Boolean,
     )
 
-    /** An `ALLAPPS` line ([InputServer.allAppLine]), or null when it isn't one. */
+    /** An `ALLAPPS` line ([HelperApps.allAppLine]), or null when it isn't one. */
     internal fun parseAllAppLine(line: String): AllApp? {
         val parts = line.split('\t', limit = 3)
         if (parts.size < 2) return null
@@ -2698,7 +2883,7 @@ object Elevated {
                     val out = ArrayList<AllApp>()
                     val seen = HashSet<String>()
                     val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
-                    while (out.size < InputServer.MAX_ALL_APPS) {
+                    while (out.size < HelperApps.MAX_ALL_APPS) {
                         val line = reader.readLine() ?: break
                         parseAllAppLine(line)?.takeIf { seen.add(it.pkg) }?.let(out::add)
                     }
@@ -2712,6 +2897,9 @@ object Elevated {
 
     /** Monotonic counter incremented each time a helper process connects. */
     val helperGeneration: Long get() = _helperGeneration.get()
+
+    /** The running helper's [helperGeneration] when a PC started it over adb, so it ends with the cable. */
+    val cableHelper: Long? get() = if (helperRunning && usbHelper) helperGeneration else null
 
     data class SecondaryUserApp(val userId: Int, val profileKind: String, val pkg: String, val label: String)
 
@@ -2749,6 +2937,10 @@ object Elevated {
      * [width] × [height] pixels at [dpi], and streams it on the returned
      * stream (packets as [AppDisplay] writes them). Null when Elevated
      * isn't running.
+     *
+     * With [continues], the window goes on with what the app has open on the
+     * phone; with [unlessInFront], it ends at once while the phone shows the
+     * app. Both only through the helper: the system service opens it as ever.
      */
     fun openApp(
         pkg: String,
@@ -2759,9 +2951,11 @@ object Elevated {
         fps: Int,
         codec: String = "h264",
         userId: Int = 0,
+        continues: Boolean = false,
+        unlessInFront: Boolean = false,
     ): ElevatedDisplayStream? {
         if (!PACKAGE.matches(pkg) || userId !in 0..MAX_APP_USER) return null
-        if (userId == 0) {
+        if (userId == 0 && !(continues && supportsAppContinue) && pkg != DesktopMode.APP) {
             val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
             if (client != null) {
                 val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
@@ -2774,11 +2968,7 @@ object Elevated {
             }
         }
         val (port, token) = helper ?: return null
-        val command = if (userId > 0) {
-            "V $width $height $dpi $bitrate $fps $pkg $codec $userId"
-        } else {
-            "V $width $height $dpi $bitrate $fps $pkg $codec"
-        }
+        val command = HelperOffers.windowLine("V $width $height $dpi $bitrate $fps $pkg $codec", userId, continues, unlessInFront)
         return runCatching {
             SocketDisplayStream(HelperProof.open(port, token, command, PROOF_MS))
         }.onFailure { Log.w(TAG, "can't open an app window", it) }.getOrNull()

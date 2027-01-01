@@ -24,6 +24,10 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   Monochrome by design (Material You off). Variants: Paper and Slate.
 - On the phone Bloom has been the default since 0.1.8. It was Graphite before, so an app that
   was already in use, and whose look was never picked, keeps Graphite.
+- Home-screen widgets take their colors from the same schemes (`widgetScheme`, `WidgetPalette`), before
+  Glass and before Bloom's light surfaces are swapped: the widget is `surface`, its buttons
+  `surfaceContainerHigh`. Every filled shape on them is an `ImageView`, because that's the only thing a
+  widget can color before Android 12.
 - On the phone, Bloom's light surfaces are swapped (2026-12-22): the page is `surfaceContainer`,
   cards are `surface` and tiles on them `secondaryContainer`, so each stands out from what it lies
   on. The main PC card on Home stays `primaryContainer`. In dark, cards are the lighter
@@ -60,7 +64,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   the app; only its visual language is.
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
-  Space Mono (Graphite labels). No fonts from the web at runtime.
+  Space Mono (Graphite labels), Vazirmatn (Arabic and Persian letters, in those languages). No fonts from the web at runtime.
 - The iPhone app sets its text in San Francisco, which has the letters of every language the app
   speaks, and keeps Instrument Serif and Space Mono for Graphite's titles and labels where they have
   every letter of the text. Its icons are SF Symbols, its bars and sheets Apple's own glass; cards stay

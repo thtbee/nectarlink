@@ -13,6 +13,7 @@ use std::{
         Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
@@ -185,6 +186,18 @@ pub fn forget_art(device: DeviceId) {
     }
     let theirs = format!("{}-", device.short());
     prune_files(&art_dir(), 0, &[], |name| name.starts_with(&theirs));
+}
+
+/// Deletes the artwork kept on disk, but for what's shown now.
+pub fn clear_art() {
+    let mut shown: Vec<PathBuf> =
+        core_host::host().hub.read(|s| s.media.iter().filter_map(|p| p.art.clone()).collect());
+    shown.extend(lock(&LOCAL_ART).clone());
+    shown.extend(lock(&LOCAL_PLAYER_ART).iter().flat_map(|art| art.values().cloned()));
+    if let Some(art) = lock(&ART).as_mut() {
+        art.retain(|_, path| shown.contains(path));
+    }
+    prune_files(&art_dir(), 0, &shown, |_| true);
 }
 
 /// Deletes a device's artwork beyond the newest few, never what's in use.
@@ -504,8 +517,15 @@ fn pick_current_view<'a>(
 /// The player tray actions target right now (on a phone or this PC), which
 /// the media tray icon shows (#911).
 pub fn current_player() -> Option<PlayerView> {
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let locals = local_views();
+    current_player_of(|_| true)
+}
+
+/// As [`current_player`], of the players `keep` lets through.
+pub fn current_player_of(keep: impl Fn(&PlayerView) -> bool) -> Option<PlayerView> {
+    let mut phones = core_host::host().hub.read(|s| s.media.clone());
+    phones.retain(&keep);
+    let mut locals = local_views();
+    locals.retain(&keep);
     let remembered = remembered();
     pick_current_view(&phones, &locals, remembered.as_ref().map(|(device, id)| (*device, id.as_str())))
         .cloned()
@@ -551,6 +571,130 @@ pub fn toggle_play_pause(player: PlayerView) {
     if let Err(e) = spawned {
         tracing::debug!(error = %e, "can't play or pause on this PC");
     }
+}
+
+/// The latest skip: the player, its track, where it went and when. A player
+/// takes a moment to say where it is now, and the next click counts from here.
+struct Skipped {
+    device: DeviceId,
+    player: String,
+    title: Option<String>,
+    to: u64,
+    at: Instant,
+}
+
+static SKIPPED: Mutex<Option<Skipped>> = Mutex::new(None);
+
+/// How long a player gets to say where a skip took it.
+const SKIP_SETTLES: Duration = Duration::from_secs(2);
+
+/// A skip forward stops this short of the end, so it never becomes the next track.
+const SKIP_END_MARGIN_MS: u64 = 1000;
+
+/// Skips back or forward in what plays (#1830), by the length set for it.
+/// Nothing happens where the player can't, or doesn't say where it is.
+pub fn skip_current(forward: bool) {
+    skip_steps(if forward { 1 } else { -1 });
+}
+
+/// Skips `steps` lengths at once, back when it's below zero: the wheel over the
+/// media tray icon (#1854).
+pub fn skip_steps(steps: i32) {
+    if steps == 0 {
+        return;
+    }
+    let forward = steps > 0;
+    let Some(PlayerView { device, player, at, .. }) = current_player() else { return };
+    let by = u64::from(crate::settings::skip_seconds()) * 1000 * u64::from(steps.unsigned_abs());
+    let to = {
+        let mut skipped = lock(&SKIPPED);
+        let last = skipped.as_ref().filter(|s| {
+            s.device == device
+                && s.player == player.id
+                && s.title == player.title
+                && s.at.elapsed() < SKIP_SETTLES
+        });
+        let from = match last {
+            Some(last) => Some((last.to, last.at.elapsed())),
+            None => player.position.map(|p| (p, at.elapsed().unwrap_or_default())),
+        };
+        let Some(to) = from.and_then(|(from, since)| skip_to(&player, from, since, by, forward)) else {
+            return;
+        };
+        let title = player.title.clone();
+        *skipped = Some(Skipped { device, player: player.id.clone(), title, to, at: Instant::now() });
+        to
+    };
+    choose(device, &player.id);
+    seek_soon(device, player.id, to);
+}
+
+/// A place to go to in a player.
+type Seek = (DeviceId, String, u64);
+
+/// The newest skip that hasn't gone yet, and whether a thread sends them.
+static SEEKS: Mutex<(Option<Seek>, bool)> = Mutex::new((None, false));
+
+/// How long a skip is left alone before the next one goes.
+const SEEK_EVERY: Duration = Duration::from_millis(150);
+
+/// Goes to `to` in a player. The first skip goes at once. A wheel turns faster
+/// than a player follows, so of those that come right after it only the newest
+/// goes, and one thread sends them all: an older one can't come in last.
+fn seek_soon(device: DeviceId, player: String, to: u64) {
+    let sending = {
+        let mut seeks = lock(&SEEKS);
+        seeks.0 = Some((device, player, to));
+        std::mem::replace(&mut seeks.1, true)
+    };
+    if sending {
+        return;
+    }
+    let worker = nectarlink_core::threads::spawn("media-seek", || {
+        while let Some((device, player, to)) = next_seek(&SEEKS) {
+            if device == LOCAL_DEVICE {
+                Live.run_local(&player, MediaAction::Seek, Some(to));
+            } else {
+                // A player that can't after all: nothing happens, and nothing is said.
+                send(device, player, MediaAction::Seek, Some(to), false);
+            }
+            std::thread::sleep(SEEK_EVERY);
+        }
+    });
+    if worker.is_none() {
+        lock(&SEEKS).1 = false;
+    }
+}
+
+/// The skip to send now. With none left, the thread that asks is done.
+fn next_seek(seeks: &Mutex<(Option<Seek>, bool)>) -> Option<Seek> {
+    let mut seeks = lock(seeks);
+    let next = seeks.0.take();
+    seeks.1 = next.is_some();
+    next
+}
+
+/// Where a skip of `by` ms takes `player`, which was at `from` ms `since` ago:
+/// never before the start, nor so close to the end that the next track comes.
+/// `None` when it can't seek, or there's no telling where the end is.
+fn skip_to(
+    player: &nectarlink_core::MediaPlayer,
+    from: u64,
+    since: Duration,
+    by: u64,
+    forward: bool,
+) -> Option<u64> {
+    if !player.actions.iter().any(|a| a == MediaAction::Seek.as_str()) {
+        return None;
+    }
+    let passed = if player.playing { u64::try_from(since.as_millis()).unwrap_or(u64::MAX) } else { 0 };
+    let now = from.saturating_add(passed);
+    let end = player.duration.filter(|d| *d > 0);
+    if !forward {
+        return Some(end.map_or(now, |end| now.min(end)).saturating_sub(by));
+    }
+    let last = end?.saturating_sub(SKIP_END_MARGIN_MS);
+    (now < last).then(|| now.saturating_add(by).min(last))
 }
 
 /// Sets a player's volume: this PC's speakers, or the phone's media volume.
@@ -893,7 +1037,7 @@ pub fn local_changed(mut players: Vec<nectarlink_core::MediaPlayer>) {
     }
     let mut per_player_art = HashMap::new();
     for p in &players {
-        if let Some(bytes) = p.art.as_ref() {
+        if let Some(bytes) = p.art.as_ref().filter(|b| crate::icons::is_picture(b)) {
             let key = p.art_key.as_deref().unwrap_or(&p.id);
             let ext = if bytes.starts_with(b"\x89PNG") { "png" } else { "jpg" };
             let path = art_dir().join(format!("pc-{:016x}.{ext}", fnv(key)));
@@ -1090,6 +1234,48 @@ mod tests {
             art: None,
             at: std::time::UNIX_EPOCH,
         }
+    }
+
+    #[test]
+    fn a_skip_stays_in_the_track_and_only_where_the_player_seeks() {
+        let track = |playing, duration| {
+            let mut p = player(LOCAL_DEVICE, "podcast", playing, &["pause", "seek"]).player;
+            p.duration = duration;
+            p
+        };
+        let since = Duration::from_secs(3);
+        let hour = Some(3_600_000);
+        // From where it is by now: a playing one has moved on since it last said.
+        assert_eq!(skip_to(&track(true, hour), 60_000, since, 10_000, true), Some(73_000));
+        assert_eq!(skip_to(&track(true, hour), 60_000, since, 10_000, false), Some(53_000));
+        assert_eq!(skip_to(&track(false, hour), 60_000, since, 30_000, true), Some(90_000));
+        // Not before the start, and never the next track.
+        assert_eq!(skip_to(&track(false, hour), 4_000, since, 10_000, false), Some(0));
+        assert_eq!(skip_to(&track(false, hour), 3_595_000, since, 10_000, true), Some(3_599_000));
+        assert_eq!(skip_to(&track(false, hour), 3_599_500, since, 10_000, true), None, "not backwards");
+        assert_eq!(skip_to(&track(true, hour), 3_599_000, since * 9, 10_000, false), Some(3_590_000));
+        assert_eq!(skip_to(&track(true, Some(500)), 0, since, 5_000, true), None);
+        // A live stream has no end to stay before; back is fine.
+        for none in [None, Some(0)] {
+            assert_eq!(skip_to(&track(false, none), 60_000, since, 10_000, true), None);
+            assert_eq!(skip_to(&track(false, none), 60_000, since, 10_000, false), Some(50_000));
+        }
+        let mut fixed = track(true, hour);
+        fixed.actions.retain(|a| a != "seek");
+        assert_eq!(skip_to(&fixed, 60_000, since, 10_000, true), None);
+        assert_eq!(skip_to(&fixed, 60_000, since, 10_000, false), None);
+    }
+
+    #[test]
+    fn of_skips_that_come_together_only_the_newest_goes() {
+        let seeks = Mutex::new((None, true));
+        for to in [10_000, 20_000, 30_000] {
+            lock(&seeks).0 = Some((LOCAL_DEVICE, "podcast".to_owned(), to));
+        }
+        assert_eq!(next_seek(&seeks), Some((LOCAL_DEVICE, "podcast".to_owned(), 30_000)));
+        assert!(lock(&seeks).1, "the thread goes on: another may come while it sends");
+        assert_eq!(next_seek(&seeks), None);
+        assert!(!lock(&seeks).1, "the next skip starts a thread again");
     }
 
     /// Stand-in players for Play one at a time: this PC's pauses take

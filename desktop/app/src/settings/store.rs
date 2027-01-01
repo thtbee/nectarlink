@@ -32,6 +32,8 @@ pub(super) struct SettingsStore {
     /// The data folder `saved` comes from, set by the first read.
     dir: std::sync::OnceLock<PathBuf>,
     saved: std::sync::RwLock<Option<std::sync::Arc<Settings>>>,
+    /// What was wrong with the file at the first read, until it was said.
+    trouble: std::sync::Mutex<Option<Trouble>>,
     /// Changes the writer thread still has to save.
     writer: std::sync::Mutex<Writer>,
     /// Wakes the writer thread, and whoever waits in [`flush`].
@@ -56,6 +58,7 @@ impl SettingsStore {
             clipboard_excluded_gen: std::sync::atomic::AtomicU64::new(0),
             dir: std::sync::OnceLock::new(),
             saved: std::sync::RwLock::new(None),
+            trouble: std::sync::Mutex::new(None),
             writer: std::sync::Mutex::new(Writer::default()),
             writer_wake: std::sync::Condvar::new(),
             startup_reads: std::sync::atomic::AtomicU32::new(0),
@@ -90,8 +93,10 @@ impl SettingsStore {
         if let Some(saved) = self.saved_in(dir) {
             return saved;
         }
-        let loaded = std::sync::Arc::new(Settings::load(dir));
+        let (loaded, trouble) = Settings::load_repaired(dir);
+        let loaded = std::sync::Arc::new(loaded);
         if self.dir.get().is_none() {
+            *self.trouble.lock().unwrap_or_else(|e| e.into_inner()) = trouble;
             self.startup_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             *self.saved.write().unwrap_or_else(|e| e.into_inner()) = Some(loaded.clone());
             // Set last: a reader that sees the folder finds the settings.
@@ -120,11 +125,18 @@ impl SettingsStore {
     /// leaves it as it is isn't written. Normally both are the file as it
     /// is, so a change made there by hand is kept. A file that's gone, can't
     /// be read or isn't settings gets the settings this process last read
-    /// or wrote back, not the defaults. Called under the save lock.
+    /// or wrote back, not the defaults, and so does a value in it that doesn't
+    /// fit. Called under the save lock.
     fn read_for_change(&self, dir: &Path) -> (Settings, Option<Settings>) {
         self.merge_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         match Settings::read_disk(dir) {
-            OnDisk::Read(settings) => ((*settings).clone(), Some(*settings)),
+            OnDisk::Read { settings, lost } if lost.is_empty() => ((*settings).clone(), Some(*settings)),
+            OnDisk::Read { settings, lost } => {
+                tracing::warn!(?lost, "settings that can't be read; keeping what they were");
+                keep_original(&Settings::path(dir));
+                let last = self.last_saved();
+                (settings.with_from(&last, &lost).unwrap_or(last), None)
+            }
             // Read as the defaults, so a change that leaves them makes no file.
             OnDisk::Missing => (self.last_saved(), Some(Settings::default())),
             OnDisk::Unreadable(e) => {
@@ -132,7 +144,8 @@ impl SettingsStore {
                 (self.last_saved(), None)
             }
             OnDisk::Corrupt(e) => {
-                tracing::warn!(error = %e, "settings file is corrupt and set aside; saving the ones read before");
+                tracing::warn!(error = %e, "settings file is corrupt; saving the ones read before");
+                keep_original(&Settings::path(dir));
                 (self.last_saved(), None)
             }
         }
@@ -499,7 +512,9 @@ impl Patch {
 }
 
 /// `settings` as the settings file holds them.
-fn settings_object(settings: &Settings) -> serde_json::Result<serde_json::Map<String, serde_json::Value>> {
+pub(super) fn settings_object(
+    settings: &Settings,
+) -> serde_json::Result<serde_json::Map<String, serde_json::Value>> {
     match serde_json::to_value(settings)? {
         serde_json::Value::Object(object) => Ok(object),
         _ => Err(<serde_json::Error as serde::ser::Error>::custom("settings aren't a JSON object")),
@@ -617,6 +632,11 @@ pub fn flush(timeout: std::time::Duration) -> bool {
 /// update's closure): it takes the save lock.
 pub fn saved(dir: &Path) -> std::sync::Arc<Settings> {
     with_store(|store| store.saved(dir))
+}
+
+/// What was wrong with the settings file when the app started, for whoever says it: once.
+pub fn take_trouble() -> Option<Trouble> {
+    with_store(|store| store.trouble.lock().unwrap_or_else(|e| e.into_inner()).take())
 }
 
 /// The settings in `dir` as they'll be once every change handed over is saved:

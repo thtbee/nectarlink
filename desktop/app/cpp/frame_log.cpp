@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "app_helpers_internal.h"
 
+#include <QtCore/QElapsedTimer>
 #ifdef NECTARLINK_QML_DEBUG
 #include <QtQml/qqmldebug.h>
 #endif
@@ -376,6 +377,76 @@ private:
     std::vector<float> tickSamples_;
 };
 
+// One line for each switch between the main window's pages (PageHost.qml): how
+// long until the click showed, until the new page did, and every frame of the
+// movement. No idle limit here: a page that takes 300 ms to build is a gap of that.
+class SwitchLog
+{
+public:
+    void frame()
+    {
+        const std::lock_guard<std::mutex> guard(lock_);
+        if (!on_)
+            return;
+        switch_.frames.push_back(sinceClick());
+        switch_.work.push_back(work_);
+        work_ = 0.0;
+    }
+
+    // A frame's work begins, and is done but for the wait for the screen.
+    void begin() { beganNs_ = frameClockNs(); }
+    void recorded() { work_ = double(frameClockNs() - beganNs_) / 1e6; }
+
+    // The line, once the switch has settled.
+    QString mark(const QString &phase, const QString &pages, double refreshHz)
+    {
+        const std::lock_guard<std::mutex> guard(lock_);
+        if (phase == QLatin1String("click")) {
+            on_ = true;
+            clickNs_ = frameClockNs();
+            pages_ = pages;
+            switch_ = {};
+            return {};
+        }
+        if (!on_)
+            return {};
+        const double now = sinceClick();
+        if (phase == QLatin1String("build"))
+            switch_.build = now;
+        else if (phase == QLatin1String("built"))
+            switch_.built = now;
+        else if (phase == QLatin1String("step"))
+            switch_.step = now;
+        else if (phase == QLatin1String("end"))
+            switch_.end = now;
+        if (phase != QLatin1String("settled"))
+            return {};
+        on_ = false;
+        const nl::frames::PageSwitchSummary s = nl::frames::summarizeSwitch(switch_, refreshHz);
+        return QStringLiteral("switch %1 %2 rail=%3 build=%4 new=%5 move n=%6 max=%7 long=%8 gap=%9 ")
+                   .arg(pages_, switch_.build >= 0.0 ? QStringLiteral("built") : QStringLiteral("kept"),
+                        frameNumber(s.rail), frameNumber(s.build), frameNumber(s.shown))
+                   .arg(s.fadeFrames)
+                   .arg(frameNumber(s.longest))
+                   .arg(s.longFrames)
+                   .arg(frameNumber(s.gap))
+            + QStringLiteral("work=%1 heavy=%2 settled=%3\n")
+                  .arg(frameNumber(s.work), frameNumber(s.heavy), frameNumber(now));
+    }
+
+private:
+    double sinceClick() const { return double(frameClockNs() - clickNs_) / 1e6; }
+
+    std::mutex lock_;
+    bool on_ = false;
+    qint64 clickNs_ = 0;
+    // The thread that draws only.
+    qint64 beganNs_ = 0;
+    double work_ = 0.0;
+    QString pages_;
+    nl::frames::PageSwitch switch_;
+};
+
 // Finds every Qt Quick window as it first shows and gives it a WindowFrameLog.
 class FrameLogger final : public QObject
 {
@@ -389,6 +460,12 @@ public:
         timer_.setInterval(kFrameLogPeriodMs);
         connect(&timer_, &QTimer::timeout, this, &FrameLogger::writeAll);
         connect(app, &QCoreApplication::aboutToQuit, this, &FrameLogger::finishAll);
+        restTimer_.setSingleShot(true);
+        restTimer_.setInterval(kRestAfterMs);
+        connect(&restTimer_, &QTimer::timeout, this, [this] {
+            restSteps_ = animation_steps();
+            restSince_.start();
+        });
         app->installEventFilter(this);
         const QByteArray loop = qgetenv("QSG_RENDER_LOOP");
         writeFrameLog(QStringLiteral("# %1 frame log: Qt %2, render loop %3, long = over 1.5 refresh "
@@ -398,6 +475,20 @@ public:
                                loop.isEmpty() ? QStringLiteral("default") : QString::fromLatin1(loop))
                           .arg(int(idleMs_))
                           .arg(kFrameLogPeriodMs / 1000));
+    }
+
+    void markSwitch(const QString &phase, const QString &pages)
+    {
+        if (phase == QLatin1String("click"))
+            writeRest();
+        const QScreen *screen = mainWindow_ ? mainWindow_->screen() : nullptr;
+        const QString line = switches_.mark(phase, pages, screen ? screen->refreshRate() : 60.0);
+        if (!line.isEmpty())
+            writeFrameLog(QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + QLatin1Char(' ') + line);
+        // A moment later all is at rest: from then to the next click, nothing
+        // may be animated.
+        if (phase == QLatin1String("settled"))
+            restTimer_.start();
     }
 
 protected:
@@ -416,6 +507,19 @@ protected:
     }
 
 private:
+    void writeRest()
+    {
+        const bool resting = restSince_.isValid();
+        if (resting && restSince_.elapsed() >= kRestAtLeastMs) {
+            writeFrameLog(QStringLiteral("%1 rest steps=%2 for=%3\n")
+                              .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate))
+                              .arg(animation_steps() - restSteps_)
+                              .arg(restSince_.elapsed()));
+        }
+        restSince_.invalidate();
+        restTimer_.stop();
+    }
+
     WindowFrameLog *find(QQuickWindow *window)
     {
         logs_.removeIf([](const QPointer<WindowFrameLog> &log) { return log.isNull(); });
@@ -436,6 +540,13 @@ private:
         QString name = QString::fromLatin1(window->metaObject()->className());
         if (const qsizetype cut = name.indexOf(QLatin1String("_QML")); cut > 0)
             name.truncate(cut);
+        if (name == QLatin1String("MainWindow")) {
+            mainWindow_ = window;
+            connect(window, &QQuickWindow::afterAnimating, this, [this] { switches_.begin(); }, Qt::DirectConnection);
+            connect(window, &QQuickWindow::afterRenderPassRecording, this, [this] { switches_.recorded(); },
+                    Qt::DirectConnection);
+            connect(window, &QQuickWindow::frameSwapped, this, [this] { switches_.frame(); }, Qt::DirectConnection);
+        }
         const int seen = ++seen_[name];
         if (seen > 1)
             name += QStringLiteral("#%1").arg(seen);
@@ -459,6 +570,7 @@ private:
     void finishAll()
     {
         timer_.stop();
+        writeRest();
         const QString time = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         QString text;
         for (const QPointer<WindowFrameLog> &log : std::as_const(logs_)) {
@@ -469,18 +581,33 @@ private:
             writeFrameLog(text);
     }
 
+    // After a switch has settled; Settings builds its other sections then.
+    static constexpr int kRestAfterMs = 250;
+    static constexpr qint64 kRestAtLeastMs = 100;
+
     double idleMs_ = 250.0;
     QTimer timer_;
+    QTimer restTimer_;
+    QElapsedTimer restSince_;
+    std::uint64_t restSteps_ = 0;
     QList<QPointer<WindowFrameLog>> logs_;
     QHash<QString, int> seen_;
+    QPointer<QQuickWindow> mainWindow_;
+    SwitchLog switches_;
 };
+
+QPointer<FrameLogger> &frameLogger()
+{
+    static QPointer<FrameLogger> logger;
+    return logger;
+}
 
 // Runs from the QApplication constructor (qAddPreRoutine): Qt's documented
 // place for a tool that filters the application's events.
 void startFrameLogger()
 {
     if (QCoreApplication *app = QCoreApplication::instance())
-        new FrameLogger(app);
+        frameLogger() = new FrameLogger(app);
 }
 
 void startFrameLoggerIfAsked()
@@ -489,6 +616,13 @@ void startFrameLoggerIfAsked()
         qAddPreRoutine(startFrameLogger);
 }
 } // namespace
+
+void mark_page_switch(rust::Str phase, rust::Str pages)
+{
+    if (FrameLogger *logger = frameLogger().data())
+        logger->markSwitch(QString::fromUtf8(phase.data(), static_cast<qsizetype>(phase.size())),
+                           QString::fromUtf8(pages.data(), static_cast<qsizetype>(pages.size())));
+}
 
 void register_qt_main_thread()
 {
@@ -744,9 +878,11 @@ rust::Vec<rust::String> ui_font_families(rust::Str language)
     default:
         break;
     }
-    // The app's own codes and Graphite's headings: not fonts for everything.
+    // The app's own codes, Graphite's headings and Arabic letters without
+    // Latin ones: not fonts for everything.
     // Figtree stays, so Fluent can pick it.
-    static const QStringList bundled{QStringLiteral("Space Mono"), QStringLiteral("Instrument Serif")};
+    static const QStringList bundled{QStringLiteral("Space Mono"), QStringLiteral("Instrument Serif"),
+                                     QStringLiteral("Vazirmatn NL")};
     // Icon fonts that claim letters they only have a few of.
     static const QStringList icons{QStringLiteral("Segoe Fluent Icons"), QStringLiteral("Segoe MDL2 Assets"),
                                    QStringLiteral("HoloLens MDL2 Assets"), QStringLiteral("Segoe UI Emoji"),

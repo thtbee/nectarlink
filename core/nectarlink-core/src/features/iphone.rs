@@ -50,6 +50,9 @@ pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
     ("remote.pc_files", &[]),
     ("input.gamepad", &[]),
     ("input.magnifier", &[]),
+    ("input.hold", &[]),
+    ("device.pc_brightness", &[]),
+    ("device.wifi_share", &[cap::WIFI_JOIN]),
     ("mirroring.view", &[cap::MIRROR_CAPTURE]),
     ("mirroring.view_from_phone", &[cap::MIRROR_CAPTURE]),
     ("mirroring.audio", &[cap::MIRROR_CAPTURE]),
@@ -122,8 +125,9 @@ pub(super) fn blocks_pair(feature: &str, here: bool, there: bool) -> Option<Unsu
     if there && PAIR_NEVER.contains(&feature) {
         return Some(UnsupportedReason::NotOnIphone);
     }
-    // An iPhone doesn't show another phone's notifications.
-    (here && feature == "pair.notifications").then_some(UnsupportedReason::NotYetOnIphone)
+    // An iPhone doesn't show another phone's notifications, and shows its screen to a PC only.
+    ((here && feature == "pair.notifications") || ((here || there) && feature == "pair.screen"))
+        .then_some(UnsupportedReason::NotYetOnIphone)
 }
 
 /// Whether the iPhone app asks for this permission, so a phone that doesn't

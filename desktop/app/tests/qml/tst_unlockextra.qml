@@ -76,6 +76,8 @@ Item {
             AppController.unlockUnavailableFor = ({})
             AppController.unlockSetUpFor = ({})
             AppController.unlockSetUpCalls = []
+            AppController.needsProgramFiles = false
+            Updater.onlyMe = false
         }
 
         function extra() { return findChild(cards, "unlockExtra") }
@@ -91,6 +93,25 @@ Item {
             compare(row().title, "Unlock this PC with the phone")
             verify(!line().visible)
             verify(findChild(cards, "unlockToggle").enabled)
+        }
+
+        // Installed only for this account (#901), Windows can't load its sign-in part.
+        function test_a_copy_for_one_account_offers_one_for_everyone() {
+            if (Qt.platform.os !== "windows")
+                skip("NectarLink is only installed that way on Windows")
+            showPhone([{ name: "pc_actions", on: true }, { name: "unlock", on: false }], "")
+            tryCompare(row(), "visible", true)
+            verify(!findChild(cards, "unlockForEveryone").visible)
+            AppController.needsProgramFiles = true
+            Updater.onlyMe = true
+            showPhone([{ name: "pc_actions", on: true }, { name: "unlock", on: false }], "")
+            const button = findChild(cards, "unlockForEveryone")
+            tryCompare(button, "visible", true)
+            verify(row().description.indexOf("for everyone") >= 0, row().description)
+            verify(!findChild(cards, "unlockToggle").enabled)
+            const before = Updater.installForEveryoneCalls
+            mouseClick(button)
+            compare(Updater.installForEveryoneCalls, before + 1)
         }
 
         function test_turning_it_on_shows_its_setup_on_windows() {
@@ -163,7 +184,7 @@ Item {
             verify(field !== null && button !== null)
             compare(field.Accessible.name, "Account password")
             verify(field.Accessible.description.includes("Microsoft account"))
-            verify(field.Accessible.description.includes("Windows Hello"))
+            verify(field.Accessible.description.includes("not your PIN"))
             verify(field.Accessible.description.includes("only your phone has the key"))
             verify(!button.enabled)
 

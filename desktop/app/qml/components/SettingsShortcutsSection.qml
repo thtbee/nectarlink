@@ -9,23 +9,51 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
 
-    // Only Windows moves its mouse to a phone beside it so far.
+    // Only Windows has these: macOS has no global shortcuts yet.
     readonly property bool besidePhone: Qt.platform.os === "windows"
+
+    // Whether the desktop keeps the global shortcuts itself, as DesktopShortcutRows has it.
+    readonly property bool keptByDesktop: {
+        try { return JSON.parse(Preferences.desktopShortcutsJson || "null") !== null } catch (e) { return false }
+    }
+
+    // The saved adb commands: [{ id, name, keys }], none while adb commands are off.
+    readonly property var adbSaved: {
+        if (!AdbCommands.enabled)
+            return []
+        try { return JSON.parse(AdbCommands.saved || "[]") } catch (e) { return [] }
+    }
 
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
+        // The desktop has its own keys for these, or there are none (macOS).
+        const noGlobal = page.onMac || keptByDesktop
         return [
-            { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette") },
-            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf") },
-            { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo") },
-            { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document") },
-            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn },
-            { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone") },
-            { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: !besidePhone },
-            { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: !besidePhone },
-            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone },
-            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: !besidePhone }
+            { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette"), off: noGlobal },
+            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf"), off: noGlobal },
+            { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo"), off: noGlobal },
+            { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document"), off: noGlobal },
+            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: noGlobal || !Preferences.typeOtpHotkeyOn },
+            { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone"), off: noGlobal },
+            { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: noGlobal || !besidePhone },
+            { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: noGlobal || !besidePhone },
+            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: noGlobal || !besidePhone },
+            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: noGlobal || !besidePhone },
+            { setting: "mouseStaysHotkey", name: qsTranslate("SettingsPage", "Keep the mouse on this PC"), off: noGlobal || !besidePhone },
+            { setting: "mirrorBackHotkey", name: qsTranslate("SettingsPage", "Back on the phone") },
+            { setting: "mirrorHomeHotkey", name: qsTranslate("SettingsPage", "Home on the phone") },
+            { setting: "mirrorRecentsHotkey", name: qsTranslate("SettingsPage", "Recent apps on the phone") },
+            { setting: "mirrorNotificationsHotkey", name: qsTranslate("SettingsPage", "Notifications on the phone") }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
+            .concat(noGlobal ? [] : adbSaved.filter((s) => s.keys && s.id !== setting))
+    }
+
+    // The same for one that works in the phone's windows, with what those have already.
+    function exceptInWindows(setting) {
+        return except(setting).concat([
+            { name: qsTranslate("PcScreenWindow", "Copy screenshot"), keys: "Ctrl+Shift+C" },
+            { name: qsTranslate("SettingsPage", "Toolbar in mirroring and app windows"), keys: "Ctrl+Shift+T" }
+        ])
     }
 
     settingsSection: "shortcuts"
@@ -49,7 +77,7 @@ SettingsSection {
                     readonly property bool platformExcluded: !page.onMac
                     visible: !platformExcluded
                     width: parent.width
-                    title: qsTranslate("SettingsPage", "Global shortcuts are unavailable on macOS.")
+                    title: qsTranslate("SettingsPage", "No global shortcuts on macOS yet.")
                 }
 
                 DesktopShortcutRows {
@@ -212,7 +240,7 @@ SettingsSection {
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Type latest code")
                     description: supported
-                        ? qsTranslate("SettingsPage", "Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
+                        ? qsTranslate("SettingsPage", "Types the newest one-time code from the last 2 minutes where you're typing. The clipboard isn't used.")
                         : qsTranslate("SettingsPage", "Typing a code with a shortcut works on Windows for now.")
                     opacity: supported ? 1.0 : 0.5
                     reason: typeOtpHotkey.visible ? typeOtpHotkey.problem : ""
@@ -265,7 +293,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.settingsPointer
                     title: qsTranslate("SettingsPage", "Mouse to the phone and back")
-                    description: qsTranslate("SettingsPage", "Goes straight to the phone beside this PC, without the screen edge.")
+                    description: qsTranslate("SettingsPage", "Goes straight to the device it was on last, without the screen edge.")
                     setting: "besideSwitchHotkey"
                     label: qsTranslate("SettingsPage", "Mouse to the phone and back shortcut")
                     others: shortcuts.except("besideSwitchHotkey")
@@ -277,7 +305,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.desktop
                     title: qsTranslate("SettingsPage", "Beside this PC: left")
-                    description: qsTranslate("SettingsPage", "Turns the left edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices on the left on or off.")
                     setting: "besideLeftHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: left shortcut")
                     others: shortcuts.except("besideLeftHotkey")
@@ -288,7 +316,7 @@ SettingsSection {
                     width: parent.width
                     subRow: true
                     title: qsTranslate("SettingsPage", "Beside this PC: right")
-                    description: qsTranslate("SettingsPage", "Turns the right edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices on the right on or off.")
                     setting: "besideRightHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: right shortcut")
                     others: shortcuts.except("besideRightHotkey")
@@ -299,10 +327,87 @@ SettingsSection {
                     width: parent.width
                     subRow: true
                     title: qsTranslate("SettingsPage", "Beside this PC: top")
-                    description: qsTranslate("SettingsPage", "Turns the top edge on or off.")
+                    description: qsTranslate("SettingsPage", "Turns the devices at the top on or off.")
                     setting: "besideTopHotkey"
                     label: qsTranslate("SettingsPage", "Beside this PC: top shortcut")
                     others: shortcuts.except("besideTopHotkey")
+                }
+                Divider { width: parent.width; visible: shortcuts.besidePhone }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.desktop
+                    title: qsTranslate("SettingsPage", "Keep the mouse on this PC")
+                    description: qsTranslate("SettingsPage", "Press it again to let the mouse go over.")
+                    setting: "mouseStaysHotkey"
+                    label: qsTranslate("SettingsPage", "Keep the mouse on this PC shortcut")
+                    others: shortcuts.except("mouseStaysHotkey")
+                }
+            }
+        }
+
+        // Saved adb commands (#1878), while there are any.
+        Card {
+            objectName: "adbShortcuts"
+            readonly property bool platformExcluded: page.onMac
+            visible: !platformExcluded && shortcuts.adbSaved.length > 0
+            width: parent.width
+            AdbShortcutRows {
+                width: parent.width
+                saved: shortcuts.adbSaved
+                desktop: desktopShortcuts.desktop
+                others: shortcuts.except
+            }
+        }
+
+        // The phone's own buttons (#1857), only while one of its windows has the
+        // keyboard: on every system, and none has keys until they're set.
+        Card {
+            objectName: "mirrorShortcuts"
+            width: parent.width
+            Column {
+                width: parent.width
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.phone
+                    title: qsTranslate("SettingsPage", "In the phone's screen and app windows")
+                    newKey: "mirror-shortcuts"
+                    description: qsTranslate("SettingsPage", "To use a mouse button, give it the same keys in the mouse's own software.")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Back on the phone")
+                    setting: "mirrorBackHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorBackHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Home on the phone")
+                    setting: "mirrorHomeHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorHomeHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Recent apps on the phone")
+                    description: qsTranslate("SettingsPage", "In the phone's screen only.")
+                    setting: "mirrorRecentsHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorRecentsHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Notifications on the phone")
+                    description: qsTranslate("SettingsPage", "In the phone's screen only.")
+                    setting: "mirrorNotificationsHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorNotificationsHotkey")
                 }
             }
         }
@@ -311,11 +416,12 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     id: rulesRow
                     width: parent.width
                     iconPath: Icons.bolt
-                    title: qsTranslate("SettingsPage", "Trigger-action rules")
+                    title: qsTranslate("SettingsPage", "Automations")
                     description: qsTranslate("SettingsPage", "Run actions when your phone connects, disconnects, moves away, or rings.")
                     Flow {
                         objectName: "ruleButtons"
@@ -346,13 +452,13 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.automationRuleCount
+                    model: SyncModel { rows: page.automationRules.map(r => r.id) }
                     delegate: Column {
                         id: autoRuleDelegate
                         readonly property bool platformExcluded: page.onMac && rule.actionKind === "pause_pc_media"
                         visible: !platformExcluded
-                        required property int index
-                        readonly property var rule: page.automationRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.automationRules.find(r => r.id === rid) || ({})
                         // The arrow points the way the line reads.
                         readonly property string ruleTitle: page.formatTrigger(rule.trigger)
                             + (Theme.arabic ? " ← " : " → ")
@@ -373,7 +479,7 @@ SettingsSection {
                                 : page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
-                                ? qsTranslate("SettingsPage", "This desktop environment doesn't report whether someone is using the PC, so this rule can't lock it. Use Lock PC on disconnect instead.") : asleepNote
+                                ? qsTranslate("SettingsPage", "This desktop doesn't tell whether someone is at the PC, so this rule can't lock it. Use Lock PC on disconnect.") : asleepNote
                             reasonMuted: asleepNote.length > 0
                             readonly property string asleepNote: ruleEditor.sleepNote(autoRuleDelegate.rule.trigger || "", autoRuleDelegate.rule.device || "")
                             Row {

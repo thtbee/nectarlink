@@ -77,7 +77,7 @@ Item {
             verify(card.available, "the card shows to say why the paired device isn't there")
             const note = findNamed(peers, "localsendPairedNote")
             verify(note.visible)
-            compare(note.text, qsTranslate("HomePage", "Your paired devices send through NectarLink and aren't listed here."))
+            compare(note.text, qsTranslate("HomePage", "Paired devices aren't listed here."))
         }
 
         function test_listed_devices_alone_show_no_paired_note() {

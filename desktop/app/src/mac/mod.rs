@@ -10,6 +10,7 @@ pub mod autostart;
 pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
+pub mod brightness;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
@@ -20,13 +21,16 @@ pub mod h264;
 pub mod http;
 pub mod image;
 pub mod input;
+pub(crate) use input::screen_keeper;
 pub mod island_aware;
 pub mod jumplist;
 pub mod media_sessions;
 #[path = "../linux/mp4.rs"]
 pub mod mp4;
 pub mod net;
+pub mod pointer_hooks;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 pub mod share;
 pub mod share_target;
@@ -43,6 +47,7 @@ pub(crate) mod video_source;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;
+pub mod wifi_share;
 pub mod wol;
 
 /// Spawns `cmd` with null stdio and reaps the child in a background thread so
@@ -77,6 +82,11 @@ pub fn machine_guid() -> Option<String> {
 pub fn account_id() -> Option<String> {
     // SAFETY: takes nothing and never fails.
     Some(unsafe { libc::getuid() }.to_string())
+}
+
+/// This Mac by its hardware: [`machine_guid`] is its serial number already.
+pub fn computer_id() -> Option<String> {
+    None
 }
 
 /// How long this Mac has been running, in seconds, sleep included.
@@ -151,6 +161,20 @@ pub fn session_locked() -> bool {
     session_lock_state().unwrap_or(false)
 }
 
+/// Whether another user's session is on the screen (fast user switching).
+/// `false` when macOS doesn't say.
+#[allow(unsafe_code)]
+pub(crate) fn another_session_shown() -> bool {
+    let dictionary = unsafe { CGSessionCopyCurrentDictionary() };
+    if dictionary.is_null() {
+        return false;
+    }
+    let shown = dictionary_bool(dictionary, "kCGSSessionOnConsoleKey");
+    // SAFETY: CGSessionCopyCurrentDictionary returns one reference we own.
+    unsafe { CFRelease(dictionary) };
+    shown == Some(false)
+}
+
 /// The lock decision on its own, so it can be tested without CoreFoundation.
 /// Only `true` means locked: the key is absent while the screen is unlocked.
 fn is_locked(screen_locked: Option<bool>) -> bool {
@@ -196,9 +220,11 @@ unsafe extern "C" {
     fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> u8;
 }
 
-/// System Settings URL for Privacy & Security › Accessibility.
-pub const ACCESSIBILITY_SETTINGS_URL: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+/// The list in Privacy & Security that lets NectarLink move the mouse and
+/// type, as this macOS calls it.
+pub fn input_pane() -> nectarlink_desktop_logic::mac_permission::InputPane {
+    nectarlink_desktop_logic::mac_permission::InputPane::of_version(&os_version())
+}
 
 /// System Settings URL for Privacy & Security, at who may read the clipboard.
 const CLIPBOARD_SETTINGS_URL: &str =
@@ -209,8 +235,9 @@ pub fn open_clipboard_settings() {
     let _ = shell::open_url(CLIPBOARD_SETTINGS_URL);
 }
 
-/// Prompts macOS so NectarLink appears in Privacy & Security › Accessibility,
-/// then opens that System Settings pane.
+/// Asks macOS for the permission to move the mouse and type, so NectarLink is
+/// in the list ([`input_pane`]) or, from 27.3, among the apps to add to it, and
+/// opens System Settings there.
 #[allow(unsafe_code)]
 pub fn open_accessibility_settings() {
     // SAFETY: `kAXTrustedCheckOptionPrompt` and `kCFBooleanTrue` are live CF
@@ -232,7 +259,7 @@ pub fn open_accessibility_settings() {
             CFRelease(opts);
         }
     }
-    let _ = shell::open_url(ACCESSIBILITY_SETTINGS_URL);
+    let _ = shell::open_url(input_pane().url());
 }
 
 /// A boolean entry of `dictionary`, or `None` when the key is absent or holds
@@ -288,6 +315,11 @@ pub fn system_dark() -> bool {
     unsafe { nl_mac_dark() }
 }
 
+/// Whether the desktop is shown somewhere else: macOS doesn't say.
+pub fn remote_session() -> bool {
+    false
+}
+
 /// Whether Reduce Motion is enabled.
 #[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {
@@ -314,6 +346,8 @@ unsafe extern "C" {
     fn nl_mac_os_version(major: *mut i64, minor: *mut i64, patch: *mut i64);
     /// `mac_system.mm`: the serial number, NUL-terminated in `out`.
     fn nl_mac_serial_number(out: *mut std::ffi::c_char, size: usize) -> bool;
+    /// `mac_system.mm`: keeps macOS from slowing the app down in the background. Any thread.
+    fn nl_mac_no_nap(on: bool);
     /// `mac_system.mm`: on battery now, and has a battery.
     fn nl_mac_power(on_battery: *mut bool, has_battery: *mut bool);
 }

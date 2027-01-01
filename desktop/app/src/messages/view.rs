@@ -15,9 +15,15 @@ pub struct View {
     pub messages: Value,
     pub more: bool,
     pub loading_older: bool,
+    /// The open conversation couldn't be read, so having no messages here means nothing.
+    pub read_failed: bool,
     pub sending: bool,
+    /// Someone to start a new message with, for the page to take.
     pub compose_to: Option<String>,
-    pub compose_name: Option<String>,
+    /// A conversation the page may open now (its offer's number), or 0.
+    pub arrived: i32,
+    /// Texts that weren't sent and have no conversation open here, newest first.
+    pub kept: Value,
     /// Text a clicked link starts the message with, or "".
     pub compose_body: String,
     pub app_filter: String,
@@ -61,6 +67,7 @@ pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
     let device = state(|s| s.device);
+    let kept = kept_json(device);
     let node = core_host::node();
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let can_group = offers(nectarlink_core::SMS_GROUP);
@@ -146,7 +153,11 @@ pub fn view() -> View {
             Value::Array(
                 shown_chat_messages(&s.chat_messages, &local, open)
                     .into_iter()
-                    .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
+                    .map(|m| {
+                        let failed = s.failed_replies.iter().any(|f| f.id == m.id);
+                        let unsure = s.unsure_replies.contains(&m.id);
+                        chat_message_json(m, failed.then_some(if unsure { "unsure" } else { "failed" }))
+                    })
                     .collect(),
             )
         } else {
@@ -184,9 +195,11 @@ pub fn view() -> View {
             messages,
             more: if current_is_chat { false } else { s.more },
             loading_older: if current_is_chat { false } else { s.loading_older },
+            read_failed: !current_is_chat && s.read_failed,
             sending: s.sending,
             compose_to: s.compose_to.clone(),
-            compose_name: s.compose_name.clone(),
+            arrived: s.arrived.as_ref().map_or(0, |a| a.id),
+            kept,
             compose_body: s.compose_body.clone().unwrap_or_default(),
             app_filter: app_filter.to_owned(),
             phone_can_delete,
@@ -222,6 +235,7 @@ pub fn view() -> View {
 pub fn choose_sim(sim: String) {
     state(|s| {
         let key = s.thread.clone().unwrap_or_default();
+        s.sim_of_kept &= !key.is_empty();
         s.chosen_sims.insert(key, sim);
     });
     changed();

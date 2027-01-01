@@ -116,6 +116,44 @@ Sheet {
             setSteps(macroSteps.length === 2 ? macroSteps : [null, null])
     }
 
+    // The groups of phone apps to pick one from, for a tile or a step (#1085).
+    component GroupPicker: Column {
+        id: groupPicker
+        required property var groups
+        property string chosen: ""
+        signal picked(var group)
+        spacing: 6
+        Flow {
+            width: parent.width
+            spacing: 6
+            visible: groupPicker.groups.length > 0
+            Repeater {
+                model: groupPicker.groups
+                delegate: Chip {
+                    required property var modelData
+                    objectName: "deckAppGroup_" + modelData.id
+                    interactive: true
+                    selected: groupPicker.chosen === modelData.id
+                    verbatim: true
+                    text: modelData.name
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: selected
+                    onClicked: groupPicker.picked(modelData)
+                }
+            }
+        }
+        Txt {
+            objectName: "deckNoGroups"
+            width: parent.width
+            visible: groupPicker.groups.length === 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            role: "bodySmall"
+            muted: true
+            text: qsTranslate("DeckPage", "No app groups yet. Make one on the Apps page: More › New app group.")
+        }
+    }
+
     Column {
         width: parent.width
         spacing: 10
@@ -135,10 +173,11 @@ Sheet {
                 }
                 Txt {
                     width: parent.width
+                    visible: page.onMac
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     muted: true
-                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Phones see only each tile's label, icon and picture. Paths and commands stay on this PC.")
+                    text: page.macNote
                 }
             }
 
@@ -298,6 +337,8 @@ Sheet {
                     id: fieldsColumn
                     width: fieldsFlick.width - 10
                     spacing: 14
+                    // Another action has other fields: the ones below move along.
+                    Glides {}
 
                     // Parameter inputs for parameterized actions
                     Column {
@@ -344,9 +385,9 @@ Sheet {
                             muted: true
                             visible: editorSheet.actionKind !== "shortcut"
                             text: editorSheet.actionKind === "open_url" ? qsTranslate("DeckPage", "Website address (https://…):")
-                                : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text snippet to type:")
+                                : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text to type:")
                                 : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTranslate("DeckPage", "Launch app") : Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTranslate("DeckPage", "Application or shortcut path (.exe or .lnk):"))
-                                : qsTranslate("DeckPage", "Shell command to run on this PC:")
+                                : page.onMac ? qsTranslate("DeckPage", "Shell command to run on this Mac:") : qsTranslate("DeckPage", "Shell command to run on this PC:")
                         }
 
                         DeckKeyField {
@@ -408,12 +449,36 @@ Sheet {
                         }
 
                         Txt {
+                            objectName: "deckStaysHereNote"
+                            visible: !page.onMac && (editorSheet.actionKind === "launch_app" || editorSheet.actionKind === "run_command")
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            role: "bodySmall"
+                            muted: true
+                            text: qsTranslate("DeckPage", "The path or command stays on this PC.")
+                        }
+
+                        Txt {
                             visible: !page.onMac && editorSheet.actionKind === "run_command"
                             width: parent.width
                             wrapMode: Text.WordWrap
                             role: "bodySmall"
                             color: Theme.warning
-                            text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+                            text: qsTranslate("DeckPage", "Phones can run this only if Run Deck shell commands is on in Settings › Control.")
+                        }
+                    }
+
+                    GroupPicker {
+                        objectName: "deckGroupPicker"
+                        groups: editorSheet.page.appGroups
+                        width: parent.width
+                        visible: editorSheet.actionKind === "app_group"
+                        chosen: editorSheet.paramValue
+                        onPicked: (group) => {
+                            editorSheet.paramValue = group.id
+                            // Named after the group, unless it has a name of its own.
+                            if (!editorSheet.labelCustomized)
+                                editorSheet.tileLabel = group.name
                         }
                     }
 
@@ -426,7 +491,7 @@ Sheet {
                         elide: Text.ElideNone
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("DeckPage", "Opens a small touchpad for this PC on the phone, over Deck. Phones with NectarLink older than 0.1.8 don't show this tile.")
+                        text: qsTranslate("DeckPage", "Needs NectarLink 0.1.8 on the phone.")
                     }
 
                     // A macro's steps (#490): each an action, then a wait before the next.
@@ -443,8 +508,8 @@ Sheet {
                             muted: true
                             visible: !page.onMac || !editorSheet.isToggle
                             text: editorSheet.isToggle
-                                ? qsTranslate("DeckPage", "Each press runs one, then the other the next time. The tile on the phone shows whether it's on.")
-                                : qsTranslate("DeckPage", "The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.")
+                                ? qsTranslate("DeckPage", "Each press runs the other one.")
+                                : qsTranslate("DeckPage", "Waits can be 10 seconds each, 30 in all.")
                         }
 
                         Repeater {
@@ -538,6 +603,14 @@ Sheet {
                                             text: Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Super") : qsTranslate("DeckPage", "Win")
                                             onClicked: editorSheet.changeStep(stepRow.index, "win", !stepRow.modelData.win)
                                         }
+                                    }
+
+                                    GroupPicker {
+                                        groups: editorSheet.page.appGroups
+                                        width: parent.width
+                                        visible: stepRow.kind === "app_group"
+                                        chosen: stepRow.chosen ? (stepRow.modelData.param || "") : ""
+                                        onPicked: (group) => editorSheet.changeStep(stepRow.index, "param", group.id)
                                     }
 
                                     Row {
@@ -641,7 +714,7 @@ Sheet {
                             wrapMode: Text.WordWrap
                             role: "bodySmall"
                             color: Theme.warning
-                            text: qsTranslate("DeckPage", "Settings › Control › Run Deck shell commands")
+                            text: qsTranslate("DeckPage", "Phones can run this only if Run Deck shell commands is on in Settings › Control.")
                         }
                     }
 
@@ -651,7 +724,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTranslate("DeckPage", "The phone asks before it does it. Apps with unsaved work can still stop it.")
+                        text: qsTranslate("DeckPage", "The phone asks first. Apps with unsaved work can still stop it.")
                     }
 
                     // Tile Label Input

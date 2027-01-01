@@ -26,11 +26,14 @@ pub(super) fn write_text_with(
 
     let text_clip = Clip::Text { text: text.to_owned(), html: html_owned.clone(), rtf: rtf_owned.clone() };
 
+    let written = fingerprint(&text_clip).map(|print| Reported::written(print, Instant::now()));
+
     // The watcher ignores marked copies. For ordinary text it needs the
     // fingerprint before the desktop announces our own write.
     if private {
         let mark = write(text, None, None, true)?;
-        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = fingerprint(&text_clip);
+        crate::last_private::note(text);
+        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = written;
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_owned());
         *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Private;
@@ -39,10 +42,9 @@ pub(super) fn write_text_with(
         }
         return Ok(mark);
     }
-    let previous = std::mem::replace(
-        &mut *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
-        fingerprint(&text_clip),
-    );
+    let previous = std::mem::replace(&mut *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()), written)
+        .map(|last| last.what)
+        .or_else(|| NOT_TAKEN.lock().unwrap_or_else(|e| e.into_inner()).take());
     // Everywhere else a write lands, so copying the old text again is a real copy.
     if !cfg!(test) && is_gnome_wayland() && !super::data_control::active() {
         *MAYBE_STALE.lock().unwrap_or_else(|e| e.into_inner()) = previous;
@@ -149,7 +151,8 @@ pub(super) fn write_image_with_options(mime: &str, bytes: &[u8], smaller_png: bo
     let jpeg = original_jpeg(bytes);
 
     // Record fingerprint BEFORE updating the system clipboard.
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fingerprint_hash));
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
+        Reported::copied(Fingerprint::Image(fingerprint_hash), false, None, Instant::now());
     *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     // With a display the clipboard itself has the picture: no second copy here.

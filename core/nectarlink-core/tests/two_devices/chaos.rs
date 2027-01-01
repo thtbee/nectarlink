@@ -470,6 +470,15 @@ async fn send_file(
     SentFile { from, name, len: len as u64, hash, id }
 }
 
+/// These runs send several to dozens of links a second. A device opens 30 from another at
+/// once and then one a second, so the send queue would fill up with links waiting for their
+/// turn (200 at most) and the run would measure that limit instead of the drops.
+/// `links_past_the_limit_wait_their_turn_and_each_opens_once` tests it with the limit on.
+fn lift_link_limits(pc: &TestDevice, phone: &TestDevice) {
+    pc.node.lift_link_limit();
+    phone.node.lift_link_limit();
+}
+
 fn dev_of<'a>(side: Side, pc: &'a TestDevice, phone: &'a TestDevice) -> &'a TestDevice {
     match side {
         Side::Pc => pc,
@@ -601,10 +610,7 @@ fn queue_of(dev: &TestDevice, peer: DeviceId) -> Vec<QueueItem> {
 fn unanswered_link(item: &QueueItem) -> bool {
     use nectarlink_core::{QueueKind, QueueStatus};
     item.kind == QueueKind::Link
-        && matches!(
-            &item.status,
-            QueueStatus::Failed { error } if error == "Sent, but the device didn't answer"
-        )
+        && matches!(&item.status, QueueStatus::Failed { why: nectarlink_core::NotSent::NoAnswer })
 }
 
 /// The send queue without [`unanswered_link`] rows: what's still to go out.
@@ -813,6 +819,7 @@ async fn drops_on_a_seeded_schedule_lose_and_repeat_nothing() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
     pair_qr(&mut pc, &mut phone).await;
+    lift_link_limits(&pc, &phone);
     grant_notification_access(&phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let src = tempfile::tempdir().unwrap();
@@ -1058,6 +1065,7 @@ async fn ten_thousand_mixed_events_arrive_once_and_memory_stays_flat() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
     pair_qr(&mut pc, &mut phone).await;
+    lift_link_limits(&pc, &phone);
     grant_notification_access(&phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let src = tempfile::tempdir().unwrap();

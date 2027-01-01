@@ -200,11 +200,13 @@ Item {
         }
 
         Txt {
+            objectName: "playerAppName"
             anchors.verticalCenter: parent.verticalCenter
             // What's left, never more: it used to keep 36 px even with
             // none left and ran under the buttons.
             width: Math.max(0, parent.width - eqBars.width - sourcePill.width - 12)
-            visible: width >= 24
+            // Rather none than "M…".
+            visible: width >= Math.min(48, Math.ceil(implicitWidth))
             role: "caption"
             weight: 600
             color: card.playing ? Theme.primary : Theme.surfaceContentVariant

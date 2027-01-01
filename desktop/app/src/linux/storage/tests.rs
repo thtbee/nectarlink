@@ -59,9 +59,15 @@ fn xbel_bookmark_upsert_and_removal_preserve_user_places() {
     assert!(with_phone.contains("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\""));
     assert!(with_phone.contains("<bookmark:icon name=\"smartphone\"/>"));
 
-    // Upsert is idempotent.
     let again = upsert_xbel_bookmarks_content(&with_phone, mount, "Pixel 9 Pro");
-    assert_eq!(again.matches("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\"").count(), 1);
+    assert_eq!(again, with_phone);
+    // With two phones, neither moves the other's to the end.
+    let other = Path::new("/home/alice/Nectarlink/Galaxy");
+    let both = upsert_xbel_bookmarks_content(&with_phone, other, "Galaxy");
+    assert_eq!(upsert_xbel_bookmarks_content(&both, mount, "Pixel 9 Pro"), both);
+    // What the user changed in Dolphin stays.
+    let renamed = both.replace("Pixel 9 Pro (NectarLink)", "My phone");
+    assert_eq!(upsert_xbel_bookmarks_content(&renamed, mount, "Pixel 9 Pro"), renamed);
 
     let cleaned = remove_xbel_bookmarks_content(&again, mount);
     assert!(cleaned.contains("href=\"file:///home/alice/Downloads\""));
@@ -103,6 +109,66 @@ fn finds_a_mount_left_by_an_earlier_run() {
     assert!(!is_listed_mount(mounts, Path::new("/run/user/1000/doc")), "only NectarLink's own mounts");
 }
 
+#[test]
+fn a_chosen_folder_is_used_while_it_can_be() {
+    let (chosen, usual) = (PathBuf::from("/mnt/phones"), PathBuf::from("/home/bee/Nectarlink"));
+    let pick = |chosen: Option<&PathBuf>, there: bool| pick_base(chosen.cloned(), usual.clone(), |_| there);
+    assert_eq!(pick(None, true), (usual.clone(), false));
+    assert_eq!(pick(Some(&chosen), true), (chosen.clone(), false));
+    assert_eq!(pick(Some(&chosen), false), (usual.clone(), true), "its drive isn't in");
+
+    let dir = tempfile::tempdir().unwrap();
+    assert!(takes_phones(dir.path()));
+    assert!(!takes_phones(&dir.path().join("missing")));
+    assert!(!takes_phones(Path::new("relative")));
+    let phone = dir.path().join("Pixel");
+    fs::create_dir(&phone).unwrap();
+    note_mounted_at(&phone);
+    assert!(!takes_phones(&phone), "never inside a phone");
+    assert!(in_a_phones_folder(&phone.join("DCIM")) && !in_a_phones_folder(dir.path()));
+}
+
+/// Somebody may have a folder of their own called like the phone.
+#[test]
+fn a_phone_is_never_mounted_over_the_users_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")));
+    fs::create_dir(base.join("Pixel")).unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")), "empty, as the app leaves it");
+    fs::write(base.join("Pixel").join("backup.zip"), b"mine").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (2)")));
+    fs::write(base.join("Pixel (2)"), b"a file").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (3)")));
+    // Where it's mounted, the phone's own files are in it.
+    let current = base.join("Pixel");
+    assert_eq!(free_place(base, "Pixel", Some(&current)), Some(current));
+    let renamed = base.join("Old name");
+    assert_eq!(free_place(base, "Pixel", Some(&renamed)), Some(base.join("Pixel (3)")));
+}
+
+#[test]
+fn search_tools_are_kept_only_from_a_folder_with_nothing_but_phones() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("phones");
+    let phone = base.join("Pixel");
+    fs::create_dir_all(&phone).unwrap();
+    fs::write(base.join("notes.txt"), b"mine").unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(!base.join(".trackerignore").exists(), "the user's files stay in their search");
+    leave_base(&base);
+    assert!(base.join("notes.txt").exists() && phone.exists());
+
+    fs::remove_file(base.join("notes.txt")).unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(base.join(".trackerignore").exists());
+    leave_base(&base);
+    assert!(phone.exists(), "a phone's folder is still in it");
+    leave_place(&phone);
+    assert!(!phone.exists() && !base.join(".trackerignore").exists());
+    assert!(base.exists(), "the folder is the user's");
+}
+
 fn test_spool_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nl-spool-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -131,12 +197,38 @@ fn a_spool_reads_back_writes_and_resizes_without_holding_the_file_in_memory() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Opening a file to edit it: its spool holds all of the phone's file, and changes go over it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_file_comes_into_a_spool_whole() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let data: Vec<u8> = (0..900_000u32).map(|n| n as u8).collect();
+    fs::write(two.phone_root.path().join("notes.txt"), &data).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut spool = Spool::create(dir.path()).unwrap();
+    let version = fetch_into(&two.pc, two.phone_id, "notes.txt", &mut spool).await.unwrap();
+    assert_eq!((version.size, spool.len), (900_000, 900_000));
+    assert_eq!(spool.read_at(0, 1_000_000).unwrap(), data);
+    spool.write_at(4, b"edit").unwrap();
+    spool.write_at(900_000, b"end").unwrap();
+    assert_eq!(spool.read_at(2, 7).unwrap(), [2, 3, b'e', b'd', b'i', b't', 8]);
+    assert_eq!(fs::metadata(&spool.path).unwrap().len(), 900_003);
+
+    let mut empty = Spool::create(dir.path()).unwrap();
+    let gone = fetch_into(&two.pc, two.phone_id, "gone.txt", &mut empty).await;
+    assert_eq!(gone.unwrap_err(), -libc::ENOENT);
+    assert_eq!(empty.len, 0);
+    two.stop().await;
+}
+
 fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
     OpenFileHandle {
         nodeid,
         rel_path: rel_path.to_owned(),
-        dirty: false,
-        spool: None,
+        who: None,
+        reads: true,
+        appends: false,
+        wrote: false,
+        flushed: false,
         read_cache_offset: 0,
         read_cache_data: Vec::new(),
     }
@@ -147,7 +239,112 @@ fn file_meta() -> InodeMeta {
 }
 
 fn test_state() -> FuseState {
-    FuseState::new(DeviceId([1; 32]))
+    state_with_spools_in(&std::env::temp_dir().join("nl-no-spools"))
+}
+
+fn state_with_spools_in(dir: &Path) -> FuseState {
+    FuseState::new(Link::new(DeviceId([1; 32]), "Pixel".into(), dir.to_owned()))
+}
+
+/// The names of what's in a folder, sorted.
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+/// A spool as a crash leaves it: nothing cleans up after it.
+fn left_spool(dir: &Path, contents: &[u8], mark: impl FnOnce(&mut Spool)) -> PathBuf {
+    let mut spool = Spool::create(dir).unwrap();
+    spool.write_at(0, contents).unwrap();
+    mark(&mut spool);
+    let path = spool.path.clone();
+    std::mem::forget(spool);
+    path
+}
+
+#[test]
+fn a_spool_with_something_the_phone_lacks_outlives_its_program() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut spool = Spool::create(dir.path()).unwrap();
+    let path = spool.path.clone();
+    spool.mark_unsaved("Pixel\n9", "Docs/a.txt").unwrap();
+    spool.write_at(0, b"new").unwrap();
+    spool.mark_unsaved("Pixel\n9", "Docs/b.txt").unwrap();
+    drop(spool);
+    assert_eq!(fs::read(&path).unwrap(), b"new");
+    let noted = Noted::read(&path).unwrap();
+    assert_eq!((noted.phone.as_str(), noted.rel_path.as_str()), ("Pixel 9", "Docs/b.txt"), "its last name");
+    assert_eq!(noted.name(), "b.txt");
+    assert_eq!(names_in(dir.path()).len(), 2, "itself and its mark");
+
+    let mut spool = Spool::create(dir.path()).unwrap();
+    spool.mark_unsaved("Pixel", "c.txt").unwrap();
+    spool.mark_saved();
+    drop(spool);
+    assert_eq!(names_in(dir.path()).len(), 2, "nothing stays of one the phone has");
+}
+
+#[test]
+fn what_a_crash_left_is_put_away_under_its_own_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let stage = dir.path().join("fuse-stage");
+    left_spool(&stage, b"written", |s| s.mark_unsaved("Pixel", "Docs/report.odt").unwrap());
+    left_spool(&stage, b"on the phone", |s| {
+        s.mark_unsaved("Pixel", "Docs/saved.odt").unwrap();
+        s.mark_saved();
+    });
+    left_spool(&stage, b"only read", |_| {});
+    left_spool(&stage, b"", |s| s.mark_unsaved("Pixel", "empty.txt").unwrap());
+    // From a version that made no marks.
+    fs::write(stage.join("upload-1-1.tmp"), b"nobody knows").unwrap();
+
+    let left = set_aside(dir.path());
+    assert_eq!(left.len(), 1);
+    assert!(!stage.exists(), "this run's files don't mix with them");
+    assert_eq!(set_aside(dir.path()), left, "found again by a start after one that was cut short");
+
+    let received = dir.path().join("received");
+    fs::create_dir(&received).unwrap();
+    fs::write(received.join("report.odt"), b"another").unwrap();
+    let mut kept = bring_back_from(&left[0], std::slice::from_ref(&received));
+    kept.sort_by(|a, b| a.name.cmp(&b.name));
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert_eq!((kept[0].name.as_str(), kept[0].phone.as_str()), ("Unsaved file", ""));
+    assert_eq!(fs::read(&kept[0].at).unwrap(), b"nobody knows");
+    assert_eq!((kept[1].name.as_str(), kept[1].phone.as_str()), ("report.odt", "Pixel"));
+    assert_eq!(fs::read(&kept[1].at).unwrap(), b"written");
+    assert_eq!(fs::read(received.join("report.odt")).unwrap(), b"another", "what was there stays");
+    assert!(!left[0].exists());
+}
+
+#[test]
+fn a_file_no_folder_takes_waits_for_the_next_start() {
+    let dir = tempfile::tempdir().unwrap();
+    // A file is no folder, like one on a disk that's gone.
+    let bad = dir.path().join("bad");
+    fs::write(&bad, b"").unwrap();
+    let spare = dir.path().join("spare");
+    let stage = dir.path().join("stage");
+    let unsaved = || {
+        let mut spool = Spool::create(&stage).unwrap();
+        spool.mark_unsaved("Pixel", "a.txt").unwrap();
+        spool.write_at(0, b"new").unwrap();
+        spool
+    };
+    let kept = put_away(unsaved(), &[bad.clone(), spare.clone()]).unwrap();
+    assert_eq!(kept.at, spare.join("a.txt"));
+    assert_eq!(fs::read(&kept.at).unwrap(), b"new");
+    assert!(names_in(&stage).is_empty());
+
+    assert_eq!(put_away(unsaved(), std::slice::from_ref(&bad)), None);
+    assert!(bring_back_from(&stage, &[bad]).is_empty());
+    assert_eq!(names_in(&stage).len(), 2, "still there");
+    assert_eq!(bring_back_from(&stage, std::slice::from_ref(&spare))[0].at, spare.join("a (2).txt"));
 }
 
 #[test]
@@ -239,14 +436,12 @@ fn unsaved_writes_decide_the_reported_size() {
     assert_eq!(state.unsaved_len(ino), None);
     let mut spool = Spool::create(&dir).unwrap();
     spool.write_at(0, &[0; 9]).unwrap();
-    let mut open = handle(ino, "a.bin");
-    open.spool = Some(spool);
-    open.dirty = true;
-    state.handles.insert(1, open);
+    spool.mark_unsaved("Pixel", "a.bin").unwrap();
+    state.start_edit(ino, spool, false, None, None);
     assert_eq!(state.unsaved_len(ino), Some(9));
-    state.handles.get_mut(&1).unwrap().dirty = false;
+    state.edits.get_mut(&ino).unwrap().spool.mark_saved();
     assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
-    state.handles.clear();
+    state.edits.clear();
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -361,6 +556,8 @@ mod fuse_requests {
         ours: UnixDatagram,
         theirs: UnixDatagram,
         unique: u64,
+        /// The thread that asks.
+        pid: u32,
         spools: PathBuf,
     }
 
@@ -368,7 +565,8 @@ mod fuse_requests {
         /// A mount with the folder `DCIM` (inode 2) holding `DCIM/a.jpg`
         /// (inode 3, 5 bytes, modified at 1.5 s).
         fn new(name: &str) -> Self {
-            let mut state = test_state();
+            let spools = test_spool_dir(&format!("fuse-{name}"));
+            let mut state = state_with_spools_in(&spools);
             assert_eq!(state.intern_path("DCIM", InodeMeta { is_dir: true, size: 4096, modified_ms: 0 }), 2);
             assert_eq!(
                 state.intern_path("DCIM/a.jpg", InodeMeta { is_dir: false, size: 5, modified_ms: 1500 }),
@@ -376,13 +574,7 @@ mod fuse_requests {
             );
             let (ours, theirs) = UnixDatagram::pair().unwrap();
             theirs.set_nonblocking(true).unwrap();
-            Self {
-                state: Arc::new(Mutex::new(state)),
-                ours,
-                theirs,
-                unique: 0,
-                spools: test_spool_dir(&format!("fuse-{name}")),
-            }
+            Self { state: Arc::new(Mutex::new(state)), ours, theirs, unique: 0, pid: 0, spools }
         }
 
         /// Sends one request: whether the loop goes on, and the reply if one came.
@@ -395,7 +587,7 @@ mod fuse_requests {
                 nodeid,
                 uid: 0,
                 gid: 0,
-                pid: 0,
+                pid: self.pid,
                 padding: 0,
             };
             let go_on = handle_fuse_request(self.ours.as_raw_fd(), &self.state, hdr, body);
@@ -426,30 +618,273 @@ mod fuse_requests {
             reply.expect("a reply")
         }
 
-        /// Opens `nodeid` as handle `fh` with a spool holding `contents`.
-        fn open_with_spool(&mut self, fh: u64, nodeid: u64, rel_path: &str, contents: &[u8], dirty: bool) {
+        /// Opens `nodeid` as handle `fh`, which wrote `contents`.
+        fn open_with_spool(&mut self, fh: u64, nodeid: u64, rel_path: &str, contents: &[u8], unsaved: bool) {
             let mut spool = Spool::create(&self.spools).unwrap();
             spool.write_at(0, contents).unwrap();
+            if unsaved {
+                spool.mark_unsaved("Pixel", rel_path).unwrap();
+            }
             let mut h = handle(nodeid, rel_path);
-            h.spool = Some(spool);
-            h.dirty = dirty;
-            lock(&self.state).handles.insert(fh, h);
+            h.wrote = true;
+            let mut state = lock(&self.state);
+            state.start_edit(nodeid, spool, false, None, None);
+            state.handles.insert(fh, h);
         }
 
-        fn handle_dirty(&self, fh: u64) -> Option<bool> {
-            lock(&self.state).handles.get(&fh).map(|h| h.dirty)
+        fn open(&mut self, nodeid: u64, flags: i32) -> u64 {
+            let open = FuseOpenIn { flags: flags as u32, unused: 0 };
+            self.call(FUSE_OPEN, nodeid, as_bytes(&open)).read::<FuseOpenOut>().fh
         }
 
-        fn spool_len(&self, fh: u64) -> Option<u64> {
-            lock(&self.state).handles.get(&fh).and_then(|h| h.spool.as_ref()).map(|s| s.len)
+        fn is_unsaved(&self, nodeid: u64) -> Option<bool> {
+            lock(&self.state).edits.get(&nodeid).map(|edit| edit.spool.unsaved())
+        }
+
+        fn spool_len(&self, nodeid: u64) -> Option<u64> {
+            lock(&self.state).edits.get(&nodeid).map(|edit| edit.spool.len)
         }
     }
 
     impl Drop for Kernel {
         fn drop(&mut self) {
-            lock(&self.state).handles.clear();
+            lock(&self.state).edits.clear();
             let _ = fs::remove_dir_all(&self.spools);
         }
+    }
+
+    fn write_in(fh: u64, offset: u64, size: u32) -> FuseWriteIn {
+        FuseWriteIn { fh, offset, size, write_flags: 0, lock_owner: 0, flags: 0, padding: 0 }
+    }
+
+    fn flush_in(fh: u64) -> FuseFlushIn {
+        FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 }
+    }
+
+    fn release_in(fh: u64) -> FuseReleaseIn {
+        FuseReleaseIn { fh, flags: 0, release_flags: 0, lock_owner: 0 }
+    }
+
+    /// With a copy each, the last to close would save over the other's changes.
+    #[test]
+    fn two_programs_write_to_one_file_together() {
+        let mut k = Kernel::new("two");
+        let (a, b) = (k.open(3, libc::O_WRONLY | libc::O_TRUNC), k.open(3, libc::O_WRONLY));
+        let reader = k.open(3, libc::O_RDONLY);
+        for (fh, offset, text) in [(a, 0, b"from a, "), (b, 8, b"from b, "), (a, 16, b"a again.")] {
+            let out: FuseWriteOut = k.call(FUSE_WRITE, 3, &with_name(&write_in(fh, offset, 8), text)).read();
+            assert_eq!(out.size, 8);
+        }
+        let all = Reply::ok(b"from a, from b, a again.");
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(reader, 0, 100))), all);
+
+        // Closing what only read it saves nothing.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(reader))), Reply::ok(&[]));
+        // The phone is away. While one that wrote is left, it's not over.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(a))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(a))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), Some(true));
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(b, 0, 100))), all);
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(b))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), None, "the reader gets the phone's file again");
+
+        // No folder to keep it in (there's no app in a unit test): it waits.
+        let left = names_in(&k.spools);
+        let spool = k.spools.join(left.iter().find(|name| name.ends_with(".tmp")).unwrap());
+        assert_eq!(fs::read(&spool).unwrap(), b"from a, from b, a again.");
+        assert_eq!(Noted::read(&spool).unwrap().rel_path, "DCIM/a.jpg");
+    }
+
+    /// A script's output goes to the phone once every few seconds, not once for
+    /// each command in it.
+    #[test]
+    fn closing_a_file_again_right_away_saves_it_later() {
+        let mut k = Kernel::new("again");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let saved_now = |k: &Kernel| {
+            lock(&k.state).edits.get_mut(&3).unwrap().saved_at = Some(Instant::now());
+        };
+        saved_now(&k);
+        // The first close tells the program how it went.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::err(libc::ENOTCONN));
+        saved_now(&k);
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::ok(&[]));
+        assert_eq!(k.is_unsaved(3), Some(true), "still to be saved");
+        let fsync = FuseFsyncIn { fh: 5, fsync_flags: 0, padding: 0 };
+        assert_eq!(k.call(FUSE_FSYNC, 3, as_bytes(&fsync)), Reply::err(libc::ENOTCONN), "asked for now");
+        // One that failed is tried again.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), Reply::err(libc::ENOTCONN));
+    }
+
+    /// `cp -r` to a full phone: the program was told, and has its own files. One that
+    /// writes its output there may have it nowhere else.
+    #[test]
+    fn a_full_phone_keeps_some_of_what_it_refused_on_this_pc() {
+        let (now, gb) = (Instant::now(), 1u64 << 30);
+        let (first, keeps) = keep_more(None, gb / 2, now);
+        assert!(keeps);
+        let (next, keeps) = keep_more(Some(first), gb, now);
+        assert!(!keeps, "too much of one copy");
+        let (next, keeps) = keep_more(Some(next), gb / 2, now + Duration::from_secs(59));
+        assert!(keeps, "a smaller one still fits");
+        assert!(!keep_more(Some(next), 1, now + Duration::from_secs(100)).1);
+        assert!(keep_more(Some(next), gb, now + Duration::from_secs(120)).1, "another copy, later");
+    }
+
+    #[test]
+    fn a_full_phone_doesnt_fill_this_pc() {
+        let mut k = Kernel::new("full");
+        let fh = k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+        let write = with_name(&write_in(fh, 0, 5), b"hello");
+        assert_eq!(k.call(FUSE_WRITE, 3, &write).error, 0);
+        let refused = |k: &Kernel| lock(&k.state).edits[&3].refused;
+        lock(&k.state).save_refused(3, -libc::ENOTCONN);
+        assert!(!refused(&k), "a phone that's away isn't full");
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert!(refused(&k));
+        assert_eq!(k.call(FUSE_WRITE, 3, &write).error, 0);
+        assert!(!refused(&k), "nobody was told about what came after");
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(fh))), Reply::ok(&[]));
+        assert!(!names_in(&k.spools).is_empty(), "a small one is kept");
+
+        // The phone's own file with a change in it: that's nowhere else.
+        let mut spool = Spool::create(&k.spools).unwrap();
+        spool.write_at(0, b"the phone's").unwrap();
+        lock(&k.state).start_edit(3, spool, true, None, None);
+        lock(&k.state).save_refused(3, -libc::ENOSPC);
+        assert!(!refused(&k));
+    }
+
+    #[test]
+    fn a_first_write_starts_from_the_phones_copy_unless_changes_wait_here() {
+        let mut k = Kernel::new("first");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let other = k.open(3, libc::O_WRONLY);
+        let needs = |k: &Kernel, fh| lock(&k.state).needs_loading(fh);
+        assert!(!needs(&k, other), "unsaved changes are the newest there is");
+        lock(&k.state).edits.get_mut(&3).unwrap().spool.mark_saved();
+        assert!(needs(&k, other), "saved: the phone may have changed it since");
+        assert!(!needs(&k, 5));
+        // The phone can't be asked: nothing is written.
+        let write = with_name(&write_in(other, 0, 1), b"x");
+        assert_eq!(k.call(FUSE_WRITE, 3, &write), Reply::err(libc::ENOTCONN));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(5), Some(false)));
+    }
+
+    #[test]
+    fn a_renamed_file_is_noted_under_its_new_name_and_a_deleted_one_not_at_all() {
+        let mut k = Kernel::new("noted");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let spool = lock(&k.state).edits[&3].spool.path.clone();
+        lock(&k.state).rename_path("DCIM", "Pictures");
+        assert_eq!(Noted::read(&spool).unwrap().rel_path, "Pictures/a.jpg");
+        let new = lock(&k.state).intern_path("Pictures/new.jpg", file_meta());
+        lock(&k.state).rename_path("Pictures/new.jpg", "Pictures/a.jpg");
+        assert_ne!(new, 3);
+        assert_eq!(k.is_unsaved(3), Some(false), "replaced: nobody wants it");
+        assert!(Noted::read(&spool).is_none());
+    }
+
+    /// Each way a program gets at a file, and the phone's version its save may replace.
+    #[test]
+    fn a_change_is_made_from_the_version_its_program_saw() {
+        let mut k = Kernel::new("base");
+        let base = |k: &Kernel| lock(&k.state).edits[&3].base;
+        let (listed, read) =
+            (PhoneVersion { size: 5, modified: 1500 }, PhoneVersion { size: 9, modified: 900 });
+        // Emptied without anyone reading it: what the folder showed.
+        let fh = k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+        assert_eq!(base(&k), Some(listed));
+        // Saved: the next save replaces that one, also from another program.
+        let own = PhoneVersion { size: 4, modified: 2000 };
+        lock(&k.state).saved(3, "DCIM/a.jpg", &Saved::There { version: own, over: Some(listed) });
+        assert_eq!(base(&k), Some(own));
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(fh))), Reply::ok(&[]));
+        k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+        assert_eq!(base(&k), Some(own));
+        lock(&k.state).edits.clear();
+
+        // Read by an editor, then changed on the phone, which the folder shows by now.
+        let link = Arc::clone(&lock(&k.state).link);
+        *lock(&link.versions) = Versions::default();
+        lock(&link.versions).seen(None, "DCIM/a.jpg", read);
+        k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+        assert_eq!(base(&k), Some(read));
+        assert_eq!(lock(&k.state).unsaved(3).unwrap().base, Some(read));
+    }
+
+    /// A viewer that shows what the phone changed doesn't have the editor save over it.
+    #[test]
+    fn a_change_is_made_from_what_that_very_program_read() {
+        let mut k = Kernel::new("programs");
+        let mut other = Command::new("sleep").arg("60").spawn().unwrap();
+        let (editor, viewer) = (std::process::id(), other.id());
+        let (old, new) = (PhoneVersion { size: 5, modified: 900 }, PhoneVersion { size: 5, modified: 1500 });
+        let link = Arc::clone(&lock(&k.state).link);
+        // Every thread is its program.
+        // SAFETY: always safe.
+        let thread = unsafe { libc::syscall(libc::SYS_gettid) } as u32;
+        assert_eq!(Program::of(thread), Program::of(editor));
+        assert!(Program::of(editor).is_some() && Program::of(editor) != Program::of(viewer));
+        lock(&link.versions).seen(Program::of(editor), "DCIM/a.jpg", old);
+        lock(&link.versions).seen(Program::of(viewer), "DCIM/a.jpg", new);
+
+        let mut made_from = |pid: u32| {
+            k.pid = pid;
+            k.open(3, libc::O_WRONLY | libc::O_TRUNC);
+            lock(&k.state).edits[&3].base
+        };
+        assert_eq!(made_from(viewer), Some(new));
+        // The same file, still open there: now it's what the editor has.
+        assert_eq!(made_from(editor), Some(old));
+        // Another one, which wasn't seen reading it, may have either.
+        assert_eq!(made_from(0), None);
+        // Reading what that one is writing tells nothing of what it's from.
+        assert_eq!(lock(&link.versions).base(Program::of(viewer), "DCIM/a.jpg", None), Some(new));
+        k.pid = viewer;
+        let reader = k.open(3, libc::O_RDONLY);
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(reader, 0, 10))), Reply::ok(b""));
+        assert_eq!(lock(&link.versions).base(Program::of(viewer), "DCIM/a.jpg", None), None);
+        other.kill().unwrap();
+        other.wait().unwrap();
+    }
+
+    /// The kernel reads nothing of an empty file, so opening it has to count.
+    #[test]
+    fn an_empty_file_that_was_opened_counts_as_read() {
+        let mut k = Kernel::new("empty");
+        let link = Arc::clone(&lock(&k.state).link);
+        let since = PhoneVersion { size: 9, modified: 2000 };
+        let base = |rel: &str| lock(&link.versions).base(None, rel, Some(since));
+        let list = |k: &Kernel, a, b| {
+            let entry =
+                |name: &str, size| StorageEntry { name: name.into(), size, modified: 1500, is_dir: false };
+            lock(&k.state).cache_dir("DCIM", Arc::new(vec![entry("a.jpg", a), entry("b.jpg", b)]));
+        };
+        list(&k, 0, 5);
+        lock(&k.state).intern_path("DCIM/a.jpg", InodeMeta { is_dir: false, size: 0, modified_ms: 0 });
+        let b = lock(&k.state).intern_path("DCIM/b.jpg", file_meta());
+        // Only to write tells nothing of what's in there.
+        k.open(3, libc::O_WRONLY);
+        assert_eq!(base("DCIM/a.jpg"), Some(since));
+        k.open(3, libc::O_RDONLY);
+        let empty = PhoneVersion { size: 0, modified: 1500 };
+        assert_eq!(base("DCIM/a.jpg"), Some(empty));
+
+        // Emptied on the phone after it was opened, and before it's read.
+        k.open(b, libc::O_RDWR);
+        assert_eq!(base("DCIM/b.jpg"), Some(since), "not empty: a read tells");
+        list(&k, 0, 0);
+        assert_eq!(k.call(FUSE_GETATTR, b, &[]).error, 0);
+        assert_eq!(base("DCIM/b.jpg"), Some(empty));
+    }
+
+    #[test]
+    fn only_opening_with_truncate_empties_a_file() {
+        let truncate = FuseOpenIn { flags: (libc::O_WRONLY | libc::O_TRUNC) as u32, unused: 0 };
+        assert!(empties(&truncate));
+        assert!(!empties(&FuseOpenIn { flags: libc::O_WRONLY as u32, unused: 0 }));
     }
 
     fn with_name<T: Copy>(head: &T, name: &[u8]) -> Vec<u8> {
@@ -482,6 +917,35 @@ mod fuse_requests {
     }
 
     #[test]
+    fn free_space_is_that_of_the_storage_asked_about() {
+        let mut k = Kernel::new("space");
+        let space = |free: u64, total: u64| Some(StorageSpace { free: free << 30, total: total << 30 });
+        {
+            let mut state = lock(&k.state);
+            state.note_space("", space(200, 256));
+            state.note_space("DCIM/Camera", space(200, 256));
+            state.note_space("SD card/Films", space(2, 64));
+            let folder = || InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+            assert_eq!(state.intern_path("SD card", folder()), 4);
+            assert_eq!(state.intern_path("Music", folder()), 5);
+        }
+        let mut gigabytes = |ino: u64| {
+            let statfs: FuseKStatfs = k.call(FUSE_STATFS, ino, &[]).read();
+            assert_eq!(statfs.bfree, statfs.bavail);
+            let bytes = |blocks: u64| (blocks * u64::from(statfs.bsize)) >> 30;
+            (bytes(statfs.bfree), bytes(statfs.blocks))
+        };
+        assert_eq!(gigabytes(FUSE_ROOT_ID), (200, 256));
+        assert_eq!(gigabytes(3), (200, 256), "a file in a folder that was listed");
+        assert_eq!(gigabytes(4), (2, 64), "the card");
+        assert_eq!(gigabytes(5), (1 << 20, 1 << 20), "one nobody opened yet");
+        // The phone can't say any more.
+        lock(&k.state).note_space("DCIM", None);
+        let statfs: FuseKStatfs = k.call(FUSE_STATFS, 2, &[]).read();
+        assert_eq!(statfs.bfree, 1 << 38);
+    }
+
+    #[test]
     fn init_statfs_and_the_requests_answered_at_once() {
         let mut k = Kernel::new("session");
         let init = FuseInitIn { major: 7, minor: 31, max_readahead: 4096, flags: 0xffff_ffff };
@@ -498,7 +962,8 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_INIT, 0, &[0; 4]), Reply::err(libc::EINVAL));
 
         let statfs: FuseKStatfs = k.call(FUSE_STATFS, FUSE_ROOT_ID, &[]).read();
-        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (16 << 20, 8 << 20, 8 << 20));
+        // Nothing known yet: nothing is refused that would fit.
+        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (1 << 38, 1 << 38, 1 << 38));
         assert_eq!((statfs.files, statfs.ffree), (1_000_000, 900_000));
         assert_eq!((statfs.bsize, statfs.namelen, statfs.frsize), (4096, 255, 4096));
 
@@ -542,7 +1007,7 @@ mod fuse_requests {
         k.open_with_spool(9, 3, "DCIM/a.jpg", b"hello", false);
         let cut: FuseAttrOut = k.call(FUSE_SETATTR, 3, as_bytes(&setattr_in(FATTR_SIZE, 3))).read();
         assert_eq!(cut.attr.size, 3);
-        assert_eq!((k.spool_len(9), k.handle_dirty(9)), (Some(3), Some(true)));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(3), Some(true)));
         let after: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
         assert_eq!(after.attr.size, 3);
     }
@@ -569,8 +1034,8 @@ mod fuse_requests {
         assert_eq!((file.fh, file.open_flags), (3, 0));
         let state = lock(&k.state);
         let h = &state.handles[&3];
-        assert_eq!((h.nodeid, h.rel_path.as_str(), h.dirty), (3, "DCIM/a.jpg", false));
-        assert!(h.spool.is_none() && h.read_cache_data.is_empty());
+        assert_eq!((h.nodeid, h.rel_path.as_str(), h.wrote), (3, "DCIM/a.jpg", false));
+        assert!(!state.edits.contains_key(&3) && h.read_cache_data.is_empty());
     }
 
     #[test]
@@ -579,7 +1044,8 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_READ, 3, &[0; 8]), Reply::err(libc::EINVAL));
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello world", true);
         assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(5, 6, 100))), Reply::ok(b"world"));
-        // Read before: kept from the last read.
+        // Read before, with nothing written: kept from the last read.
+        lock(&k.state).edits.clear();
         let mut cached = handle(3, "DCIM/a.jpg");
         cached.read_cache_offset = 10;
         cached.read_cache_data = b"0123456789".to_vec();
@@ -596,15 +1062,6 @@ mod fuse_requests {
     #[test]
     fn write_flush_and_release() {
         let mut k = Kernel::new("write");
-        let write_in = |fh, offset, size| FuseWriteIn {
-            fh,
-            offset,
-            size,
-            write_flags: 0,
-            lock_owner: 0,
-            flags: 0,
-            padding: 0,
-        };
         assert_eq!(k.call(FUSE_WRITE, 3, &[0; 8]), Reply::err(libc::EINVAL));
         // Fewer bytes than it says.
         assert_eq!(k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 0, 4), b"abc")), Reply::err(libc::EINVAL));
@@ -613,29 +1070,29 @@ mod fuse_requests {
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", false);
         let out: FuseWriteOut = k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 4, 3), b"abc")).read();
         assert_eq!(out.size, 3);
-        assert_eq!((k.spool_len(5), k.handle_dirty(5)), (Some(7), Some(true)));
+        assert_eq!((k.spool_len(3), k.is_unsaved(3)), (Some(7), Some(true)));
         let attr: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
         assert_eq!(attr.attr.size, 7);
 
-        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
+        let flush = flush_in;
         let fsync = |fh| FuseFsyncIn { fh, fsync_flags: 0, padding: 0 };
         assert_eq!(k.call(FUSE_FLUSH, 3, &[0; 4]), Reply::err(libc::EINVAL));
         assert_eq!(k.call(FUSE_FSYNC, 3, &[0; 4]), Reply::err(libc::EINVAL));
         // Unsaved: the upload fails, and the writes stay unsaved.
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(5))), Reply::err(libc::ENOTCONN));
-        assert_eq!(k.handle_dirty(5), Some(true));
+        assert_eq!(k.is_unsaved(3), Some(true));
         assert_eq!(k.call(FUSE_FSYNC, 3, as_bytes(&fsync(5))), Reply::err(libc::ENOTCONN));
-        assert_eq!(k.handle_dirty(5), Some(true));
+        assert_eq!(k.is_unsaved(3), Some(true));
         // Nothing unsaved, or no such handle: nothing to do.
-        k.open_with_spool(6, 3, "DCIM/a.jpg", b"x", false);
+        lock(&k.state).handles.insert(6, handle(3, "DCIM/a.jpg"));
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(6))), Reply::ok(&[]));
         assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(40))), Reply::ok(&[]));
         // A file deleted while open: its writes are dropped, not uploaded.
         k.open_with_spool(7, 88, "DCIM/gone.jpg", b"x", true);
         assert_eq!(k.call(FUSE_FLUSH, 88, as_bytes(&flush(7))), Reply::ok(&[]));
-        assert_eq!(k.handle_dirty(7), Some(false));
+        assert_eq!(k.is_unsaved(88), Some(false));
 
-        let release = |fh| FuseReleaseIn { fh, flags: 0, release_flags: 0, lock_owner: 0 };
+        let release = release_in;
         assert_eq!(k.call(FUSE_RELEASE, 3, &[0; 8]), Reply::err(libc::EINVAL));
         // Closed: it is answered even when its last upload fails, and forgotten.
         assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release(5))), Reply::ok(&[]));
@@ -747,8 +1204,8 @@ mod fuse_requests {
     fn only_what_copies_a_whole_file_leaves_the_loop() {
         let mut k = Kernel::new("copies");
         k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
-        k.open_with_spool(6, 3, "DCIM/a.jpg", b"hello", false);
-        lock(&k.state).handles.insert(7, handle(3, "DCIM/a.jpg"));
+        let other = lock(&k.state).intern_path("DCIM/b.jpg", file_meta());
+        lock(&k.state).handles.insert(7, handle(other, "DCIM/b.jpg"));
         let header = |opcode, nodeid| FuseInHeader {
             len: 0,
             opcode,
@@ -759,21 +1216,96 @@ mod fuse_requests {
             pid: 0,
             padding: 0,
         };
-        let copies = |opcode, body: &[u8]| copies_a_file(&lock(&k.state), &header(opcode, 3), body);
-        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
-        assert!(copies(FUSE_FLUSH, as_bytes(&flush(5))), "unsaved writes go to the phone");
-        assert!(!copies(FUSE_FLUSH, as_bytes(&flush(6))));
-        let write =
-            |fh| FuseWriteIn { fh, offset: 0, size: 1, write_flags: 0, lock_owner: 0, flags: 0, padding: 0 };
-        assert!(!copies(FUSE_WRITE, as_bytes(&write(5))));
-        assert!(copies(FUSE_WRITE, as_bytes(&write(7))), "the first write brings the file over");
-        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(0, 0))));
-        assert!(copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 3))));
-        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 0))));
-        assert!(!copies(FUSE_READ, as_bytes(&read_in(7, 0, 10))));
+        let copies = |opcode, ino, body: &[u8]| copies_a_file(&lock(&k.state), &header(opcode, ino), body);
+        assert!(copies(FUSE_FLUSH, 3, as_bytes(&flush_in(5))), "unsaved writes go to the phone");
+        assert!(!copies(FUSE_FLUSH, other, as_bytes(&flush_in(7))));
+        assert!(!copies(FUSE_WRITE, 3, as_bytes(&write_in(5, 0, 1))));
+        assert!(
+            copies(FUSE_WRITE, other, as_bytes(&write_in(7, 0, 1))),
+            "the first write brings the file over"
+        );
+        assert!(!copies(FUSE_SETATTR, other, as_bytes(&setattr_in(0, 0))));
+        // By its name, the phone's file itself changes; what's being written here doesn't go there yet.
+        assert!(copies(FUSE_SETATTR, other, as_bytes(&setattr_in(FATTR_SIZE, 3))));
+        assert!(!copies(FUSE_SETATTR, 3, as_bytes(&setattr_in(FATTR_SIZE, 3))));
+        let open = |size| FuseSetAttrIn { fh: 7, ..setattr_in(FATTR_SIZE | FATTR_FH, size) };
+        assert!(copies(FUSE_SETATTR, other, as_bytes(&open(3))));
+        assert!(!copies(FUSE_SETATTR, other, as_bytes(&open(0))), "nothing of it stays");
+        assert!(!copies(FUSE_READ, other, as_bytes(&read_in(7, 0, 10))));
+
+        // Reading a part has its own threads, unless it's here already.
+        let reads = |ino, fh| {
+            reads_from_phone(&lock(&k.state), &header(FUSE_READ, ino), as_bytes(&read_in(fh, 2, 4)))
+        };
+        assert!(!reads(3, 5), "what's written here is read here");
+        assert!(reads(other, 7));
+        lock(&k.state).handles.get_mut(&7).unwrap().read_cache_data = b"01234567".to_vec();
+        assert!(!reads(other, 7));
+        lock(&k.state).forget_read(other);
+        assert!(reads(other, 7));
+    }
+
+    /// A phone that stops halfway through a file: the next bytes never come.
+    #[test]
+    fn a_read_that_gets_nothing_ends() {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        runtime.block_on(async {
+            let limit = Duration::from_millis(10);
+            let nothing = std::future::pending::<Result<(), ()>>();
+            assert_eq!(in_time(limit, nothing).await, Err(-libc::ETIMEDOUT));
+            assert_eq!(in_time(limit, async { Ok::<_, ()>(5) }).await, Ok(5));
+            assert_eq!(in_time(limit, async { Err::<(), _>("reset") }).await, Err(-libc::EIO));
+        });
     }
 
     /// Everything about one file is answered in order, on whichever thread.
+    /// `rm -r` on a folder of thousands of photos: the other folders answer meanwhile.
+    #[test]
+    fn removing_a_folder_leaves_the_loop() {
+        let k = Kernel::new("rmdir");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let trip = lock(&k.state).intern_path("DCIM/Trip", folder);
+        let header = |opcode, unique, nodeid| FuseInHeader {
+            len: 0,
+            opcode,
+            unique,
+            nodeid,
+            uid: 0,
+            gid: 0,
+            pid: 0,
+            padding: 0,
+        };
+        let removed = |opcode, name: &[u8]| removes_a_folder(&lock(&k.state), &header(opcode, 1, 2), name);
+        assert_eq!(removed(FUSE_RMDIR, b"Trip\0"), Some(trip));
+        assert_eq!(removed(FUSE_RMDIR, b"Unknown\0"), None);
+        assert_eq!(removed(FUSE_UNLINK, b"Trip\0"), None, "a file goes at once");
+    }
+
+    /// A phone from before 0.1.8 deletes the folder with what was saved in it just before.
+    #[test]
+    fn a_save_waits_until_the_folder_its_in_is_removed() {
+        let k = Kernel::new("rmdir-save");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let (trip, inside, beside) = {
+            let mut state = lock(&k.state);
+            (
+                state.intern_path("DCIM/Trip", folder),
+                state.intern_path("DCIM/Trip/new.txt", file_meta()),
+                state.intern_path("DCIM/Trip 2.txt", file_meta()),
+            )
+        };
+        let mount = FuseMount::new(OwnedFd::from(k.ours.try_clone().unwrap()), k.state.clone());
+        mount.pretend_busy(trip);
+        let waits = |opcode, nodeid| {
+            let hdr = FuseInHeader { len: 0, opcode, unique: 1, nodeid, uid: 0, gid: 0, pid: 0, padding: 0 };
+            mount.waits_for(&hdr, as_bytes(&flush_in(5)), None)
+        };
+        for opcode in [FUSE_FLUSH, FUSE_FSYNC, FUSE_RELEASE] {
+            assert_eq!(waits(opcode, inside), Some(trip), "{opcode}");
+            assert_eq!(waits(opcode, beside), None, "{opcode}");
+        }
+    }
+
     #[test]
     fn a_files_requests_keep_their_order() {
         let mut k = Kernel::new("order");
@@ -792,8 +1324,7 @@ mod fuse_requests {
             pid: 0,
             padding: 0,
         };
-        let flush = FuseFlushIn { fh: 5, unused: 0, padding: 0, lock_owner: 0 };
-        let release = FuseReleaseIn { fh: 5, flags: 0, release_flags: 0, lock_owner: 0 };
+        let (flush, release) = (flush_in(5), release_in(5));
         assert!(mount.dispatch(header(FUSE_FLUSH, 1), as_bytes(&flush)));
         assert!(mount.dispatch(header(FUSE_FSYNC, 2), as_bytes(&flush)));
         assert!(mount.dispatch(header(FUSE_RELEASE, 3), as_bytes(&release)));

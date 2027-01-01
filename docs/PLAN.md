@@ -66,7 +66,7 @@
 | Android 15+: sensitive notifications redacted for untrusted listeners | OTPs and 2FA vanish | Elevated mode grants NectarLink `RECEIVE_SENSITIVE_NOTIFICATIONS` via appops (one time, persists). Explained clearly in onboarding |
 | Android 14+: MediaProjection needs consent **every session** | Standard mirroring shows a dialog each time | Elevated engine (scrcpy-server as shell) has no prompts |
 | Android 13+: "restricted settings" for sideloaded apps | Notification-listener and accessibility toggles are greyed out for non-store installs | Onboarding detects it and walks through "Allow restricted settings". Obtainium installs reduce the friction |
-| Android developer verification (enforced from 30 Sep 2026 in BR/ID/SG/TH, global 2027) | Unverified sideloads get blocked, and that includes GitHub APKs | Register for verification (non-Play path) before global enforcement. One signing key for every channel from day one |
+| Android developer verification (enforced from 30 Sep 2026 in BR/ID/SG/TH, global 2027) | Unverified sideloads get blocked, and that includes GitHub APKs | Done on 18 November 2026 (non-Play path): `app.nectarlink` is registered and the release key verified. One signing key for every channel from day one |
 | Google Play policy: SMS/Call Log, Accessibility, All-files access | Rejection risk *if/when* we go to Play | GitHub-first ships only the **`full`** flavor. The code keeps a `play` flavor seam so a Play build is cheap later |
 | No 3rd-party call-audio capture on Android | Can't stream call audio over IP | Bluetooth **HFP** (PC acts as headset). The Windows `PhoneLineTransportDevice` API broke for unpackaged apps on 22H2+, yet Sefirah v3 ships Bluetooth calling, so it's feasible (likely needs package identity). **Spike early** |
 | Windows 11 virtual camera API (`MFCreateVirtualCamera`, build 22000+) | Phone-as-webcam needs no kernel driver | COM media-source DLL. Proven by open-source samples (VCamSample, BestCam) |
@@ -566,7 +566,7 @@ Themes are decided (Bloom default + Graphite; see §10.3). Phase 0 produces the 
   - **GitHub Releases APK** with a built-in updater that checks GitHub releases and installs through `PackageInstaller`.
   - **Obtainium**-friendly release naming. Recommended in docs, since session-based installs also reduce "restricted settings" friction.
   - **IzzyOnDroid** repo once builds are reproducible.
-  - One signing key forever, enrolled in developer verification before global enforcement.
+  - One signing key forever, verified in Android developer verification since 18 November 2026.
 - **Later:** Microsoft Store (MSIX), Google Play (`play` flavor), Mac (needs an Apple Developer account for notarization).
 - **Process:** reproducible builds where feasible, public CI (GitHub Actions is free for public repos, Windows and macOS runners included), signed release artifacts and readable changelogs.
 - **Community:** build in public via the maintainer's existing X audience, run a tester program from that audience (no in-house test-device budget), and a public roadmap + changelog.
@@ -685,7 +685,7 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 | OEM battery killers break reliability | CDM association, FGS, BLE wake, per-OEM Doctor guides, opt-in local diagnostics export for testers |
 | **Qt + Rust build or bridge proves painful** (cxx-qt pre-1.0, C++ glue, CI) | Phase 0 proof with explicit pass criteria. Single bridge crate, pinned versions. Fallback: web UI (Tauri) + native Rust video windows, with an unchanged core |
 | Qt licensing / LTS changes | Only LGPL modules, track latest Qt 6 minor releases, KDE Free Qt Foundation guarantee |
-| Developer verification limits sideloading | Verify identity before global enforcement. One signing key across channels |
+| Developer verification limits sideloading | Verified on 18 November 2026, with the package and the release key. One signing key across channels |
 | HFP API locked down by Microsoft | Early spike. Fallback: call control with audio on phone (still useful) |
 | Credential provider ("Unlock with phone") is security-critical | Post-1.0, isolated module, threat model, external review, off by default, easy revoke |
 | iroh relay cost/availability for away mode | Opt-in, self-host option, documented. Donation-funded relays later |
@@ -733,7 +733,7 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 | CI | $0 | GitHub Actions is free for public repos |
 | Windows code signing | **$0** (SignPath Foundation, free for eligible OSS) · or ~€30 to 100 / yr (Certum open-source cert) · or ~$10 / mo (Azure Artifact Signing, where individuals are eligible) | Unsigned is OK for early alphas, but SmartScreen will warn. Reputation builds over time |
 | Android signing | $0 | Our own keystore. Back it up in two places |
-| Android developer verification | Likely a small one-time fee (unconfirmed) | Needed before global enforcement (2027) for GitHub APKs to install normally |
+| Android developer verification | Done | Finished on 18 November 2026, so GitHub APKs install normally once it's enforced |
 | Relays for Away mode | $0 in alpha (public iroh relays) → ~$10 to 20 / mo for 2 small VPS regions | ~95 % of traffic goes direct, so relay bandwidth stays small. Self-hosting is documented |
 | Test devices | $0 | Covered by the maintainer's tester community |
 | Later: Apple Developer (Mac notarization) | $99 / yr | Only when the Mac build ships |
@@ -808,7 +808,7 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 | 7 | Start Phase 0 coding: **Qt + Rust proof first** (it's the gate), core + pairing and the other spikes in parallel | Maintainer | Phase 0 exit criteria met |
 | 8 | Tester sign-up (devices, Android versions, OEMs) | Maintainer | Tester list for Phase 1 |
 
-Later: SignPath application (needs a public repo with history), Android developer verification (before 2027 global enforcement), relay servers (Phase 3), privacy page, phase duration estimates after Phase 0.
+Later: SignPath application (needs a public repo with history), relay servers (Phase 3), privacy page, phase duration estimates after Phase 0.
 
 ---
 

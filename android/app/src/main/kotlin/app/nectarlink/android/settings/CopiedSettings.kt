@@ -14,10 +14,12 @@ import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.SoftKeyboardHider
+import app.nectarlink.android.mirror.SoftKeyboardState
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcBatteryAlerts
@@ -33,16 +35,23 @@ import app.nectarlink.android.ui.desk.DeskStyle
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
 import app.nectarlink.android.ui.home.HomeLayoutStore
+import app.nectarlink.android.ui.remote.GamepadOptions
 import app.nectarlink.android.ui.remote.GamepadPrefs
+import app.nectarlink.android.ui.remote.PadArrangement
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.remote.PcViewerSound
 import app.nectarlink.android.ui.remote.hasStylus
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PagesFile
+import app.nectarlink.android.ui.remote.pages.PagesJson
+import app.nectarlink.android.ui.remote.pages.PagesStore
 import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.ui.settings.SettingRow
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.normalizeHomeCardHex
+import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
 import org.json.JSONObject
 
 /** Where a copied setting is kept on the phone. */
@@ -52,6 +61,9 @@ internal sealed interface Place {
 
     /** The Home layout devices of [kind] start with. */
     data class Home(val kind: HomeDeviceKind) : Place
+
+    /** The pages of Control PC. */
+    data object ControlPages : Place
 
     /** The app's language, which Android keeps. */
     data object Language : Place
@@ -73,6 +85,8 @@ internal data class ThisPhone(
     val fastestScreen: Int,
     val stylus: Boolean,
     val updatesItself: Boolean,
+    /** What a PC types arrives while the phone's keyboard is hidden (`SoftKeyboardState.onByDefault`). */
+    val typesWithKeyboardHidden: Boolean = true,
 ) {
     companion object {
         fun of(context: Context): ThisPhone {
@@ -87,6 +101,7 @@ internal data class ThisPhone(
                 fastestScreen = ScreenFrameRates(rates).choices.last(),
                 stylus = hasStylus() || PcPenPrefs.wasStylusSeen(context),
                 updatesItself = (context.applicationContext as? NectarlinkApplication)?.updater?.enabled == true,
+                typesWithKeyboardHidden = SoftKeyboardState.onByDefault(),
             )
         }
     }
@@ -112,16 +127,25 @@ internal class CopiedSetting(
 ) {
     /** The value [raw] from a file stands for, or null when the app wouldn't take it. */
     fun read(raw: Any?): Any? = when {
-        place is Place.Home -> (raw as? JSONObject)?.let { layout -> runCatching { layout.toString() }.getOrNull() }
+        place is Place.Home || place is Place.ControlPages -> (raw as? JSONObject)?.let { layout -> runCatching { layout.toString() }.getOrNull() }
         default is Boolean -> raw as? Boolean
         default is Int -> raw as? Int
         default is Float -> (raw as? Number)?.toFloat()
         else -> raw as? String
-    }?.let(takes)
+    }?.let { value ->
+        // A file can be made by hand: whatever it trips over, it's a value the app wouldn't take.
+        try {
+            takes(value)
+        } catch (_: RuntimeException) {
+            null
+        } catch (_: StackOverflowError) {
+            null
+        }
+    }
 
     /** [value] as a file holds it. */
     fun json(value: Any): Any = when {
-        place is Place.Home -> JSONObject(value as String)
+        place is Place.Home || place is Place.ControlPages -> JSONObject(value as String)
         // As written, not as the nearest double: 1.1, not 1.10000002.
         value is Float -> value.toString().toDouble()
         else -> value
@@ -142,12 +166,26 @@ internal class SettingsNow(private val context: Context, private val state: Core
             }
         }
         is Place.Home -> HomeLayoutRules.toJson(HomeLayoutStore.startingLayout(context, place.kind))
+        // As they'd come from a file, so one from this phone changes nothing here.
+        Place.ControlPages -> PagesJson.write(PagesFile.into(PagesStore(context).load(pcs())))
         Place.Language -> if (AppLanguage.supported) AppLanguage.current(context) else ""
         Place.Screenshots -> PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE
         Place.DailyCount -> Reports.dailyCountOn(context)
         Place.InCore.CLIPBOARD_HISTORY -> state.clipboardHistoryEnabled
         Place.InCore.TIMELINE_DAYS -> state.timelineRetentionDays.toInt()
         Place.InCore.LOCALSEND -> state.localsendEnabled
+    }
+
+    private fun pcs(): Set<String> = state.devices.filter { !it.isAndroid }.map { it.id }.toSet()
+
+    /**
+     * Off only because of who made this [phone] (`SoftKeyboardState.onByDefault`), and never
+     * touched: that's nothing to turn off on another one.
+     */
+    fun offForItsMaker(setting: CopiedSetting, phone: ThisPhone): Boolean {
+        val place = setting.place as? Place.Saved ?: return false
+        return !phone.typesWithKeyboardHidden && place.file == SoftKeyboardHider.PREFS && place.name == SoftKeyboardHider.ENABLED &&
+            !context.getSharedPreferences(place.file, Context.MODE_PRIVATE).contains(place.name)
     }
 
     /**
@@ -162,6 +200,7 @@ internal class SettingsNow(private val context: Context, private val state: Core
                 val ids = state.devices.filter { it.isAndroid == (place.kind == HomeDeviceKind.PEER) }.map { it.id }
                 HomeLayoutRules.toJson(HomeLayoutStore.sharedLayout(context, place.kind, ids))
             }
+            place is Place.ControlPages -> PagesJson.write(PagesFile.out(PagesStore(context).load(pcs())))
             place is Place.Saved && place.file == NewPcSwitches.PREFS && pcs.isNotEmpty() -> {
                 val open = setting.never as Boolean
                 if (pcs.all { NewPcSwitches.isTight(context, it, place.name) }) !open else open
@@ -302,14 +341,45 @@ internal object CopiedSettings {
         )
         add(
             CopiedSetting(
-                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED), true,
+                "screen.hideKeyboard", Place.Saved(SoftKeyboardHider.PREFS, SoftKeyboardHider.ENABLED),
+                SoftKeyboardState.onByDefault(),
+                title = SettingRow.HIDE_KEYBOARD.title,
+                works = { phone, on -> on == false || phone.typesWithKeyboardHidden },
                 after = { app, on -> SoftKeyboardHider.setEnabled(app, on as Boolean) },
+            ),
+        )
+        add(
+            CopiedSetting(
+                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), false,
+                after = { app, on -> WheelAsFinger.set(app, on as Boolean) },
             ),
         )
         add(
             CopiedSetting(
                 "screen.gamepadHidesControls", Place.Saved(GamepadPrefs.PREFS, GamepadPrefs.AUTO_HIDE_CONTROLS), false,
                 after = { app, on -> GamepadPrefs.setAutoHideControls(app, on as Boolean) },
+            ),
+        )
+        fun gamepad(key: String, name: String, default: Any, takes: (Any) -> Any? = { it }) = add(
+            CopiedSetting(
+                key, Place.Saved(GamepadPrefs.PREFS, name), default,
+                after = { app, _ -> GamepadPrefs.reloadOptions(app) },
+                takes = takes,
+            ),
+        )
+        gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
+        gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
+        gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
+        gamepad("screen.gamepadRumble", GamepadPrefs.RUMBLE, true)
+        gamepad("screen.gamepadVisibility", GamepadPrefs.VISIBILITY, 66, oneOf(GamepadOptions.VISIBILITIES))
+        // As the app writes it: what it doesn't know in a file stays out.
+        val arranged = { text: Any -> PadArrangement.read(text as String)?.write() }
+        gamepad("screen.gamepadArrangement", GamepadPrefs.ARRANGEMENT, "", arranged)
+        gamepad("screen.gamepadArrangementOverPicture", GamepadPrefs.ARRANGEMENT_OVER_PICTURE, "", arranged)
+        add(
+            CopiedSetting(
+                "screen.controlPages", Place.ControlPages, PagesJson.write(PageKinds.standard()),
+                takes = { text -> PagesJson.read(text as String)?.let { PagesJson.write(PagesFile.into(it)) } },
             ),
         )
         add(CopiedSetting("screen.pcSoundOnPhone", Place.Saved(VIEWER, PcViewerSound.KEY), false))
@@ -458,6 +528,7 @@ internal object CopiedSettings {
         switch(MicService.TOGGLE_NAME, SettingRow.DEV_MIC)
         switch(NewPcSwitches.LINKS, SettingRow.DEV_LINKS)
         switch(CLIPBOARD_RECEIVE_TOGGLE, SettingRow.DEV_CLIP_ACCEPT)
+        switch(WIFI_SHARE_TOGGLE, SettingRow.DEV_WIFI)
         switch(NewPcSwitches.SHARE_CLIPBOARD, SettingRow.DEV_CLIP_SHARE)
         // On is the careful side of this one: the phone asks each time.
         add(

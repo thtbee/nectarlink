@@ -31,8 +31,8 @@ use windows::Win32::{
                 VK_CAPITAL, VK_CONTROL, VK_DECIMAL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F1, VK_F5,
                 VK_HANGUL, VK_HANJA, VK_HOME, VK_INSERT, VK_LEFT, VK_LWIN, VK_MEDIA_NEXT_TRACK,
                 VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, VK_MENU, VK_NEXT, VK_NUMPAD0, VK_PRIOR, VK_RETURN,
-                VK_RIGHT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN, VK_VOLUME_MUTE,
-                VK_VOLUME_UP, VK_X, VK_Y, VK_Z, VkKeyScanExW,
+                VK_RIGHT, VK_RWIN, VK_SHIFT, VK_SNAPSHOT, VK_SPACE, VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN,
+                VK_VOLUME_MUTE, VK_VOLUME_UP, VK_X, VK_Y, VK_Z, VkKeyScanExW,
             },
         },
         WindowsAndMessaging::{
@@ -44,6 +44,10 @@ use windows::Win32::{
 };
 
 use crate::pointer_desk::Screen;
+
+mod held;
+
+pub use held::*;
 
 /// Fractional remainders for sub-pixel pointer motion and sub-notch scrolling,
 /// plus which mouse buttons are currently held down by remote input.
@@ -145,15 +149,41 @@ fn warn_send_input_failed(count: usize, sent: u32) {
     }
 }
 
+/// Sends `inputs`, except what would press or let go of a key a phone has down.
 fn send_inputs(inputs: &[INPUT]) {
-    if inputs.is_empty() {
-        return;
+    send_raw(&without_held(inputs));
+}
+
+/// On every event made here, for this app's own hooks: remote desktops and mouse software
+/// make some too, and those are the user's.
+pub(crate) const OWN_INPUT: usize = 0x4E4C_494E;
+
+/// `inputs` with [`OWN_INPUT`] on each.
+fn marked(inputs: &[INPUT]) -> Vec<INPUT> {
+    let mut inputs = inputs.to_vec();
+    for input in &mut inputs {
+        if input.r#type == INPUT_MOUSE {
+            input.Anonymous.mi.dwExtraInfo = OWN_INPUT;
+        } else {
+            input.Anonymous.ki.dwExtraInfo = OWN_INPUT;
+        }
     }
+    inputs
+}
+
+/// False when Windows didn't take all of them.
+fn send_raw(inputs: &[INPUT]) -> bool {
+    if inputs.is_empty() {
+        return true;
+    }
+    let inputs = marked(inputs);
     // SAFETY: `inputs` is a valid slice of `INPUT` structs.
-    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
     if (sent as usize) < inputs.len() {
         warn_send_input_failed(inputs.len(), sent);
+        return false;
     }
+    true
 }
 
 fn mouse_input(dx: i32, dy: i32, mouse_data: i32, flags: MOUSE_EVENT_FLAGS) -> INPUT {
@@ -228,12 +258,14 @@ pub fn move_relative(dx: f32, dy: f32) {
 
 /// Moves the mouse cursor to normalized coordinates `(x, y)` on the shown
 /// screen (`0.0..=1.0`): the main one unless [`set_absolute_area`] says.
-pub fn move_absolute(x: f32, y: f32) {
+/// False for a point that is none.
+pub fn move_absolute(x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let (ax, ay, desk) = absolute(x, y);
     send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk)]);
+    true
 }
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
@@ -252,6 +284,12 @@ pub fn pointer_screens() -> Vec<Screen> {
             Screen::new(r.left, r.top, r.right - r.left, r.bottom - r.top, scale)
         })
         .collect()
+}
+
+/// Where the cursor is, in the same pixels.
+pub fn pointer_at() -> Option<(i32, i32)> {
+    super::browser::use_physical_pixels();
+    super::pointer_hooks::cursor()
 }
 
 /// Puts the cursor on the pixel (`x`, `y`) of the virtual desktop, whatever
@@ -348,10 +386,11 @@ fn mirror_touch_inputs(
 }
 
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
-/// absolute mouse movement + left button press/release.
-pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
+/// absolute mouse movement + left button press/release. False for a point that
+/// is none.
+pub fn mirror_touch(action: TouchAction, x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let (ax, ay, desk) = absolute(x, y);
     match action {
@@ -381,6 +420,7 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
     };
     let inputs = mirror_touch_inputs(action, ax, ay, desk, button);
     send_inputs(&inputs);
+    true
 }
 
 /// Presses, releases or clicks a mouse button.
@@ -423,18 +463,29 @@ static LAST_LOOK: crate::platform::secure_desktop::LastLook =
 /// lands as a tap. Asked before every remote input event, so a look stays
 /// good for a moment ([`LOOK_FRESH_FOR`](crate::win::secure_desktop::LOOK_FRESH_FOR)).
 pub fn desktop_ready() -> bool {
-    use crate::platform::secure_desktop::{Change, InputDesktop, LOOK_FRESH_FOR, LastLook, input_desktop};
+    use crate::platform::secure_desktop::{LOOK_FRESH_FOR, LastLook};
     if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
         return !shown;
     }
     // Held while looking and letting go, so a press that comes in right then
     // waits and isn't let go too, and callers waiting on it share one look.
-    let mut desktop = DESKTOP.lock().unwrap_or_else(|e| e.into_inner());
+    let desktop = DESKTOP.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
         return !shown;
     }
+    look(desktop)
+}
+
+/// [`desktop_ready`] as it is right now, not as it was a moment ago.
+fn look_at_desktop() -> bool {
+    look(DESKTOP.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+fn look(mut desktop: std::sync::MutexGuard<'_, crate::platform::secure_desktop::Watch>) -> bool {
+    use crate::platform::secure_desktop::{Change, InputDesktop, LastLook, input_desktop, no_input_desktop};
     let shown = input_desktop() == InputDesktop::Secure;
-    if desktop.observe(shown) == Some(Change::Gone) {
+    // Another user in front isn't the way back: a release now would be lost.
+    if !no_input_desktop() && desktop.observe(shown) == Some(Change::Gone) {
         release_held_buttons();
         close_switcher();
         crate::remote::clear_held_ownership();
@@ -743,9 +794,10 @@ fn resolve_key(key: &str) -> Option<(VIRTUAL_KEY, bool, &'static [KeyMod])> {
         "volume_up" => (VK_VOLUME_UP, true, NONE),
         "volume_down" => (VK_VOLUME_DOWN, true, NONE),
         "volume_mute" => (VK_VOLUME_MUTE, true, NONE),
-        "play_pause" => (VK_MEDIA_PLAY_PAUSE, true, NONE),
-        "next_track" => (VK_MEDIA_NEXT_TRACK, true, NONE),
-        "prev_track" => (VK_MEDIA_PREV_TRACK, true, NONE),
+        "print_screen" => (VK_SNAPSHOT, true, NONE),
+        "play_pause" | "media_play_pause" => (VK_MEDIA_PLAY_PAUSE, true, NONE),
+        "next_track" | "media_next" => (VK_MEDIA_NEXT_TRACK, true, NONE),
+        "prev_track" | "media_previous" => (VK_MEDIA_PREV_TRACK, true, NONE),
         s if s.len() == 1 => {
             let b = s.as_bytes()[0];
             if b.is_ascii_lowercase() {
@@ -775,7 +827,15 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
         let _ = crate::links::power(PowerAction::Lock);
         return;
     }
-    let Some((vk, extended, preset_mods)) = resolve_key(key) else {
+    // A sign is where this keyboard has it, with the Shift or AltGr it takes.
+    let sign = nectarlink_core::remote_keys::SIGNS.contains(&key).then(|| held_key(key)).flatten();
+    let (presses, preset_mods) = if let Some(sign) = sign {
+        let mut presses = sign.press();
+        presses.push(sign.release());
+        (presses, &[][..])
+    } else if let Some((vk, extended, preset_mods)) = resolve_key(key) {
+        (vec![vk_input(vk, extended, false), vk_input(vk, extended, true)], preset_mods)
+    } else {
         return;
     };
     let mut all_mods: Vec<KeyMod> = Vec::with_capacity(4);
@@ -784,13 +844,12 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
             all_mods.push(m);
         }
     }
-    let mut inputs = Vec::with_capacity(all_mods.len() * 2 + 2);
+    let mut inputs = Vec::with_capacity(all_mods.len() * 2 + presses.len());
     for &m in &all_mods {
         let (mvk, mext) = mod_vk(m);
         inputs.push(vk_input(mvk, mext, false));
     }
-    inputs.push(vk_input(vk, extended, false));
-    inputs.push(vk_input(vk, extended, true));
+    inputs.extend(presses);
     for &m in all_mods.iter().rev() {
         let (mvk, mext) = mod_vk(m);
         inputs.push(vk_input(mvk, mext, true));
@@ -954,6 +1013,7 @@ pub fn press_volume_keys(keys: &[crate::volume_keys::VolumeKey]) -> bool {
     if inputs.is_empty() {
         return false;
     }
+    let inputs = marked(&inputs);
     // SAFETY: `inputs` is a valid slice of `INPUT` structs.
     let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
     sent as usize == inputs.len()
