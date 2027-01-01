@@ -8,6 +8,7 @@ pub use nectarlink_update::win::{
     admin_folder, elevated, http, scope, secure_random, unlock_users, update_off,
 };
 
+pub mod app_files;
 pub mod audio;
 pub mod audio_in;
 pub mod audio_out;

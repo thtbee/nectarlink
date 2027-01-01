@@ -41,6 +41,10 @@ use windows::Win32::{
             SetUnhandledExceptionFilter,
         },
         LibraryLoader::GetModuleFileNameW,
+        Memory::{
+            MEM_COMMIT, MEM_FREE, MEM_RESERVE, MEMORY_BASIC_INFORMATION, PAGE_GUARD, PAGE_NOACCESS,
+            VirtualQuery,
+        },
         Threading::GetCurrentThreadId,
     },
 };
@@ -352,9 +356,16 @@ unsafe fn note(info: *const EXCEPTION_POINTERS, crashed: &Crashed) {
             _ => "other",
         };
         let _ = write!(line, "access {kind} ");
-        place(&mut line, record.ExceptionInformation[1]);
+        let address = record.ExceptionInformation[1];
+        place(&mut line, address);
+        let elsewhere = line.buf[..line.len].ends_with(b"elsewhere");
         line.push(b'\n');
         file.write(&mut line);
+        // A line of its own: versions that don't know it skip it.
+        if elsewhere {
+            let _ = writeln!(line, "memory {}", memory_at(address));
+            file.write(&mut line);
+        }
     }
     if crashed.on_main() {
         line.push_str("thread main\n");
@@ -461,6 +472,31 @@ fn place(line: &mut Line, address: usize) {
     }
     module_name(line, HMODULE(base));
     let _ = write!(line, "+0x{:x}", address - base as usize);
+}
+
+/// What Windows has at an address outside every module, in a word of
+/// `crash_events::MEMORY`, never the address (#1742). `none`: no program can have
+/// memory there, so the pointer was never one, or was overwritten. `free` and
+/// `reserved`: nothing there now, as after giving memory back. `protected`: not to be
+/// touched. `held`: memory in use, touched in a way it doesn't allow.
+fn memory_at(address: usize) -> &'static str {
+    // Programs get the lower half. For an address that isn't even one, the
+    // processor doesn't say which, and Windows passes on all ones.
+    if address >> 47 != 0 {
+        return "none";
+    }
+    let mut found = MEMORY_BASIC_INFORMATION::default();
+    // SAFETY: only asks about the address; `found` is writable and as long as said.
+    let len = unsafe {
+        VirtualQuery(Some(address as *const c_void), &mut found, size_of::<MEMORY_BASIC_INFORMATION>())
+    };
+    match found.State {
+        _ if len == 0 => "none",
+        MEM_FREE => "free",
+        MEM_RESERVE => "reserved",
+        MEM_COMMIT if found.Protect.0 & (PAGE_NOACCESS.0 | PAGE_GUARD.0) != 0 => "protected",
+        _ => "held",
+    }
 }
 
 /// The file name (without its folder) of the module at `module`. Anything
@@ -768,6 +804,31 @@ mod tests {
         let mut line = Line::new();
         place(&mut line, &*heap as *const u64 as usize);
         assert_eq!(text(&line), "elsewhere");
+    }
+
+    #[test]
+    fn an_address_outside_every_module_says_what_is_there() {
+        use windows::Win32::System::Memory::{MEM_RELEASE, PAGE_READWRITE, VirtualAlloc, VirtualFree};
+
+        assert_eq!(memory_at(usize::MAX), "none");
+        assert_eq!(memory_at(0x1234_5678_9abc_def0), "none");
+        let heap = Box::new(0u64);
+        assert_eq!(memory_at(&*heap as *const u64 as usize), "held");
+        for (kind, protect, word) in [
+            (MEM_RESERVE, PAGE_READWRITE, "reserved"),
+            (MEM_RESERVE | MEM_COMMIT, PAGE_NOACCESS, "protected"),
+            (MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE, "held"),
+        ] {
+            // SAFETY: new memory of this test's own, which is never touched.
+            let at = unsafe { VirtualAlloc(None, 0x1_0000, kind, protect) };
+            assert!(!at.is_null());
+            assert_eq!(memory_at(at as usize), word);
+            // SAFETY: allocated above, given back once.
+            unsafe { VirtualFree(at, 0, MEM_RELEASE) }.unwrap();
+        }
+        for word in ["none", "free", "reserved", "protected", "held"] {
+            assert!(crate::crash_events::MEMORY.contains(&word), "{word}");
+        }
     }
 
     #[test]
