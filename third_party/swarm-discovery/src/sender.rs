@@ -257,6 +257,8 @@ fn make_response(discoverer: &Discoverer, service_name: &Name) -> Option<Message
                     }
                 })
                 .collect();
+            // NectarLink patch: its replacement, `try_new`, is only there from hickory-proto 0.26.4.
+            #[allow(deprecated)]
             let rdata = TXT::new(parts);
             let record = Record::from_rdata(my_srv_name, ANNOUNCE_TTL_SECS, RData::TXT(rdata));
             msg.add_answer(record);
