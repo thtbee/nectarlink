@@ -58,6 +58,10 @@ pub mod qobject {
         #[qproperty(bool, pc_mirror_active)]
         #[qproperty(QString, pc_mirror_device_name)]
         #[qproperty(bool, pc_mirror_camera)]
+        /// Whether this system's own dialog chooses the screens to share
+        /// (Linux with Wayland), and whether that choice is kept.
+        #[qproperty(bool, screens_asked)]
+        #[qproperty(bool, screens_chosen)]
         type Prompts = super::PromptsRust;
 
         /// Asks a paired device to ring (or stop).
@@ -100,6 +104,10 @@ pub mod qobject {
         /// Immediately stops sharing this PC's screen with any phone.
         #[qinvokable]
         fn stop_pc_mirror(self: Pin<&mut Prompts>);
+        /// Forgets that choice, so the dialog comes the next time. Who looks
+        /// now goes on.
+        #[qinvokable]
+        fn forget_screens(self: Pin<&mut Prompts>);
     }
 
     impl cxx_qt::Threading for Prompts {}
@@ -124,6 +132,8 @@ pub struct PromptsRust {
     pc_mirror_active: bool,
     pc_mirror_device_name: QString,
     pc_mirror_camera: bool,
+    screens_asked: bool,
+    screens_chosen: bool,
 }
 
 impl cxx_qt::Initialize for qobject::Prompts {
@@ -218,6 +228,13 @@ impl qobject::Prompts {
         self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
         self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
         self.as_mut().set_pc_mirror_camera(crate::pc_mirror::is_camera_active());
+        self.show_screens_choice();
+    }
+
+    fn show_screens_choice(mut self: Pin<&mut Self>) {
+        let choice = crate::pc_mirror::screens_choice();
+        self.as_mut().set_screens_asked(choice.is_some());
+        self.as_mut().set_screens_chosen(choice == Some(true));
     }
 
     pub fn ring(self: Pin<&mut Self>, device: &QString, on: bool) {
@@ -286,6 +303,11 @@ impl qobject::Prompts {
 
     pub fn stop_pc_mirror(self: Pin<&mut Self>) {
         crate::pc_mirror::stop_all();
+    }
+
+    pub fn forget_screens(self: Pin<&mut Self>) {
+        crate::pc_mirror::forget_screens();
+        self.show_screens_choice();
     }
 }
 

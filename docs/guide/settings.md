@@ -236,6 +236,7 @@ Per paired device:
 | **Phone's desktop in a window** | **Off** | A trial, shown only with a connected phone that says it has a desktop. Adds a button to **Apps** that opens it. See [The Phone's Desktop in a Window](mirroring.md#the-phones-desktop-in-a-window-trial). |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | Choose 480p, 720p, 1080p or 1440p and 15, 30, 60 or 90 frames a second for the next stream. **Follow phone** uses the phone's choice for that setting. A fixed value overrides it. |
+| **Choose the shared screens again** *(Linux with Wayland)* | Nothing chosen | Your system's dialog asks once which screens to share, and the choice is kept. After adding a monitor, click **Ask again**: the dialog opens the next time a device looks at this PC. What's shared now goes on. |
 | **Turn off the extra monitor when it isn't used** *(Windows)* | **On** | For a virtual monitor that [another PC shows](pc-to-pc.md#as-a-monitor): Windows turns it off 30 seconds after that PC stops, and it's back in its place when that PC shows it again. |
 
 ---

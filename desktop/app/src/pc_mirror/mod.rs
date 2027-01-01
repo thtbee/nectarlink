@@ -57,3 +57,12 @@ mod imp {
 }
 
 pub use imp::*;
+
+/// Only Linux with Wayland has a system dialog that chooses the screens.
+#[cfg(not(target_os = "linux"))]
+pub fn screens_choice() -> Option<bool> {
+    None
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn forget_screens() {}

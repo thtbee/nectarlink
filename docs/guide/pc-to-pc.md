@@ -39,7 +39,7 @@ Other ways to send to it:
 While you look, the other PC shows it: a notification with **Stop sharing**, a mark on its tray icon with **Stop sharing the screen** in the menu, and **Sharing screen with** your PC in its window's title bar, with **Stop**.
 
 - **Which PCs.** A PC on Windows or Linux can show its screen; a Mac can look at another PC's screen, but doesn't show its own yet. Both need NectarLink 0.1.8 or later.
-- **On Linux** with Wayland, the system also asks which monitors to share, and those are the ones you can pick. With X11 all monitors show as one picture.
+- **On Linux** with Wayland, the system also asks which monitors to share, and those are the ones you can pick. It remembers them: after adding a monitor there, click **Ask again** at **Choose the shared screens again** in that PC's **Settings › Screen**. With X11 all monitors show as one picture.
 - **Its lock screen and permission prompts** (User Account Control) can't be shown. The last picture stays, dimmed, until someone unlocks or answers there.
 - **One way at a time.** While one PC looks at the other, the other can't look back.
 - **Picture quality** follows **Mirror quality** and **Frame rate** in your **Settings › Screen**. A picture wider than 2560 pixels is made smaller on the way, so small text on a 4K monitor is a little softer. [As a monitor](#as-a-monitor) it isn't.

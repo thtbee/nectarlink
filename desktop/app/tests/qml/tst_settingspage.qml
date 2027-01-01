@@ -761,6 +761,54 @@ Item {
             Preferences.extraMonitorFollows = true
         }
 
+        function test_the_system_can_be_asked_for_the_screens_again() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("screen")
+            tryVerify(() => page.sectionItem("screen").visible)
+            waitForPolish(root.Window.window)
+            const row = findChild(page, "screensAgainRow")
+            verify(row !== null)
+            const found = () => page.findSettings(row.title).some((r) => r.item === row)
+            try {
+                verify(!row.visible, "only where the system has such a dialog")
+                verify(!found())
+
+                Prompts.screensAsked = true
+                Prompts.screensChosen = true
+                verify(row.visible)
+                verify(found())
+                const button = findChild(row, "screensAgainButton")
+                verify(button.enabled)
+                const before = row.description
+                Prompts.pcMirrorActive = true
+                compare(row.description, before)
+
+                waitForPolish(root.Window.window)
+                button.clicked()
+                compare(Prompts.calls, ["forgetScreens"])
+                verify(!button.enabled, "nothing left to forget")
+                verify(Prompts.pcMirrorActive, "who looks now goes on")
+                const shared = row.description
+                verify(shared !== before)
+                Prompts.pcMirrorCamera = true
+                verify(row.description !== shared, "the webcam isn't one of the screens")
+                const next = row.description
+                Prompts.pcMirrorActive = false
+                Prompts.pcMirrorCamera = false
+                compare(row.description, next)
+
+                Prompts.screensChosen = true
+                verify(button.enabled, "chosen anew")
+            } finally {
+                Prompts.screensAsked = false
+                Prompts.screensChosen = false
+                Prompts.pcMirrorActive = false
+                Prompts.pcMirrorCamera = false
+                Prompts.calls = []
+            }
+        }
+
         // Nightly 5: in a section built in the background a choice had no
         // pill, its selected label kept the pill's color, and picking took
         // two clicks. One click picks, and the pill follows.

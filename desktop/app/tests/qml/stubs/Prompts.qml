@@ -23,6 +23,8 @@ QtObject {
     property bool pcMirrorActive: false
     property string pcMirrorDeviceName: ""
     property bool pcMirrorCamera: false
+    property bool screensAsked: false
+    property bool screensChosen: false
     // What was asked, in order: "<call>" or "<call>|<device>".
     property var calls: []
     function record(call) { calls = calls.concat([call]) }
@@ -72,5 +74,9 @@ QtObject {
     function stopPcMirror() {
         record("stopPcMirror")
         pcMirrorActive = false
+    }
+    function forgetScreens() {
+        record("forgetScreens")
+        screensChosen = false
     }
 }

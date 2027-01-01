@@ -39,6 +39,9 @@ const SOURCE_MONITOR: u32 = 1;
 const SOURCE_VIRTUAL: u32 = 4;
 /// Where the choice for a monitor is kept, apart from the usual sharing's.
 const MONITOR_TOKEN: &str = "extra-monitor-restore-token";
+/// Where the choice for the usual sharing is kept: with control of the PC, and without.
+const CONTROLLED_TOKEN: &str = "remote-desktop-monitors-restore-token";
+const VIEWED_TOKEN: &str = "screencast-monitors-restore-token";
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
 type Options<'a> = HashMap<&'static str, Variant<'a>>;
@@ -313,12 +316,8 @@ impl PortalRequest {
         // single-screen request could otherwise hide the chooser on upgrade.
         let (token_name, legacy_token_name) = match wanted {
             Wanted::ExtraMonitor { .. } => (MONITOR_TOKEN, None),
-            Wanted::Monitors { .. } if input => {
-                ("remote-desktop-monitors-restore-token", Some("remote-desktop-restore-token"))
-            }
-            Wanted::Monitors { .. } => {
-                ("screencast-monitors-restore-token", Some("screencast-restore-token"))
-            }
+            Wanted::Monitors { .. } if input => (CONTROLLED_TOKEN, Some("remote-desktop-restore-token")),
+            Wanted::Monitors { .. } => (VIEWED_TOKEN, Some("screencast-restore-token")),
         };
         let token_path = token_dir.join(token_name);
         let restore = read_restore_token(&token_path).and_then(|kept| match wanted {
@@ -404,7 +403,7 @@ impl PortalRequest {
             bail!("the portal returned no monitor to share");
         }
         let kept = match wanted {
-            Wanted::Monitors { .. } => token,
+            Wanted::Monitors { .. } => token.filter(|_| !forgotten_meanwhile(restore.is_some(), &token_path)),
             // Only a new screen is chosen for good. With a monitor of the PC kept, the
             // dialog would never come back to offer one.
             Wanted::ExtraMonitor { size } => {
@@ -528,6 +527,28 @@ async fn close(conn: &Connection, interface: &str, path: &OwnedObjectPath) {
 /// makes again without its dialog.
 pub(crate) fn monitor_is_kept(size: (u32, u32), token_dir: &std::path::Path) -> bool {
     read_restore_token(&token_dir.join(MONITOR_TOKEN)).is_some_and(|kept| token_for(size, &kept).is_some())
+}
+
+/// Whether the dialog's choice for the usual sharing is kept, so that it stays away.
+pub(crate) fn monitors_are_kept(token_dir: &std::path::Path) -> bool {
+    [CONTROLLED_TOKEN, VIEWED_TOKEN].iter().any(|name| read_restore_token(&token_dir.join(name)).is_some())
+}
+
+/// Forgets that choice: the dialog comes the next time. A sharing that's on keeps its session.
+pub(crate) fn forget_monitors(token_dir: &std::path::Path) {
+    for name in [CONTROLLED_TOKEN, VIEWED_TOKEN] {
+        if let Err(error) = std::fs::remove_file(token_dir.join(name))
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(%error, "can't forget which screens are shared");
+        }
+    }
+}
+
+/// Whether the choice a sharing started from was forgotten before the portal answered.
+/// The new token it sends is for the same screens, so it isn't kept either.
+fn forgotten_meanwhile(started_from_it: bool, token_path: &std::path::Path) -> bool {
+    started_from_it && !token_path.exists()
 }
 
 pub(super) fn read_restore_token(path: &std::path::Path) -> Option<String> {
@@ -711,6 +732,38 @@ mod tests {
         assert_eq!(read_restore_token(&path).as_deref(), Some(kept.as_str()));
         assert!(monitor_is_kept((2560, 1600), dir.path()));
         assert!(!monitor_is_kept((1920, 1080), dir.path()), "its dialog would open");
+    }
+
+    #[test]
+    fn forgetting_the_screens_takes_both_choices_and_leaves_the_extra_monitors() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!monitors_are_kept(dir.path()));
+        forget_monitors(dir.path());
+        for name in [CONTROLLED_TOKEN, VIEWED_TOKEN] {
+            save_restore_token(&dir.path().join(name), "3f2a-11").unwrap();
+            assert!(monitors_are_kept(dir.path()), "{name} alone keeps the dialog away");
+            forget_monitors(dir.path());
+            assert!(!monitors_are_kept(dir.path()));
+        }
+        save_restore_token(&dir.path().join(CONTROLLED_TOKEN), "a").unwrap();
+        save_restore_token(&dir.path().join(VIEWED_TOKEN), "b").unwrap();
+        save_restore_token(&dir.path().join(MONITOR_TOKEN), &sized_token((2560, 1600), "c")).unwrap();
+        save_restore_token(&dir.path().join("remote-input-token"), "d").unwrap();
+        forget_monitors(dir.path());
+        assert!(!monitors_are_kept(dir.path()));
+        assert!(monitor_is_kept((2560, 1600), dir.path()));
+        assert!(dir.path().join("remote-input-token").exists());
+    }
+
+    #[test]
+    fn a_choice_forgotten_while_a_sharing_starts_stays_forgotten() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(VIEWED_TOKEN);
+        assert!(!forgotten_meanwhile(false, &path), "the first answer is kept");
+        save_restore_token(&path, "3f2a-11").unwrap();
+        assert!(!forgotten_meanwhile(true, &path));
+        forget_monitors(dir.path());
+        assert!(forgotten_meanwhile(true, &path));
     }
 
     #[test]

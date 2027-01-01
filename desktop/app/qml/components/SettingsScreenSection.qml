@@ -258,6 +258,32 @@ SettingsSection {
                         onPicked: (value) => Preferences.pcScreenFps = Number(value)
                     }
                 }
+                Divider { width: parent.width; visible: screensAgainRow.visible }
+                // Linux with Wayland: the system's dialog comes once, and a monitor added
+                // later isn't in what was chosen there.
+                ListRow {
+                    id: screensAgainRow
+                    objectName: "screensAgainRow"
+                    readonly property bool platformExcluded: !Prompts.screensAsked
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsScreen
+                    title: qsTranslate("SettingsPage", "Choose the shared screens again")
+                    description: Prompts.screensChosen
+                        ? qsTranslate("SettingsPage", "Your system remembers the screens you chose. For a new monitor, let it ask again.")
+                        : Prompts.pcMirrorActive && !Prompts.pcMirrorCamera
+                        ? qsTranslate("SettingsPage", "Your system asks the next time a device looks at this PC. What's shared now goes on.")
+                        : qsTranslate("SettingsPage", "Your system asks the next time a device looks at this PC.")
+                    property string searchKeywords: "Wayland"
+                    Button {
+                        objectName: "screensAgainButton"
+                        enabled: Prompts.screensChosen
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Ask again")
+                        onClicked: Prompts.forgetScreens()
+                    }
+                }
                 Divider { width: parent.width; visible: extraMonitorRow.visible }
                 // #1808: one that a virtual display driver makes, shown on another PC.
                 ListRow {

@@ -47,6 +47,11 @@ pub(crate) fn session() -> bool {
     is_gamescope_session(env_var, || find_node().is_some())
 }
 
+/// The same from the environment alone, without running anything to find its node.
+pub(crate) fn session_by_name() -> bool {
+    is_gamescope_session(env_var, || false)
+}
+
 /// Gamescope's screen, when this is a Gamescope session and its node is there.
 pub(crate) fn screen_source() -> Option<ScreenSource> {
     let mut looked = None;

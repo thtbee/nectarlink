@@ -962,6 +962,19 @@ pub(crate) fn wayland_session() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
 }
 
+/// Whether the system's dialog chose the screens to share and that's kept, so it doesn't ask
+/// again. `None` where there's no such dialog: on X11, and in Gamescope's session.
+pub fn screens_choice() -> Option<bool> {
+    (wayland_session() && !platform::gamescope::session_by_name())
+        .then(|| platform::screen_portal::monitors_are_kept(&core_host::host().data_dir))
+}
+
+/// Has the system ask again which screens to share, the next time a device looks at them.
+/// Whoever looks now keeps the picture.
+pub fn forget_screens() {
+    platform::screen_portal::forget_monitors(&core_host::host().data_dir);
+}
+
 /// Whether the screen is shared from PipeWire rather than X11: through the
 /// portal on Wayland, or from Gamescope's own node in its session (Steam's
 /// Game Mode), where the X11 root is black but for the cursor.
@@ -1650,6 +1663,8 @@ pub(super) fn run_wayland_session(
             || stop.load(Ordering::Acquire),
         ))?,
     };
+    // Settings shows whether a choice is kept, and it may be by now.
+    core_host::host().hub.changed(crate::state::Changes::REMOTE);
     let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
     runtime.block_on(portal.close());
     result
