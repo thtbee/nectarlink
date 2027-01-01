@@ -15,7 +15,7 @@ This is [iroh-mdns-address-lookup](https://crates.io/crates/iroh-mdns-address-lo
    Without it, swarm-discovery joins the mDNS group on one interface only, the
    one the OS picks for multicast. On a PC with Hyper-V, WSL or VPN adapters
    ranked above Wi-Fi, that's a virtual adapter, so the PC never hears or
-   answers phones on the LAN (thtbee/nectarlink#148). On a phone that shares
+   answers phones on the LAN (offhive/nectarlink#148). On a phone that shares
    mobile data through its hotspot or USB tethering, it's mobile data, so a
    laptop on that hotspot or cable never finds the phone.
 

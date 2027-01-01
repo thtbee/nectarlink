@@ -11,7 +11,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 pot=po/plasma_applet_org.nectarlink.phone.pot
 find package -name '*.qml' | LC_ALL=C sort | xgettext --files-from=- --from-code=UTF-8 --language=JavaScript \
     --keyword --keyword=i18n:1 --keyword=i18nc:1c,2 --keyword=i18np:1,2 --keyword=i18ncp:1c,2,3 \
-    --add-comments --package-name=NectarLink --msgid-bugs-address=https://github.com/thtbee/nectarlink/issues \
+    --add-comments --package-name=NectarLink --msgid-bugs-address=https://github.com/offhive/nectarlink/issues \
     --output="${pot}"
 # When it was made says nothing, and would change it each time.
 # And KDE's %1 isn't JavaScript's: gettext would take Turkish's "%%1" for a mistake.

@@ -51,7 +51,7 @@ A few things that keep translations consistent:
 - Persian: join prefixes and endings with a half-space (U+200C, "می‌شود", "فایل‌ها"), and use the
   Persian ی and ک, never the Arabic ي and ك.
 - If a string's meaning isn't clear from its context, ask in the pull request
-  or on [Discussions](https://github.com/thtbee/nectarlink/discussions).
+  or on [Discussions](https://github.com/offhive/nectarlink/discussions).
 
 ## What's new in Simplified Chinese
 
@@ -126,7 +126,7 @@ and CI runs it.
 
 [Hosted Weblate](https://hosted.weblate.org/) is free for open-source projects
 (the Libre plan). Create a project named NectarLink with the repository
-`https://github.com/thtbee/nectarlink.git`, branch `main`, and have Weblate
+`https://github.com/offhive/nectarlink.git`, branch `main`, and have Weblate
 push to a fork and open pull requests rather than push to `main`. Then add
 two components:
 

@@ -9,7 +9,7 @@
 //! still point at it.
 
 /// Where Discord fetches the icons from.
-const ICONS: &str = "https://raw.githubusercontent.com/thtbee/nectarlink/main/assets/player-icons/";
+const ICONS: &str = "https://raw.githubusercontent.com/offhive/nectarlink/main/assets/player-icons/";
 
 /// One player.
 struct Known {

@@ -109,7 +109,7 @@ class SecondPlace(unittest.TestCase):
                     (Path(folder) / "files" / name).write_bytes(data)
                 argv += ["--files", str(Path(folder) / "files")]
             out = io.StringIO()
-            env = {"PATH": "", "GITHUB_REPOSITORY": "thtbee/nectarlink", "AWS_PROFILE": "someone"} | secrets
+            env = {"PATH": "", "GITHUB_REPOSITORY": "offhive/nectarlink", "AWS_PROFILE": "someone"} | secrets
             with (
                 mock.patch.object(second_place.subprocess, "run", cloud.run),
                 mock.patch.dict(second_place.os.environ, env, clear=True),

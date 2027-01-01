@@ -7,7 +7,7 @@ A computer without a screen, like a home server, a NAS or a Raspberry Pi, can jo
 - Linux (x86_64 or ARM64). It also runs on Windows and macOS in a terminal.
 - The `nectarlink` command:
   - From the `.deb` or `.rpm` package: it's installed as `/usr/bin/nectarlink`, with the systemd units below.
-  - On a server without the desktop app, the CLI archive from the [releases page](https://github.com/thtbee/nectarlink/releases): `Nectarlink-<version>-linux-x86_64-cli.tar.xz` or `…-linux-aarch64-cli.tar.xz`. Unpack it and put `nectarlink` somewhere on your `PATH`, such as `/usr/local/bin`. It needs no Qt or desktop libraries.
+  - On a server without the desktop app, the CLI archive from the [releases page](https://github.com/offhive/nectarlink/releases): `Nectarlink-<version>-linux-x86_64-cli.tar.xz` or `…-linux-aarch64-cli.tar.xz`. Unpack it and put `nectarlink` somewhere on your `PATH`, such as `/usr/local/bin`. It needs no Qt or desktop libraries.
 - NectarLink 0.1.7 or later on your phone and PCs to see it as a server. Older apps show it as a PC that needs updating, and offer things it can't do; update them to see it as it is.
 
 ## Start it and pair

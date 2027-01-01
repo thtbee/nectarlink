@@ -186,11 +186,11 @@ shape these:
   [app-store permission](../../LICENSES/APP-STORE-EXCEPTION.md) asks that people who
   get the app from a store are told where its source is. The repository also has the
   APKs and a donation link, so this build doesn't link it: Settings › Help and about ›
-  Licenses says `github.com/thtbee/nectarlink` as plain text (`SOURCE_ADDRESS`), and
+  Licenses says `github.com/offhive/nectarlink` as plain text (`SOURCE_ADDRESS`), and
   nothing there can be tapped. The listing's description has to end with:
 
   > NectarLink is free software under the GNU General Public License, version 3 or
-  > later. Its source code is at github.com/thtbee/nectarlink
+  > later. Its source code is at github.com/offhive/nectarlink
 
 The fallbacks the review planned, in the order to use them: build the bundle
 without Assist on demand and Pause for banking apps

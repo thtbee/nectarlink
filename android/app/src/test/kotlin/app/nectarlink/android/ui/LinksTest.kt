@@ -15,7 +15,7 @@ class LinksTest {
         assertEquals("https://nectarlink.org/discord", Link.DISCORD.url)
         assertEquals("https://x.com/thtbee_", Link.X.url)
         // Every build says it, as text; Play's opens nothing there.
-        assertEquals("github.com/thtbee/nectarlink", SOURCE_ADDRESS)
+        assertEquals("github.com/offhive/nectarlink", SOURCE_ADDRESS)
         if (BuildConfig.PLAY) {
             // Play: no donations, no link to the code and its APKs; the privacy page instead.
             listOf(Link.DONATE, Link.REPO, Link.RELEASES).forEach { assertEquals(it.name, "", it.url) }
@@ -24,7 +24,7 @@ class LinksTest {
             // GitHub and F-Droid.
             assertEquals("https://buymeacoffee.com/thtbee_", Link.DONATE.url)
             assertEquals("https://$SOURCE_ADDRESS", Link.REPO.url)
-            assertEquals("https://github.com/thtbee/nectarlink/releases", Link.RELEASES.url)
+            assertEquals("https://github.com/offhive/nectarlink/releases", Link.RELEASES.url)
             assertEquals("", Link.PRIVACY.url)
         }
     }

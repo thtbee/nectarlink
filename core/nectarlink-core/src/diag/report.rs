@@ -35,7 +35,7 @@ const MAX_LOG_BYTES: usize = 24 * 1024;
 /// Repeated identical log lines within this window collapse into one line
 /// with the first occurrence's timestamp and a repeat count.
 const COLLAPSE_WINDOW_SECS: u64 = 10 * 60;
-const REPO: &str = "https://github.com/thtbee/nectarlink";
+const REPO: &str = "https://github.com/offhive/nectarlink";
 /// The longest link made: GitHub refuses ones not much longer.
 const MAX_URL: usize = 6000;
 
@@ -844,7 +844,7 @@ mod tests {
         let mut r = report();
         r.text = format!("a&b=c#d {}", "long ".repeat(1000));
         let url = r.issue_url();
-        assert!(url.starts_with("https://github.com/thtbee/nectarlink/issues/new?template=app-report.yml&"));
+        assert!(url.starts_with("https://github.com/offhive/nectarlink/issues/new?template=app-report.yml&"));
         assert!(url.contains("a%26b%3Dc%23d"), "{url}");
         assert!(url.len() <= MAX_URL, "{}", url.len());
         assert!(!url.contains("send failed"));

@@ -239,7 +239,7 @@ impl Answer {
 
 /// The issue's page, built here rather than taken from the answer.
 pub fn issue_url(issue: u64) -> String {
-    format!("https://github.com/thtbee/nectarlink/issues/{issue}")
+    format!("https://github.com/offhive/nectarlink/issues/{issue}")
 }
 
 /// Finds `n` so that SHA-256 of `<body hash>|<t>|<n>` starts with `bits`
@@ -934,7 +934,7 @@ mod tests {
         assert_eq!(Answer::read(400, b""), Answer::Refused);
         assert_eq!(Answer::read(403, b""), Answer::Later);
         assert_eq!(Answer::read(503, b""), Answer::Later);
-        assert_eq!(issue_url(412), "https://github.com/thtbee/nectarlink/issues/412");
+        assert_eq!(issue_url(412), "https://github.com/offhive/nectarlink/issues/412");
         assert_eq!(issue_api_url(412), "https://api.github.com/repositories/1404840859/issues/412");
         assert_eq!(
             comments_api_url(412),

@@ -3,7 +3,7 @@
 The icons in the corner of the Discord status, one for each player in
 `desktop/app/src/discord_presence/players.rs`. They aren't part of the app:
 Discord fetches them from this folder on `main`, at
-`https://raw.githubusercontent.com/thtbee/nectarlink/main/assets/player-icons/<name>.png`.
+`https://raw.githubusercontent.com/offhive/nectarlink/main/assets/player-icons/<name>.png`.
 
 - **Never rename or delete one.** Versions already out still point at it.
 - A better picture under the same name needs no app update; it shows once

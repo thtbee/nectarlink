@@ -12,7 +12,7 @@ import android.net.Uri
  * get the app from a store have to be told (LICENSES/APP-STORE-EXCEPTION.md). Every build
  * shows it; only those with a [Link.REPO] open it.
  */
-internal const val SOURCE_ADDRESS = "github.com/thtbee/nectarlink"
+internal const val SOURCE_ADDRESS = "github.com/offhive/nectarlink"
 
 /**
  * Every link the app itself opens, in one place and nowhere else: never in a

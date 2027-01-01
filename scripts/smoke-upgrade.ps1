@@ -47,7 +47,7 @@ if (-not $Setup -or -not (Test-Path $Setup)) { throw "no x64 setup installer to 
 if ($Setup -notmatch 'Nectarlink-(.+)-x64-setup\.exe$') { throw "can't read the version from $Setup" }
 $newVersion = $Matches[1]
 
-$api = 'https://api.github.com/repos/thtbee/nectarlink/releases'
+$api = 'https://api.github.com/repos/offhive/nectarlink/releases'
 $headers = @{ 'User-Agent' = 'nectarlink-ci' }
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 # When the repository has moved, GitHub sends this on to its number there. Without the token

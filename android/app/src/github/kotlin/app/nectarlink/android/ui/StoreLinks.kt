@@ -5,10 +5,10 @@ package app.nectarlink.android.ui
 /** The links that differ between builds ([Link]): the GitHub build's. */
 internal object StoreLinks {
     const val DONATE = "https://buymeacoffee.com/thtbee_"
-    const val REPO = "https://github.com/thtbee/nectarlink"
-    const val RELEASES = "https://github.com/thtbee/nectarlink/releases"
+    const val REPO = "https://github.com/offhive/nectarlink"
+    const val RELEASES = "https://github.com/offhive/nectarlink/releases"
     /** A filed report's issue: this, then its number. */
-    const val ISSUES = "https://github.com/thtbee/nectarlink/issues/"
+    const val ISSUES = "https://github.com/offhive/nectarlink/issues/"
     /** Settings links the repository's privacy page from the guide instead. */
     const val PRIVACY = ""
     /** The hosts these point at. */

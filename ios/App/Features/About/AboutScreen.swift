@@ -31,7 +31,7 @@ struct AboutScreen: View {
                 String(localized: "about.source_title", defaultValue: "Source code"),
                 footer: String(localized: "about.source_why", defaultValue: "NectarLink is free software. This is where you get the exact source of every version, free of charge.")
             ) {
-                NLRow(String(localized: "about.source", defaultValue: "Source of NectarLink"), subtitle: "github.com/thtbee/nectarlink", icon: .code, accessory: .external) { openURL(AppVersion.source) }
+                NLRow(String(localized: "about.source", defaultValue: "Source of NectarLink"), subtitle: "github.com/offhive/nectarlink", icon: .code, accessory: .external) { openURL(AppVersion.source) }
                     .accessibilityIdentifier("about.source")
                 NLRow(String(localized: "about.licences", defaultValue: "Licenses"), icon: .licences, accessory: .forward) { router.open(.licences) }
                     .accessibilityIdentifier("about.licences")
@@ -47,7 +47,7 @@ struct AboutScreen: View {
 enum AppVersion {
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
     static var shown: String { "\(ThisDevice.appVersion) (\(build))" }
-    static let source = URL(string: "https://github.com/thtbee/nectarlink")!
+    static let source = URL(string: "https://github.com/offhive/nectarlink")!
 }
 
 /// The licences of NectarLink and of everything built into it.

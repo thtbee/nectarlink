@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 /// Where the list is.
 pub const KNOWN_URL: &str =
-    "https://raw.githubusercontent.com/thtbee/nectarlink/main/.github/known-crashes.json";
+    "https://raw.githubusercontent.com/offhive/nectarlink/main/.github/known-crashes.json";
 /// The list's size limit.
 pub const MAX_BYTES: usize = 16 * 1024;
 

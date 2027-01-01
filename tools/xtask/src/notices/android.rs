@@ -22,7 +22,7 @@ use super::{Crate, crates_for, license_file, normalized};
 /// Every ABI an Android package ships, for a list without `--target`.
 const TARGETS: &[&str] = &["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"];
 
-const SOURCE: &str = "https://github.com/thtbee/nectarlink";
+const SOURCE: &str = "https://github.com/offhive/nectarlink";
 
 /// The fonts in `assets/fonts` the app packages, and where each comes from.
 const FONTS: &[(&str, &str, &str)] = &[

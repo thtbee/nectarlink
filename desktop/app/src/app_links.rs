@@ -18,8 +18,8 @@ fn the_links_are_pinned() {
         ("discord", "https://nectarlink.org/discord"),
         ("x", "https://x.com/thtbee_"),
         ("donate", "https://buymeacoffee.com/thtbee_"),
-        ("repo", "https://github.com/thtbee/nectarlink"),
-        ("releases", "https://github.com/thtbee/nectarlink/releases"),
+        ("repo", "https://github.com/offhive/nectarlink"),
+        ("releases", "https://github.com/offhive/nectarlink/releases"),
         ("vbCable", "https://vb-audio.com/Cable/"),
     ] {
         let line = format!("readonly property string {key}: \"{url}\"");

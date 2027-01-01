@@ -30,7 +30,7 @@ const CHINESE: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new_zh.txt")
 /// How many shown entries are remembered: far more than a release has.
 pub const SEEN_LIMIT: usize = 2000;
 /// Where the full notes are.
-const RELEASES_URL: &str = "https://github.com/thtbee/nectarlink/releases";
+const RELEASES_URL: &str = "https://github.com/offhive/nectarlink/releases";
 /// Points per group; the rest is "and N more".
 const MAX_POINTS: usize = 5;
 /// How many entries of the last update are kept to show again.
@@ -590,7 +590,7 @@ Intro.
 ### New
 
 - **Two PCs work together.** Pair a PC with another PC, the
-  same way as a phone ([#432](https://github.com/thtbee/nectarlink/issues/432)).
+  same way as a phone ([#432](https://github.com/offhive/nectarlink/issues/432)).
 - **Scroll with the air mouse.** Drag two fingers.
 
 ### Fixed

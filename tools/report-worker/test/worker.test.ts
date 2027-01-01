@@ -133,7 +133,7 @@ describe("reports", () => {
     const github = new FakeGitHub();
     const res = await post(github, report({ reply_hash: hex(await sha256(KEY)) }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ issue: 100, url: "https://github.com/thtbee/nectarlink/issues/100" });
+    expect(await res.json()).toEqual({ issue: 100, url: "https://github.com/offhive/nectarlink/issues/100" });
     const [issue] = github.issues;
     expect(issue.title).toBe("[Connection] The phone drops off every few minutes");
     expect(issue.labels).toEqual(["from-app", "needs-triage", "area:connection"]);

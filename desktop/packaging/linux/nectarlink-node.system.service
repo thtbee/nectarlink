@@ -11,7 +11,7 @@
 #   sudo nectarlink status --data-dir /var/lib/nectarlink
 [Unit]
 Description=NectarLink headless node
-Documentation=https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md
+Documentation=https://github.com/offhive/nectarlink/blob/main/docs/guide/headless.md
 Wants=network-online.target
 After=network-online.target
 

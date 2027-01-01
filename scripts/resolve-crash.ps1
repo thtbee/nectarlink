@@ -36,7 +36,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Frames,
     # A folder of .pdb files, or a *-symbols.zip.
     [string]$Symbols,
-    # A GitHub Actions run of thtbee/nectarlink whose artifact has the symbols.
+    # A GitHub Actions run of offhive/nectarlink whose artifact has the symbols.
     [string]$Run,
     # The Windows on Arm build's symbols (the windows-arm64 artifact).
     [switch]$Arm64
@@ -51,7 +51,7 @@ if ($Run) {
     $Symbols = Join-Path $cache "$Run-$artifact"
     if (-not (Get-ChildItem $Symbols -Filter *-symbols.zip -Recurse -ErrorAction SilentlyContinue)) {
         Write-Host "Downloading the $artifact artifact of run $Run..."
-        gh run download $Run -R thtbee/nectarlink -n $artifact -D $Symbols
+        gh run download $Run -R offhive/nectarlink -n $artifact -D $Symbols
         if ($LASTEXITCODE -ne 0) { throw "gh couldn't download it (the artifact may have expired after 90 days)." }
     }
     $zip = Get-ChildItem $Symbols -Filter *-symbols.zip -Recurse | Select-Object -First 1

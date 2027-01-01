@@ -252,7 +252,7 @@ NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.de
 1. Turn on **Local automation API** in PC **Settings › Connection**. The widget gets everything through it.
 2. Right-click the panel or the desktop, pick **Add or Manage Widgets…** and drag **NectarLink** where you want it.
 
-**With the AppImage,** download `Nectarlink-<version>-plasma.plasmoid` from the same [release](https://github.com/thtbee/nectarlink/releases) and install it first:
+**With the AppImage,** download `Nectarlink-<version>-plasma.plasmoid` from the same [release](https://github.com/offhive/nectarlink/releases) and install it first:
 
 ```sh
 kpackagetool6 --type Plasma/Applet --install Nectarlink-*-plasma.plasmoid

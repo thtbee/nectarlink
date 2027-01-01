@@ -7,7 +7,7 @@ preview_urls = false
 routes = [{ pattern = "reports.nectarlink.org", custom_domain = true }]
 
 [vars]
-REPO = "thtbee/nectarlink"
+REPO = "offhive/nectarlink"
 GITHUB_APP_ID = "5845100"
 GITHUB_INSTALLATION = "183952957"
 POW_BITS = "20"

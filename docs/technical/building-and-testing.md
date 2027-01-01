@@ -324,7 +324,7 @@ Pop-Location
 ### Media Sessions Under Page Heap
 
 Windows swaps what a media session says without a lock, so NectarLink reads it only from the
-session's own events ([#1510](https://github.com/thtbee/nectarlink/issues/1510)). To check it on a
+session's own events ([#1510](https://github.com/offhive/nectarlink/issues/1510)). To check it on a
 PC, run the stress test on a copy of the test program with page heap on, which ends the program at
 the first use of freed memory. The registry steps need an administrator PowerShell, and only touch
 the name of the copy:

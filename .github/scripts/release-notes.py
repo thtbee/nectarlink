@@ -270,7 +270,7 @@ def changelog_notes(version: str, changelog: str) -> str:
             shown.pop()
     items = sum(1 for line in body if line.startswith("- "))
     label = f"Everything in {version} ({counted(items, 'change', 'changes')})"
-    more = f"https://github.com/thtbee/nectarlink/blob/v{version}/CHANGELOG.md"
+    more = f"https://github.com/offhive/nectarlink/blob/v{version}/CHANGELOG.md"
     return with_details(summary, body, label, shown, more)
 
 

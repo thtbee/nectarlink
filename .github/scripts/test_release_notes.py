@@ -153,7 +153,7 @@ class ChangelogNotes(unittest.TestCase):
         kept = out.count("\n- **")
         self.assertGreater(kept, 100)
         self.assertIn(
-            f"And {601 - kept} more changes in [CHANGELOG.md](https://github.com/thtbee/nectarlink/blob/v0.1.6/CHANGELOG.md).",
+            f"And {601 - kept} more changes in [CHANGELOG.md](https://github.com/offhive/nectarlink/blob/v0.1.6/CHANGELOG.md).",
             out,
         )
         self.assertTrue(out.rstrip().endswith("</details>"))

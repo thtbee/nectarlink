@@ -11,15 +11,15 @@ Categories:
   - System
 License: GPL-3.0-or-later
 AuthorName: Bee
-SourceCode: https://github.com/thtbee/nectarlink
-IssueTracker: https://github.com/thtbee/nectarlink/issues
-Changelog: https://github.com/thtbee/nectarlink/blob/main/CHANGELOG.md
+SourceCode: https://github.com/offhive/nectarlink
+IssueTracker: https://github.com/offhive/nectarlink/issues
+Changelog: https://github.com/offhive/nectarlink/blob/main/CHANGELOG.md
 Donate: https://buymeacoffee.com/thtbee_
 
 AutoName: NectarLink
 
 RepoType: git
-Repo: https://github.com/thtbee/nectarlink.git
+Repo: https://github.com/offhive/nectarlink.git
 
 Builds:
   # The first release with the `fdroid` flavor.

@@ -4,7 +4,7 @@
 > allowed until v1. License: CC BY 4.0.
 
 A phone and a PC give each other one Wi-Fi network at a time, which its user picked
-([#1781](https://github.com/thtbee/nectarlink/issues/1781)). The user of the other
+([#1781](https://github.com/offhive/nectarlink/issues/1781)). The user of the other
 device agrees before anything is saved there, and only then does the password leave.
 
 There is no message that asks for, lists or searches another device's networks, and

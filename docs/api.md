@@ -328,7 +328,7 @@ It opens on that phone only, waiting for it while it's offline. `409` with `no_d
 
 ### `POST /v1/island`
 
-Shows a program's status in Nectar Island: a name, an icon, a short text, and if you like a value, a time and a few lines for the opened Island (new in 0.1.9, [#1506](https://github.com/thtbee/nectarlink/issues/1506)). There are [example scripts](guide/examples/island-status/README.md) for Windows, Linux and macOS.
+Shows a program's status in Nectar Island: a name, an icon, a short text, and if you like a value, a time and a few lines for the opened Island (new in 0.1.9, [#1506](https://github.com/offhive/nectarlink/issues/1506)). There are [example scripts](guide/examples/island-status/README.md) for Windows, Linux and macOS.
 
 **Request Body**:
 ```json

@@ -13,7 +13,7 @@ import sys
 import zipfile
 from collections import Counter
 
-SOURCE = "https://github.com/thtbee/nectarlink"
+SOURCE = "https://github.com/offhive/nectarlink"
 PARTS = ("app", "asset", "library", "crate")
 REQUIRED = {
     "NectarLink": (

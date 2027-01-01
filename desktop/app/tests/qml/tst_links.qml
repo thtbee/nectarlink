@@ -12,7 +12,7 @@ TestCase {
         compare(Links.url("discord"), "https://nectarlink.org/discord")
         compare(Links.url("x"), "https://x.com/thtbee_")
         compare(Links.url("donate"), "https://buymeacoffee.com/thtbee_")
-        compare(Links.url("repo"), "https://github.com/thtbee/nectarlink")
+        compare(Links.url("repo"), "https://github.com/offhive/nectarlink")
         compare(Links.url("vbCable"), "https://vb-audio.com/Cable/")
     }
 

@@ -25,7 +25,7 @@ it, a debug build on the affected PC received and answered an injected mDNS quer
 
 Upstream report: [tokio-rs/mio#2082](https://github.com/tokio-rs/mio/issues/2082).
 Downstream report and measurements:
-[thtbee/nectarlink#1778](https://github.com/thtbee/nectarlink/issues/1778).
+[offhive/nectarlink#1778](https://github.com/offhive/nectarlink/issues/1778).
 
 ## Updating
 

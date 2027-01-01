@@ -1,6 +1,6 @@
 # Niri and Noctalia (Linux)
 
-NectarLink runs on [Niri](https://github.com/YaLTeR/niri), the scrolling Wayland compositor, and works with the [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop shell through a community plugin. Most of what's here came from [@vladikchi](https://github.com/vladikchi), who tracked down what Niri needed and wrote the plugin ([Discussion #511](https://github.com/thtbee/nectarlink/discussions/511)).
+NectarLink runs on [Niri](https://github.com/YaLTeR/niri), the scrolling Wayland compositor, and works with the [Noctalia](https://github.com/noctalia-dev/noctalia-shell) desktop shell through a community plugin. Most of what's here came from [@vladikchi](https://github.com/vladikchi), who tracked down what Niri needed and wrote the plugin ([Discussion #511](https://github.com/offhive/nectarlink/discussions/511)).
 
 NectarLink knows it's on Niri when `NIRI_SOCKET` is set, as Niri does for the apps it starts. The Niri-only behavior below applies only then; other desktops are unchanged.
 

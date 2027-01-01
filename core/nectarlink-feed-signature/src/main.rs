@@ -13,7 +13,7 @@
 //! file:
 //!
 //! ```text
-//! gh secret set FEED_SIGNING_KEY --env feed-signing --repo thtbee/nectarlink < <secret file>
+//! gh secret set FEED_SIGNING_KEY --env feed-signing --repo offhive/nectarlink < <secret file>
 //! ```
 //!
 //! `seal` reads the key from `FEED_SIGNING_KEY` and refuses one that isn't
@@ -82,7 +82,7 @@ fn new_key(name: &str, secret: &Path, public: &Path) -> Result<(), String> {
     println!();
     println!("Next:");
     println!(
-        "  gh secret set {KEY_VARIABLE} --env feed-signing --repo thtbee/nectarlink < \"{}\"",
+        "  gh secret set {KEY_VARIABLE} --env feed-signing --repo offhive/nectarlink < \"{}\"",
         secret.display()
     );
     println!("  then keep a copy of the secret file offline and delete this one.");

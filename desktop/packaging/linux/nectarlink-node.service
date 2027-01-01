@@ -6,7 +6,7 @@
 # Settings: ~/.config/nectarlink/node.toml (docs/guide/headless.md).
 [Unit]
 Description=NectarLink headless node
-Documentation=https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md
+Documentation=https://github.com/offhive/nectarlink/blob/main/docs/guide/headless.md
 
 [Service]
 ExecStart=/usr/bin/nectarlink daemon
