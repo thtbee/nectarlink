@@ -187,6 +187,15 @@ impl MirrorRuns {
             .collect()
     }
 
+    /// This PC's user said yes to `seen` once. The number of a view that's over already isn't that
+    /// yes' own: a late stop up to it must not end it.
+    pub(crate) fn new_yes(&mut self, peer: &DeviceId, seen: Seen) {
+        let place = (*peer, seen);
+        if self.kinds.get(&place).is_some_and(|run| self.is_over(peer, mirror::SCREEN, *run)) {
+            self.kinds.remove(&place);
+        }
+    }
+
     /// Everything of `session` is over, in both directions.
     pub(crate) fn stop_all(&mut self, peer: &DeviceId, session: u32) {
         self.asked.remove(&(*peer, session));
@@ -459,6 +468,24 @@ mod tests {
         assert_eq!(runs.yes_over(&PEER, 2), [Seen::Screen]);
         assert!(runs.stop_given(&PEER, SCREEN, 3));
         assert_eq!(runs.yes_over(&PEER, 3), [Seen::Camera]);
+    }
+
+    #[test]
+    fn a_new_yes_outlasts_the_late_stop_of_an_older_view() {
+        let mut runs = MirrorRuns::default();
+        assert!(runs.give(&PEER, SCREEN, 3, Seen::Camera));
+        assert!(runs.give(&PEER, SCREEN, 4, Seen::Screen));
+        // Ended here, which says nothing about a yes.
+        runs.stop_all(&PEER, SCREEN);
+        runs.new_yes(&PEER, Seen::Camera);
+        assert!(runs.give(&PEER, SCREEN, 5, Seen::Screen));
+        assert!(runs.stop_given(&PEER, SCREEN, 5));
+        assert_eq!(runs.yes_over(&PEER, 5), [Seen::Screen]);
+        // A yes to what's asked for now ends with that one's stop.
+        assert!(runs.give(&PEER, SCREEN, 6, Seen::Camera));
+        runs.new_yes(&PEER, Seen::Camera);
+        assert!(runs.stop_given(&PEER, SCREEN, 6));
+        assert_eq!(runs.yes_over(&PEER, 6), [Seen::Camera]);
     }
 
     #[test]

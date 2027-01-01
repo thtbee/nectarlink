@@ -334,6 +334,7 @@ impl Node {
     /// ([`Self::set_pc_control_session_allowed`]) ends with it.
     pub fn set_pc_mirror_session_allowed(&self, peer: DeviceId, allowed: bool) {
         if allowed {
+            lock(&self.shared.mirror_runs).new_yes(&peer, crate::mirror::Seen::Screen);
             lock(&self.shared.pc_mirror_sessions).insert(peer);
         } else {
             self.shared.end_one_time_view(&peer);
@@ -417,6 +418,9 @@ impl Node {
 
     /// Lets `peer` view this PC's webcam until it disconnects ("Allow once").
     pub fn set_pc_camera_session_allowed(&self, peer: DeviceId, allowed: bool) {
+        if allowed {
+            lock(&self.shared.mirror_runs).new_yes(&peer, crate::mirror::Seen::Camera);
+        }
         let mut set = lock(&self.shared.pc_camera_sessions);
         if allowed {
             set.insert(peer);
