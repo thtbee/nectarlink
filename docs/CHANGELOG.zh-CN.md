@@ -337,6 +337,8 @@ missing.
   手机播放电脑声音时，电脑扬声器不再重新出声
 - The PC's log says where the window is stuck
   窗口停止响应时，日志会记录卡在哪里
+- The New label stands out in every theme
+  “新”标签在每种主题中都更醒目
 - A song your PC plays is listed once
   电脑正在播放的歌曲只会显示一次
 - Nectar Island shows the notification that just came

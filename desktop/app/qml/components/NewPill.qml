@@ -9,7 +9,7 @@ Rectangle {
     width: label.implicitWidth + 12
     height: 18
     radius: 9
-    color: Theme.primaryContainer
+    color: Theme.primary
 
     Accessible.role: Accessible.StaticText
     Accessible.name: label.text
@@ -21,6 +21,6 @@ Rectangle {
         role: "label"
         size: 10
         weight: 700
-        color: Theme.primaryContainerContent
+        color: Theme.primaryContent
     }
 }
