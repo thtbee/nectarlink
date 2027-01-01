@@ -8,6 +8,7 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand micOutputSheet
+    required property OnDemand micSetupSheet
     required property Timer ringPreview
     required property OnDemand ringSoundPicker
 
@@ -226,8 +227,12 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.mic
                     title: qsTranslate("SettingsPage", "Phone as microphone")
-                    // Live into speakers: still say why apps don't see it (#1215).
-                    description: PhoneMic.phase === "live"
+                    // List the actual Windows input name in the row below.
+                    description: PhoneMic.cableMissing
+                        ? qsTranslate("SettingsPage", "VB-CABLE isn't available, so apps can't hear the phone.")
+                        : Qt.platform.os === "windows" && PhoneMic.phase === "off" && !PhoneMic.cable
+                        ? qsTranslate("SettingsPage", "Listen on %1 or set up a microphone for other apps.").arg(PhoneMic.outputName)
+                        : PhoneMic.phase === "live"
                         ? (PhoneMic.cable
                             ? qsTranslate("SettingsPage", "Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
                             : qsTranslate("SettingsPage", "Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName))
@@ -241,6 +246,7 @@ SettingsSection {
                         Button {
                             variant: "outline"
                             size: "sm"
+                            enabled: !PhoneMic.setupBusy
                             text: qsTranslate("SettingsPage", "Output")
                             onClicked: {
                                 PhoneMic.refresh()
@@ -250,9 +256,103 @@ SettingsSection {
                         Button {
                             size: "sm"
                             variant: PhoneMic.phase === "off" ? "fill" : "tonal"
-                            enabled: PhoneMic.phase !== "off" || PhoneMic.device !== ""
+                            enabled: PhoneMic.phase !== "off" || (!PhoneMic.setupBusy && PhoneMic.device !== "" && !PhoneMic.cableMissing)
                             text: PhoneMic.phase === "off" ? qsTranslate("SettingsPage", "Start") : qsTranslate("SettingsPage", "Stop")
                             onClicked: PhoneMic.phase === "off" ? PhoneMic.start(PhoneMic.device) : PhoneMic.stop()
+                        }
+                    }
+                }
+
+                ListRow {
+                    id: microphoneSetupRow
+                    width: parent.width
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Microphone for other apps")
+                    readonly property bool ready: PhoneMic.micSetup === "named" || PhoneMic.micSetup === "stock" || PhoneMic.micSetup === "custom"
+                    readonly property bool selected: ready && PhoneMic.micRender !== "" && PhoneMic.output === PhoneMic.micRender
+                    // Set-up isn't offered here, or didn't work: VB-Audio's own page is the way.
+                    readonly property bool byHand: PhoneMic.micByHand && PhoneMic.micSetup === "missing"
+                    readonly property bool failed: ["download", "changed", "failed"].indexOf(PhoneMic.setupResult) >= 0
+                    description: PhoneMic.setupBusy && PhoneMic.setupResult === "slow" ? qsTranslate("SettingsPage", "Still going. Windows may be waiting for your answer.")
+                        : PhoneMic.setupResult === "removing" ? qsTranslate("SettingsPage", "Removing VB-CABLE…")
+                        : PhoneMic.setupBusy ? qsTranslate("SettingsPage", "Setting up…")
+                        : selected ? qsTranslate("SettingsPage", "Select %1 as the microphone in your app.").arg(PhoneMic.micInput)
+                        : ready ? qsTranslate("SettingsPage", "Use %1").arg(PhoneMic.micInput)
+                        : PhoneMic.micSetup === "blocked" ? qsTranslate("SettingsPage", "Check VB-CABLE in Windows sound settings.")
+                        : PhoneMic.micSetup === "restart" ? qsTranslate("SettingsPage", "Restart Windows to finish setup.")
+                        : byHand ? qsTranslate("SettingsPage", "Install VB-CABLE from VB-Audio's website, then restart Windows.")
+                        : qsTranslate("SettingsPage", "One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.")
+                    reason: PhoneMic.setupResult === "removed"
+                        ? qsTranslate("SettingsPage", "Restart Windows to finish removing VB-CABLE.")
+                        : PhoneMic.setupResult === "remove_failed"
+                        ? qsTranslate("SettingsPage", "Couldn't confirm removal. Check VB-CABLE in Windows' installed apps.")
+                        : PhoneMic.setupResult === "failed"
+                        ? qsTranslate("SettingsPage", "VB-CABLE's setup didn't work. Try again, or install it yourself from VB-Audio's website.")
+                        : PhoneMic.setupResult === "download"
+                        ? qsTranslate("SettingsPage", "Couldn't download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio's website.")
+                        : PhoneMic.setupResult === "changed"
+                        ? qsTranslate("SettingsPage", "VB-Audio changed the VB-CABLE package, so NectarLink didn't install it. Install it yourself from VB-Audio's website.")
+                        : PhoneMic.setupResult === "still"
+                        ? qsTranslate("SettingsPage", "VB-CABLE's setup is still open. Answer Windows if it asks something, then restart it.")
+                        : PhoneMic.setupResult === "unchanged"
+                        ? qsTranslate("SettingsPage", "Windows kept the current name. You can change it in Sound settings.")
+                        : PhoneMic.setupResult === "restart" && PhoneMic.micSetup !== "restart"
+                        ? qsTranslate("SettingsPage", "Restart Windows to finish setup.")
+                        : ""
+                    Row {
+                        spacing: 8
+                        Spinner { visible: PhoneMic.setupBusy; anchors.verticalCenter: parent.verticalCenter }
+                        Button {
+                            objectName: "micWebsite"
+                            visible: microphoneSetupRow.byHand || microphoneSetupRow.failed
+                            size: "sm"
+                            variant: microphoneSetupRow.byHand ? "tonal" : "text"
+                            text: qsTranslate("SettingsPage", "VB-Audio's website")
+                            iconPath: Icons.openExternal
+                            onClicked: Links.open("vbCable")
+                        }
+                        Button {
+                            objectName: "micSetupOpen"
+                            visible: !microphoneSetupRow.byHand
+                            size: "sm"
+                            variant: microphoneSetupRow.selected ? "outline" : "tonal"
+                            text: microphoneSetupRow.ready || PhoneMic.micSetup === "blocked" || PhoneMic.micSetup === "restart" ? qsTranslate("SettingsPage", "Manage") : qsTranslate("SettingsPage", "Set up")
+                            enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off" && PhoneMic.micSetup !== ""
+                            onClicked: {
+                                PhoneMic.refresh()
+                                micSetupSheet.open()
+                            }
+                        }
+                    }
+                    onVisibleChanged: if (visible) PhoneMic.refresh()
+                }
+                ListRow {
+                    id: phoneLevel
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded && PhoneMic.phase === "live"
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Input level")
+                    Rectangle {
+                        width: Math.min(200, phoneLevel.fullRoom)
+                        height: 6
+                        radius: 3
+                        color: Theme.outlineVariant
+                        Rectangle {
+                            id: meter
+                            height: parent.height
+                            radius: parent.radius
+                            width: 0
+                            color: Theme.primary
+                            Timer {
+                                interval: 80
+                                repeat: true
+                                running: phoneLevel.visible && phoneLevel.Window.window && phoneLevel.Window.window.visible
+                                onTriggered: meter.width = meter.parent.width * Math.sqrt(PhoneMic.takePeak() / 32768)
+                                onRunningChanged: if (!running) meter.width = 0
+                            }
                         }
                     }
                 }

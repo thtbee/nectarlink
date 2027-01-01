@@ -44,6 +44,7 @@ mod limited;
 pub mod magnifier;
 pub mod media_sessions;
 pub mod media_tray;
+pub mod mic_setup;
 pub mod mic_use;
 pub mod mp4;
 pub mod net;
