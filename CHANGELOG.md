@@ -407,6 +407,13 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   leaves it without files after that restart. Windows.
 - **Cut-off texts on the PC's Home:** the connection, the phone's name with larger text and the player's app are
   whole, or make room for what matters. In a small window, the red sharing pill says what it's for.
+- **Unlocking works on the phone's hotspot.** With the PC on the phone's own hotspot and **Connect over mobile data**
+  on, unlocking the PC with the phone failed every now and then, as the two were connected over the phone's mobile
+  address. They now use the hotspot's own. Thanks to [@SudiptaSN](https://github.com/SudiptaSN) for the precise report
+  ([#1919](https://github.com/thtbee/nectarlink/issues/1919)).
+- **A PC connected through Wireless debugging can tap on NectarLink's own screens again** when its `adb` had lost the
+  phone, for example with the PC on a network cable. When it can't, the phone says what's missing. Thanks to
+  [@xcjkk](https://github.com/xcjkk) for the report ([#1857](https://github.com/thtbee/nectarlink/issues/1857)).
 - **Nectar Island shows the notification that just came.** When it was gone again at once, because you read it on the
   phone, an older one came up as if it were new. Thanks to
   [@mohammadshabannejad](https://github.com/mohammadshabannejad) for the report
