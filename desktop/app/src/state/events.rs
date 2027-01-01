@@ -102,6 +102,10 @@ impl AppState {
             NodeEvent::RemovedByPeer { device, removed } => {
                 self.update_device(device, |d| d.removed_by_peer = *removed)
             }
+            NodeEvent::BluetoothOnlyChanged { device, on, there, possible } => {
+                let now = super::BluetoothOnly { on: *on, there: *there, possible: *possible };
+                self.update_device(device, |d| d.bluetooth_only = now)
+            }
             NodeEvent::AsleepChanged { device, asleep } => self.update_device(device, |d| {
                 d.asleep = *asleep;
                 // Only a device that sleeps is ever asleep.

@@ -58,6 +58,11 @@ pub enum LinkStatus {
 }
 
 impl LinkStatus {
+    /// Whether the link can be used: it only waits for a phone, or has one.
+    pub fn works(self) -> bool {
+        matches!(self, LinkStatus::Ready | LinkStatus::Waiting | LinkStatus::Connected)
+    }
+
     /// The word QML and the log use.
     pub fn as_str(self) -> &'static str {
         match self {
@@ -239,6 +244,29 @@ pub fn connected() -> bool {
     })
 }
 
+/// Tells the core whether the link works, and through it the phones: only then can one be
+/// reached over nothing else. `told` is what it heard last.
+pub fn tell_core(node: &nectarlink_core::Node, status: LinkStatus, told: &mut bool) {
+    if *told == status.works() {
+        return;
+    }
+    *told = status.works();
+    let (node, works) = (node.clone(), *told);
+    core_host::spawn(async move { node.set_bluetooth_link(works).await });
+}
+
+/// How "Bluetooth only" stands for each phone it's about, by its ID, for Settings. Another PC
+/// and an iPhone have no such link.
+pub fn only_json(state: &crate::state::AppState) -> String {
+    let phones: std::collections::BTreeMap<String, crate::state::BluetoothOnly> = state
+        .devices
+        .iter()
+        .filter(|d| !d.is_pc() && !d.is_iphone())
+        .map(|d| (d.id.to_string(), d.bluetooth_only))
+        .collect();
+    serde_json::to_string(&phones).unwrap_or_default()
+}
+
 /// Shows `status` in Settings, and logs it when it changed.
 pub fn report(status: LinkStatus) {
     let mut changed = false;
@@ -332,6 +360,14 @@ mod tests {
         ];
         let words: std::collections::HashSet<_> = all.iter().map(|s| s.as_str()).collect();
         assert_eq!(words.len(), all.len());
+    }
+
+    #[test]
+    fn a_phone_is_only_reached_this_way_where_the_link_works() {
+        let works = [LinkStatus::Ready, LinkStatus::Waiting, LinkStatus::Connected];
+        let missing =
+            [LinkStatus::Off, LinkStatus::NoAdapter, LinkStatus::BluetoothOff, LinkStatus::NotPaired];
+        assert!(works.iter().all(|s| s.works()) && !missing.iter().any(|s| s.works()));
     }
 
     #[test]

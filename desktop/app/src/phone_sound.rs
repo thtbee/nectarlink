@@ -593,6 +593,7 @@ mod tests {
                 power: PowerLevel::Basic,
                 reconnect: true,
                 removed_by_peer: false,
+                bluetooth_only: Default::default(),
                 sleeps: false,
                 asleep: false,
                 proximity: None,

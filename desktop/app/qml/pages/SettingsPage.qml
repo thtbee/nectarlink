@@ -1582,6 +1582,7 @@ Item {
             // ================================================================
             SettingsConnectionSection {
                 page: page
+                settingsLogic: settingsLogic
                 networkInterfaceSheet: networkInterfaceSheet
                 relaySheet: relaySheet
                 logSheet: logSheet

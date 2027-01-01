@@ -15,6 +15,10 @@ QtObject {
     property string relayProbes: "[]"
     property string pcBeacon: ""
     property string bluetoothLinkStatus: ""
+    // As `bluetooth_link::only_json`, and what was asked for.
+    property string bluetoothOnlyPhones: "{}"
+    property var bluetoothOnlyCalls: []
+    function setBluetoothOnly(device, on) { bluetoothOnlyCalls = bluetoothOnlyCalls.concat([{ device: device, on: on }]) }
     property string keyPlace: ""
     property var keyringCalls: []
     function keepKeyInKeyring(on) { keyringCalls = keyringCalls.concat([on]) }

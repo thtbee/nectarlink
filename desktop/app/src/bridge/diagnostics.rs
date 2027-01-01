@@ -46,6 +46,9 @@ pub mod qobject {
         /// "bt_off", "not_paired", "ready", "waiting", "connected", or ""
         /// before it's known.
         #[qproperty(QString, bluetooth_link_status)]
+        /// How "Bluetooth only" stands for each phone (#1905), as JSON by its ID:
+        /// { on, there, possible } (`bluetooth_link::only_json`).
+        #[qproperty(QString, bluetooth_only_phones)]
         /// Where this PC's key is kept, on Linux: "file", "afterRestart" (it moves to
         /// the keyring then), "keyring" or "leaving" (it comes out at the next start);
         /// "" where there's no keyring to switch on.
@@ -71,6 +74,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "recheckBluetoothLink"]
         fn recheck_bluetooth_link(self: &Diagnostics);
+        /// Reaches a phone over nothing but Bluetooth, or in every way again.
+        #[qinvokable]
+        #[cxx_name = "setBluetoothOnly"]
+        fn set_bluetooth_only(self: &Diagnostics, device: &QString, on: bool);
         /// Opens the Connection Doctor and checks the connection.
         #[qinvokable]
         fn run_doctor(self: Pin<&mut Diagnostics>);
@@ -150,6 +157,7 @@ pub struct DiagnosticsRust {
     relay_check_task: Option<tokio::task::AbortHandle>,
     pc_beacon: QString,
     bluetooth_link_status: QString,
+    bluetooth_only_phones: QString,
     key_place: QString,
     wake_adapter: QString,
     wake_state: QString,
@@ -363,6 +371,8 @@ impl qobject::Diagnostics {
         self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let bluetooth_link = hub.read(|s| s.bluetooth_link.map_or("", |b| b.as_str()));
         self.as_mut().set_bluetooth_link_status(QString::from(bluetooth_link));
+        let only = hub.read(crate::bluetooth_link::only_json);
+        self.as_mut().set_bluetooth_only_phones(QString::from(&only));
         self.as_mut().set_key_place(QString::from(core_host::key_place()));
         let (wake_adapter, wake_state) =
             hub.read(|s| (s.wake.primary().map(|a| a.label.clone()).unwrap_or_default(), s.wake.state_str()));
@@ -386,6 +396,15 @@ impl qobject::Diagnostics {
     }
 
     pub fn recheck_bluetooth_link(&self) {
+        crate::bluetooth_link::poke();
+    }
+
+    pub fn set_bluetooth_only(&self, device: &QString, on: bool) {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
+        if let Err(e) = node.set_bluetooth_only(id, on) {
+            show_message(super::app::describe(&e));
+        }
+        // It's tried at once, not after the wait an earlier try left.
         crate::bluetooth_link::poke();
     }
 

@@ -6,6 +6,7 @@ import app.nectarlink
 // Settings, Connection: doctor, network, API and logs.
 SettingsSection {
     required property Item page
+    required property SettingsLogic settingsLogic
     required property OnDemand networkInterfaceSheet
     required property Loader relaySheet
     required property OnDemand logSheet
@@ -106,7 +107,10 @@ SettingsSection {
             ListRow {
                 id: bluetoothLinkRow
                 objectName: "bluetoothLinkRow"
-                readonly property string status: Preferences.bluetoothLink ? Diagnostics.bluetoothLinkStatus : "off"
+                // A phone that's only reached this way keeps it on.
+                readonly property var needs: settingsLogic.onlyOverBluetooth
+                readonly property bool isOn: Preferences.bluetoothLink || needs.length > 0
+                readonly property string status: isOn ? Diagnostics.bluetoothLinkStatus : "off"
                 readonly property bool canFix: status === "bt_off" || status === "not_paired"
                 width: parent.width
                 readonly property bool platformExcluded: page.onMac
@@ -114,7 +118,9 @@ SettingsSection {
                 iconPath: StrokeIcons.bluetooth
                 title: qsTranslate("SettingsPage", "Bluetooth when there's no network")
                 newKey: "bluetooth-link"
-                description: qsTranslate("SettingsPage", "Notifications, texts, calls and the clipboard work without Wi-Fi or data. Turn it on in the phone's Settings too.")
+                description: needs.length > 0
+                    ? qsTranslate("SettingsPage", "Stays on for %1, set to Bluetooth only under Devices.").arg(needs.join(", "))
+                    : qsTranslate("SettingsPage", "Notifications, texts, calls and the clipboard work without Wi-Fi or data. Turn it on in the phone's Settings too.")
                 reason: status === "no_adapter" ? qsTranslate("SettingsPage", "This PC has no Bluetooth")
                     : status === "bt_off" ? qsTranslate("SettingsPage", "Bluetooth is off on this PC")
                     : status === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired over Bluetooth yet. Open Bluetooth settings on the phone, then select Pair over Bluetooth.")
@@ -143,7 +149,8 @@ SettingsSection {
                         objectName: "bluetoothLinkToggle"
                         anchors.verticalCenter: parent.verticalCenter
                         label: qsTranslate("SettingsPage", "Bluetooth when there's no network")
-                        checked: Preferences.bluetoothLink
+                        checked: bluetoothLinkRow.isOn
+                        enabled: bluetoothLinkRow.needs.length === 0
                         onToggled: function(v) {
                             Preferences.bluetoothLink = v
                             if (v)
@@ -153,7 +160,7 @@ SettingsSection {
                     // Back from Bluetooth settings: the phone may be paired now.
                     Connections {
                         target: Qt.application
-                        enabled: Preferences.bluetoothLink && bluetoothLinkRow.visible
+                        enabled: bluetoothLinkRow.isOn && bluetoothLinkRow.visible
                         function onStateChanged() {
                             if (Qt.application.state === Qt.ApplicationActive)
                                 Diagnostics.recheckBluetoothLink()

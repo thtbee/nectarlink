@@ -72,12 +72,15 @@ pub fn start(node: Node) {
         // Which Bluetooth device turned out to be which phone.
         let known: Arc<Mutex<HashMap<DeviceId, u64>>> = Arc::default();
         let mut pacer = Pacer::default();
+        let mut told = false;
         let mut phones: Vec<(u64, String)> = Vec::new();
         loop {
             let poked = tokio::task::spawn_blocking(|| pace::sleep(pace::LOOK_EVERY)).await.unwrap_or(false);
-            if !ENABLED.load(Ordering::Relaxed) {
+            // A phone that's only reached this way needs the link whatever the setting says.
+            if !ENABLED.load(Ordering::Relaxed) && !node.any_bluetooth_only() {
                 pacer.off();
                 pace::report(LinkStatus::Off);
+                pace::tell_core(&node, LinkStatus::Off, &mut told);
                 continue;
             }
             let wanted = node.bluetooth_wanted();
@@ -98,6 +101,7 @@ pub fn start(node: Node) {
                 phone_offline: !wanted.is_empty(),
             });
             pace::report(status);
+            pace::tell_core(&node, status, &mut told);
             if !pacer.should_try(Instant::now(), status, poked) {
                 continue;
             }

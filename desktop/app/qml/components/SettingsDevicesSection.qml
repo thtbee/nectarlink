@@ -162,6 +162,40 @@ SettingsSection {
                             onToggled: (on) => Preferences.setRailPinned(deviceCard.deviceId, on)
                         }
                     }
+                    // #1905: nothing but Bluetooth for this phone. It's one setting for the two, which
+                    // the phone takes over once it's connected that way.
+                    ListRow {
+                        id: bluetoothOnlyRow
+                        objectName: "bluetoothOnly:" + deviceCard.deviceId
+                        readonly property bool platformExcluded: page.onMac
+                        readonly property var only: settingsLogic.bluetoothOnly(deviceCard.deviceId)
+                        readonly property bool isOn: Boolean(only.on)
+                        // The link's own setting is off, unless it runs for this alone.
+                        readonly property string link: Preferences.bluetoothLink || isOn ? Diagnostics.bluetoothLinkStatus : "off"
+                        width: parent.width
+                        visible: !platformExcluded && !deviceCard.isPc && deviceCard.device.os !== Iphone.os
+                        iconPath: StrokeIcons.bluetooth
+                        newKey: "bluetooth-only"
+                        title: qsTranslate("SettingsPage", "Bluetooth only")
+                        description: qsTranslate("SettingsPage", "Never uses Wi-Fi, the internet or a cable with this phone. Files, photos and mirroring need one of those.")
+                        reason: link === "no_adapter" ? qsTranslate("SettingsPage", "This PC has no Bluetooth")
+                            : link === "bt_off" ? qsTranslate("SettingsPage", "Bluetooth is off on this PC")
+                            : link === "not_paired" ? qsTranslate("SettingsPage", "No phone is paired over Bluetooth yet. Open Bluetooth settings on the phone, then select Pair over Bluetooth.")
+                            : isOn || link === "" ? (deviceCard.online || link === "" ? "" : qsTranslate("SettingsPage", "Waiting for the phone"))
+                            : only.there ? qsTranslate("SettingsPage", "It's on for this PC on %1. Turn it off there, or bring it near to connect over Bluetooth.").arg(deviceCard.name)
+                            : link === "off" ? qsTranslate("SettingsPage", "Turn on Bluetooth when there's no network first, under Connection.")
+                            : !only.possible ? qsTranslate("SettingsPage", "Turn on Bluetooth when there's no network on %1 first. It needs NectarLink 0.1.9.").arg(deviceCard.name)
+                            : ""
+                        reasonMuted: isOn && link !== "no_adapter" && link !== "bt_off" && link !== "not_paired"
+                        Toggle {
+                            objectName: "bluetoothOnlyToggle"
+                            label: qsTranslate("SettingsPage", "Bluetooth only with %1", "%1 is a device name").arg(deviceCard.name)
+                            checked: bluetoothOnlyRow.isOn
+                            // It can always be turned off.
+                            enabled: bluetoothOnlyRow.isOn || Boolean(bluetoothOnlyRow.only.possible)
+                            onToggled: (on) => Diagnostics.setBluetoothOnly(deviceCard.deviceId, on)
+                        }
+                    }
                     // Set on the phone (#862): read-only here.
                     ListRow {
                         width: parent.width

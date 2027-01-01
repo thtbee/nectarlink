@@ -210,12 +210,15 @@ fn run(node: Node) {
     // Which BlueZ device turned out to be which phone.
     let mut known: HashMap<DeviceId, OwnedObjectPath> = HashMap::new();
     let mut pacer = Pacer::default();
+    let mut told = false;
     let mut phones: Vec<(OwnedObjectPath, String)> = Vec::new();
     loop {
         let poked = pace::sleep(pace::LOOK_EVERY);
-        if !ENABLED.load(Ordering::Relaxed) {
+        // A phone that's only reached this way needs the link whatever the setting says.
+        if !ENABLED.load(Ordering::Relaxed) && !node.any_bluetooth_only() {
             pacer.off();
             pace::report(LinkStatus::Off);
+            pace::tell_core(&node, LinkStatus::Off, &mut told);
             continue;
         }
         let wanted = node.bluetooth_wanted();
@@ -231,6 +234,7 @@ fn run(node: Node) {
             phone_offline: !wanted.is_empty(),
         });
         pace::report(status);
+        pace::tell_core(&node, status, &mut told);
         if !pacer.should_try(Instant::now(), status, poked) {
             continue;
         }

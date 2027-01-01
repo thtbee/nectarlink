@@ -62,6 +62,7 @@ pub(super) const SETTINGS: &[Setting] = &[
         .with_device()
         .words(noop!("SettingsSearch", "tethering, mobile hotspot, share internet")),
     row("devices", "Share Wi-Fi").with_device().english("WLAN, WPA, password"),
+    row("devices", "Bluetooth only").with_device().on(PC).english("no Wi-Fi, without internet"),
     row("devices", "Mirroring and control: only while near").with_device(),
     row("devices", "Pair a new device")
         .words(noop!("SettingsSearch", "add phone, connect phone, QR code, new device")),

@@ -61,6 +61,8 @@ pub struct DeviceFact {
     pub declined_by_peer: bool,
     /// It turned this PC away because this PC was removed there.
     pub removed_by_peer: bool,
+    /// Whether it's only reached over Bluetooth, here or as it's set there.
+    pub bluetooth_only: crate::state::BluetoothOnly,
     /// Whether it sleeps whenever its app isn't open, as an iPhone does, and
     /// whether it's asleep now.
     pub sleeps: bool,
@@ -146,6 +148,7 @@ pub fn gather() -> Facts {
                     reconnect: d.reconnect,
                     declined_by_peer: diag.declined_by_peer,
                     removed_by_peer: d.removed_by_peer,
+                    bluetooth_only: d.bluetooth_only,
                     sleeps: d.sleeps,
                     asleep: d.asleep,
                     is_router: diag.is_router,
@@ -625,6 +628,21 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             ));
             continue;
         }
+        // The network isn't what's in the way here either.
+        if !online && d.reconnect && (d.bluetooth_only.on || d.bluetooth_only.there) {
+            checks.push(check(
+                &format!("bluetooth-only{suffix}"),
+                Outcome::Warn,
+                tr!("Doctor", "%1 connects only over Bluetooth", name),
+                if d.bluetooth_only.on {
+                    tr!("Doctor", "Keep it near, with Bluetooth on. Or turn off Bluetooth only under Settings › Devices.")
+                } else {
+                    tr!("Doctor", "Keep it near, with Bluetooth on. Or turn off Bluetooth only for this PC on the phone.")
+                },
+                None,
+            ));
+            continue;
+        }
         if phone_declined {
             checks.push(check(
                 &format!("phone-declined{suffix}"),
@@ -1036,6 +1054,7 @@ mod tests {
             reconnect: true,
             declined_by_peer: false,
             removed_by_peer: false,
+            bluetooth_only: Default::default(),
             sleeps: false,
             asleep: false,
             is_router: false,
@@ -1238,6 +1257,7 @@ mod tests {
             reconnect: true,
             declined_by_peer: false,
             removed_by_peer: false,
+            bluetooth_only: Default::default(),
             sleeps: false,
             asleep: false,
             is_router: false,
@@ -1315,6 +1335,19 @@ mod tests {
         assert!(declined.detail.contains("tap Reconnect"), "{}", declined.detail);
         assert_eq!(about(&checks), 1, "{checks:?}");
         assert!(!checks.iter().any(|c| c.id == "reconnect-off"));
+
+        // Only over Bluetooth, here or as it's set on the phone: the network isn't asked about.
+        f.devices[0].declined_by_peer = false;
+        for (on, where_to) in [(true, "Settings › Devices"), (false, "on the phone")] {
+            f.devices[0].bluetooth_only = crate::state::BluetoothOnly { on, there: !on, possible: true };
+            let checks = diagnose(&f, 1_000);
+            let only =
+                checks.iter().find(|c| c.id == "bluetooth-only").expect("bluetooth-only check present");
+            assert_eq!(only.title, "Tab M8 connects only over Bluetooth");
+            assert!(only.detail.contains(where_to), "{}", only.detail);
+            assert_eq!(about(&checks), 1, "{checks:?}");
+        }
+        f.devices[0].bluetooth_only = Default::default();
 
         // Removed on the phone: that says it all.
         f.devices[0].removed_by_peer = true;
@@ -1509,6 +1542,7 @@ mod tests {
                 reconnect: true,
                 declined_by_peer: false,
                 removed_by_peer: false,
+                bluetooth_only: Default::default(),
                 sleeps: false,
                 asleep: false,
                 is_router: false,

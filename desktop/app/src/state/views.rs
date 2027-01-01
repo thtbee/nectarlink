@@ -32,6 +32,16 @@ pub enum CoreStatus {
     },
 }
 
+/// How "Bluetooth only" stands for a device (`PairedDevice::bluetooth_only`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct BluetoothOnly {
+    pub on: bool,
+    /// It's on over there though not here.
+    pub there: bool,
+    /// It can be turned on here now.
+    pub possible: bool,
+}
+
 /// A paired device as the UI shows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceView {
@@ -45,6 +55,8 @@ pub struct DeviceView {
     pub reconnect: bool,
     /// Whether it removed this PC over there (`PairedDevice::removed_by_peer`).
     pub removed_by_peer: bool,
+    /// Whether it's only reached over Bluetooth, and whether it can be.
+    pub bluetooth_only: BluetoothOnly,
     /// Whether it sleeps whenever its app isn't open, connected or not
     /// (`PairedDevice::sleeps`): an iPhone does.
     pub sleeps: bool,
@@ -93,6 +105,11 @@ impl From<PairedDevice> for DeviceView {
             power: PowerLevel::Basic,
             reconnect: d.reconnect,
             removed_by_peer: d.removed_by_peer,
+            bluetooth_only: BluetoothOnly {
+                on: d.bluetooth_only,
+                there: d.bluetooth_only_there,
+                possible: d.can_be_bluetooth_only,
+            },
             sleeps: d.sleeps,
             asleep: d.asleep,
             proximity: None,

@@ -357,6 +357,14 @@ Item {
 
     // A paired device by ID, as in `devices`, or null. Bindings that call
     // it follow its changes.
+    // How "Bluetooth only" stands for a phone: { on, there, possible }.
+    readonly property var bluetoothOnlyPhones: {
+        try { return JSON.parse(Diagnostics.bluetoothOnlyPhones || "{}") } catch (e) { return {} }
+    }
+    function bluetoothOnly(id) { return bluetoothOnlyPhones[id] || ({}) }
+    // The names of the phones that are only reached over Bluetooth.
+    readonly property var onlyOverBluetooth: devices.filter(d => bluetoothOnly(d.id).on).map(d => d.name)
+
     function device(id) {
         const all = devices
         for (let i = 0; i < all.length; i++)

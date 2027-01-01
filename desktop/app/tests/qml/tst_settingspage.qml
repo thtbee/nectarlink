@@ -2422,6 +2422,78 @@ Item {
             Diagnostics.bluetoothLinkStatus = ""
         }
 
+        // #1905: a phone that's only reached over Bluetooth, on its own card.
+        function test_bluetooth_only_says_why_it_cant_and_can_always_be_ended() {
+            if (Qt.platform.os === "osx")
+                skip("the Mac has no Bluetooth link yet")
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            const phone = DeviceList.get(0).deviceId
+            const name = DeviceList.get(0).name
+            const row = findChild(page, "bluetoothOnly:" + phone)
+            verify(row, "the phone's card has it")
+            const toggle = findChild(row, "bluetoothOnlyToggle")
+            const stands = (now) => Diagnostics.bluetoothOnlyPhones = JSON.stringify({ [phone]: now })
+            const off = { on: false, there: false, possible: false }
+
+            Preferences.bluetoothLink = false
+            Diagnostics.bluetoothLinkStatus = "off"
+            stands(off)
+            verify(!toggle.checked && !toggle.enabled)
+            compare(row.reason, "Turn on Bluetooth when there's no network first, under Connection.")
+            verify(!row.reasonMuted)
+
+            Preferences.bluetoothLink = true
+            Diagnostics.bluetoothLinkStatus = "no_adapter"
+            compare(row.reason, "This PC has no Bluetooth")
+            Diagnostics.bluetoothLinkStatus = "ready"
+            compare(row.reason, "Turn on Bluetooth when there's no network on " + name + " first. It needs NectarLink 0.1.9.")
+            verify(!toggle.enabled)
+
+            stands({ on: false, there: false, possible: true })
+            compare(row.reason, "")
+            verify(toggle.enabled && !toggle.checked)
+            toggle.toggled(true)
+            compare(Diagnostics.bluetoothOnlyCalls[Diagnostics.bluetoothOnlyCalls.length - 1], { device: phone, on: true })
+
+            // On, with this PC's Bluetooth gone: it can still be turned off.
+            stands({ on: true, there: false, possible: false })
+            Diagnostics.bluetoothLinkStatus = "bt_off"
+            compare(row.reason, "Bluetooth is off on this PC")
+            verify(toggle.enabled && toggle.checked)
+            toggle.toggled(false)
+            compare(Diagnostics.bluetoothOnlyCalls[Diagnostics.bluetoothOnlyCalls.length - 1], { device: phone, on: false })
+
+            // Turned off here while the phone couldn't hear of it.
+            stands({ on: false, there: true, possible: true })
+            Diagnostics.bluetoothLinkStatus = "waiting"
+            compare(row.reason, "It's on for this PC on " + name + ". Turn it off there, or bring it near to connect over Bluetooth.")
+
+            Diagnostics.bluetoothOnlyPhones = "{}"
+            Diagnostics.bluetoothOnlyCalls = []
+            Diagnostics.bluetoothLinkStatus = ""
+            Preferences.bluetoothLink = false
+        }
+
+        // The link itself can't be turned off under a phone that has nothing else.
+        function test_the_bluetooth_link_stays_on_for_a_phone_that_needs_it() {
+            if (Qt.platform.os === "osx")
+                skip("the Mac has no Bluetooth link yet")
+            addPhone()
+            const page = make()
+            waitForSections(page)
+            const toggle = findChild(page, "bluetoothLinkToggle")
+            const row = findChild(page, "bluetoothLinkRow")
+            Preferences.bluetoothLink = false
+            verify(toggle.enabled && !toggle.checked)
+            Diagnostics.bluetoothOnlyPhones = JSON.stringify({ [DeviceList.get(0).deviceId]: { on: true, there: false, possible: true } })
+            verify(toggle.checked && !toggle.enabled)
+            compare(row.description, "Stays on for " + DeviceList.get(0).name + ", set to Bluetooth only under Devices.")
+            Diagnostics.bluetoothOnlyPhones = "{}"
+            verify(toggle.enabled && !toggle.checked)
+        }
+
         function test_links_open_their_section_and_row() {
             const page = make()
             page.openTarget("settings:general:island")

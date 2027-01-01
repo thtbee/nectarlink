@@ -56,6 +56,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("iphone-bluetooth", "devices"),
     ("iphone-doorbell", "devices"),
     ("share-wifi", "devices"),
+    #[cfg(not(target_os = "macos"))]
+    ("bluetooth-only", "devices"),
     #[cfg(any(windows, target_os = "macos"))]
     ("beside-this-pc", "control"),
     #[cfg(windows)]
