@@ -215,6 +215,7 @@ impl Node {
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
                 adb: cfg!(feature = "adb") && config.adb_server.is_some(),
+                bluetooth_link: false,
             }),
             pairing: PairingState::new(config.pair_other_devices_only),
             cancel: CancellationToken::new(),
@@ -251,6 +252,7 @@ impl Node {
             doorbell: Default::default(),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: path_choice.usb_only,
+            bluetooth_only: path_choice.bluetooth_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets,
@@ -384,6 +386,8 @@ impl Node {
 
         shared.sleep.keep_sockets(&endpoint);
         shared.load_send_helpers()?;
+        // Before anything is dialed or accepted.
+        shared.load_bluetooth_only();
         if config.asleep {
             shared.sleep.start_asleep();
         }
@@ -741,6 +745,7 @@ impl Node {
                 }
             }
             shared.refresh_all_capabilities();
+            shared.say_all_bluetooth_only_changed();
             shared.nudge_reconnect();
         });
     }
@@ -858,6 +863,29 @@ impl Node {
     /// that's already connected, or one on a cable.
     pub async fn connect_bluetooth(&self, forwarded_tcp: SocketAddr) -> Result<DeviceId> {
         crate::bluetooth::connect(&self.shared, forwarded_tcp).await
+    }
+
+    /// Says whether the app keeps a Bluetooth link up with paired devices now: its setting is
+    /// on and this device's Bluetooth can be used. Other devices are told, and only then can
+    /// one be reached over nothing else ([`Node::set_bluetooth_only`]).
+    pub async fn set_bluetooth_link(&self, on: bool) {
+        {
+            let mut local = self.shared.local.write().unwrap_or_else(|e| e.into_inner());
+            if local.bluetooth_link == on {
+                return;
+            }
+            local.bluetooth_link = on;
+        }
+        for session in self.shared.live_sessions() {
+            self.shared.send_capabilities(&session, None).await;
+        }
+        self.shared.say_all_bluetooth_only_changed();
+    }
+
+    /// Whether a device is only reached over Bluetooth ([`Node::set_bluetooth_only`]): the
+    /// link is kept up for it, whatever the app's own setting says.
+    pub fn any_bluetooth_only(&self) -> bool {
+        self.shared.bluetooth_only.any()
     }
 
     /// PC: the paired phones a Bluetooth link would help now, with their

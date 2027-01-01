@@ -266,6 +266,10 @@ pub(crate) async fn wake(
     interval: Duration,
 ) -> Result<()> {
     let record = shared.store.get_peer(peer)?.ok_or(Error::NotPaired)?;
+    // A magic packet goes over the network.
+    if shared.bluetooth_only.here(peer) {
+        return Err(Error::Unsupported);
+    }
     let Some(info) = record.wake_info.filter(|w| !w.macs.is_empty()) else {
         return Err(Error::Unsupported);
     };
@@ -717,7 +721,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             let info = info.sanitized();
             let stored = (!info.macs.is_empty()).then_some(info);
-            let can_wake = stored.is_some();
+            let can_wake = stored.is_some() && !shared.bluetooth_only.here(&peer);
             if let Err(e) = shared.store.update_wake_info(&peer, stored.as_ref()) {
                 tracing::warn!(peer = %peer.short(), error = %e, "couldn't store wake info");
             }

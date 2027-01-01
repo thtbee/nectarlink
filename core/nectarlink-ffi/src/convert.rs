@@ -204,6 +204,9 @@ impl From<core::PairedDevice> for PairedDevice {
             link: d.link.into(),
             can_wake: d.can_wake,
             reconnect: d.reconnect,
+            bluetooth_only: d.bluetooth_only,
+            bluetooth_only_there: d.bluetooth_only_there,
+            can_be_bluetooth_only: d.can_be_bluetooth_only,
             removed_by_peer: d.removed_by_peer,
             too_old: d.too_old,
         }
@@ -795,6 +798,9 @@ impl Event {
             NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
+            }
+            NodeEvent::BluetoothOnlyChanged { device, on, there, possible } => {
+                Event::BluetoothOnlyChanged { id: device.to_string(), on, there, possible }
             }
             NodeEvent::RemovedByPeer { device, removed } => {
                 Event::RemovedByPeer { id: device.to_string(), removed }

@@ -88,6 +88,33 @@ impl<T: iroh::address_lookup::AddressLookup> iroh::address_lookup::AddressLookup
     }
 }
 
+/// `inner`, which isn't asked about a device that's only reached over Bluetooth.
+#[derive(Debug)]
+pub(super) struct ForNetworks<T> {
+    inner: T,
+    bluetooth_only: Arc<crate::path_choice::OverBluetooth>,
+}
+
+impl<T: iroh::address_lookup::AddressLookup> iroh::address_lookup::AddressLookup for ForNetworks<T> {
+    fn publish(&self, data: &iroh::address_lookup::EndpointData) {
+        self.inner.publish(data);
+    }
+
+    fn resolve(
+        &self,
+        endpoint_id: iroh::EndpointId,
+    ) -> Option<
+        n0_future::boxed::BoxStream<
+            std::result::Result<iroh::address_lookup::Item, iroh::address_lookup::Error>,
+        >,
+    > {
+        if !self.bluetooth_only.allows_network(&crate::device_id(&endpoint_id)) {
+            return None;
+        }
+        self.inner.resolve(endpoint_id)
+    }
+}
+
 /// Notes that `info` was seen over mDNS here, so its addresses count as this network's.
 fn record_mdns_sighting(shared: &Shared, info: &iroh::address_lookup::EndpointInfo) -> DeviceId {
     let id = crate::device_id(&info.endpoint_id);
@@ -230,7 +257,7 @@ pub(super) fn install_mdns_locked(
             }
         }
     }
-    lookups.add(SeenOnLan::new(shared, mdns.clone()));
+    lookups.add(shared.for_networks(SeenOnLan::new(shared, mdns.clone())));
 
     let weak = Arc::downgrade(shared);
     tokio::spawn(async move {
@@ -380,9 +407,18 @@ pub(super) fn add_internet_lookups(shared: &Shared) -> Result<()> {
         }
     };
     lookups.add(publisher);
-    lookups.add(PkarrResolver::n0_dns().into_address_lookup(endpoint).map_err(crate::error::net)?);
-    lookups.add(DnsAddressLookup::n0_dns().into_address_lookup(endpoint).map_err(crate::error::net)?);
+    let pkarr = PkarrResolver::n0_dns().into_address_lookup(endpoint).map_err(crate::error::net)?;
+    lookups.add(shared.for_networks(pkarr));
+    let dns = DnsAddressLookup::n0_dns().into_address_lookup(endpoint).map_err(crate::error::net)?;
+    lookups.add(shared.for_networks(dns));
     Ok(())
+}
+
+impl Shared {
+    /// `inner`, a way to find devices on a network or the internet, as this node uses it.
+    fn for_networks<T>(&self, inner: T) -> ForNetworks<T> {
+        ForNetworks { inner, bluetooth_only: self.bluetooth_only.clone() }
+    }
 }
 
 /// After the lookups were cleared: puts the internet ones back while they're

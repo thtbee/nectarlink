@@ -489,6 +489,8 @@ async fn until_cancelled<T>(
 /// Joins a host by scanning its pairing link (the phone side of the QR flow).
 pub(crate) async fn join_qr(shared: &Arc<Shared>, uri: &PairingUri) -> Result<()> {
     let ceremony = shared.pairing.ceremony();
+    // Also with one that's only reached over Bluetooth, which carries no pairing.
+    let _any_way = shared.bluetooth_only.pair(uri.id);
     shared.remember_addrs(&uri.id, &uri.addrs);
     let conn = until_cancelled(&ceremony, dial(shared, &uri.id)).await?;
     let exchange = async {
@@ -522,6 +524,7 @@ pub(crate) async fn join_qr(shared: &Arc<Shared>, uri: &PairingUri) -> Result<()
 pub(crate) async fn start_nearby(shared: &Arc<Shared>, peer: DeviceId) -> Result<()> {
     let ceremony = shared.pairing.ceremony();
     let nearby = shared.pairing.begin_nearby().ok_or(Error::Denied)?;
+    let _any_way = shared.bluetooth_only.pair(peer);
     let conn = match until_cancelled(&ceremony, dial(shared, &peer)).await {
         Ok(conn) => conn,
         Err(e) => {

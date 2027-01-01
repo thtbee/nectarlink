@@ -282,8 +282,12 @@ pub(super) async fn handle(
                 shared.note_usb_only_there(peer, on);
                 shared.note_goes_along(session);
             }
+            if let Some(theirs) = update.bluetooth_only {
+                shared.hear_bluetooth_only(session, theirs).await?;
+            }
             shared.refresh_capabilities(&peer);
             if had_caps {
+                shared.say_bluetooth_only_changed(&peer);
                 // A PC that was updated, or turned it on, takes the key from now on. Its own
                 // task: it waits for an answer, which comes through here.
                 let (shared, session) = (shared.clone(), session.clone());

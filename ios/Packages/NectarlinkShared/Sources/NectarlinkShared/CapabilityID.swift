@@ -232,6 +232,10 @@ public enum CapabilityID {
     /// pc/windows.
     public static let inputSecureDesktop = "input.secure_desktop"
 
+    /// Keeps a Bluetooth link up with paired devices, and can be reached over nothing else
+    /// (`hello.update.bluetooth_only`). Sent by phone/android, pc/windows, pc/linux.
+    public static let linkBluetooth = "link.bluetooth"
+
     /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
     /// pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
     /// peer, pc.links: peer.
@@ -793,6 +797,7 @@ public enum CapabilityID {
         inputPositions,
         inputRumble,
         inputSecureDesktop,
+        linkBluetooth,
         linkOpen,
         linkRest,
         mediaControl,

@@ -297,6 +297,13 @@ impl NectarlinkNode {
     pub fn set_reconnect(&self, id: String, on: bool) -> Result<()> {
         Ok(self.node.set_reconnect(parse_id(&id)?, on)?)
     }
+
+    /// Reaches a paired PC over nothing but Bluetooth, or in every way again. The PC takes it
+    /// over once the two are connected over Bluetooth. `Unsupported` when one of them has no
+    /// Bluetooth link (`PairedDevice.can_be_bluetooth_only`). Kept across restarts.
+    pub fn set_bluetooth_only(&self, id: String, on: bool) -> Result<()> {
+        Ok(self.node.set_bluetooth_only(parse_id(&id)?, on)?)
+    }
 }
 
 #[cfg(feature = "elevated")]

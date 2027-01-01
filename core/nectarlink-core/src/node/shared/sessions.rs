@@ -158,6 +158,10 @@ impl Shared {
             // It would have refused this with the switch still on.
             lock(&self.cable_only_there).remove(&peer);
         }
+        if !session.on_bluetooth() {
+            // And this with "Bluetooth only" on.
+            self.note_bluetooth_only_there(&peer, false);
+        }
         self.dialed_as_paired(peer);
 
         tracing::info!(peer = %peer.short(), path = ?session.carried_by(), "connected");
@@ -179,6 +183,7 @@ impl Shared {
             self.emit(NodeEvent::PeerInfoChanged { device: peer, info });
         }
         self.emit(NodeEvent::PeerPowerChanged { device: peer, power: remote.power.effective() });
+        self.say_bluetooth_only_changed(&peer);
         self.refresh_capabilities(&peer);
         // Before anything goes out on it: notifications held while away stay held.
         self.prime_proximity(&session);
@@ -262,7 +267,7 @@ impl Shared {
         }
         if !self.is_connection_still_allowed(conn) {
             tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal(peer));
             return true;
         }
         // Unpaired while the handshake ran (both sides check before it).
@@ -512,8 +517,8 @@ impl Shared {
         let mut addr = EndpointAddr::new(crate::public_key(&peer)?);
         if let Some(usb_addr) = usb {
             addr = addr.with_ip_addr(usb_addr);
-        } else if self.usb_only() {
-            // No cable, and nothing else may be tried.
+        } else if self.usb_only() || self.bluetooth_only.here(&peer) {
+            // No cable or Bluetooth link, and nothing else may be tried.
             return Err(Error::Offline);
         }
         let within = if self.sleeps_here() { OPEN_DIAL_TIMEOUT } else { DIAL_TIMEOUT };
@@ -546,7 +551,7 @@ impl Shared {
         if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
             tracing::debug!(peer = %peer.short(), "refusing outgoing session on non-LAN path while away_mode is off");
             if let Some(c) = guard.0.take() {
-                c.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+                c.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal(&peer));
             }
             if usb_verified {
                 // Reached, but over no direct path this device may use.
@@ -604,8 +609,14 @@ impl Shared {
         *lock(&self.dial_failures).entry(peer).or_insert(0) += 1;
     }
 
-    /// The reason to give for closing a connection on a path that isn't allowed.
-    pub(crate) fn path_refusal(&self) -> &'static [u8] {
+    /// The reason to give for closing a connection of `peer` on a path that isn't allowed.
+    pub(crate) fn path_refusal(&self, peer: &DeviceId) -> &'static [u8] {
+        if self.bluetooth_only.here(peer) { BLUETOOTH_ONLY } else { self.network_refusal() }
+    }
+
+    /// The same for a connection to pair, which a device that's only reached over Bluetooth
+    /// may make too.
+    pub(crate) fn network_refusal(&self) -> &'static [u8] {
         if self.usb_only() { USB_ONLY } else { AWAY_OFF }
     }
 
@@ -629,6 +640,9 @@ impl Shared {
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
         if conn.close_reason().is_some_and(|reason| closed_as_usb_only(&reason)) {
             lock(&self.cable_only_there).insert(peer);
+        }
+        if closed_as_bluetooth_only(conn) {
+            self.note_bluetooth_only_there(&peer, true);
         }
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);

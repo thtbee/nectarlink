@@ -128,7 +128,9 @@ fn within_sleep(last_seen: Option<i64>, now: i64) -> bool {
 /// Whether `ended` ended for a reason that says its device isn't just asleep:
 /// one of the two quit, or doesn't want the connection.
 fn went_for_good(ended: &Session) -> bool {
-    [SHUTTING_DOWN, USB_ONLY, RECONNECT_OFF, AWAY_OFF, UNPAIRED].iter().any(|why| ended.closed_because(why))
+    [SHUTTING_DOWN, USB_ONLY, BLUETOOTH_ONLY, RECONNECT_OFF, AWAY_OFF, UNPAIRED]
+        .iter()
+        .any(|why| ended.closed_because(why))
         || closed_as_unpaired(&ended.conn)
 }
 

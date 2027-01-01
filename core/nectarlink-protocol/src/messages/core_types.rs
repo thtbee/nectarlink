@@ -660,6 +660,19 @@ pub struct HelloUpdate {
     /// taken to the network. Absent from apps before 0.1.8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usb_only: Option<bool>,
+    /// Whether the two devices only reach each other over Bluetooth
+    /// (docs/protocol/bluetooth.md). Absent when it was never on, and from apps before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth_only: Option<BluetoothOnly>,
+}
+
+/// How "Bluetooth only" is set on the sender, for the receiver (`hello.update.bluetooth_only`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BluetoothOnly {
+    pub on: bool,
+    /// Its user changed it there, and the receiver hasn't said yet that it took that over.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub changed: bool,
 }
 
 /// A key for an iPhone's share sheet (docs/protocol/send-helper.md).

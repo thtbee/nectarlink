@@ -230,6 +230,15 @@ pub enum Event {
         id: String,
         on: bool,
     },
+    /// A paired device is reached over nothing but Bluetooth now, or in every way again
+    /// (`set_bluetooth_only`). `there`: it's on over there though not here. `possible`:
+    /// it can be turned on here now.
+    BluetoothOnlyChanged {
+        id: String,
+        on: bool,
+        there: bool,
+        possible: bool,
+    },
     /// A paired device was found to have removed this one, or connected again after that.
     RemovedByPeer {
         id: String,

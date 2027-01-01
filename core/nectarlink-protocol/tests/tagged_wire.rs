@@ -135,6 +135,7 @@ fn hello_update(tag: Tag) -> HelloUpdate {
         device: None,
         allows: tag.since_0_1_7().then(|| vec!["clipboard".into(), "files".into()]),
         usb_only: None,
+        bluetooth_only: None,
     }
 }
 

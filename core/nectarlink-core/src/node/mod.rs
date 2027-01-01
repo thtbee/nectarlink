@@ -87,6 +87,11 @@ const BACKOFF_MAX_SCREEN_OFF: Duration = Duration::from_secs(500);
 /// The per-device setting behind [`Node::set_reconnect`], on unless the user
 /// turned it off. Not one of the toggles the apps list.
 const RECONNECT_TOGGLE: &str = "reconnect";
+/// The per-device setting behind [`Node::set_bluetooth_only`], off unless the user turned it
+/// on here or on the other device.
+const BLUETOOTH_ONLY_TOGGLE: &str = "bluetooth_only";
+/// Whether that was changed here and the other device hasn't heard of it yet.
+const BLUETOOTH_ONLY_NEWS: &str = "bluetooth_only.news";
 /// How long the device with the higher ID waits before dialing (see `maintain`).
 const DEFER_DIAL: Duration = Duration::from_millis(750);
 /// How long a phone plugged into a PC waits for the PC to dial through the cable before
@@ -196,6 +201,8 @@ pub(crate) struct LocalState {
     /// Watching adb for USB phones: can start a phone's Elevated helper over USB, and show a
     /// phone that this PC has debugging access to it.
     pub adb: bool,
+    /// The app keeps a Bluetooth link up with paired devices ([`Node::set_bluetooth_link`]).
+    pub bluetooth_link: bool,
 }
 
 impl LocalState {
@@ -246,6 +253,9 @@ impl LocalState {
             caps.push(capabilities::ELEVATED_USB.to_owned());
             caps.push(capabilities::ADB_PROOF.to_owned());
         }
+        if self.bluetooth_link {
+            caps.push(capabilities::LINK_BLUETOOTH.to_owned());
+        }
         caps
     }
 
@@ -262,6 +272,7 @@ impl LocalState {
             || (cap == capabilities::PROXIMITY && pc)
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && (cap == capabilities::ELEVATED_USB || cap == capabilities::ADB_PROOF))
+            || (self.bluetooth_link && cap == capabilities::LINK_BLUETOOTH)
     }
 }
 
@@ -402,6 +413,8 @@ pub(crate) struct Shared {
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
     usb_only: Arc<std::sync::atomic::AtomicBool>,
+    /// The devices that are only reached over Bluetooth ([`Node::set_bluetooth_only`]).
+    pub(crate) bluetooth_only: Arc<crate::path_choice::OverBluetooth>,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
     /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
     /// says otherwise.
@@ -818,6 +831,12 @@ const RECONNECT_OFF: &[u8] = b"reconnect off";
 /// The reason a device with USB only on gives for closing what isn't on the cable. The
 /// other device, which has no other word of the switch, then keeps to the cable too.
 pub(crate) const USB_ONLY: &[u8] = b"usb only";
+/// The reason a device gives for closing what isn't over Bluetooth when it only reaches the
+/// other one that way ([`Node::set_bluetooth_only`]).
+pub(crate) const BLUETOOTH_ONLY: &[u8] = b"bluetooth only";
+/// The reason for closing a session over Bluetooth once both know that other ways are allowed
+/// again: the next one looks for them from the start.
+const BLUETOOTH_ONLY_OVER: &[u8] = b"bluetooth only is off";
 /// A session this old isn't kept over one its own device greets with. A device greets only
 /// while it has no session, so the old one is over on its side (its app died without a
 /// word). Longer than a dial takes: one that began before the session came up can greet
@@ -902,7 +921,7 @@ impl ProtocolHandler for SessionProtocol {
         };
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing incoming session on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal(&peer));
             return Err(AcceptError::from_err(Error::Offline));
         }
         let hello = session::local_hello(&shared, &peer);
@@ -938,9 +957,9 @@ impl ProtocolHandler for PairProtocol {
             conn.close(VarInt::from_u32(ErrorCode::Denied.close_code()), b"usb identity mismatch");
             return Ok(());
         }
-        if !shared.wait_connection_allowed(&conn).await {
+        if !shared.wait_pairing_allowed(&conn).await {
             tracing::debug!("refusing incoming pairing on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.network_refusal());
             // Not an error either, as above.
             return Ok(());
         }

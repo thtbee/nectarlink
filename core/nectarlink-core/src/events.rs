@@ -56,6 +56,14 @@ pub struct PairedDevice {
     /// Whether this device reconnects to it by itself (see
     /// [`Node::set_reconnect`](crate::Node::set_reconnect)).
     pub reconnect: bool,
+    /// Whether it's reached over nothing but Bluetooth
+    /// ([`Node::set_bluetooth_only`](crate::Node::set_bluetooth_only)).
+    pub bluetooth_only: bool,
+    /// Whether that's on over there though not here: it turned this device away on another
+    /// path. It ends once the two are connected over Bluetooth, or when it's off there too.
+    pub bluetooth_only_there: bool,
+    /// Whether it can be turned on here now: both apps keep a Bluetooth link up.
+    pub can_be_bluetooth_only: bool,
     /// Whether it turned this device away because it was removed over there. Nothing
     /// dials it then, until it's paired again or the user asks for a refresh.
     pub removed_by_peer: bool,
@@ -384,6 +392,16 @@ pub enum NodeEvent {
     ReconnectChanged {
         device: DeviceId,
         on: bool,
+    },
+    /// A paired device is reached over nothing but Bluetooth now, or in every way again
+    /// ([`PairedDevice::bluetooth_only`]), or whether it can be changed (`there`:
+    /// [`PairedDevice::bluetooth_only_there`], `possible`:
+    /// [`PairedDevice::can_be_bluetooth_only`]). Also sent when nothing in it did.
+    BluetoothOnlyChanged {
+        device: DeviceId,
+        on: bool,
+        there: bool,
+        possible: bool,
     },
     /// A paired device was found to have removed this one (`removed`), or it connected
     /// again after that ([`PairedDevice::removed_by_peer`]).

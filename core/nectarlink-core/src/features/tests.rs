@@ -1321,6 +1321,7 @@ fn local_state(kind: DeviceKind, os: &str, adb: bool, extra: &[&str]) -> crate::
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,
         adb,
+        bluetooth_link: false,
     }
 }
 
@@ -1426,6 +1427,19 @@ fn pinned_capabilities_each_kind_of_device_announces() {
         for cap in &caps {
             assert!(state.offers(cap), "{what}: offers {cap}");
         }
+    }
+    // An app that keeps a Bluetooth link up with paired devices.
+    for (kind, os, expected) in [
+        (DeviceKind::Phone, "android", with(PHONE, &["link.bluetooth"])),
+        (DeviceKind::Desktop, "windows", with(PC, &["link.bluetooth"])),
+    ] {
+        let mut state = local_state(kind, os, false, &[]);
+        state.bluetooth_link = true;
+        let expected: Vec<&str> = expected.iter().map(String::as_str).collect();
+        assert_lines("with a Bluetooth link", &state.capabilities(), &expected);
+        assert!(
+            state.offers("link.bluetooth") && !local_state(kind, os, false, &[]).offers("link.bluetooth")
+        );
     }
     // What a node starts with unless the app says otherwise (`NodeConfig::new`).
     let config =

@@ -9,7 +9,8 @@
 //! or when one of the two wants only the cable. A tunnel that ended comes last. In every other
 //! case this chooses exactly as iroh does, but for Bluetooth: it carries only light messages, so
 //! any other direct path is better, however slow it starts. A path that isn't chosen is closed,
-//! and iroh tries again only a minute later.
+//! and iroh tries again only a minute later. A device that's only reached over Bluetooth
+//! ([`OverBluetooth`]) has no other path: none is looked for, and none is used.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -20,7 +21,10 @@ use std::{
     time::Duration,
 };
 
-use iroh::endpoint::transports::{FourTuple, PathSelection, PathSelectionContext, PathSelector};
+use iroh::{
+    EndpointId,
+    endpoint::transports::{FourTuple, PathSelection, PathSelectionContext, PathSelector},
+};
 use nectarlink_protocol::DeviceId;
 
 use crate::usb_net::LocalNetworks;
@@ -37,6 +41,8 @@ type Rank = (Kind, i128);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
+    /// The tunnel over Bluetooth to a device that's only reached that way.
+    Only,
     /// Through a USB cable: its tunnel, or the phone's USB tethering.
     Cable,
     Direct,
@@ -45,6 +51,80 @@ enum Kind {
     Relay,
     /// A tunnel that ended: nothing gets through it any more.
     Ended,
+}
+
+/// The devices that are only reached over Bluetooth ([`crate::Node::set_bluetooth_only`]).
+#[derive(Debug, Default)]
+pub(crate) struct OverBluetooth {
+    /// The ones with the switch on here.
+    here: Mutex<HashSet<DeviceId>>,
+    /// The ones that turned this device away on another path, as it's on there.
+    there: Mutex<HashSet<DeviceId>>,
+    /// The ones being paired with again, which needs a network or a cable.
+    pairing: Mutex<HashSet<DeviceId>>,
+}
+
+/// Allows every path to a device while this one pairs with it ([`OverBluetooth::pair`]).
+pub(crate) struct PairsAnyWay {
+    of: Arc<OverBluetooth>,
+    peer: DeviceId,
+}
+
+impl Drop for PairsAnyWay {
+    fn drop(&mut self) {
+        lock(&self.of.pairing).remove(&self.peer);
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl OverBluetooth {
+    /// Whether the switch is on for `peer` on this device.
+    pub(crate) fn here(&self, peer: &DeviceId) -> bool {
+        lock(&self.here).contains(peer)
+    }
+
+    /// Whether it's on for any device.
+    pub(crate) fn any(&self) -> bool {
+        !lock(&self.here).is_empty()
+    }
+
+    pub(crate) fn set_here(&self, peer: DeviceId, on: bool) {
+        if on {
+            lock(&self.here).insert(peer);
+        } else {
+            lock(&self.here).remove(&peer);
+        }
+    }
+
+    /// Whether `peer` is known to have the switch on for this device.
+    pub(crate) fn there(&self, peer: &DeviceId) -> bool {
+        lock(&self.there).contains(peer)
+    }
+
+    /// Returns whether that's news.
+    pub(crate) fn set_there(&self, peer: DeviceId, on: bool) -> bool {
+        if on { lock(&self.there).insert(peer) } else { lock(&self.there).remove(&peer) }
+    }
+
+    pub(crate) fn forget(&self, peer: &DeviceId) {
+        lock(&self.here).remove(peer);
+        lock(&self.there).remove(peer);
+    }
+
+    /// Whether `peer` may be looked up and reached on a network or through a cable: it's not
+    /// only over Bluetooth, or this device pairs with it.
+    pub(crate) fn allows_network(&self, peer: &DeviceId) -> bool {
+        !self.here(peer) || lock(&self.pairing).contains(peer)
+    }
+
+    /// This device starts pairing with `peer`, until what this returns is dropped.
+    pub(crate) fn pair(self: &Arc<Self>, peer: DeviceId) -> PairsAnyWay {
+        lock(&self.pairing).insert(peer);
+        PairsAnyWay { of: self.clone(), peer }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -60,6 +140,7 @@ pub(crate) struct PathChoice {
     pub(crate) cable_only_there: Arc<Mutex<HashSet<DeviceId>>>,
     /// The devices that take a session along when the cable goes in or out (from 0.1.8).
     pub(crate) go_along: Arc<Mutex<HashSet<DeviceId>>>,
+    pub(crate) bluetooth_only: Arc<OverBluetooth>,
     local_nets: Arc<LocalNetworks>,
 }
 
@@ -72,8 +153,32 @@ impl PathChoice {
             ended: Arc::default(),
             cable_only_there: Arc::default(),
             go_along: Arc::default(),
+            bluetooth_only: Arc::default(),
             local_nets,
         }
+    }
+
+    /// Whether `port` is the near end of a Bluetooth tunnel to `peer`.
+    fn is_bluetooth_to(&self, peer: &DeviceId, port: u16) -> bool {
+        lock(&self.tunnels).get(&port) == Some(peer) && lock(&self.bluetooth).contains(&port)
+    }
+
+    /// Whether `peer` is only reached over Bluetooth now. With the switch on there alone,
+    /// that's while there's a tunnel: without one it's dialed as ever, to hear when it's off.
+    fn only_over_bluetooth(&self, peer: &DeviceId) -> bool {
+        if lock(&self.bluetooth_only.pairing).contains(peer) {
+            return false;
+        }
+        if self.bluetooth_only.here(peer) {
+            return true;
+        }
+        if !self.bluetooth_only.there(peer) {
+            return false;
+        }
+        let ports: Vec<u16> =
+            lock(&self.tunnels).iter().filter(|(_, id)| *id == peer).map(|(port, _)| *port).collect();
+        let bluetooth = lock(&self.bluetooth);
+        ports.iter().any(|port| bluetooth.contains(port))
     }
 
     /// The kind of `path` when it has a place of its own, `None` for any other.
@@ -86,7 +191,7 @@ impl PathChoice {
             if has(&self.ended, port) {
                 Some(Kind::Ended)
             } else if has(&self.bluetooth, port) {
-                Some(Kind::Bluetooth)
+                Some(if self.bluetooth_only.here(peer) { Kind::Only } else { Kind::Bluetooth })
             } else {
                 (self.usb_only.load(Ordering::Relaxed)
                     || has(&self.cable_only_there, peer)
@@ -151,6 +256,19 @@ impl PathSelector for PathChoice {
             selection.set(&path);
         }
         selection
+    }
+
+    fn may_use(&self, remote: EndpointId, path: &FourTuple) -> bool {
+        let peer = crate::device_id(&remote);
+        if !self.only_over_bluetooth(&peer) {
+            return true;
+        }
+        matches!(path, FourTuple::Ip { remote, .. }
+            if remote.ip().to_canonical().is_loopback() && self.is_bluetooth_to(&peer, remote.port()))
+    }
+
+    fn looks_around(&self, remote: EndpointId) -> bool {
+        !self.only_over_bluetooth(&crate::device_id(&remote))
     }
 }
 
@@ -235,5 +353,57 @@ mod tests {
         assert!(moves(None, v4(500)));
         let relay = (Kind::Relay, 0);
         assert!(v4(900) < relay && moves(Some(relay), v4(900)));
+    }
+
+    /// A device that's only reached over Bluetooth: no other address is tried, in whatever
+    /// way this device came to know it, and none is looked for.
+    #[test]
+    fn only_bluetooth_leaves_no_other_way() {
+        fn reading() -> Reading {
+            Reading { nets: Vec::new(), ips: Arc::new([]), gateways: Vec::new() }
+        }
+        let choice = PathChoice::new(false, LocalNetworks::reading_from(reading, reading()));
+        let secret = iroh::SecretKey::from_bytes(&[7; 32]);
+        let remote = secret.public();
+        let phone = crate::device_id(&remote);
+        let other = DeviceId([9; 32]);
+        lock(&choice.tunnels).extend([(4001, phone), (4002, phone), (4003, other)]);
+        lock(&choice.bluetooth).extend([4002, 4003]);
+        let relay = FourTuple::Relay { url: "https://relay.example".parse().unwrap(), endpoint_id: remote };
+        let network = [
+            ip("127.0.0.1:4001"),
+            ip("127.0.0.1:4003"),
+            ip("127.0.0.1:5000"),
+            ip("192.168.1.5:4002"),
+            ip("203.0.113.9:4002"),
+            ip("[2001:db8::1]:4002"),
+            relay,
+        ];
+        let bluetooth = ip("127.0.0.1:4002");
+        assert!(network.iter().all(|path| choice.may_use(remote, path)) && choice.looks_around(remote));
+        assert_eq!(choice.special(&bluetooth), Some(Kind::Bluetooth));
+
+        choice.bluetooth_only.set_here(phone, true);
+        assert!(choice.may_use(remote, &bluetooth));
+        for path in &network {
+            assert!(!choice.may_use(remote, path), "{path:?}");
+        }
+        assert!(!choice.looks_around(remote) && !choice.bluetooth_only.allows_network(&phone));
+        assert_eq!(choice.special(&bluetooth), Some(Kind::Only));
+        assert!(Kind::Only < Kind::Cable);
+
+        // Pairing again needs a network or a cable.
+        let pairs = choice.bluetooth_only.pair(phone);
+        assert!(network.iter().all(|path| choice.may_use(remote, path)));
+        assert!(choice.bluetooth_only.allows_network(&phone));
+        drop(pairs);
+        assert!(!choice.may_use(remote, &network[0]));
+        choice.bluetooth_only.set_here(phone, false);
+
+        // On there alone: it's so while there's a tunnel.
+        assert!(choice.bluetooth_only.set_there(phone, true));
+        assert!(!choice.may_use(remote, &network[0]) && choice.may_use(remote, &bluetooth));
+        lock(&choice.bluetooth).remove(&4002);
+        assert!(choice.may_use(remote, &network[0]), "it may be off there by now");
     }
 }

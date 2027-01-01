@@ -610,10 +610,19 @@ pub(super) fn closed_as_usb_only(reason: &iroh::endpoint::ConnectionError) -> bo
 /// Whether the other device closed `conn` because reconnecting to this one is
 /// off on it.
 pub(super) fn closed_as_reconnect_off(conn: &Connection) -> bool {
+    closed_for(conn, RECONNECT_OFF)
+}
+
+/// Whether the other device closed `conn` because it only reaches this one over Bluetooth.
+pub(super) fn closed_as_bluetooth_only(conn: &Connection) -> bool {
+    closed_for(conn, BLUETOOTH_ONLY)
+}
+
+fn closed_for(conn: &Connection, reason: &[u8]) -> bool {
     matches!(
         conn.close_reason(),
         Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
-            if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == RECONNECT_OFF
+            if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == reason
     )
 }
 

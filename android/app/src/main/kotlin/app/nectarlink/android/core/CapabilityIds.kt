@@ -334,6 +334,12 @@ object CapabilityIds {
     const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
 
     /**
+     * Keeps a Bluetooth link up with paired devices, and can be reached over nothing else
+     * (`hello.update.bluetooth_only`). Sent by phone/android, pc/windows, pc/linux.
+     */
+    const val LINK_BLUETOOTH = "link.bluetooth"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
      * pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
      * peer, pc.links: peer.
@@ -1112,6 +1118,7 @@ object CapabilityIds {
         INPUT_POSITIONS,
         INPUT_RUMBLE,
         INPUT_SECURE_DESKTOP,
+        LINK_BLUETOOTH,
         LINK_OPEN,
         LINK_REST,
         MEDIA_CONTROL,

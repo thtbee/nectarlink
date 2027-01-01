@@ -178,7 +178,10 @@ impl Shared {
     pub(crate) fn nothing_to_dial(&self, peer: &DeviceId) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         let no_cable = self.usb_peer_addr(peer).is_none() && !self.usb_tunnel_inbound(peer);
-        (self.usb_only() || (!self.local_network.load(Relaxed) && !self.away_mode.load(Relaxed))) && no_cable
+        (self.usb_only()
+            || self.bluetooth_only.here(peer)
+            || (!self.local_network.load(Relaxed) && !self.away_mode.load(Relaxed)))
+            && no_cable
     }
 
     /// Wakes every reconnect loop for a change on this device: its network

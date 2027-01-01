@@ -213,7 +213,7 @@ pub(crate) async fn probe_after_network_change(
             paths = %shared.path_kinds(&session.conn),
             "closing non-LAN session after network change"
         );
-        session.close(CLOSE_NORMAL, shared.path_refusal());
+        session.close(CLOSE_NORMAL, shared.path_refusal(&session.peer));
         return;
     }
     // A network change doesn't touch a Bluetooth link, and its round trip
@@ -339,7 +339,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
                 paths = %shared_arc.path_kinds(&session.conn),
                 "closing session on disallowed non-LAN path"
             );
-            session.close(CLOSE_NORMAL, shared_arc.path_refusal());
+            session.close(CLOSE_NORMAL, shared_arc.path_refusal(&session.peer));
             return;
         }
         if session.may_be_stuck() && !answers(session, started).await {
@@ -484,6 +484,13 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                     && !shared_arc.runs_on_cable_of(&session.peer, &session.conn)
                 {
                     session.close(CLOSE_NORMAL, crate::node::USB_ONLY);
+                    continue;
+                }
+                // The other device opened another way, as one that doesn't know of this does.
+                if shared_arc.bluetooth_only.here(&session.peer)
+                    && !shared_arc.runs_on_bluetooth_of(&session.peer, &session.conn)
+                {
+                    session.close(CLOSE_NORMAL, crate::node::BLUETOOTH_ONLY);
                     continue;
                 }
                 let shown = shared_arc.link(&session.peer, None);

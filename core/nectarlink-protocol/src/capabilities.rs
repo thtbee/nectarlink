@@ -228,6 +228,10 @@ pub const INPUT_RUMBLE: &str = "input.rumble";
 /// each Yes needs. PC: a phone was let in with the code. Sent by phone/android, pc/windows.
 pub const INPUT_SECURE_DESKTOP: &str = "input.secure_desktop";
 
+/// Keeps a Bluetooth link up with paired devices, and can be reached over nothing else
+/// (`hello.update.bluetooth_only`). Sent by phone/android, pc/windows, pc/linux.
+pub const LINK_BLUETOOTH: &str = "link.bluetooth";
+
 /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 /// Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links:
 /// peer.
@@ -778,6 +782,7 @@ pub const ALL: &[&str] = &[
     INPUT_POSITIONS,
     INPUT_RUMBLE,
     INPUT_SECURE_DESKTOP,
+    LINK_BLUETOOTH,
     LINK_OPEN,
     LINK_REST,
     MEDIA_CONTROL,

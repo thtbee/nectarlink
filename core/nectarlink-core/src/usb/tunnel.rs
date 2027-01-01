@@ -284,6 +284,16 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                     .nonce
                     .as_deref()
                     .is_some_and(|nonce| node.usb_nonces.take(&pc_id, nonce, Instant::now()));
+                if node.bluetooth_only.here(&pc_id) {
+                    let answered = tokio::time::timeout(
+                        HELLO_TIMEOUT,
+                        write_hello(&mut stream, &node.id, &local_name, node.usb_only(), None),
+                    );
+                    if matches!(answered.await, Ok(Ok(()))) {
+                        node.leave_cable_unused(&pc_id, stream, &node.cancel).await;
+                    }
+                    return;
+                }
                 let Some(iroh_port) = node.bound_v4_port() else { return };
                 let Ok(udp) = relay_socket().await else { return };
                 let Ok(bridge_addr) = udp.local_addr() else { return };
@@ -338,6 +348,9 @@ pub(crate) async fn connect_usb_tunnel(
         exchange_hello(&mut stream, &shared.id, &local_name, nonce).await?;
     if phone_id == shared.id {
         return Err(Error::Protocol("cannot connect USB tunnel to self".into()));
+    }
+    if shared.bluetooth_only.here(&phone_id) {
+        return Err(Error::Denied);
     }
     let iroh_port =
         shared.bound_v4_port().ok_or_else(|| Error::Internal("no local IPv4 QUIC port".into()))?;
@@ -456,6 +469,10 @@ pub(super) async fn run_forwarded_session(
     };
     tracing::info!(peer = %phone_id.short(), port = target.phone_port, "a USB tunnel is up");
     if phone_id == shared.id {
+        return Tunnel::Ended;
+    }
+    if shared.bluetooth_only.here(&phone_id) {
+        shared.leave_cable_unused(&phone_id, stream, cancel).await;
         return Tunnel::Ended;
     }
     let paired = shared.store.is_paired(&phone_id).unwrap_or(false);

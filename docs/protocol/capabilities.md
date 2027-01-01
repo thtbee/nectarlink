@@ -41,6 +41,7 @@ rest on a server.
 | `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
 | `wifi.join` | Shows its user a Wi-Fi network the other device sends, and adds it when they agree ([Wi-Fi](wifi.md)) | app update (0.1.8) |
 | `link.rest` | Lets an idle link rest while a phone's screen is off ([protocol §7.1.1](v0.md#711-a-link-that-rests)) | app update (0.1.8) |
+| `link.bluetooth` | Keeps a Bluetooth link up with paired devices, and can be reached over nothing else ([Bluetooth link](bluetooth.md#bluetooth-only)) | phone: Nearby devices · both: Bluetooth, and **Bluetooth when there's no network** (Android, Windows, Linux; 0.1.9) |
 | `diag.link` | Answers link test streams (`sink` and `source`, [problem reports](diag.md) §4) | app update (0.1.7) |
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |

@@ -327,6 +327,11 @@
       "sent_by": ["phone/android", "pc/windows"]
     },
     {
+      "id": "link.bluetooth",
+      "doc": "Keeps a Bluetooth link up with paired devices, and can be reached over nothing else (`hello.update.bluetooth_only`)",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux"]
+    },
+    {
       "id": "link.open",
       "doc": "Opens web links sent to it",
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],

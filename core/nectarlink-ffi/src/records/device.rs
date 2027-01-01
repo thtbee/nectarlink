@@ -144,6 +144,16 @@ pub struct PairedDevice {
     pub can_wake: bool,
     /// Whether this device reconnects to it by itself (`set_reconnect`).
     pub reconnect: bool,
+    /// Whether it's reached over nothing but Bluetooth (`set_bluetooth_only`).
+    #[uniffi(default = false)]
+    pub bluetooth_only: bool,
+    /// Whether that's on over there though not here: it turned this device away.
+    #[uniffi(default = false)]
+    pub bluetooth_only_there: bool,
+    /// Whether it can be turned on now: this phone listens for Bluetooth links and the PC
+    /// opens them.
+    #[uniffi(default = false)]
+    pub can_be_bluetooth_only: bool,
     /// Whether it removed this device over there. Nothing dials it until it's paired again.
     #[uniffi(default = false)]
     pub removed_by_peer: bool,

@@ -23,6 +23,7 @@ fn local(kind: DeviceKind, extra: &[&str]) -> LocalState {
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,
         adb: false,
+        bluetooth_link: false,
     }
 }
 

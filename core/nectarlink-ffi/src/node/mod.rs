@@ -227,11 +227,17 @@ fn resync_events(node: &Node, missed: Vec<NodeEvent>) -> Vec<Event> {
         tracing::warn!(error = %e, "can't read paired devices to resynchronize");
         Vec::new()
     });
-    let mut events = Vec::with_capacity(devices.len() * 5 + 1 + missed.len());
+    let mut events = Vec::with_capacity(devices.len() * 8 + 1 + missed.len());
     for d in devices {
         events.push(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
         events.push(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
         events.push(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+        events.push(Event::BluetoothOnlyChanged {
+            id: d.id.to_string(),
+            on: d.bluetooth_only,
+            there: d.bluetooth_only_there,
+            possible: d.can_be_bluetooth_only,
+        });
         events.push(Event::RemovedByPeer { id: d.id.to_string(), removed: d.removed_by_peer });
         events.push(Event::TooOldChanged { id: d.id.to_string(), too_old: d.too_old });
         events.push(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
@@ -337,6 +343,18 @@ impl NectarlinkNode {
     /// This device's ID (z-base-32).
     pub fn device_id(&self) -> String {
         self.node.device_id().to_string()
+    }
+
+    /// Says whether this phone listens for PCs' Bluetooth links now. Only then can it be
+    /// reached over nothing else (`set_bluetooth_only`).
+    pub fn set_bluetooth_link(&self, on: bool) {
+        let node = self.node.clone();
+        self.runtime.spawn(async move { node.set_bluetooth_link(on).await });
+    }
+
+    /// Whether a PC is only reached over Bluetooth: the link is kept up for it then.
+    pub fn any_bluetooth_only(&self) -> bool {
+        self.node.any_bluetooth_only()
     }
 
     /// Opens (once) the loopback port each incoming Bluetooth link is piped

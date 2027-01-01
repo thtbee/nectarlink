@@ -80,13 +80,15 @@ impl Shared {
     /// Whether this device may dial `addr` for `peer` with the switches as they are now.
     fn may_dial(&self, peer: &DeviceId, addr: &SocketAddr) -> bool {
         if self.usb_peer_addr(peer) == Some(*addr) {
-            return true;
+            return self.bluetooth_only.allows_network(peer) || self.is_bt_port(addr.port());
         }
         // Another tunnel's, or this computer itself.
         if self.is_usb_addr(addr) || crate::loopback::is_this_computer(addr.ip()) {
             return false;
         }
-        !self.usb_only() && (self.internet_on() || self.is_lan_peer_ip(peer, addr.ip()))
+        !self.usb_only()
+            && self.bluetooth_only.allows_network(peer)
+            && (self.internet_on() || self.is_lan_peer_ip(peer, addr.ip()))
     }
 
     /// Sets what's dialed for `peer`: `addrs`, the newest, then what was known.
@@ -100,7 +102,7 @@ impl Shared {
             |a| a.ip().to_canonical().is_loopback() || self.is_lan_peer_ip(peer, a.ip()),
             internet,
         );
-        if kept.is_empty() && (self.internet_on() || self.usb_only()) {
+        if kept.is_empty() && (self.internet_on() || self.usb_only() || self.bluetooth_only.here(peer)) {
             self.memory.remove_endpoint_info(key);
         } else {
             self.memory.set_endpoint_info(EndpointInfo::new(key).with_ip_addrs(kept));
@@ -187,8 +189,12 @@ impl Shared {
             .filter(|(name, default)| toggles.get(*name).copied().unwrap_or(*default))
             .map(|(name, _)| (*name).to_owned())
             .collect();
-        let update =
-            HelloUpdate { allows: Some(allows), usb_only: Some(self.usb_only()), ..Default::default() };
+        let update = HelloUpdate {
+            allows: Some(allows),
+            usb_only: Some(self.usb_only()),
+            bluetooth_only: self.bluetooth_only_for(&session.peer),
+            ..Default::default()
+        };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             let _ = session.send(env).await;
         }
@@ -252,12 +258,21 @@ impl Shared {
         }
     }
 
+    /// Whether a magic packet can wake `stored`: it goes over the network.
+    pub(crate) fn can_wake(&self, stored: &crate::store::PeerRecord) -> bool {
+        stored.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()) && !self.bluetooth_only.here(&stored.id)
+    }
+
     /// A stored device as the apps show it.
     pub(in crate::node) fn paired_device(&self, stored: crate::store::PeerRecord) -> PairedDevice {
         PairedDevice {
             link: self.link(&stored.id, stored.last_seen),
-            can_wake: stored.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
+            can_wake: self.can_wake(&stored),
             reconnect: self.reconnects(&stored.id),
+            bluetooth_only: self.bluetooth_only.here(&stored.id),
+            bluetooth_only_there: !self.bluetooth_only.here(&stored.id)
+                && self.bluetooth_only.there(&stored.id),
+            can_be_bluetooth_only: self.may_keep_to_bluetooth(&stored),
             removed_by_peer: self.removed_by_peer(&stored.id),
             sleeps: peer_sleeps(&stored),
             asleep: self.is_asleep(&stored.id),
@@ -319,6 +334,7 @@ impl Shared {
             self.emit(NodeEvent::ReconnectChanged { device: peer, on: true });
             self.relay_scope.notify_one();
         }
+        self.end_bluetooth_only_for_pairing(&peer)?;
         // As it is now: one paired already can still be connected, and no change of
         // its link follows to say so.
         let stored = self.store.get_peer(&peer)?.ok_or(Error::NotPaired)?;
@@ -465,6 +481,7 @@ impl Shared {
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.cable_only_there).remove(peer);
+        self.bluetooth_only.forget(peer);
         lock(&self.go_along).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);

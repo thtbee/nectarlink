@@ -101,6 +101,33 @@ impl Node {
         Ok(())
     }
 
+    /// Reaches a paired device over nothing but Bluetooth, or in every way again: no network,
+    /// no internet or relay, and no cable. What's connected another way closes.
+    ///
+    /// It's one setting for the two devices. The other one takes it over once they're
+    /// connected over Bluetooth, and either can turn it off then. Until that, it's only on
+    /// here, so turning it off again is enough when Bluetooth doesn't work. It's kept across
+    /// restarts, and pairing the two again ends it.
+    ///
+    /// Turning it on is [`Error::Unsupported`] when one of the two has no Bluetooth link
+    /// ([`Node::set_bluetooth_link`]), isn't a phone and a PC, or this device only connects
+    /// over USB ([`Node::set_usb_only`]): [`PairedDevice::can_be_bluetooth_only`].
+    pub fn set_bluetooth_only(&self, peer: DeviceId, on: bool) -> Result<()> {
+        let record = self.shared.store.get_peer(&peer)?.ok_or(Error::NotPaired)?;
+        if self.shared.bluetooth_only.here(&peer) == on {
+            return Ok(());
+        }
+        if on && !self.shared.may_keep_to_bluetooth(&record) {
+            return Err(Error::Unsupported);
+        }
+        self.shared.change_bluetooth_only(&peer, on, true)?;
+        if let Some(session) = self.shared.session(&peer).filter(|s| s.on_bluetooth()) {
+            let shared = self.shared.clone();
+            self.shared.runtime.spawn(async move { shared.say_bluetooth_only(&session).await });
+        }
+        Ok(())
+    }
+
     /// Allows or disallows something for one device, e.g. `"clipboard"`.
     pub fn set_device_toggle(&self, peer: DeviceId, toggle: &str, enabled: bool) -> Result<()> {
         if features::toggle_default(toggle).is_none() {

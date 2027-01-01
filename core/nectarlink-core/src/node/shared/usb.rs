@@ -351,6 +351,7 @@ impl Shared {
             .chain(checked)
             .find(|addr| *addr != ended && !self.is_bt_port(addr.port()));
         let to_network = !self.usb_only()
+            && !self.bluetooth_only.here(&peer)
             && !lock(&self.cable_only_there).contains(&peer)
             && (self.away_mode() || self.local_network.load(std::sync::atomic::Ordering::Relaxed))
             && !self.own_networks().is_empty();
@@ -396,7 +397,8 @@ impl Shared {
         let peer = pending.peer;
         let bridge_addr = pending.bridge_addr;
         let bridge_port = bridge_addr.port();
-        if self.is_bt_port(bridge_port) && self.has_cable(&peer) {
+        let bluetooth = self.is_bt_port(bridge_port);
+        if (bluetooth && self.has_cable(&peer)) || (!bluetooth && self.bluetooth_only.here(&peer)) {
             pending.cancel.cancel();
             return;
         }

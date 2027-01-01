@@ -263,7 +263,7 @@ impl ProtocolHandler for VisitProtocol {
             return Err(AcceptError::from_err(Error::Declined));
         };
         if !shared.wait_connection_allowed(&conn).await {
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal());
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), shared.path_refusal(&peer));
             return Err(AcceptError::from_err(Error::Offline));
         }
         let Ok(Ok(streams)) = tokio::time::timeout(GREET_WITHIN, conn.accept_bi()).await else {
@@ -486,7 +486,7 @@ impl Shared {
             let addr = EndpointAddr::new(crate::public_key(&pc)?);
             let conn = self.endpoint.connect(addr, ALPN_VISIT).await.map_err(crate::error::net)?;
             if !self.wait_connection_allowed(&conn).await {
-                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal(&pc));
                 return Err(Error::Offline);
             }
             let streams = conn.open_bi().await.map_err(crate::error::net)?;
