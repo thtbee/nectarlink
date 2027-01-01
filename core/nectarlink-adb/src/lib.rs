@@ -176,14 +176,15 @@ pub fn start_server(server: SocketAddr) -> bool {
 /// Returns `true` if `serial` is non-empty, made only of the characters
 /// serials use, and permitted by the optional `NECTARLINK_ADB_ONLY_SERIAL`
 /// filter. A USB device names its own serial, and it goes into adb commands
-/// as text, so anything else (`;`, spaces, control characters) is refused.
+/// as text, so anything else (`;`, spaces, control characters) is refused. The one
+/// space there can be is in a name Android numbered itself ([`without_number`]).
 pub fn is_serial_allowed(serial: &str) -> bool {
     if serial != serial.trim() {
         return false;
     }
     if serial.is_empty()
         || serial.len() > 128
-        || !serial
+        || !without_number(serial)
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b':' | b'[' | b']'))
     {
@@ -216,6 +217,33 @@ pub fn is_serial_allowed(serial: &str) -> bool {
         }
     }
     true
+}
+
+/// `serial` without the number in `adb-R5CT20-abc (2)._adb-tls-connect._tcp`. Android adds
+/// one to the name of its Wireless debugging while the network still knows the name from
+/// before, as after it was turned off and on, and adb lists the phone under that.
+fn without_number(serial: &str) -> std::borrow::Cow<'_, str> {
+    let numbered = serial.split_once(" (").and_then(|(name, rest)| {
+        let (number, service) = rest.split_once(')')?;
+        let counts = (1..=4).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_digit());
+        (counts && service.starts_with("._adb")).then(|| format!("{name}{service}"))
+    });
+    numbered.map_or(std::borrow::Cow::Borrowed(serial), std::borrow::Cow::Owned)
+}
+
+/// Splits a line of adb's into the serial it begins with and the rest. The serial is its
+/// first word, or three in a name Android numbered ([`without_number`]).
+fn split_serial(line: &str) -> Option<(&str, &str)> {
+    let line = line.trim();
+    let word = |from: usize| line[from..].find(char::is_whitespace).map_or(line.len(), |at| from + at);
+    let first = word(0);
+    if first == 0 {
+        return None;
+    }
+    let second = if line[first..].starts_with(" (") { word(first + 1) } else { first };
+    let end =
+        if matches!(without_number(&line[..second]), std::borrow::Cow::Owned(_)) { second } else { first };
+    Some((&line[..end], &line[end..]))
 }
 
 /// Whether adb reaches this device over the network rather than a cable:
@@ -283,8 +311,8 @@ pub fn parse_devices_l(input: &str) -> Vec<AdbDevice> {
         if trimmed.is_empty() || trimmed.starts_with("List of devices") {
             continue;
         }
-        let mut parts = trimmed.split_whitespace();
-        let Some(serial) = parts.next() else { continue };
+        let Some((serial, rest)) = split_serial(trimmed) else { continue };
+        let mut parts = rest.split_whitespace();
         let Some(mut state) = parts.next() else { continue };
         if !is_serial_allowed(serial) {
             continue;
@@ -575,8 +603,9 @@ pub async fn list_forwards(server: SocketAddr) -> Result<Vec<(String, String, St
 fn parse_forwards(list: &str) -> Vec<(String, String, String)> {
     list.lines()
         .filter_map(|line| {
-            let mut parts = line.split_whitespace().map(str::to_owned);
-            Some((parts.next()?, parts.next()?, parts.next()?))
+            let (serial, rest) = split_serial(line)?;
+            let mut parts = rest.split_whitespace().map(str::to_owned);
+            Some((serial.to_owned(), parts.next()?, parts.next()?))
         })
         .collect()
 }
@@ -932,6 +961,36 @@ mod tests {
                 ("OTHER".to_owned(), "tcp:6000".to_owned(), "localabstract:x".to_owned()),
             ]
         );
+    }
+
+    #[test]
+    fn a_name_android_numbered_is_one_serial() {
+        let name = "adb-R5CT20-abc (2)._adb-tls-connect._tcp";
+        let devices = parse_devices_l(&format!(
+            "{name} device product:p model:Xiaomi device:d transport_id:7\n{name}.\toffline\nPIXEL9\tdevice\n"
+        ));
+        let listed: Vec<_> = devices.iter().map(|d| (d.serial.as_str(), d.state.as_str())).collect();
+        assert_eq!(listed, [(name, "device"), (&*format!("{name}."), "offline"), ("PIXEL9", "device")]);
+        assert_eq!(devices[0].transport(), Some(7));
+        assert!(is_serial_allowed(name) && is_network_serial(name));
+        let forward = format!("{name} tcp:5000 tcp:8080");
+        assert_eq!(
+            parse_forwards(&forward),
+            [(name.to_owned(), "tcp:5000".to_owned(), "tcp:8080".to_owned())]
+        );
+        // Nothing else gets a space in.
+        for serial in [
+            "adb-X (2)",
+            "adb-X ()._adb-tls-connect._tcp",
+            "adb-X (two)._adb-tls-connect._tcp",
+            "adb-X (2);reboot._adb-tls-connect._tcp",
+            "adb-X (2)._adb-tls-connect._tcp;reboot",
+            "adb-X (2)._adb-tls-connect._tcp reboot",
+            "adb X (2)._adb-tls-connect._tcp",
+            "adb-X  (2)._adb-tls-connect._tcp",
+        ] {
+            assert!(!is_serial_allowed(serial), "{serial}");
+        }
     }
 
     #[test]
