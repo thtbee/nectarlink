@@ -339,7 +339,7 @@ internal fun SettingsCardScope.BluetoothOnlyRow(
         checked = device.bluetoothOnly,
         // From the PC it can be taken over as well, where the phone's own link works.
         enabled = device.bluetoothOnly || (device.bluetoothOnlyPossible && (hold == BluetoothOnlyHold.NONE || hold == BluetoothOnlyHold.ON_THERE)),
-        icon = NectarIcons.Pref.Connection,
+        icon = NectarIcons.Pref.Bluetooth,
         onCheckedChange = onChange,
         note = if (why != null) {
             { NeedsPermissionLine(why) }

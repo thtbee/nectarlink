@@ -181,6 +181,7 @@ object NectarIcons {
         @DrawableRes val Screen: Int = R.drawable.ic_settings_screen
         @DrawableRes val Sound: Int = R.drawable.ic_settings_sound
         @DrawableRes val Connection: Int = R.drawable.ic_settings_connection
+        @DrawableRes val Bluetooth: Int = R.drawable.ic_settings_bluetooth
         @DrawableRes val Battery: Int = R.drawable.ic_settings_battery
         @DrawableRes val Appearance: Int = R.drawable.ic_settings_appearance
         @DrawableRes val Privacy: Int = R.drawable.ic_settings_privacy
