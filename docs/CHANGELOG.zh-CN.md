@@ -225,6 +225,8 @@ missing.
   连接断开后，从手机保存的文件会从断开处继续；空间不够时会提前提示
 - nectarlink storage get
   新文件完整下载前，保留原有文件
+- A cable you plug in is used even when it answers late
+  插入的数据线即使响应较慢，也会改用它连接
 - When you pull the cable away from home in the middle of a file
   在外拔掉数据线后，文件剩余部分不再通过移动数据发送
 - Renaming a file in the phone's folder in File Explorer

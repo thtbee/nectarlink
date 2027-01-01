@@ -239,7 +239,8 @@ impl Shared {
     /// Moves the session with `peer` that runs another way onto the cable's tunnel at
     /// `tunnel`, as it is: nothing on its way over it stops (#1868). Whichever device dialed
     /// the session opens the path. More than one try, as the tunnel still carries its check
-    /// ([`Self::probe_usb_tunnel`]) at first, when it's `new`.
+    /// ([`Self::probe_usb_tunnel`]) at first, when it's `new`. Nothing else opens that path for a
+    /// session that's on another one, so after the quick tries it goes on, less and less often.
     async fn move_to_cable(self: Arc<Self>, peer: DeviceId, tunnel: SocketAddr, new: bool) {
         for wait in [if new { 300 } else { 0 }, 1000, 2000, 4000] {
             tokio::select! {
@@ -251,13 +252,33 @@ impl Shared {
             }
             // An older app's session stays where it is.
             let Some(session) = self.session(&peer).filter(|s| s.goes_along()) else { continue };
-            if session.selected_path_uses(tunnel) || session.path() == ConnectionPath::UsbNetwork {
+            if session.is_on_cable(tunnel) {
                 return;
             }
             session.open_path(tunnel, Duration::from_secs(2)).await;
         }
-        if self.session(&peer).is_some_and(|s| s.goes_along() && s.selected_path_avoids(tunnel)) {
-            tracing::info!(peer = %peer.short(), "the cable is in, but the session stays on another path");
+        let Some(session) = self.session(&peer).filter(|s| s.goes_along()) else { return };
+        if session.is_on_cable(tunnel) {
+            return;
+        }
+        tracing::info!(peer = %peer.short(), "the cable is in, but the session stays on another path");
+        // Only the one that dialed can open it, and one of these is enough.
+        if !session.dialed() || !session.goes_on_trying(tunnel) {
+            return;
+        }
+        let session = Arc::downgrade(&session);
+        for wait in [15, 30, 60, 120].into_iter().chain(std::iter::repeat(300)) {
+            tokio::select! {
+                () = self.cancel.cancelled() => return,
+                () = tokio::time::sleep(Duration::from_secs(wait)) => {}
+            }
+            let Some(session) = session.upgrade() else { return };
+            let counts = self.session(&peer).is_some_and(|now| Arc::ptr_eq(&now, &session));
+            if !counts || self.usb_peer_addr(&peer) != Some(tunnel) || session.is_on_cable(tunnel) {
+                session.stops_trying(tunnel);
+                return;
+            }
+            session.open_path(tunnel, Duration::from_secs(2)).await;
         }
     }
 

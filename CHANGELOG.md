@@ -314,6 +314,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   window and one attached to a message wait for the phone and go on where they were. When they don't fit on the PC, they
   say so before they start.
 - **`nectarlink storage get`** keeps the file that's there until the new one is whole.
+- **A cable you plug in is used even when it answers late.** The connection could stay on Wi-Fi for as long as it was
+  in.
 - **When you pull the cable away from home in the middle of a file,** the rest no longer goes over mobile data while
   **Remote PC file access** is off.
 - **Renaming a file in the phone's folder in File Explorer** no longer downloads it and sends it back.
