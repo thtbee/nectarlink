@@ -397,6 +397,8 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
     let use_portal = options.watch.is_none() && !options.camera && pipewire_screen();
     #[cfg(target_os = "linux")]
     let opens_dialog = use_portal && options.no_prompt && !shares_without_a_dialog(&options);
+    // Another PC waits for its monitor while someone else looks. A phone has to ask again.
+    let monitor = options.monitor.is_some() && crate::pc_viewers::is_pc(&peer);
     let (previous, stop, force_keyframe) = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         // Another device was quicker, since the core asked `is_anothers`.
@@ -446,7 +448,7 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             watching: options.watch.is_some(),
             window: options.window.clone(),
             camera: options.camera,
-            monitor: options.monitor.is_some(),
+            monitor,
             run: options.run,
             video_ready: false,
             #[cfg(windows)]
@@ -821,6 +823,12 @@ pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
     let refused = {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         let refused = input_refusal(guard.as_ref(), peer);
+        // The desktop puts a tablet on a screen of its choice, never surely on a new one. A
+        // phone sends its stylus there as touches.
+        #[cfg(target_os = "linux")]
+        let refused = refused.or_else(|| {
+            guard.as_ref().and_then(|s| s.wayland.as_ref()).filter(|w| w.monitor).map(|_| "new_screen")
+        });
         // The pen draws on the screen this session shows, whatever
         // another session set before it.
         #[cfg(windows)]
@@ -1038,7 +1046,8 @@ fn run_capture_loop(
     #[cfg(target_os = "linux")]
     if pipewire {
         if let Err(error) = run_wayland_session(runtime, &node, peer, options, &stop, &force_keyframe) {
-            finish_failed_capture(peer, &stop, &error);
+            let none = has_no_monitor(&error);
+            finish_failed_capture(peer, &stop, &error, none);
         } else {
             cleanup_session(&stop);
         }
@@ -1047,7 +1056,7 @@ fn run_capture_loop(
     #[cfg(target_os = "linux")]
     if options.camera {
         if let Err(error) = run_camera_session(&node, peer, &options, &stop, &force_keyframe) {
-            finish_failed_capture(peer, &stop, &error);
+            finish_failed_capture(peer, &stop, &error, false);
         } else {
             cleanup_session(&stop);
         }
@@ -1066,7 +1075,7 @@ fn run_capture_loop(
         Ok(()) => {
             cleanup_session(&stop);
         }
-        Err(error) => finish_failed_capture(peer, &stop, &error),
+        Err(error) => finish_failed_capture(peer, &stop, &error, has_no_monitor(&error)),
     }
 }
 
@@ -1218,6 +1227,9 @@ struct ScreenShare<'a> {
     screen_area: Option<()>,
     #[cfg(windows)]
     selected_display: Option<platform::displays::Display>,
+    /// The virtual monitor has the phone's size for as long as this lives.
+    #[cfg(windows)]
+    _fitted: Option<platform::extra_monitor::Fitted>,
     sender: nectarlink_core::MirrorStream,
     #[cfg(target_os = "linux")]
     camera_dims: Option<(u32, u32)>,
@@ -1320,7 +1332,9 @@ impl<'a> ScreenShare<'a> {
             {
                 let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
-                    active.input_portal = portal.input_portal(source);
+                    // A screen made at the size asked for has that one: the portal doesn't say it.
+                    let sized = ScreenSource { size: ask_size.or(source.size), ..source };
+                    active.input_portal = portal.input_portal(sized);
                 }
             }
             let target = pipewire_target(source, pipewire_source_property("target-object"));
@@ -1402,11 +1416,27 @@ impl<'a> ScreenShare<'a> {
 
         // Pin the monitor for the life of the stream, including default requests.
         #[cfg(windows)]
+        let mut fitted = None;
+        #[cfg(windows)]
         let selected_display = if chosen_window.is_none() && options.watch.is_none() {
             platform::browser::use_physical_pixels();
-            let Some(display) = platform::extra_monitor::for_capture(options.display, stop) else {
+            let phones = options.monitor.filter(|_| !crate::pc_viewers::is_pc(&peer));
+            let display = if let Some(monitor) = phones {
+                let size =
+                    dimensions_within(monitor.width, monitor.height, options.max_size, monitor_edge(options));
+                platform::extra_monitor::for_a_phone(size, stop).map(|(display, fit)| {
+                    fitted = fit;
+                    display
+                })
+            } else {
+                platform::extra_monitor::for_capture(options.display, stop)
+            };
+            let Some(display) = display else {
                 sender.close();
-                return Err("the selected screen is unavailable");
+                // While Windows is locked it can't tell, nor bring one back.
+                let none =
+                    phones.is_some() && !stop.load(Ordering::Acquire) && platform::input::desktop_ready();
+                return Err(if none { NO_VIRTUAL_MONITOR } else { "the selected screen is unavailable" });
             };
             if options.monitor.is_some() {
                 platform::extra_monitor::used(display);
@@ -1583,6 +1613,8 @@ impl<'a> ScreenShare<'a> {
             screen_area,
             #[cfg(windows)]
             selected_display,
+            #[cfg(windows)]
+            _fitted: fitted,
             sender,
             #[cfg(target_os = "linux")]
             camera_dims,
@@ -2358,7 +2390,7 @@ impl<'a> ScreenShare<'a> {
                         }
                         drop(active);
                         #[cfg(target_os = "linux")]
-                        if self.options.monitor.is_some() {
+                        if self.options.monitor.is_some() && crate::pc_viewers::is_pc(&self.peer) {
                             let (peer, runtime) = (self.peer, self.runtime);
                             self.lock_watch.get_or_insert_with(|| LockWatch::start(runtime, peer));
                         }
@@ -2576,7 +2608,18 @@ fn screen_size(area: Option<RECT>) -> (u32, u32) {
     })
 }
 
-fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std::fmt::Display) {
+/// `no_monitor`: a phone wanted to be a monitor, and there's no screen for that.
+fn finish_failed_capture(
+    peer: DeviceId,
+    stop: &Arc<AtomicBool>,
+    error: &dyn std::fmt::Display,
+    no_monitor: bool,
+) {
+    let code = if no_monitor {
+        nectarlink_core::MIRROR_NOTICE_PC_NO_MONITOR
+    } else {
+        nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED
+    };
     let run = {
         let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         active.as_ref().filter(|s| Arc::ptr_eq(&s.stop, stop)).and_then(|s| s.run)
@@ -2587,14 +2630,7 @@ fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std
             core_host::spawn(async move {
                 // A retry can take over while resources from the old attempt close.
                 if active_peer() != Some(peer) {
-                    let _ = node
-                        .mirror_notice_run(
-                            peer,
-                            nectarlink_core::MIRROR_SCREEN,
-                            nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED,
-                            run,
-                        )
-                        .await;
+                    let _ = node.mirror_notice_run(peer, nectarlink_core::MIRROR_SCREEN, code, run).await;
                 }
             });
         }

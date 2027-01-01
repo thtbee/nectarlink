@@ -27,7 +27,12 @@ use windows::{
             GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS, QueryDisplayConfig,
         },
         Foundation::{LPARAM, RECT},
-        Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW},
+        Graphics::Gdi::{
+            CDS_TYPE, ChangeDisplaySettingsExW, DEVMODE_DISPLAY_ORIENTATION, DEVMODEW, DEVMODEW_0,
+            DEVMODEW_0_1, DISP_CHANGE_SUCCESSFUL, DM_DISPLAYORIENTATION, DM_PELSHEIGHT, DM_PELSWIDTH,
+            ENUM_CURRENT_SETTINGS, ENUM_DISPLAY_SETTINGS_MODE, EnumDisplayMonitors, EnumDisplaySettingsW,
+            GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+        },
         UI::WindowsAndMessaging::MONITORINFOF_PRIMARY,
     },
     core::{BOOL, PCWSTR},
@@ -337,6 +342,70 @@ fn device_name(monitor: HMONITOR) -> Option<String> {
     // SAFETY: Windows validates the handle; the size says that the longer struct is behind the pointer.
     let known = unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) };
     known.as_bool().then(|| text(&info.szDevice))
+}
+
+/// A monitor's resolution as its driver has it, and how the picture is turned on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mode {
+    pub size: (u32, u32),
+    /// Quarter turns (`DMDO_90` is one).
+    pub turns: u32,
+}
+
+impl Mode {
+    /// Windows gives the sides as they are once it's turned.
+    fn of(found: &DEVMODEW) -> Mode {
+        // SAFETY: both halves of the union are plain numbers, and a display's has this one.
+        let turns = unsafe { found.Anonymous1.Anonymous2.dmDisplayOrientation }.0;
+        let (width, height) = (found.dmPelsWidth, found.dmPelsHeight);
+        Mode { size: if turns % 2 == 1 { (height, width) } else { (width, height) }, turns }
+    }
+}
+
+fn setting(display: Display, which: ENUM_DISPLAY_SETTINGS_MODE) -> Option<Mode> {
+    let device: Vec<u16> = device_name(display.monitor)?.encode_utf16().chain([0]).collect();
+    let mut found = DEVMODEW { dmSize: size_of::<DEVMODEW>() as u16, ..Default::default() };
+    // SAFETY: a NUL-terminated name, and a struct that says its own size.
+    let known = unsafe { EnumDisplaySettingsW(PCWSTR(device.as_ptr()), which, &mut found) };
+    known.as_bool().then(|| Mode::of(&found))
+}
+
+/// How `display` is set up now.
+pub fn mode(display: Display) -> Option<Mode> {
+    setting(display, ENUM_CURRENT_SETTINGS)
+}
+
+/// The resolutions its driver has.
+pub fn sizes(display: Display) -> Vec<(u32, u32)> {
+    (0..10_000)
+        .map_while(|at| setting(display, ENUM_DISPLAY_SETTINGS_MODE(at)))
+        .map(|mode| mode.size)
+        .collect()
+}
+
+/// Sets `display` up that way until something else does: Windows doesn't keep it.
+pub fn set_mode(display: Display, Mode { size: (width, height), turns }: Mode) -> bool {
+    let Some(device) = device_name(display.monitor) else { return false };
+    let device: Vec<u16> = device.encode_utf16().chain([0]).collect();
+    let (width, height) = if turns % 2 == 1 { (height, width) } else { (width, height) };
+    let wanted = DEVMODEW {
+        dmSize: size_of::<DEVMODEW>() as u16,
+        dmFields: DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYORIENTATION,
+        dmPelsWidth: width,
+        dmPelsHeight: height,
+        Anonymous1: DEVMODEW_0 {
+            Anonymous2: DEVMODEW_0_1 {
+                dmDisplayOrientation: DEVMODE_DISPLAY_ORIENTATION(turns),
+                ..Default::default()
+            },
+        },
+        ..Default::default()
+    };
+    // SAFETY: a NUL-terminated name, and a struct that says its size and which fields count.
+    let done = unsafe {
+        ChangeDisplaySettingsExW(PCWSTR(device.as_ptr()), Some(&wanted), None, CDS_TYPE::default(), None)
+    };
+    done == DISP_CHANGE_SUCCESSFUL
 }
 
 /// A screen by what stays the same when it's gone for a while.

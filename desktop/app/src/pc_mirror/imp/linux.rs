@@ -962,6 +962,15 @@ pub(crate) fn wayland_session() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
 }
 
+/// Whether this PC can be asked to make a phone or tablet a monitor of its own: the
+/// desktop has to make new screens.
+#[cfg(target_os = "linux")]
+pub(crate) fn makes_phone_monitors() -> bool {
+    wayland_session()
+        && std::env::var("XDG_CURRENT_DESKTOP")
+            .is_ok_and(|desktop| platform::screen_portal::makes_new_screens(&desktop))
+}
+
 /// Whether the screen is shared from PipeWire rather than X11: through the
 /// portal on Wayland, or from Gamescope's own node in its session (Steam's
 /// Game Mode), where the X11 root is black but for the cursor.
@@ -1643,7 +1652,13 @@ pub(super) fn run_wayland_session(
         }
         None => runtime.block_on(ScreenPortal::open(
             match options.monitor {
-                Some(monitor) => Wanted::ExtraMonitor { size: (monitor.width, monitor.height) },
+                Some(monitor) if crate::pc_viewers::is_pc(&peer) => {
+                    Wanted::ExtraMonitor { size: (monitor.width, monitor.height) }
+                }
+                Some(monitor) => Wanted::PhoneMonitor {
+                    size: (monitor.width, monitor.height),
+                    input: remote_input_allowed(peer),
+                },
                 None => Wanted::Monitors { input: remote_input_allowed(peer) },
             },
             &core_host::host().data_dir,
@@ -1780,3 +1795,9 @@ impl Drop for LockWatch {
 /// Why a capture ended early, for the log and the phone's notice.
 #[cfg(target_os = "linux")]
 pub(super) type CaptureError = anyhow::Error;
+
+/// Whether it ended because there's no screen to be a phone's monitor.
+#[cfg(target_os = "linux")]
+pub(super) fn has_no_monitor(error: &CaptureError) -> bool {
+    error.is::<platform::screen_portal::NoNewScreen>()
+}

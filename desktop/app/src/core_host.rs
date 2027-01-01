@@ -430,6 +430,14 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     if crate::pc_mirror::is_capture_available() {
         caps.push(cap::MIRROR_CAPTURE_PC.into());
         caps.push(cap::MIRROR_MONITOR.into());
+        // Windows says only once it's asked whether it has a virtual monitor, which can
+        // also come later. Elsewhere it's the desktop that makes one, or never does.
+        #[cfg(windows)]
+        caps.push(cap::MIRROR_MONITOR_PHONE.into());
+        #[cfg(target_os = "linux")]
+        if crate::pc_mirror::makes_phone_monitors() {
+            caps.push(cap::MIRROR_MONITOR_PHONE.into());
+        }
     }
     if crate::platform::vcam::is_registered() {
         caps.push(cap::ADDON_VCAM.into());
@@ -2095,6 +2103,12 @@ mod capability_tests {
             // No device has remote input on yet, so no mirror.input and the rest.
             if crate::pc_mirror::is_capture_available() {
                 caps.extend(["mirror.capture.pc", "mirror.monitor"]);
+                #[cfg(windows)]
+                caps.push("mirror.monitor.phone");
+                #[cfg(target_os = "linux")]
+                if crate::pc_mirror::makes_phone_monitors() {
+                    caps.push("mirror.monitor.phone");
+                }
             }
         }
         if crate::platform::vcam::is_registered() {

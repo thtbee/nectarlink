@@ -84,6 +84,22 @@ pub fn place_among(was: Area, others: &[Area]) -> Area {
     Area { left, top: last.top, ..was }
 }
 
+/// Which of a driver's resolutions (`sizes`, width and height) a monitor gets for a phone that
+/// shows it at `wanted`, and whether it's turned for that, as for a phone held upright. The
+/// shape comes first, for the least black beside it, then how large things are on it.
+pub fn best_size(sizes: &[(u32, u32)], wanted: (u32, u32)) -> Option<((u32, u32), bool)> {
+    let (width, height) = (f64::from(wanted.0.max(1)), f64::from(wanted.1.max(1)));
+    let unlike = |&((w, h), turned): &((u32, u32), bool)| {
+        let (w, h) = if turned { (f64::from(h), f64::from(w)) } else { (f64::from(w), f64::from(h)) };
+        let shape = ((w / h) / (width / height)).ln().abs();
+        let area = ((w * h) / (width * height)).ln().abs();
+        // Shapes within 2% look the same.
+        ((shape * 50.0).round() as i64, (area * 1000.0).round() as i64, turned)
+    };
+    let usable = sizes.iter().copied().filter(|&(w, h)| w > 0 && h > 0);
+    usable.flat_map(|size| [(size, false), (size, true)]).min_by_key(unlike)
+}
+
 /// How a monitor is set up, to have it the same again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Setup {

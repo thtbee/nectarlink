@@ -123,3 +123,21 @@ fn a_monitor_is_back_in_its_place_unless_another_one_took_it() {
     assert!(hold_together(&[main, right, now]));
     assert_eq!(place_among(was, &[]), was);
 }
+
+#[test]
+fn a_phone_gets_the_resolution_nearest_to_its_own() {
+    // What Virtual Display Driver comes with.
+    let driver = [(800, 600), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160)];
+    assert_eq!(best_size(&driver, (1560, 720)), Some(((1366, 768), false)), "sideways");
+    assert_eq!(best_size(&driver, (720, 1560)), Some(((1366, 768), true)), "upright it's turned");
+    assert_eq!(best_size(&driver, (1920, 1080)), Some(((1920, 1080), false)));
+    assert_eq!(best_size(&driver, (1024, 768)), Some(((800, 600), false)), "a tablet's shape");
+    // Its own size, once it's in the driver's list, either way round.
+    let own = [(1920, 1080), (1560, 720)];
+    assert_eq!(best_size(&own, (1560, 720)), Some(((1560, 720), false)));
+    assert_eq!(best_size(&own, (720, 1560)), Some(((1560, 720), true)));
+    let upright = [(1920, 1080), (720, 1560)];
+    assert_eq!(best_size(&upright, (720, 1560)), Some(((720, 1560), false)), "nothing to turn");
+    assert_eq!(best_size(&[], (720, 1560)), None);
+    assert_eq!(best_size(&[(0, 0)], (720, 1560)), None);
+}

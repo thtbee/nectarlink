@@ -39,6 +39,13 @@ const SOURCE_MONITOR: u32 = 1;
 const SOURCE_VIRTUAL: u32 = 4;
 /// Where the choice for a monitor is kept, apart from the usual sharing's.
 const MONITOR_TOKEN: &str = "extra-monitor-restore-token";
+/// The same for a phone's monitor, with its touch...
+const PHONE_MONITOR_TOKEN: &str = "phone-monitor-restore-token";
+/// ... and for looking at it only.
+const PHONE_MONITOR_VIEW_TOKEN: &str = "phone-monitor-view-restore-token";
+/// Before this KDE Plasma shares the PC's own screens when it's asked for a new one
+/// together with the mouse and keyboard.
+const KWIN_CONTROLS_NEW_SCREENS: (u32, u32) = (6, 5);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
 type Options<'a> = HashMap<&'static str, Variant<'a>>;
@@ -63,13 +70,46 @@ pub(crate) enum Wanted {
     /// virtual one, where the desktop makes them, or a monitor the PC has.
     /// The PC's own mouse moves onto it, so the viewer's isn't asked for.
     ExtraMonitor { size: (u32, u32) },
+    /// A new virtual screen for a phone or tablet that is a monitor of `size`, and
+    /// nothing else: a screen the PC has would only be a copy. Touched there when
+    /// `input` says so, and the desktop lets it in on a new screen.
+    PhoneMonitor { size: (u32, u32), input: bool },
+}
+
+/// The desktop has no new screen to give, or shared another one instead.
+#[derive(Debug)]
+pub(crate) struct NoNewScreen;
+
+impl std::fmt::Display for NoNewScreen {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the desktop made no new screen")
+    }
+}
+
+impl std::error::Error for NoNewScreen {}
+
+/// Whether `desktop` (`XDG_CURRENT_DESKTOP`) makes new screens through its portal.
+/// Hyprland's portal offers the same kind of source, and means a workspace by it.
+pub(crate) fn makes_new_screens(desktop: &str) -> bool {
+    desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome") || is_kde(name))
+}
+
+fn is_kde(name: &str) -> bool {
+    name.eq_ignore_ascii_case("kde")
+}
+
+/// The version in what KWin says of itself (`supportInformation`).
+fn kwin_version(information: &str) -> Option<(u32, u32)> {
+    let version = information.lines().find_map(|line| line.trim().strip_prefix("KWin version:"))?;
+    let mut parts = version.trim().split('.').map(|part| part.parse().ok());
+    Some((parts.next()??, parts.next()??))
 }
 
 impl Wanted {
     fn timeout(self) -> Duration {
         match self {
             Wanted::Monitors { .. } => TIMEOUT,
-            Wanted::ExtraMonitor { .. } => MONITOR_TIMEOUT,
+            Wanted::ExtraMonitor { .. } | Wanted::PhoneMonitor { .. } => MONITOR_TIMEOUT,
         }
     }
 
@@ -78,6 +118,7 @@ impl Wanted {
         match self {
             Wanted::Monitors { .. } => SOURCE_MONITOR,
             Wanted::ExtraMonitor { .. } => SOURCE_MONITOR | (available & SOURCE_VIRTUAL),
+            Wanted::PhoneMonitor { .. } => SOURCE_VIRTUAL,
         }
     }
 }
@@ -307,12 +348,20 @@ impl PortalRequest {
     }
 
     async fn start(&mut self, wanted: Wanted, token_dir: &std::path::Path) -> Result<ScreenPortal> {
-        let input = wanted == Wanted::Monitors { input: true } && self.input_available().await;
+        let input = match wanted {
+            Wanted::Monitors { input } => input && self.input_available().await,
+            Wanted::ExtraMonitor { .. } => false,
+            Wanted::PhoneMonitor { input, .. } => {
+                input && self.input_available().await && self.controls_new_screens().await
+            }
+        };
         let interface = if input { REMOTE_DESKTOP } else { SCREEN_CAST };
         // Ask once for the new multi-monitor grant; a token from the old
         // single-screen request could otherwise hide the chooser on upgrade.
         let (token_name, legacy_token_name) = match wanted {
             Wanted::ExtraMonitor { .. } => (MONITOR_TOKEN, None),
+            Wanted::PhoneMonitor { .. } if input => (PHONE_MONITOR_TOKEN, None),
+            Wanted::PhoneMonitor { .. } => (PHONE_MONITOR_VIEW_TOKEN, None),
             Wanted::Monitors { .. } if input => {
                 ("remote-desktop-monitors-restore-token", Some("remote-desktop-restore-token"))
             }
@@ -321,9 +370,16 @@ impl PortalRequest {
             }
         };
         let token_path = token_dir.join(token_name);
-        let restore = read_restore_token(&token_path).and_then(|kept| match wanted {
-            Wanted::Monitors { .. } => Some(kept),
-            Wanted::ExtraMonitor { size } => token_for(size, &kept).map(str::to_owned),
+        // The size a choice was made for, where a dialog sets it: with control there's
+        // no size in it, and a phone that turned isn't asked about again.
+        let chosen_size = match wanted {
+            Wanted::Monitors { .. } => None,
+            Wanted::ExtraMonitor { size } => Some(size),
+            Wanted::PhoneMonitor { size, .. } => (!input).then_some(size),
+        };
+        let restore = read_restore_token(&token_path).and_then(|kept| match chosen_size {
+            None => Some(kept),
+            Some(size) => token_for(size, &kept).map(str::to_owned),
         });
         let mut persist = Options::from([("persist_mode", Variant::from(2u32))]);
         if let Some(token) = restore.as_deref() {
@@ -357,8 +413,13 @@ impl PortalRequest {
         // Asked for only where it may be offered: a portal refuses a kind it doesn't have.
         let available = match wanted {
             Wanted::Monitors { .. } => 0,
-            Wanted::ExtraMonitor { .. } => self.portal_number(SCREEN_CAST, "AvailableSourceTypes").await,
+            Wanted::ExtraMonitor { .. } | Wanted::PhoneMonitor { .. } => {
+                self.portal_number(SCREEN_CAST, "AvailableSourceTypes").await
+            }
         };
+        if matches!(wanted, Wanted::PhoneMonitor { .. }) && available & SOURCE_VIRTUAL == 0 {
+            return Err(NoNewScreen.into());
+        }
         let mut sources = Options::from([
             ("types", Variant::from(wanted.source_types(available))),
             ("cursor_mode", Variant::from(2u32)), // Embedded.
@@ -403,13 +464,15 @@ impl PortalRequest {
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
         }
-        let kept = match wanted {
-            Wanted::Monitors { .. } => token,
+        // What the PC's user has before them isn't a monitor for anyone else.
+        if matches!(wanted, Wanted::PhoneMonitor { .. }) && !sources[0].made {
+            return Err(NoNewScreen.into());
+        }
+        let kept = match chosen_size {
             // Only a new screen is chosen for good. With a monitor of the PC kept, the
             // dialog would never come back to offer one.
-            Wanted::ExtraMonitor { size } => {
-                token.filter(|_| sources[0].made).map(|token| sized_token(size, &token))
-            }
+            Some(size) => token.filter(|_| sources[0].made).map(|token| sized_token(size, &token)),
+            None => token,
         };
         let token_saved = kept.is_some_and(|token| match save_restore_token(&token_path, &token) {
             Ok(()) => true,
@@ -421,7 +484,12 @@ impl PortalRequest {
         if let Some(legacy) = legacy_token_name {
             remove_legacy_restore_token(&token_dir.join(legacy), token_saved);
         }
-        let view_only = view_only || matches!(wanted, Wanted::ExtraMonitor { .. });
+        let view_only = match wanted {
+            Wanted::Monitors { .. } => view_only,
+            Wanted::ExtraMonitor { .. } => true,
+            // Without a grant of its own a touch would land on another screen.
+            Wanted::PhoneMonitor { .. } => !input,
+        };
         Ok(ScreenPortal {
             session: Some(PortalSession {
                 conn: self.conn.clone(),
@@ -439,6 +507,19 @@ impl PortalRequest {
 
     async fn input_available(&self) -> bool {
         self.portal_number(REMOTE_DESKTOP, "AvailableDeviceTypes").await & INPUT_DEVICES == INPUT_DEVICES
+    }
+
+    /// Whether the desktop lets the mouse and keyboard in together with a new screen.
+    async fn controls_new_screens(&self) -> bool {
+        if !std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|desktop| desktop.split(':').any(is_kde)) {
+            return true;
+        }
+        let kwin = "org.kde.KWin";
+        let reply = self.conn.call_method(Some(kwin), "/KWin", Some(kwin), "supportInformation", &()).await;
+        let information = reply.ok().and_then(|reply| reply.body().deserialize::<String>().ok());
+        information
+            .and_then(|information| kwin_version(&information))
+            .is_some_and(|version| version >= KWIN_CONTROLS_NEW_SCREENS)
     }
 
     /// A number the portal says about itself; 0 when it doesn't.
@@ -696,6 +777,32 @@ mod tests {
         for input in [false, true] {
             assert_eq!(Wanted::Monitors { input }.source_types(1 | 2 | 4), 1);
         }
+    }
+
+    /// A phone that's a monitor never gets a screen the PC has (#1908).
+    #[test]
+    fn a_phones_monitor_is_a_new_screen_or_none() {
+        for input in [false, true] {
+            let monitor = Wanted::PhoneMonitor { size: (720, 1560), input };
+            assert_eq!(monitor.source_types(1 | 2 | 4), SOURCE_VIRTUAL);
+            assert_eq!(monitor.timeout(), MONITOR_TIMEOUT);
+        }
+        for desktop in ["GNOME", "ubuntu:GNOME", "KDE"] {
+            assert!(makes_new_screens(desktop), "{desktop}");
+        }
+        for desktop in ["Hyprland", "sway", "niri", "COSMIC", "gamescope", ""] {
+            assert!(!makes_new_screens(desktop), "{desktop}");
+        }
+    }
+
+    #[test]
+    fn kwin_says_its_version() {
+        let said = "KWin Support Information:\n\nVersion\n=======\nKWin version: 6.5.2\nQt Version: 6.10.1\n";
+        assert_eq!(kwin_version(said), Some((6, 5)));
+        assert!(kwin_version("KWin version: 6.10.0").unwrap() >= KWIN_CONTROLS_NEW_SCREENS);
+        assert!(kwin_version("KWin version: 6.4.5").unwrap() < KWIN_CONTROLS_NEW_SCREENS);
+        assert_eq!(kwin_version("KWin version: unknown"), None);
+        assert_eq!(kwin_version("Qt Version: 6.10.1"), None);
     }
 
     #[test]

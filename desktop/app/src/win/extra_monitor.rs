@@ -20,10 +20,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_desktop_logic::extra_monitor::{Extra, Extras, windows as desktop};
+use nectarlink_desktop_logic::extra_monitor::{Extra, Extras, best_size, windows as desktop};
 use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
 
-use super::displays::{self, Display};
+use super::displays::{self, Display, Mode};
 
 /// How often it's looked whether they have to go.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
@@ -180,6 +180,78 @@ pub fn for_capture(id: Option<u32>, stop: &AtomicBool) -> Option<Display> {
             displays::for_capture(Some(extra.now)).or_else(|| displays::by_monitor(&extra.monitor))
         }
         Some(extra) => bring_back(&extra, stop),
+    }
+}
+
+/// A virtual monitor for a phone or tablet that is one of `size`, and what gives it that
+/// size meanwhile. None where nothing makes one, and while the PC is locked. Never the main
+/// monitor: that's the desktop itself.
+pub fn for_a_phone(size: (u32, u32), stop: &AtomicBool) -> Option<(Display, Option<Fitted>)> {
+    // Which monitor is which, Windows says only on its user's desktop.
+    wait_for(READY_WITHIN, stop, || super::input::desktop_ready().then_some(()))?;
+    let made = |display: &Display| {
+        !display.primary
+            && displays::known(*display).is_some_and(|known| known.label.is_virtual == Some(true))
+    };
+    let shown = displays::list();
+    let display = shown.iter().copied().find(made).or_else(|| {
+        let gone = away(&shown).into_iter().next()?;
+        for_capture(Some(gone.id), stop)
+    })?;
+    let monitor = displays::known(display).map(|known| known.monitor);
+    let fitted = Fitted::to(display, size);
+    // It may be somewhere else, and another shape.
+    Some((monitor.and_then(|monitor| displays::by_monitor(&monitor)).unwrap_or(display), fitted))
+}
+
+/// A virtual monitor has a phone's size and shape for as long as this lives, as near as its
+/// driver has it, and then its own again. A phone that turns starts a new one, often
+/// before the last one ends: only the newest puts it back.
+pub struct Fitted {
+    turn: u64,
+}
+
+struct Fit {
+    newest: u64,
+    /// The monitor's device path, and how its user had it.
+    before: Option<(String, Mode)>,
+}
+
+/// Locked after [`TURN`].
+static FIT: Mutex<Fit> = Mutex::new(Fit { newest: 0, before: None });
+
+impl Fitted {
+    fn to(display: Display, size: (u32, u32)) -> Option<Fitted> {
+        let _turn = lock(&TURN);
+        let mut fit = lock(&FIT);
+        let monitor = displays::known(display)?.monitor;
+        let now = displays::mode(display)?;
+        let (own, turned) = best_size(&displays::sizes(display), size)?;
+        if fit.before.as_ref().is_none_or(|(before, _)| *before != monitor) {
+            fit.before = Some((monitor, now));
+        }
+        let wanted = Mode { size: own, turns: u32::from(turned) };
+        let fits = now == wanted || displays::set_mode(display, wanted);
+        tracing::info!(asked = ?size, ?wanted, fits, "the virtual monitor for a phone");
+        fit.newest += 1;
+        Some(Fitted { turn: fit.newest })
+    }
+}
+
+impl Drop for Fitted {
+    fn drop(&mut self) {
+        let _turn = lock(&TURN);
+        let mut fit = lock(&FIT);
+        if fit.newest != self.turn {
+            return;
+        }
+        let Some((monitor, mode)) = &fit.before else { return };
+        // One that can't be changed now, as while the PC is locked, gets it after the next phone.
+        if let Some(display) = displays::by_monitor(monitor)
+            && (displays::mode(display) == Some(*mode) || displays::set_mode(display, *mode))
+        {
+            fit.before = None;
+        }
     }
 }
 
@@ -343,6 +415,9 @@ mod tests {
         assert!(away(&shown).is_empty());
         assert_eq!(for_capture(None, &stop), displays::for_capture(None));
         assert_eq!(for_capture(Some(u32::MAX), &stop), None);
+        // A phone that wants to be a monitor gets none of the PC's own (#1908).
+        assert!(for_a_phone((720, 1560), &stop).is_none());
+        assert_eq!(displays::list(), shown);
     }
 
     /// A monitor whose driver is gone too, or notes that can't be read: the uninstaller goes on.

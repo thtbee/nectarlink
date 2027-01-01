@@ -1785,3 +1785,13 @@ fn capture_rect(
 
 #[cfg(windows)]
 pub(super) type CaptureError = &'static str;
+
+/// Why a phone can't be a monitor: nothing makes one here.
+#[cfg(windows)]
+pub(super) const NO_VIRTUAL_MONITOR: CaptureError = "there is no virtual monitor for the phone";
+
+/// Whether it ended because there's no screen to be a phone's monitor.
+#[cfg(windows)]
+pub(super) fn has_no_monitor(error: &CaptureError) -> bool {
+    *error == NO_VIRTUAL_MONITOR
+}
