@@ -157,6 +157,9 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
         val updated: Long,
     )
 
+    private val MediaController.isRemote: Boolean
+        get() = playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+
     private fun snapshot(controller: MediaController): ControllerSnapshot? {
         val metadata = controller.metadata ?: return null
         val title = metadata.text(MediaMetadata.METADATA_KEY_TITLE)
@@ -273,6 +276,8 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
 
     private inner class SessionPlayer(private val controller: MediaController) : PlayerCommands.Player {
         override val app: String = controller.packageName
+
+        override val remote: Boolean get() = runCatching { controller.isRemote }.getOrDefault(false)
 
         override fun now(withTrack: Boolean): PlayerCommands.Seen? = runCatching {
             val state = controller.playbackState ?: return null
