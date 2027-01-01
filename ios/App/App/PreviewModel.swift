@@ -238,6 +238,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func unlockFromPhone(id: String) async throws {}
     override func setAwayMode(enabled: Bool) {}
     override func updateDeviceInfo(info: DeviceInfo) async {}
+    override func mirrorRefused(pcId: String) async throws {}
 
     override func setDiscoveryFast(fast: Bool) {}
     override func pairingStartQr() async throws -> String { "" }
