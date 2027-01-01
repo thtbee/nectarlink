@@ -71,3 +71,45 @@ fn hidden_flag_toggles_without_a_tray_window_and_clears_anchor() {
     set_hidden(false);
     assert!(!is_hidden());
 }
+
+/// #1923: a window of this app whose thread is busy held up the window's own thread,
+/// which only looked for another one.
+#[test]
+fn looking_for_a_window_waits_for_no_other_thread() {
+    use std::sync::mpsc;
+    const BUSY: PCWSTR = w!("nl-test-window-of-a-busy-thread");
+    let (made, ready) = mpsc::channel();
+    let (go, busy) = mpsc::channel::<()>();
+    let owner = std::thread::spawn(move || {
+        // SAFETY: a hidden window of a class Windows has, which goes with this thread.
+        let window = unsafe {
+            CreateWindowExW(
+                WS_EX_TOOLWINDOW,
+                w!("STATIC"),
+                BUSY,
+                WS_POPUP,
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                None,
+                None,
+            )
+        };
+        made.send(window.is_ok()).unwrap();
+        // It takes no messages meanwhile.
+        let _ = busy.recv_timeout(Duration::from_secs(60));
+    });
+    assert!(ready.recv().unwrap(), "the window is made");
+    let (found, answer) = mpsc::channel();
+    std::thread::spawn(move || {
+        let title = "nl-test-window-of-a-busy-thread";
+        let _ = found.send(find_own_window_by_title(title).is_some());
+    });
+    let answered = answer.recv_timeout(Duration::from_secs(20));
+    go.send(()).unwrap();
+    owner.join().unwrap();
+    assert_eq!(answered, Ok(true), "found, without an answer from its thread");
+}

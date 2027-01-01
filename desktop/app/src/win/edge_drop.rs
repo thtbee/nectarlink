@@ -57,13 +57,14 @@ use windows::{
                 CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
                 EVENT_SYSTEM_CAPTURESTART, GUITHREADINFO, GW_HWNDNEXT, GWL_EXSTYLE, GWL_STYLE, GetClassNameW,
                 GetCursorPos, GetDesktopWindow, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
-                GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-                GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsZoomed, KillTimer, LWA_ALPHA, MSG,
-                PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE, SW_SHOWNOACTIVATE,
-                SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetLayeredWindowAttributes,
-                SetTimer, SetWindowLongW, SetWindowPos, ShowWindow, TranslateMessage, WINEVENT_OUTOFCONTEXT,
-                WM_APP, WM_QUIT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, WS_THICKFRAME,
+                GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect,
+                GetWindowThreadProcessId, HWND_TOPMOST, InternalGetWindowText, IsIconic, IsZoomed, KillTimer,
+                LWA_ALPHA, MSG, PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE,
+                SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+                SetLayeredWindowAttributes, SetTimer, SetWindowLongW, SetWindowPos, ShowWindow,
+                TranslateMessage, WINEVENT_OUTOFCONTEXT, WM_APP, WM_QUIT, WM_TIMER, WNDCLASSEXW, WS_CAPTION,
+                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+                WS_POPUP, WS_THICKFRAME,
             },
         },
     },
@@ -1362,8 +1363,10 @@ fn pill_window_origin(
 
 fn window_title(hwnd: HWND) -> String {
     let mut buf = [0u16; 256];
+    // Not `GetWindowTextW`: for a window of this app on another thread, that waits
+    // until the thread answers, however long it's busy (#1923).
     // SAFETY: `buf` is a live mutable UTF-16 buffer.
-    let len = unsafe { GetWindowTextW(hwnd, &mut buf) };
+    let len = unsafe { InternalGetWindowText(hwnd, &mut buf) };
     if len <= 0 {
         return String::new();
     }
