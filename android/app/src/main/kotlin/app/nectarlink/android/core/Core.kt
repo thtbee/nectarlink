@@ -457,6 +457,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** The mDNS addresses the running node was given, or null for a node not told yet. */
     @Volatile private var mdnsTold: List<String>? = null
+
+    /** The same for the addresses of the phone's own hotspot. */
+    @Volatile private var hotspotTold: List<String>? = null
     private var giveUpCheck: Job? = null
 
     /** Whether the phone's own network changed since the last settled burst, not just its tethering. */
@@ -740,6 +743,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             up
         } ?: return
         mdnsTold = null
+        hotspotTold = null
         val interactive = context.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
         screenInteractive = interactive
         if (!interactive) {
@@ -2357,9 +2361,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             runCatching { node.setLanAddresses(current.mdnsAddresses) }
             mdnsTold = current.mdnsAddresses
         }
+        if (node != null && current.hotspotAddresses != hotspotTold) {
+            runCatching { node.setHotspotAddresses(current.hotspotAddresses) }
+            hotspotTold = current.hotspotAddresses
+        }
         // A hotspot or tethering that started or stopped changes no default
         // network, but iroh still has to pick up (or drop) its address.
-        val recheck = node != null && current.mdnsAddresses != previous.mdnsAddresses
+        val recheck = node != null &&
+            (current.mdnsAddresses != previous.mdnsAddresses || current.hotspotAddresses != previous.hotspotAddresses)
         if (recheck) scope.launch { runCatching { node.networkChanged() } }
         // Known networks only judges the network the phone is on. With only
         // mobile data that's none, so a PC on the hotspot or cable is always

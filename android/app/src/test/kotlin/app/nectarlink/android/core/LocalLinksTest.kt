@@ -261,7 +261,13 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
+            LocalLinks(
+                local = true,
+                mdnsAddresses = listOf("10.93.157.144"),
+                wifi = false,
+                onOwnHotspot = true,
+                hotspotAddresses = listOf("10.93.157.144"),
+            ),
             links,
         )
     }
@@ -283,7 +289,13 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144"), wifi = false, onOwnHotspot = true),
+            LocalLinks(
+                local = true,
+                mdnsAddresses = listOf("10.93.157.144"),
+                wifi = false,
+                onOwnHotspot = true,
+                hotspotAddresses = listOf("10.93.157.144"),
+            ),
             links,
         )
     }
@@ -311,7 +323,13 @@ class LocalLinksTest {
 
         val links = LocalLinks.classify(networks, interfaces)
         assertEquals(
-            LocalLinks(local = true, mdnsAddresses = listOf("10.93.157.144", "192.168.1.20"), wifi = true),
+            LocalLinks(
+                local = true,
+                mdnsAddresses = listOf("10.93.157.144", "192.168.1.20"),
+                wifi = true,
+                // Not the Wi-Fi it shares: a PC there is on that network as any other.
+                hotspotAddresses = listOf("10.93.157.144"),
+            ),
             links,
         )
     }
@@ -359,6 +377,7 @@ class LocalLinksTest {
                 mdnsAddresses = listOf("172.20.10.1", "192.168.71.1"),
                 wifi = false,
                 onOwnHotspot = true,
+                hotspotAddresses = listOf("172.20.10.1", "192.168.71.1"),
             ),
             links,
         )
