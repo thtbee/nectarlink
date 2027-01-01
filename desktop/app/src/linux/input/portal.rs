@@ -149,32 +149,7 @@ impl RemoteDesktopPortal {
             if !allowed() {
                 return;
             }
-            let left = i32::from(BTN_LEFT);
-            match input {
-                // One pointer, as everywhere on this PC (`mirror.touch.multi` isn't offered).
-                MirrorInput::Touch { action, x, y, pointer: 0 } => match action {
-                    TouchAction::Down if !state.held_left && self.move_absolute(x, y) => {
-                        // A failed reply can still mean the down event was sent.
-                        state.held_left = true;
-                        self.button(left, true);
-                    }
-                    TouchAction::Move if state.held_left => {
-                        self.move_absolute(x, y);
-                    }
-                    TouchAction::Up if state.held_left => {
-                        self.move_absolute(x, y);
-                        state.held_left = !self.button(left, false);
-                    }
-                    _ => {}
-                },
-                MirrorInput::Scroll { x, y, dx, dy, .. } => {
-                    let (nx, ny) = state.accumulate_scroll(dx, dy);
-                    if (nx != 0 || ny != 0) && self.move_absolute(x, y) {
-                        self.scroll(nx, ny);
-                    }
-                }
-                _ => {}
-            }
+            state.follow_finger(self, input);
         });
     }
 
@@ -185,32 +160,13 @@ impl RemoteDesktopPortal {
         mouse: nectarlink_core::MirrorMouse,
         allowed: impl FnOnce() -> bool + Send,
     ) {
-        use nectarlink_core::MirrorMouse;
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
             let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
-            let placed = self.move_absolute(mouse.x, mouse.y);
-            for (held, bit, code) in [
-                (&mut state.held_left, MirrorMouse::LEFT, BTN_LEFT),
-                (&mut state.held_right, MirrorMouse::RIGHT, BTN_RIGHT),
-                (&mut state.held_middle, MirrorMouse::MIDDLE, BTN_MIDDLE),
-            ] {
-                let down = mouse.buttons & bit != 0;
-                if down && !*held && placed {
-                    // A failed reply can still mean the down event was sent.
-                    *held = true;
-                    self.button(i32::from(code), true);
-                } else if !down && *held {
-                    *held = !self.button(i32::from(code), false);
-                }
-            }
-            let (nx, ny) = state.accumulate_scroll(mouse.dx, mouse.dy);
-            if (nx != 0 || ny != 0) && placed {
-                self.scroll(nx, ny);
-            }
+            state.follow_mouse(self, mouse);
         });
     }
 
@@ -220,12 +176,7 @@ impl RemoteDesktopPortal {
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
             let Some(state) = pointer.as_mut() else { return true };
-            let mut released = true;
-            for (held, code) in
-                [(state.held_left, BTN_LEFT), (state.held_right, BTN_RIGHT), (state.held_middle, BTN_MIDDLE)]
-            {
-                released &= !held || self.button(i32::from(code), false);
-            }
+            let released = state.let_go(self);
             if retire {
                 *pointer = None;
             } else if released {
@@ -305,6 +256,22 @@ impl RemoteDesktopPortal {
                 &(&self.session_path, &opts, keysym, state),
             )
             .is_ok()
+    }
+}
+
+impl screen_pointer::ScreenPointer for RemoteDesktopPortal {
+    const HOVERS: bool = false;
+
+    fn put(&self, x: f32, y: f32) -> bool {
+        self.move_absolute(x, y)
+    }
+
+    fn press(&self, button: u16, down: bool) -> bool {
+        self.button(i32::from(button), down)
+    }
+
+    fn wheel(&self, nx: i32, ny: i32) -> bool {
+        self.scroll(nx, ny)
     }
 }
 

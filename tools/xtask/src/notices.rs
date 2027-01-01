@@ -200,15 +200,24 @@ pub fn run(args: &[&str]) -> Result<()> {
         {
             write_layer_shell(&mut text, &root)?;
         }
-        let protocol = include_str!("../../../desktop/app/cpp/protocols/hyprland-focus-grab-v1.xml");
-        let (_, copyright) = protocol.split_once("<copyright>").context("missing focus-grab license")?;
-        let (copyright, _) = copyright.split_once("</copyright>").context("invalid focus-grab license")?;
-        writeln!(
-            text,
-            "\nHyprland focus-grab protocol (BSD-3-Clause)\n-------------------------------------------"
-        )?;
-        for line in copyright.trim().lines() {
-            writeln!(text, "{}", line.trim_start())?;
+        for (title, protocol) in [
+            (
+                "Hyprland focus-grab protocol (BSD-3-Clause)",
+                include_str!("../../../desktop/app/cpp/protocols/hyprland-focus-grab-v1.xml"),
+            ),
+            (
+                "wlr virtual-pointer protocol (MIT)",
+                include_str!("../../../desktop/app/cpp/protocols/wlr-virtual-pointer-unstable-v1.xml"),
+            ),
+        ] {
+            let (_, copyright) =
+                protocol.split_once("<copyright>").with_context(|| format!("no license: {title}"))?;
+            let (copyright, _) =
+                copyright.split_once("</copyright>").with_context(|| format!("no license: {title}"))?;
+            writeln!(text, "\n{title}\n{}", "-".repeat(title.len()))?;
+            for line in copyright.trim().lines() {
+                writeln!(text, "{}", line.trim_start())?;
+            }
         }
     }
     write_libopus(&mut text)?;

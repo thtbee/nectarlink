@@ -86,14 +86,17 @@ pub fn displays(peer: &DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn release_screencast_pointer(peer: &DeviceId) {
-    let portal = ACTIVE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .filter(|s| s.peer == *peer && s.wayland.as_ref().is_some_and(|w| w.multiple_sources))
-        .and_then(|s| s.input_portal.clone());
+    let (portal, output) = {
+        let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(s) = active.as_ref().filter(|s| s.peer == *peer) else { return };
+        let several = s.wayland.as_ref().is_some_and(|w| w.multiple_sources);
+        (s.input_portal.clone().filter(|_| several), s.output_pointer.clone())
+    };
     if let Some(portal) = portal {
         portal.reset_screencast_pointer(false);
+    }
+    if let Some(output) = output {
+        output.let_go();
     }
 }
 
@@ -967,8 +970,9 @@ pub(crate) fn wayland_session() -> bool {
 #[cfg(target_os = "linux")]
 pub(crate) fn makes_phone_monitors() -> bool {
     wayland_session()
-        && std::env::var("XDG_CURRENT_DESKTOP")
-            .is_ok_and(|desktop| platform::screen_portal::makes_new_screens(&desktop))
+        && (platform::hyprland::session()
+            || std::env::var("XDG_CURRENT_DESKTOP")
+                .is_ok_and(|desktop| platform::screen_portal::makes_new_screens(&desktop)))
 }
 
 /// Whether the screen is shared from PipeWire rather than X11: through the
@@ -1641,6 +1645,9 @@ pub(super) fn run_wayland_session(
         pipewire_capture_installed(),
         "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
     );
+    // Hyprland makes a phone's monitor for the app, not for its portal. Declared before the
+    // portal, so it goes once nothing shows it any more.
+    let mut own_output = None;
     let mut portal = match platform::gamescope::screen_source() {
         Some(source) => {
             tracing::info!(node = source.node_id, serial = ?source.serial, size = ?source.size,
@@ -1655,6 +1662,12 @@ pub(super) fn run_wayland_session(
                 Some(monitor) if crate::pc_viewers::is_pc(&peer) => {
                     Wanted::ExtraMonitor { size: (monitor.width, monitor.height) }
                 }
+                Some(monitor) if platform::hyprland::session() => {
+                    let size = phone_monitor_size(monitor, options.max_size);
+                    let own = platform::hyprland_output::OwnOutput::make(size)
+                        .ok_or(platform::screen_portal::NoNewScreen)?;
+                    Wanted::Output { global: own_output.insert(own).global }
+                }
                 Some(monitor) => Wanted::PhoneMonitor {
                     size: (monitor.width, monitor.height),
                     input: remote_input_allowed(peer),
@@ -1666,7 +1679,14 @@ pub(super) fn run_wayland_session(
         ))?,
     };
     let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
+    // Its thread is about to end, and the monitor below may go only after this.
+    let pointer = {
+        let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)).and_then(|s| s.output_pointer.take())
+    };
+    drop(pointer);
     runtime.block_on(portal.close());
+    drop(own_output);
     result
 }
 
@@ -1701,15 +1721,20 @@ fn share_wayland(
             // Don't reuse a portal session that may still have the button held down.
             result = Err(anyhow::anyhow!("couldn't release the Wayland screen sharing pointer"));
         }
-        let next = {
+        let (next, pointer) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             let Some(active) = guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) else {
                 return Ok(());
             };
             active.video_ready = false;
             active.input_portal = None;
-            active.wayland.as_mut().and_then(|s| s.finish_capture(result.is_err()))
+            let pointer = active.output_pointer.take();
+            (active.wayland.as_mut().and_then(|s| s.finish_capture(result.is_err())), pointer)
         };
+        // A tap that's under way ends on the screen where it began.
+        if let Some(pointer) = pointer {
+            pointer.retire();
+        }
         result?;
         let Some(next) = next else { break };
         if portal.sources.len() == 1 && !portal.view_only {

@@ -945,7 +945,14 @@ fn hevc_is_never_encoded_in_software() {
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-    let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None, made: false };
+    let source = ScreenSource {
+        id: 11,
+        node_id: 57,
+        serial: Some(4_294_967_296),
+        size: None,
+        made: false,
+        output: None,
+    };
     let legacy = pipewire_target(source, false);
     assert_eq!(legacy, "path=57");
     let target = pipewire_target(source, true);
@@ -994,7 +1001,7 @@ fn wayland_capture_reads_the_stream_through_the_portal_connection() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_new_screen_is_asked_for_at_the_viewers_size_only_where_that_works() {
-    let made = ScreenSource { id: 11, node_id: 57, serial: None, size: None, made: true };
+    let made = ScreenSource { id: 11, node_id: 57, serial: None, size: None, made: true, output: None };
     let kde = ScreenSource { size: Some((1920, 1080)), ..made };
     let size = (2560, 1600);
     assert_eq!(size_to_ask(made, size, "ubuntu:GNOME"), Some(size));
@@ -1015,9 +1022,24 @@ fn a_new_screen_is_asked_for_at_the_viewers_size_only_where_that_works() {
 #[cfg(target_os = "linux")]
 #[test]
 fn wayland_selects_only_current_approved_ids() {
-    let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
-    let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)), made: false };
-    let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None, made: false };
+    let a = ScreenSource {
+        id: 11,
+        node_id: 85,
+        serial: None,
+        size: Some((2560, 1440)),
+        made: false,
+        output: None,
+    };
+    let b = ScreenSource {
+        id: 12,
+        node_id: 92,
+        serial: Some(1024),
+        size: Some((1440, 2560)),
+        made: false,
+        output: None,
+    };
+    let missing_size =
+        ScreenSource { id: 13, node_id: 93, serial: None, size: None, made: false, output: None };
     assert!(wayland_displays(&[missing_size, a, b]).is_empty());
     assert_eq!(wayland_displays(&[a, missing_size]).len(), 1);
     let displays = wayland_displays(&[a, missing_size, b]);
@@ -1068,10 +1090,18 @@ fn only_the_current_viewer_lists_the_wayland_grant() {
         run: None,
         video_ready: false,
         input_portal: None,
+        output_pointer: None,
         wayland: Some(WaylandSelection::default()),
     };
     assert!(active.displays_for(&viewer).is_empty(), "not granted");
-    let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)), made: false };
+    let source = ScreenSource {
+        id: 11,
+        node_id: 85,
+        serial: None,
+        size: Some((2560, 1440)),
+        made: false,
+        output: None,
+    };
     active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
     assert_eq!(active.displays_for(&viewer).len(), 1);
     assert!(active.displays_for(&other).is_empty());
@@ -1816,6 +1846,8 @@ fn says_why_a_phones_input_is_not_applied() {
             area: None,
             #[cfg(target_os = "linux")]
             input_portal: None,
+            #[cfg(target_os = "linux")]
+            output_pointer: None,
             #[cfg(target_os = "linux")]
             wayland: None,
         };

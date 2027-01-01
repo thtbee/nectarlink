@@ -785,6 +785,8 @@ fn main() -> ExitCode {
     notifications::clear_cached_images_at(&data_dir);
     // The check ends by itself, and mustn't open another copy.
     if !options.ui_check {
+        #[cfg(target_os = "linux")]
+        platform::hyprland_output::clean_up();
         core_stop::watch(
             data_dir.clone(),
             core_stop::Started {
@@ -1198,6 +1200,9 @@ fn main() -> ExitCode {
     // A screen zoomed from the phone goes back to its normal size.
     magnifier::reset();
     quit.at(Step::Webcam);
+    // Windows on a monitor that nobody sees would be hard to find.
+    #[cfg(target_os = "linux")]
+    platform::hyprland_output::shutdown();
     webcam::shutdown();
     phone_mic::shutdown();
     iphone_calls::shutdown();

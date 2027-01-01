@@ -65,6 +65,7 @@ pub(crate) fn screen_source() -> Option<ScreenSource> {
         serial: node.serial,
         size: node.size,
         made: false,
+        output: None,
     })
 }
 

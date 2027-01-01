@@ -96,6 +96,9 @@ struct ActiveSession {
     area: Option<RECT>,
     #[cfg(target_os = "linux")]
     input_portal: Option<Arc<platform::input::RemoteDesktopPortal>>,
+    /// The app's own pointer on the monitor shown, where the portal has no remote control.
+    #[cfg(target_os = "linux")]
+    output_pointer: Option<Arc<platform::input::OutputPointer>>,
     #[cfg(target_os = "linux")]
     wayland: Option<WaylandSelection>,
 }
@@ -456,6 +459,8 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             #[cfg(target_os = "linux")]
             input_portal: None,
             #[cfg(target_os = "linux")]
+            output_pointer: None,
+            #[cfg(target_os = "linux")]
             wayland: use_portal.then(|| WaylandSelection {
                 monitor: options.monitor.is_some(),
                 ..WaylandSelection::default()
@@ -649,7 +654,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         return;
     }
     #[cfg(target_os = "linux")]
-    let (input_portal, scoped_pointer);
+    let (input_portal, scoped_pointer, output_pointer);
     {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         let refused = input_refusal(guard.as_ref(), peer);
@@ -659,14 +664,25 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         };
         #[cfg(target_os = "linux")]
         {
-            scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
-                && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
+            let points = matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
+            scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources) && points;
             input_portal = active.input_portal.clone();
+            output_pointer = active.output_pointer.clone().filter(|_| points);
         }
         // Taps go to the screen this session shows, whatever another
         // session set before it.
         #[cfg(windows)]
         platform::input::set_absolute_area(active.area);
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(pointer) = output_pointer {
+        if !remote_input_allowed(*peer) {
+            dropped(peer, "remote_input_off");
+            return;
+        }
+        let _ = crate::input_share::enter_remote(*peer);
+        pointer.finger(input, || output_still_here(peer, &pointer));
+        return;
     }
     #[cfg(target_os = "linux")]
     if scoped_pointer {
@@ -744,7 +760,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
 /// Another PC's mouse on the screen it sees here (`Platform::mirror_mouse`).
 pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
     #[cfg(target_os = "linux")]
-    let (input_portal, scoped_pointer);
+    let (input_portal, scoped_pointer, output_pointer);
     {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         let refused = input_refusal(guard.as_ref(), peer);
@@ -756,6 +772,7 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
         {
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources);
             input_portal = active.input_portal.clone();
+            output_pointer = active.output_pointer.clone();
         }
         // On the screen this session shows, as in `handle_input`.
         #[cfg(windows)]
@@ -791,8 +808,10 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
     }
     #[cfg(target_os = "linux")]
     {
-        // Several monitors shared: only the portal knows which one this is.
-        if scoped_pointer {
+        if let Some(pointer) = output_pointer {
+            pointer.mouse(mouse, || output_still_here(peer, &pointer));
+        } else if scoped_pointer {
+            // Several monitors shared: only the portal knows which one this is.
             if let Some(portal) = input_portal.as_ref() {
                 portal.screencast_mouse(mouse, || pointer_still_here(peer, portal));
             }
@@ -812,6 +831,16 @@ fn pointer_still_here(peer: &DeviceId, portal: &Arc<platform::input::RemoteDeskt
     remote_input_allowed(*peer)
         && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
             s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, portal))
+                && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
+        })
+}
+
+/// The same for the monitor that `pointer` is for.
+#[cfg(target_os = "linux")]
+fn output_still_here(peer: &DeviceId, pointer: &Arc<platform::input::OutputPointer>) -> bool {
+    remote_input_allowed(*peer)
+        && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
+            s.output_pointer.as_ref().is_some_and(|current| Arc::ptr_eq(current, pointer))
                 && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
         })
 }
@@ -1312,6 +1341,11 @@ impl<'a> ScreenShare<'a> {
             }
             .copied()
             .ok_or_else(|| anyhow::anyhow!("that monitor isn't shared in this Wayland session"))?;
+            // One made for a phone has the phone's shape, also after it turned.
+            let fitted = options.monitor.filter(|_| portal.own_output).and_then(|monitor| {
+                platform::hyprland_output::fit(phone_monitor_size(monitor, options.max_size))
+            });
+            let source = ScreenSource { size: fitted.or(source.size), ..source };
             // Only NVIDIA's worker keeps the picture on the GPU: any other way it's
             // copied and converted here, which past 2560 is too slow for a monitor.
             #[cfg(linux_gst_nvenc)]
@@ -1335,6 +1369,7 @@ impl<'a> ScreenShare<'a> {
                     // A screen made at the size asked for has that one: the portal doesn't say it.
                     let sized = ScreenSource { size: ask_size.or(source.size), ..source };
                     active.input_portal = portal.input_portal(sized);
+                    active.output_pointer = source.output.and_then(platform::input::OutputPointer::on);
                 }
             }
             let target = pipewire_target(source, pipewire_source_property("target-object"));
@@ -2574,6 +2609,12 @@ impl<'a> ScreenShare<'a> {
 /// The longer side a viewer's request may get, where the GPU encodes it.
 fn monitor_edge(options: &MirrorStart) -> u32 {
     if options.monitor.is_some() { MAX_MONITOR_EDGE } else { MAX_PC_SCREEN_EDGE }
+}
+
+/// The size of a monitor made for a phone: as large as the picture it gets.
+#[cfg(target_os = "linux")]
+fn phone_monitor_size(monitor: nectarlink_core::MirrorMonitor, max_size: u32) -> (u32, u32) {
+    dimensions_within(monitor.width, monitor.height, max_size, MAX_PC_SCREEN_EDGE)
 }
 
 /// What a failed encode reports.

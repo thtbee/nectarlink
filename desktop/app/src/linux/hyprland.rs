@@ -262,7 +262,7 @@ pub(crate) fn size_commands(api: Api, client: &Client, width: i32, height: i32) 
 /// instance signature or a stuck socket would otherwise hold the placement up.
 const HYPRCTL_TIMEOUT: Duration = Duration::from_secs(2);
 
-fn hyprctl(args: &[&str]) -> Option<String> {
+pub(super) fn hyprctl(args: &[&str]) -> Option<String> {
     let out = super::run_cmd_timeout("hyprctl", args, HYPRCTL_TIMEOUT)?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
@@ -302,7 +302,7 @@ pub(crate) fn api_without_lua(version: Option<(u32, u32)>) -> Api {
 /// Which way this Hyprland takes commands: only one that takes Lua has `eval`.
 /// Kept once Hyprland answered; `None` while `hyprctl` doesn't, so a slow
 /// moment (such as a config reload) is asked again next time.
-fn api() -> Option<Api> {
+pub(super) fn api() -> Option<Api> {
     static API: OnceLock<Api> = OnceLock::new();
     if let Some(api) = API.get() {
         return Some(*api);
