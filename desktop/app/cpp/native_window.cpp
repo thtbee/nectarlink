@@ -43,6 +43,9 @@ extern "C" void nectarlink_note_main_open(int64_t built_ms, int64_t shown_ms, in
 #ifdef _WIN32
 // win/badge.rs: the taskbar button was made, so it gets its badge.
 extern "C" void nl_win_taskbar_button_created();
+// win/window_stuck.rs: returns once Windows has drawn what was presented, or
+// after a tenth of a second.
+extern "C" void nl_win_wait_until_drawn();
 #endif
 
 #ifdef _WIN32
@@ -135,6 +138,16 @@ constexpr bool supportsSystemBackdrop(DWORD build)
 static_assert(!supportsSystemBackdrop(19045));
 static_assert(!supportsSystemBackdrop(22000));
 static_assert(supportsSystemBackdrop(22621));
+
+// Whether the thread of another app's window takes messages. One that may not be
+// asked (an administrator's) counts as answering.
+bool answersSoon(HWND hwnd)
+{
+    constexpr UINT kAnswerMs = 200;
+    SetLastError(ERROR_SUCCESS);
+    return SendMessageTimeoutW(hwnd, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, kAnswerMs, nullptr) != 0
+        || GetLastError() != ERROR_TIMEOUT;
+}
 
 // The resize border along all four sides: the client area reaches under it.
 constexpr long resizeHit(POINT pt, RECT client, int border)
@@ -844,8 +857,8 @@ void NativeWindow::endHold(bool forced)
         return;
     if (!forced) {
         // The frame was handed to DWM: once this returns, it has put it
-        // together. The guard still watches, in case it doesn't return.
-        DwmFlush();
+        // together, or takes too long to wait for.
+        nl_win_wait_until_drawn();
     }
     if (handle() && !setCloaked(hwndOf(this), false)) {
         m_holdTimer.start(100);
@@ -977,6 +990,12 @@ void NativeWindow::bringToFront()
     const HWND foreground = GetForegroundWindow();
     // Not with an app that stopped answering: this window would wait for it.
     if (foreground && IsHungAppWindow(foreground)) {
+        flash();
+        return;
+    }
+    // Windows calls it hung only after 5 s: one that doesn't answer now isn't
+    // waited for either (#1923).
+    if (foreground && !answersSoon(foreground)) {
         flash();
         return;
     }
