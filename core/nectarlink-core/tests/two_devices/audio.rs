@@ -655,6 +655,8 @@ async fn pc_audio_that_waited_too_long_is_not_sent() {
 /// on meanwhile, and a stop that comes then still runs after the start.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_start_of_a_calls_sound_holds_nothing_up_and_is_stopped_after_it() {
+    use nectarlink_core::CallState;
+
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO]).await;
     pair_qr(&mut pc, &mut phone).await;
