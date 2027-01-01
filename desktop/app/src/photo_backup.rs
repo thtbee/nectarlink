@@ -174,6 +174,10 @@ pub struct Retry {
     pub next_ms: i64,
     /// The user was told the backup couldn't save some items.
     pub told: bool,
+    /// The photo is saved, and only a Live Photo's video is missing. Nothing to tell the user:
+    /// the phone may never give it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub only_video: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -875,7 +879,7 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                         // again later, less and less often.
                         let live = item.live && files > 1;
                         if item.live && !live {
-                            record_failure(backup, &item.id, now_ms());
+                            record_no_video(backup, &item.id, now_ms());
                         } else {
                             backup.retries.remove(&item.id);
                         }
@@ -944,9 +948,15 @@ fn record_failure(backup: &mut DeviceBackup, id: &str, now_ms: i64) -> bool {
     retry.failures = retry.failures.saturating_add(1);
     let wait = i64::try_from(retry_wait(retry.failures).as_millis()).unwrap_or(i64::MAX);
     retry.next_ms = now_ms.saturating_add(wait);
-    let tell = retry.failures >= TELL_AFTER && !retry.told;
+    let tell = retry.failures >= TELL_AFTER && !retry.told && !retry.only_video;
     retry.told |= tell;
     tell
+}
+
+/// The same for a Live Photo that came without its video.
+fn record_no_video(backup: &mut DeviceBackup, id: &str, now_ms: i64) {
+    backup.retries.entry(id.to_owned()).or_default().only_video = true;
+    record_failure(backup, id, now_ms);
 }
 
 /// Whether `id` is still waiting to be tried again. A wait that ends further
@@ -1759,7 +1769,7 @@ fn state_for_phone(b: Option<&DeviceBackup>, activity: Option<&Activity>, wanted
         videos: b.videos,
         left,
         copied: count(b.done.len()),
-        held: count(b.retries.len()),
+        held: count(b.retries.values().filter(|retry| !retry.only_video).count()),
         finished: (b.finished_ms > 0).then_some(b.finished_ms / 1_000),
     }
 }
@@ -2293,6 +2303,23 @@ mod tests {
         assert!(search.complete);
         search.looked_at_everything(&mut b, 1);
         assert_eq!(b.retries.keys().collect::<Vec<_>>(), ["there"]);
+    }
+
+    #[test]
+    fn a_live_photo_without_its_video_is_asked_for_again_and_isnt_held_back() {
+        let mut b = DeviceBackup { enabled: true, videos: true, ..Default::default() };
+        b.done.insert("a".into(), Done { size: 10, listed: None, edited: None, live: false });
+        for _ in 0..=TELL_AFTER {
+            record_no_video(&mut b, "a", 0);
+        }
+        assert!(!b.retries["a"].told, "the photo is saved");
+        assert_eq!(state_for_phone(Some(&b), Some(&Activity::Idle), true).held, 0);
+        assert!(waiting_to_retry(&b.retries, "a", 1));
+        let page = [PhotoItem { live: true, ..item("a", 3, false) }];
+        assert!(new_on_page(&page, &b.done, &left_for_later(&b, 1), true).0.is_empty(), "not yet");
+        assert_eq!(new_on_page(&page, &b.done, &left_for_later(&b, i64::MAX), true).0, page);
+        record_failure(&mut b, "other", 0);
+        assert_eq!(state_for_phone(Some(&b), Some(&Activity::Idle), true).held, 1);
     }
 
     #[test]
