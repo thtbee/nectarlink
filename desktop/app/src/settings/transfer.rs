@@ -30,7 +30,7 @@
 
 use serde_json::{Map, Value};
 
-use super::{Settings, Unknown, within_limits};
+use super::{Settings, within_limits};
 
 /// The file format this build writes and reads. A file from a newer one is
 /// refused whole: its keys may mean something else.
