@@ -24,11 +24,14 @@ import java.io.File
 /** From your PC: the last clip a PC sent, to copy again, and the last file, to open. */
 class FromPcWidgetProvider : BloomWidget() {
 
-    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?): RemoteViews {
+    override fun render(context: Context, id: Int, options: Bundle, state: CoreState?, config: WidgetConfig): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_from_pc)
         views.setOnClickPendingIntent(R.id.fp_root, Widgets.openApp(context))
-        val clip = lastClip(state)
-        val file = lastFile(state)
+        color(views, WidgetPaint.of(context, config.look, state?.activeMediaColor))
+        val rows = config.actionsOf(WidgetKind.FROM_PC)
+        val clip = if (WidgetAction.LAST_CLIP in rows) lastClip(state) else null
+        val file = if (WidgetAction.LAST_FILE in rows) lastFile(state) else null
+        largeText(context, views, options, rows = listOfNotNull(clip, file).size)
 
         views.setViewVisibility(R.id.fp_empty, if (clip == null && file == null) View.VISIBLE else View.GONE)
         if (clip == null) {
@@ -71,6 +74,40 @@ class FromPcWidgetProvider : BloomWidget() {
         return views
     }
 
+    /** With large text a row keeps its first line whole: the second goes, then where it's from. */
+    private fun largeText(context: Context, views: RemoteViews, options: Bundle, rows: Int) {
+        val text = Widgets.fontScale(context)
+        val height = Widgets.heightDp(options)
+        val room = if (text <= 1f || height <= 0 || rows == 0) {
+            Float.MAX_VALUE
+        } else {
+            (height - 24 - LINE_META_SP * text) / rows - 8
+        }
+        views.setInt(R.id.fp_clip_text, "setMaxLines", if (room >= (2 * LINE_SP + LINE_META_SP) * text) 2 else 1)
+        val meta = if (room >= (LINE_SP + LINE_META_SP) * text) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.fp_clip_meta, meta)
+        views.setViewVisibility(R.id.fp_file_meta, meta)
+    }
+
+    private fun color(views: RemoteViews, paint: WidgetPaint) {
+        paint.card(views)
+        paint.text(views, R.id.fp_title, WidgetPalette::primary)
+        paint.picture(views, R.id.fp_empty_fill, WidgetPalette::containerHigh)
+        paint.text(views, R.id.fp_empty_text, WidgetPalette::onSurfaceVariant)
+        paint.picture(views, R.id.fp_clip_fill, WidgetPalette::container)
+        paint.picture(views, R.id.fp_clip_icon, WidgetPalette::primary)
+        paint.text(views, R.id.fp_clip_text, WidgetPalette::onSurface)
+        paint.text(views, R.id.fp_clip_meta, WidgetPalette::onSurfaceVariant)
+        paint.picture(views, R.id.fp_clip_copy_fill, WidgetPalette::primaryContainer)
+        paint.text(views, R.id.fp_clip_copy_label, WidgetPalette::onPrimaryContainer)
+        paint.picture(views, R.id.fp_file_fill, WidgetPalette::container)
+        paint.picture(views, R.id.fp_file_icon, WidgetPalette::primary)
+        paint.text(views, R.id.fp_file_name, WidgetPalette::onSurface)
+        paint.text(views, R.id.fp_file_meta, WidgetPalette::onSurfaceVariant)
+        paint.picture(views, R.id.fp_file_open_fill, WidgetPalette::containerHigh)
+        paint.text(views, R.id.fp_file_open_label, WidgetPalette::onSurface)
+    }
+
     private fun meta(device: String, detail: String) = if (device.isBlank()) detail else "$device · $detail"
 
     private fun lastClip(state: CoreState?): ClipboardHistoryEntry? =
@@ -105,6 +142,10 @@ class FromPcWidgetProvider : BloomWidget() {
 
     private companion object {
         const val REQ_OPEN_FILE = 108
+
+        /** A line of a row's text and of the small line under it, at the usual text size. */
+        const val LINE_SP = 19
+        const val LINE_META_SP = 15
         val FILE_KINDS = setOf(TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING)
     }
 }

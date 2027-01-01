@@ -21,6 +21,7 @@ Item {
     signal picked(string id)
 
     readonly property alias flick: categoryRail
+    property int builtCount: 0
 
     function statusOf(id) {
         return statuses[id] || ({ kind: "", text: "" })
@@ -77,6 +78,30 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // The mark of the section that's shown.
+        Marker {
+            id: mark
+            objectName: "settingsNavMarker"
+            readonly property Item chosen: nav.builtCount >= 0 ? nav.itemFor(nav.currentSection) : null
+            at: chosen ? {
+                key: chosen.modelData.id,
+                x: Theme.fluent && LayoutMirroring.enabled ? chosen.width - 3 : 0,
+                y: chosen.parent.y + chosen.y + (Theme.fluent ? (chosen.height - 16) / 2 : 0),
+                width: Theme.fluent ? 3 : chosen.width,
+                height: Theme.fluent ? 16 : chosen.height
+            } : null
+            radius: Theme.fluent ? 1.5 : Theme.radiusMd
+            color: Theme.graphite ? Theme.surfaceContent
+                : (Theme.glass
+                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.72), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
+                    : (Theme.fluent ? Theme.primary : Theme.pageFill(Theme.secondaryContainer)))
+            GlassRim {
+                visible: Theme.glass && width > 0 && height > 0
+                radius: mark.radius
+                elevated: false
+            }
+        }
+
         Column {
             id: railCol
             width: parent.width
@@ -113,11 +138,14 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         text: railGroup.modelData.title
+                        height: linesHeight
                         Accessible.role: Accessible.Heading
                     }
 
                     Repeater {
                         id: sectionRows
+                        onItemAdded: nav.builtCount++
+                        onItemRemoved: nav.builtCount--
                         model: nav.categories.filter((c) => c.group === railGroup.modelData.id)
                         delegate: Rectangle {
                             id: navItem
@@ -140,34 +168,12 @@ Item {
                             onActiveFocusChanged: if (activeFocus) nav.reveal(navItem)
                             color: Theme.fluent
                                 ? (navMouse.pressed ? Theme.subtleFillTertiary : (selected || isHovered ? Theme.subtleFillSecondary : "transparent"))
-                                : selected
-                                ? (Theme.graphite ? Theme.surfaceContent
-                                    : (Theme.glass
-                                        ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.72), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
-                                        : Theme.pageFill(Theme.secondaryContainer)))
-                                : (isHovered
+                                // The marker behind it is its fill.
+                                : (isHovered && !selected
                                     ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.36)
                                         : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04))
                                     : "transparent")
 
-                            GlassRim {
-                                visible: Theme.glass && navItem.selected && width > 0 && height > 0
-                                radius: navItem.radius
-                                elevated: false
-                                strength: navItem.isHovered ? 1.25 : 1.0
-                                Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-                            }
-
-                            // Fluent: the accent pill of the selected item, as in WinUI's NavigationView.
-                            Rectangle {
-                                visible: Theme.fluent && navItem.selected
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 3
-                                height: navMouse.pressed ? 10 : 16
-                                radius: 1.5
-                                color: Theme.primary
-                            }
                             border.width: Theme.focusVisible(navItem) ? 2 : (Theme.graphite && selected ? 1 : 0)
                             border.color: Theme.focusVisible(navItem) ? Theme.primary : Theme.outlineVariant
 
@@ -206,6 +212,7 @@ Item {
                                 verbatim: true
                                 text: navItem.modelData.title
                                 color: navItem.fg
+                                Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight

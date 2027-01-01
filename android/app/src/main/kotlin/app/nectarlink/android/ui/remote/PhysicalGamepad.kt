@@ -70,11 +70,21 @@ internal data class GamepadOptions(
     val vibration: Boolean = true,
     /** Triggers go down as far as the finger slides, rather than fully at once. */
     val partway: Boolean = false,
+    /** It vibrates as games on the PC ask the controller to (#741). */
+    val rumble: Boolean = true,
+    /** How solid the pad is over the PC's picture, in percent, one of [VISIBILITIES]. */
+    val visibility: Int = 66,
+    /** How somebody arranged the Gamepad's parts, and those over the PC's picture, which has other room. */
+    val arrangement: PadArrangement = PadArrangement.USUAL,
+    val arrangementOverPicture: PadArrangement = PadArrangement.USUAL,
     /** The line that says how to hold it was there until the first touch. */
     val introSeen: Boolean = false,
 ) {
     companion object {
         val SIZES = PadLayout.SIZES.map { (it * 100).roundToInt() }
+
+        /** Faint, medium and strong. */
+        val VISIBILITIES = listOf(54, 66, 82)
     }
 }
 
@@ -88,6 +98,10 @@ internal object GamepadPrefs {
     internal const val SIZE = "gamepad_size"
     internal const val VIBRATION = "gamepad_vibration"
     internal const val PARTWAY = "gamepad_triggers_partway"
+    internal const val RUMBLE = "gamepad_rumble"
+    internal const val VISIBILITY = "gamepad_visibility"
+    internal const val ARRANGEMENT = "gamepad_arrangement"
+    internal const val ARRANGEMENT_OVER_PICTURE = "gamepad_arrangement_over_picture"
     private const val INTRO_SEEN = "gamepad_intro_seen"
 
     internal interface Store {
@@ -95,6 +109,8 @@ internal object GamepadPrefs {
         fun putBoolean(key: String, value: Boolean)
         fun getInt(key: String, default: Int): Int
         fun putInt(key: String, value: Int)
+        fun getString(key: String, default: String): String
+        fun putString(key: String, value: String)
     }
 
     private class SharedStore(context: Context) : Store {
@@ -103,6 +119,8 @@ internal object GamepadPrefs {
         override fun putBoolean(key: String, value: Boolean) = prefs.edit { putBoolean(key, value) }
         override fun getInt(key: String, default: Int): Int = prefs.getInt(key, default)
         override fun putInt(key: String, value: Int) = prefs.edit { putInt(key, value) }
+        override fun getString(key: String, default: String): String = prefs.getString(key, null) ?: default
+        override fun putString(key: String, value: String) = prefs.edit { putString(key, value) }
     }
 
     @Volatile
@@ -144,10 +162,16 @@ internal object GamepadPrefs {
 
     internal fun loadOptions(store: Store): GamepadOptions {
         val usual = GamepadOptions()
+        val vibration = store.getBoolean(VIBRATION, usual.vibration)
         return GamepadOptions(
             size = store.getInt(SIZE, usual.size).takeIf { it in GamepadOptions.SIZES } ?: usual.size,
-            vibration = store.getBoolean(VIBRATION, usual.vibration),
+            vibration = vibration,
             partway = store.getBoolean(PARTWAY, usual.partway),
+            // Somebody who turned the buttons' vibration off before there was rumble gets none.
+            rumble = store.getBoolean(RUMBLE, vibration),
+            visibility = store.getInt(VISIBILITY, usual.visibility).takeIf { it in GamepadOptions.VISIBILITIES } ?: usual.visibility,
+            arrangement = PadArrangement.read(store.getString(ARRANGEMENT, "")) ?: PadArrangement.USUAL,
+            arrangementOverPicture = PadArrangement.read(store.getString(ARRANGEMENT_OVER_PICTURE, "")) ?: PadArrangement.USUAL,
             introSeen = store.getBoolean(INTRO_SEEN, usual.introSeen),
         )
     }
@@ -156,6 +180,10 @@ internal object GamepadPrefs {
         store.putInt(SIZE, options.size)
         store.putBoolean(VIBRATION, options.vibration)
         store.putBoolean(PARTWAY, options.partway)
+        store.putBoolean(RUMBLE, options.rumble)
+        store.putInt(VISIBILITY, options.visibility)
+        store.putString(ARRANGEMENT, options.arrangement.write())
+        store.putString(ARRANGEMENT_OVER_PICTURE, options.arrangementOverPicture.write())
         store.putBoolean(INTRO_SEEN, options.introSeen)
     }
 

@@ -417,3 +417,20 @@ fn oversized_request_and_chunk_lines_are_rejected() {
     assert!(matches!(read_chunked_bytes(&mut reader, 1024), Err(BodyReadError::TooLarge)));
     writer.join().unwrap();
 }
+
+/// Finder deletes what a folder shows first. Its own files aren't shown and go with the
+/// folder; anything else that's still there came since, and stays.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_goes_only_once_nothing_else_is_in_it() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let trip = two.phone_root.path().join("Trip");
+    fs::create_dir(&trip).unwrap();
+    fs::write(trip.join(".DS_Store"), b"finder").unwrap();
+    fs::write(trip.join("new.txt"), b"came since").unwrap();
+    assert!(!remove_folder(&two.pc, two.phone_id, "Trip").await.unwrap());
+    assert!(trip.join("new.txt").exists() && trip.join(".DS_Store").exists());
+    fs::remove_file(trip.join("new.txt")).unwrap();
+    assert!(remove_folder(&two.pc, two.phone_id, "Trip").await.unwrap());
+    assert!(!trip.exists());
+    two.stop().await;
+}

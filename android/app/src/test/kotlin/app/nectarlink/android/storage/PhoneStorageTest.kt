@@ -154,6 +154,7 @@ class PhoneStorageTest {
         ) { it == "SanDiskUSB" }
         assertEquals(listOf("SD card", "SD card (2)", "SanDiskUSB (2)", "SD card (3)"), names.map { it.name })
         assertEquals(listOf(sd, other, usb, File("/storage/X")), names.map { it.dir })
+        assertEquals("not known yet", listOf(null, null, null, null), names.map { it.id })
     }
 
     @Test
@@ -551,5 +552,12 @@ class PhoneStorageTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun aDiskThatSaysNothingHasNoNumbers() {
+        val here = PhoneStorage.spaceOn(File(System.getProperty("java.io.tmpdir")!!))!!
+        assertTrue(here.total > 0uL && here.free <= here.total)
+        assertEquals(null, PhoneStorage.spaceOn(File("/nectarlink/isnt/there")))
     }
 }

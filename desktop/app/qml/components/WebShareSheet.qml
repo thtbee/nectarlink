@@ -170,6 +170,7 @@ Sheet {
         width: parent.width
         spacing: 16
 
+        Glides {}
         Txt {
             width: parent.width
             role: "headline"
@@ -279,6 +280,7 @@ Sheet {
             spacing: 10
             visible: sheet.writing && (sheet.live || !sheet.shown)
 
+            Glides {}
             Rectangle {
                 width: parent.width
                 height: 120
@@ -512,6 +514,7 @@ Sheet {
                 width: parent.width
                 spacing: 4
 
+                Glides {}
                 Item {
                     width: parent.width
                     height: Math.max(filesTitle.height, addButtons.height)
@@ -571,10 +574,13 @@ Sheet {
                           : qsTr("Nothing is shared now.")
                 }
                 Repeater {
-                    model: sheet.files
+                    model: SyncModel { rows: sheet.files }
                     delegate: Item {
                         id: fileRow
-                        required property var modelData
+                        required property string rid
+                        objectName: "webShareFile:" + rid
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         width: lists.width
                         height: 40
                         Icon {

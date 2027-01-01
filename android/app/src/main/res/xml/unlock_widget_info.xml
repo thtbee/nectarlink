@@ -4,6 +4,7 @@
 <!-- Unlock PC: one tile at 1x1 (#1341). Redrawn on changes, never on a timer. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:configure="app.nectarlink.android.widget.WidgetSetupActivity"
     android:description="@string/widget_unlock_description"
     android:initialLayout="@layout/widget_unlock"
     android:previewLayout="@layout/widget_unlock"
@@ -16,4 +17,5 @@
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     tools:targetApi="s" />

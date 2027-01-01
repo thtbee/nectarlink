@@ -8,6 +8,8 @@ QtObject {
     property string status: "ready"
     property string error: ""
     property string currentPage: "home"
+    property bool clearNotificationsAsked: false
+    property string replyAsked: ""
     property string highlightTarget: ""
     property int capsRevision: 0
     property bool notificationsPaused: false
@@ -23,10 +25,13 @@ QtObject {
     property int reopenAppCalls: 0
     function reopenApp() { reopenAppCalls++ }
     function noteMainWindow(shown) {}
+    function noteMainAsked() {}
+    function markSwitch(phase, pages) {}
     function collectsAtOnce() { return false }
     function stillForMs() { return 0 }
     property var workAreaForTest: null
-    function workArea() { return workAreaForTest }
+    // A new object each time, as the app gives one.
+    function workArea() { return workAreaForTest ? Object.assign({}, workAreaForTest) : workAreaForTest }
     // What's around Nectar Island (#949), set by the tests.
     property bool islandAwareForTest: false
     property int islandCoverForTest: 0
@@ -60,6 +65,7 @@ QtObject {
     function setMenuBarPanelShown(shown) { menuBarPanelShown = shown }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null
+    property string pendingDial: ""
     function textMatches(query, plain, names) {
         lastTextMatch = { query: query, plain: plain, names: names }
         const q = query.trim().toLocaleLowerCase()
@@ -93,6 +99,21 @@ QtObject {
     property bool onNiri: false
     property bool onHyprland: false
     property int placeIslandOnHyprlandCalls: 0
+    // The sizes asked of Hyprland.
+    property var hyprlandSizes: []
+    // The sizes the windows had as they asked.
+    property var hyprlandSizesFrom: []
+    function sizeOnHyprland(title, fromWidth, fromHeight, width, height) {
+        hyprlandSizesFrom = hyprlandSizesFrom.concat([Qt.size(fromWidth, fromHeight)])
+        hyprlandSizes = hyprlandSizes.concat([Qt.size(width, height)])
+    }
+    // What niri says of the app's windows; null: it doesn't answer.
+    property var niriFloatingForTest: null
+    signal niriWindowFound(string title, bool floating)
+    function lookOnNiri(title) {
+        if (niriFloatingForTest !== null)
+            Qt.callLater(() => niriWindowFound(title, niriFloatingForTest === true))
+    }
     function placeIslandOnHyprland(title, width, height, edge, position) { placeIslandOnHyprlandCalls++ }
     function featureState(device, feature) {
         if (feature === undefined)
@@ -257,7 +278,21 @@ QtObject {
     }
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
-    function unlockNeedsProgramFiles() { return false }
+    property bool needsProgramFiles: false
+    function unlockNeedsProgramFiles() { return needsProgramFiles }
+    property var secureDesktopEnabledFor: ({})
+    property bool secureDesktopNeedsProtectedFolderForTest: false
+    property var secureDesktopCalls: []
+    function secureDesktopEnabled(device) { return Boolean(secureDesktopEnabledFor[device]) }
+    function secureDesktopNeedsProtectedFolder() { return secureDesktopNeedsProtectedFolderForTest }
+    function setSecureDesktopEnabled(device, on) {
+        secureDesktopCalls = secureDesktopCalls.concat([{ device: device, on: on }])
+    }
+    signal secureDesktopResult(string device, string result)
+    property int secureDesktopOrphansForTest: 0
+    property int removeSecureDesktopOrphansCalls: 0
+    function secureDesktopOrphans() { return secureDesktopOrphansForTest }
+    function removeSecureDesktopOrphans() { removeSecureDesktopOrphansCalls++ }
     // Why a device can't unlock this PC, by device ID ("" when it can).
     property var unlockUnavailableFor: ({})
     property var unlockSetUpFor: ({})
@@ -282,6 +317,7 @@ QtObject {
     function askProximityOnPhone(deviceId) {}
     function canAskProximityOnPhone(deviceId) { return false }
     property int currentDevice: 0
+    property string selectedDeviceId: ""
     property string deviceName: "Desk PC"
     function hotspotNetwork(device) { return "" }
     function setHotspotNetwork(device, network) {}

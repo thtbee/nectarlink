@@ -9,6 +9,14 @@
 //! (`nectarlink.nsi`, `SignalCopies`) sets those of all numbers. Only SYSTEM
 //! and administrators may open them. One whose name somebody else took is
 //! never used: the copy takes the next number.
+//!
+//! A copy that's installed for one account only (#901) uses names of its own
+//! (`scope::events`), which that account's setup and updater may open too. Setup
+//! for everyone leaves it running.
+//!
+//! The other way round, a copy has an update wait that nobody asked for, by an
+//! event that's only there while somebody uses the PC again ([`hold_update`]).
+//! The update task looks for it right before it starts setup.
 
 #![allow(unsafe_code)]
 
@@ -26,10 +34,17 @@ use windows::{
     core::HSTRING,
 };
 
+use nectarlink_update::win::{current_user_sid, hold, scope};
+
 /// How many copies setup can ask; `nectarlink.nsi` has the same number.
 const NUMBERS: u32 = 32;
 /// SYSTEM and administrators may set it, nobody else may open it.
 const SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)";
+
+/// [`SDDL`], and with `sid` that account as well.
+fn sddl(sid: Option<&str>) -> String {
+    sid.map_or_else(|| SDDL.into(), |sid| format!("{SDDL}(A;;GA;;;{sid})"))
+}
 
 /// What setup wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +80,7 @@ fn new_event(name: &str) -> Option<HANDLE> {
     // SAFETY: a valid string and out pointer; `descriptor` is freed below.
     unsafe {
         ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            &HSTRING::from(SDDL),
+            &HSTRING::from(sddl(scope::only_me().then(current_user_sid).flatten().as_deref())),
             SDDL_REVISION_1,
             &mut descriptor,
             None,
@@ -91,6 +106,23 @@ fn new_event(name: &str) -> Option<HANDLE> {
         return None;
     }
     Some(event)
+}
+
+/// The update task starts no setup while this is there. It goes with this process.
+#[derive(Debug)]
+pub struct Hold(HANDLE);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        // SAFETY: we own the handle.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// Has the update task wait, `None` when another copy has it wait already. Any
+/// account may: it could turn automatic updates off for the PC just as well.
+pub fn hold_update() -> Option<Hold> {
+    new_event(&hold::name()).map(Hold)
 }
 
 fn events(prefix: &str) -> Option<Events> {
@@ -120,7 +152,7 @@ fn wait(events: &Events, millis: u32) -> Option<Asked> {
 
 /// Calls `make_way` (on a thread of its own) once setup asks.
 pub fn watch(make_way: impl FnOnce(Asked) + Send + 'static) {
-    let Some(events) = events(r"Global\NectarLink") else {
+    let Some(events) = events(&scope::events()) else {
         tracing::warn!("setup can't ask this copy to quit");
         return;
     };
@@ -138,11 +170,18 @@ pub fn watch(make_way: impl FnOnce(Asked) + Send + 'static) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nectarlink_update::win::hold::is_there;
     use windows::Win32::System::Threading::SetEvent;
 
     /// Not the real names, which would ask the copies running on this PC.
     fn prefix(name: &str) -> String {
         format!(r"Local\NectarLink.Test.{name}.{}", std::process::id())
+    }
+
+    #[test]
+    fn only_a_copy_of_its_own_lets_its_account_ask() {
+        assert_eq!(sddl(None), "D:P(A;;GA;;;SY)(A;;GA;;;BA)");
+        assert_eq!(sddl(Some("S-1-5-21-7")), "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;S-1-5-21-7)");
     }
 
     #[test]
@@ -158,6 +197,19 @@ mod tests {
         // SAFETY: as above.
         unsafe { SetEvent(first.quit) }.unwrap();
         assert_eq!(wait(&first, 0), Some(Asked::Quit));
+    }
+
+    #[test]
+    fn an_update_waits_only_as_long_as_somebody_holds_it() {
+        // As the update task opens it, but by its own maker, who may too.
+        let name = format!("{}.UpdateWaits", prefix("hold"));
+        assert!(!is_there(&name));
+        // SAFETY: a valid name. With the maker's own rights, as this test isn't SYSTEM.
+        let hold = Hold(unsafe { CreateEventW(None, false, false, &HSTRING::from(name.as_str())) }.unwrap());
+        assert!(is_there(&name));
+        assert!(new_event(&name).is_none(), "one is enough");
+        drop(hold);
+        assert!(!is_there(&name));
     }
 
     #[test]

@@ -25,6 +25,7 @@ SettingsSection {
         width: parent.width
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.download
@@ -32,7 +33,8 @@ SettingsSection {
                 description: Updater.updateStatus.length > 0
                              ? Updater.updateStatus
                              : !Updater.canUpdate
-                             ? qsTranslate("SettingsPage", "This copy doesn't update itself. The installer version does.")
+                             // No Mac app updates itself, however it was installed.
+                             ? page.onMac ? "" : qsTranslate("SettingsPage", "This copy doesn't update itself. The installer version does.")
                              : Updater.updateCheckedAt > 0
                              ? qsTranslate("SettingsPage", "Last checked %1").arg(new Date(Updater.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                              : qsTranslate("SettingsPage", "Not checked yet.")
@@ -62,6 +64,25 @@ SettingsSection {
                         onClicked: Updater.updateVersion.length > 0
                                    ? Updater.installUpdate() : Updater.checkForUpdates()
                     }
+                }
+            }
+            Divider { width: parent.width; visible: onlyMeRow.visible }
+            // Installed without an administrator (#901): some of it needs one after all.
+            ListRow {
+                id: onlyMeRow
+                objectName: "onlyMeRow"
+                width: parent.width
+                visible: Updater.onlyMe
+                iconPath: StrokeIcons.settingsLock
+                title: qsTranslate("SettingsPage", "Installed only for you")
+                description: qsTranslate("SettingsPage", "Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.")
+                Button {
+                    objectName: "forEveryoneButton"
+                    text: qsTranslate("SettingsPage", "Install for everyone…")
+                    variant: "tonal"
+                    size: "sm"
+                    enabled: !Updater.updateBusy
+                    onClicked: Updater.installForEveryone()
                 }
             }
             Divider { width: parent.width; visible: lastUpdateRow.visible }

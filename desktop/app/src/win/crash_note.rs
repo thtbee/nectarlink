@@ -5,7 +5,8 @@
 //! (`crash_events`) names only the module and the offset it stopped at; this
 //! adds what makes the crash readable with the build's symbols: the code, the
 //! address it touched (as null plus an offset, or a module plus an offset),
-//! the thread's name and the stack as module plus offset, innermost first.
+//! the thread's name and the stack as module plus offset, innermost first: the
+//! calls that led straight to the crash, and those the thread began with.
 //! Never memory contents, never a raw pointer.
 //!
 //! It runs as the process's unhandled-exception filter, so on a thread
@@ -44,12 +45,17 @@ use windows::Win32::{
     },
 };
 
-/// The most collapsed stack frames noted.
-const MAX_FRAMES: usize = 16;
-/// The most raw unwind steps taken while collapsing repeated frames, so a deep
-/// recursion or broken stack can't spin forever.
+/// The collapsed stack frames noted from where it crashed, and from where the
+/// thread began: what's between them in a deep stack is mostly Qt calling itself.
+/// Together they're what a record keeps (`crash_events::MAX_FRAMES`).
 #[cfg(any(target_arch = "x86_64", test))]
-const MAX_WALK_STEPS: usize = 256;
+const INNERMOST: usize = 10;
+#[cfg(any(target_arch = "x86_64", test))]
+const OUTERMOST: usize = 6;
+/// The most raw unwind steps taken, so a broken stack can't spin for long. Enough
+/// for the outermost frames of a recursion that used up its stack.
+#[cfg(any(target_arch = "x86_64", test))]
+const MAX_WALK_STEPS: usize = 65_536;
 /// Below this an address is a null pointer plus an offset: Windows never
 /// maps the first 64 KB.
 const NULL_REGION: usize = 0x1_0000;
@@ -287,8 +293,8 @@ pub fn note_fatal(cause: &str) {
     }
     // SAFETY: walks this thread's live stack from a captured context.
     unsafe {
-        walk_current(here.stack, |pc, count| {
-            format_frame(&mut line, pc, count);
+        walk_current(here.stack, |noted| {
+            format_frame(&mut line, noted);
             file.write(&mut line);
         });
     }
@@ -356,8 +362,8 @@ unsafe fn note(info: *const EXCEPTION_POINTERS, crashed: &Crashed) {
     }
     // SAFETY: `info` is that thread's crash, as `note` requires.
     unsafe {
-        walk(info, crashed.stack, |pc, count| {
-            format_frame(&mut line, pc, count);
+        walk(info, crashed.stack, |noted| {
+            format_frame(&mut line, noted);
             file.write(&mut line);
         })
     };
@@ -510,74 +516,93 @@ fn thread_name(line: &mut Line, thread: *mut c_void) {
     unsafe { LocalFree(name.cast()) };
 }
 
+/// What the note says of the stack, line by line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Noted {
+    /// A return address, and how often it's there in a row.
+    Frame(usize, usize),
+    /// So many frames that aren't noted.
+    #[cfg(any(target_arch = "x86_64", test))]
+    Skipped(usize),
+}
+
 /// Formats one `frame` line into `line`, appending ` x<count>` when a run of
-/// identical return addresses was collapsed (`count > 1`).
-fn format_frame(line: &mut Line, pc: usize, count: usize) {
-    line.push_str("frame ");
-    place(line, pc);
-    if count > 1 {
-        let _ = write!(line, " x{count}");
+/// identical return addresses was collapsed (`count > 1`), or a `skipped` line.
+fn format_frame(line: &mut Line, noted: Noted) {
+    match noted {
+        Noted::Frame(pc, count) => {
+            line.push_str("frame ");
+            place(line, pc);
+            if count > 1 {
+                let _ = write!(line, " x{count}");
+            }
+        }
+        #[cfg(any(target_arch = "x86_64", test))]
+        Noted::Skipped(count) => {
+            let _ = write!(line, "skipped {count}");
+        }
     }
     line.push(b'\n');
 }
 
-/// Collapses runs of consecutive identical return addresses into `(pc, count)`
-/// pairs without allocating, keeping at most `max_frames` collapsed frames so
-/// recursive teardowns don't crowd out their callers (#1483).
+/// Collapses runs of consecutive identical return addresses into one frame each
+/// without allocating, so recursive teardowns don't crowd out their callers
+/// (#1483). The first [`INNERMOST`] are passed on as they come, as nobody knows how
+/// far the walk gets, and the last [`OUTERMOST`] once it's over.
 #[cfg(any(target_arch = "x86_64", test))]
 struct FrameCollapser {
-    max_frames: usize,
-    emitted: usize,
     pending: Option<(usize, usize)>,
+    /// Finished runs so far.
+    runs: usize,
+    /// The last runs after the innermost ones, each at its number modulo the length.
+    outer: [(usize, usize); OUTERMOST],
 }
 
 #[cfg(any(target_arch = "x86_64", test))]
 impl FrameCollapser {
-    fn new(max_frames: usize) -> Self {
-        Self { max_frames, emitted: 0, pending: None }
+    fn new() -> Self {
+        Self { pending: None, runs: 0, outer: [(0, 0); OUTERMOST] }
     }
 
-    /// Feeds the next unwound return address, emitting the finished run when
-    /// the address changes. Returns `false` once `max_frames` collapsed frames
-    /// have been emitted and the walk can stop.
-    fn push(&mut self, pc: usize, mut emit: impl FnMut(usize, usize)) -> bool {
-        if self.emitted >= self.max_frames {
-            return false;
-        }
-        match self.pending {
-            Some((prev, count)) if prev == pc => {
-                self.pending = Some((prev, count.saturating_add(1)));
-                true
-            }
-            Some((prev, count)) => {
-                emit(prev, count);
-                self.emitted += 1;
-                if self.emitted >= self.max_frames {
-                    self.pending = None;
-                    false
-                } else {
-                    self.pending = Some((pc, 1));
-                    true
-                }
-            }
-            None => {
-                self.pending = Some((pc, 1));
-                true
-            }
-        }
-    }
-
-    /// Emits any final in-progress run once the walk stops.
-    fn finish(mut self, mut emit: impl FnMut(usize, usize)) {
-        if self.emitted < self.max_frames
-            && let Some((pc, count)) = self.pending.take()
+    /// Feeds the next unwound return address.
+    fn push(&mut self, pc: usize, emit: impl FnMut(Noted)) {
+        if let Some((last, count)) = &mut self.pending
+            && *last == pc
         {
-            emit(pc, count);
+            *count = count.saturating_add(1);
+            return;
+        }
+        if let Some(run) = self.pending.replace((pc, 1)) {
+            self.keep(run, emit);
+        }
+    }
+
+    fn keep(&mut self, (pc, count): (usize, usize), mut emit: impl FnMut(Noted)) {
+        if self.runs < INNERMOST {
+            emit(Noted::Frame(pc, count));
+        } else {
+            self.outer[self.runs % OUTERMOST] = (pc, count);
+        }
+        self.runs += 1;
+    }
+
+    /// Emits what's left once the walk stops.
+    fn finish(mut self, mut emit: impl FnMut(Noted)) {
+        if let Some(run) = self.pending.take() {
+            self.keep(run, &mut emit);
+        }
+        let first = self.runs.saturating_sub(OUTERMOST).max(INNERMOST);
+        if first > INNERMOST {
+            emit(Noted::Skipped(first - INNERMOST));
+        }
+        for run in first..self.runs {
+            let (pc, count) = self.outer[run % OUTERMOST];
+            emit(Noted::Frame(pc, count));
         }
     }
 }
 
-/// Calls `frame` with each collapsed `(pc, count)` run on the crashed thread's
+/// Calls `frame` with what [`FrameCollapser`] keeps of the crashed thread's
 /// stack, innermost first, starting where it crashed: the unwind data Windows
 /// uses for exceptions, read from the crash's own registers.
 ///
@@ -585,7 +610,7 @@ impl FrameCollapser {
 /// `info` is the `EXCEPTION_POINTERS` of a crash on the thread `stack` belongs to,
 /// which is this one or one that stays where it is meanwhile.
 #[cfg(target_arch = "x86_64")]
-unsafe fn walk(info: &EXCEPTION_POINTERS, stack: (usize, usize), frame: impl FnMut(usize, usize)) {
+unsafe fn walk(info: &EXCEPTION_POINTERS, stack: (usize, usize), frame: impl FnMut(Noted)) {
     // SAFETY: Windows fills in the registers for the crash.
     let Some(start) = (unsafe { info.ContextRecord.as_ref() }) else { return };
     // SAFETY: `start` is that thread's crash context.
@@ -593,7 +618,7 @@ unsafe fn walk(info: &EXCEPTION_POINTERS, stack: (usize, usize), frame: impl FnM
 }
 
 #[cfg(target_arch = "x86_64")]
-unsafe fn walk_current(stack: (usize, usize), frame: impl FnMut(usize, usize)) {
+unsafe fn walk_current(stack: (usize, usize), frame: impl FnMut(Noted)) {
     use windows::Win32::System::Diagnostics::Debug::{CONTEXT, RtlCaptureContext};
 
     #[repr(C, align(16))]
@@ -610,7 +635,7 @@ unsafe fn walk_current(stack: (usize, usize), frame: impl FnMut(usize, usize)) {
 unsafe fn walk_context(
     start: &windows::Win32::System::Diagnostics::Debug::CONTEXT,
     (low, high): (usize, usize),
-    mut frame: impl FnMut(usize, usize),
+    mut frame: impl FnMut(Noted),
 ) {
     use windows::Win32::System::Diagnostics::Debug::{
         CONTEXT, RtlLookupFunctionEntry, RtlVirtualUnwind, UNW_FLAG_NHANDLER,
@@ -622,7 +647,7 @@ unsafe fn walk_context(
 
     let mut context = Aligned(*start);
     let on_stack = |sp: u64| (low as u64..high as u64).contains(&sp);
-    let mut collapser = FrameCollapser::new(MAX_FRAMES);
+    let mut collapser = FrameCollapser::new();
     for depth in 0..MAX_WALK_STEPS {
         let pc = context.0.Rip;
         let sp = context.0.Rsp;
@@ -630,9 +655,7 @@ unsafe fn walk_context(
             break;
         }
         // Where it crashed counts whatever state the stack is in.
-        if !collapser.push(pc as usize, &mut frame) {
-            break;
-        }
+        collapser.push(pc as usize, &mut frame);
         if !on_stack(sp) {
             break;
         }
@@ -681,15 +704,15 @@ unsafe fn walk_context(
 /// # Safety
 /// `info` is the `EXCEPTION_POINTERS` of a crash.
 #[cfg(not(target_arch = "x86_64"))]
-unsafe fn walk(info: &EXCEPTION_POINTERS, _stack: (usize, usize), mut frame: impl FnMut(usize, usize)) {
+unsafe fn walk(info: &EXCEPTION_POINTERS, _stack: (usize, usize), mut frame: impl FnMut(Noted)) {
     // SAFETY: Windows fills in the record for the crash.
     if let Some(record) = unsafe { info.ExceptionRecord.as_ref() } {
-        frame(record.ExceptionAddress as usize, 1);
+        frame(Noted::Frame(record.ExceptionAddress as usize, 1));
     }
 }
 
 #[cfg(not(target_arch = "x86_64"))]
-unsafe fn walk_current(_stack: (usize, usize), _frame: impl FnMut(usize, usize)) {}
+unsafe fn walk_current(_stack: (usize, usize), _frame: impl FnMut(Noted)) {}
 
 #[cfg(test)]
 mod tests {
@@ -783,55 +806,84 @@ mod tests {
             note.lines().any(|l| l.starts_with("frame ") && l.contains(".exe+0x") && l.contains(" x")),
             "{note}"
         );
+        // Where the thread began is there too, past all of that.
+        #[cfg(target_arch = "x86_64")]
+        {
+            let last = note.lines().rfind(|l| l.starts_with("frame ")).unwrap();
+            assert!(last.to_ascii_lowercase().contains("ntdll.dll+0x"), "{note}");
+        }
         assert!(note.contains("\nthread overflows\n"), "{note}");
     }
 
-    fn collapse(pcs: &[usize], max_frames: usize) -> Vec<(usize, usize)> {
+    fn collapse(pcs: impl IntoIterator<Item = usize>) -> Vec<Noted> {
         let mut out = Vec::new();
-        let mut collapser = FrameCollapser::new(max_frames);
-        for &pc in pcs.iter().take(MAX_WALK_STEPS) {
-            if !collapser.push(pc, |addr, count| out.push((addr, count))) {
-                break;
-            }
+        let mut collapser = FrameCollapser::new();
+        for pc in pcs {
+            collapser.push(pc, |noted| out.push(noted));
         }
-        collapser.finish(|addr, count| out.push((addr, count)));
+        collapser.finish(|noted| out.push(noted));
         out
+    }
+
+    fn once(pcs: impl IntoIterator<Item = usize>) -> Vec<Noted> {
+        pcs.into_iter().map(|pc| Noted::Frame(pc, 1)).collect()
     }
 
     #[test]
     fn repeated_recursive_frames_collapse_so_outer_callers_fit() {
-        // #1483: 11 recursive teardown frames filled MAX_FRAMES and cut off the caller.
+        // #1483: 11 recursive teardown frames cut off the caller.
         let mut stack = vec![0x1000, 0x2000];
         stack.extend(std::iter::repeat_n(0x3000, 11));
         stack.extend([0x4000, 0x5000, 0x6000]);
-        assert_eq!(
-            collapse(&stack, MAX_FRAMES),
-            vec![(0x1000, 1), (0x2000, 1), (0x3000, 11), (0x4000, 1), (0x5000, 1), (0x6000, 1)]
-        );
+        let mut expected = once([0x1000, 0x2000, 0x3000, 0x4000, 0x5000, 0x6000]);
+        expected[2] = Noted::Frame(0x3000, 11);
+        assert_eq!(collapse(stack), expected);
+        // Frames that take turns stay separate.
+        assert_eq!(collapse([1, 2, 1, 2]), once([1, 2, 1, 2]));
+        assert_eq!(collapse([9; 300]), [Noted::Frame(9, 300)]);
+        assert_eq!(collapse([]), []);
     }
 
     #[test]
-    fn collapser_handles_boundaries_non_adjacent_repeats_and_caps() {
-        // Non-consecutive identical frames stay separate.
-        assert_eq!(collapse(&[1, 2, 1, 2], 16), vec![(1, 1), (2, 1), (1, 1), (2, 1)]);
-        // A repeating run on the last kept slot keeps its full count, then stops.
-        assert_eq!(collapse(&[1, 2, 2, 3, 4, 4, 4, 5], 4), vec![(1, 1), (2, 2), (3, 1), (4, 3)]);
-        // A stack with no repeats stops cleanly at max_frames.
-        assert_eq!(collapse(&[1, 2, 3, 4, 5], 3), vec![(1, 1), (2, 1), (3, 1)]);
-        // A single run longer than max_frames collapses to one entry.
-        assert_eq!(collapse(&[9; 30], 4), vec![(9, 30)]);
-        assert_eq!(collapse(&[], 4), vec![]);
-        assert_eq!(collapse(&[1, 2], 0), vec![]);
+    fn a_deep_stack_keeps_both_its_ends() {
+        let all = INNERMOST + OUTERMOST;
+        for frames in [INNERMOST - 1, INNERMOST, INNERMOST + 1, all] {
+            assert_eq!(collapse(1..=frames), once(1..=frames), "{frames}");
+        }
+        for frames in [all + 1, all + 2, all + 7, 5000] {
+            let mut expected = once(1..=INNERMOST);
+            expected.push(Noted::Skipped(frames - all));
+            expected.extend(once(frames - OUTERMOST + 1..=frames));
+            assert_eq!(collapse(1..=frames), expected, "{frames}");
+        }
+        // A run at the very end keeps its count.
+        let noted = collapse((1..=40).chain([41; 3]));
+        assert_eq!(noted.last(), Some(&Noted::Frame(41, 3)));
+        assert_eq!(noted.len(), all + 1);
+    }
+
+    #[test]
+    fn the_innermost_frames_are_noted_before_the_walk_is_over() {
+        let mut collapser = FrameCollapser::new();
+        let mut noted = Vec::new();
+        for pc in 0..=INNERMOST {
+            collapser.push(pc, |frame| noted.push(frame));
+        }
+        assert_eq!(noted, once(0..INNERMOST));
     }
 
     #[test]
     fn format_frame_notes_repeat_count_only_when_repeated() {
         let mut line = Line::new();
-        format_frame(&mut line, 0x10, 1);
+        format_frame(&mut line, Noted::Frame(0x10, 1));
         assert_eq!(text(&line), "frame null+0x10\n");
 
         let mut line = Line::new();
-        format_frame(&mut line, 0x10, 11);
+        format_frame(&mut line, Noted::Frame(0x10, 11));
         assert_eq!(text(&line), "frame null+0x10 x11\n");
+
+        let mut line = Line::new();
+        format_frame(&mut line, Noted::Skipped(240));
+        assert_eq!(text(&line), "skipped 240\n");
     }
 }

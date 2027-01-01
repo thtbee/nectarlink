@@ -28,6 +28,76 @@ fn contacts_that_cant_be_read_leave_the_list_as_it_was() {
     assert!(!keeps_contacts(800, 0, false), "there are none now");
 }
 
+fn logged(id: &str, number: &str, date: i64) -> CallLogEntry {
+    CallLogEntry {
+        id: id.into(),
+        number: number.into(),
+        name: None,
+        photo: None,
+        direction: "incoming".into(),
+        date,
+        duration: 0,
+    }
+}
+
+#[test]
+fn calls_cleared_on_the_phone_go_here_too() {
+    let shown = || vec![logged("3", "1", 30), logged("2", "1", 20), logged("1", "1", 10)];
+    let page = [logged("3", "1", 30), logged("2", "1", 20)];
+    let older = older_than_page(&mut shown(), &page);
+    assert_eq!(older.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["1"], "read before");
+    assert!(older_than_page(&mut shown(), &[]).is_empty(), "the phone has none left");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_phone_is_asked_again_before_a_list_is_emptied() {
+    use std::cell::RefCell;
+    // What the phone answers, one after the other, with what the page shows meanwhile.
+    let ask = |answers: Vec<Result<Vec<u8>, &'static str>>, shown: bool| async move {
+        let left = RefCell::new(answers.into_iter());
+        let start = tokio::time::Instant::now();
+        let got = asked_twice(|| std::future::ready(left.borrow_mut().next().unwrap()), || shown).await;
+        assert_eq!(left.borrow_mut().by_ref().count(), 0, "asked as often as expected");
+        (got, start.elapsed().as_secs())
+    };
+    assert_eq!(ask(vec![Ok(vec![]), Ok(vec![1])], true).await, (Ok(vec![1]), 1), "it was only busy");
+    assert_eq!(ask(vec![Ok(vec![]), Ok(vec![])], true).await, (Ok(vec![]), 1), "there really are none");
+    assert_eq!(ask(vec![Ok(vec![]), Err("gone")], true).await, (Err("gone"), 1));
+    assert_eq!(ask(vec![Ok(vec![])], false).await, (Ok(vec![]), 0), "nothing would go");
+    assert_eq!(ask(vec![Ok(vec![2])], true).await, (Ok(vec![2]), 0));
+    assert_eq!(ask(vec![Err("offline")], true).await, (Err("offline"), 0));
+
+    let mut s = PageState { generation: 4, log: vec![logged("1", "1", 10)], ..PageState::default() };
+    assert!(shows_calls(&s, 4) && !shows_calls(&s, 3), "another phone's since");
+    s.log.clear();
+    assert!(!shows_calls(&s, 4));
+}
+
+#[test]
+fn the_command_palette_leaves_the_calls_page_on_its_phone() {
+    let (shown, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut s = PageState {
+        device: Some(shown),
+        generation: 4,
+        log_status: Status::Ready,
+        contacts_status: Status::Ready,
+        log: vec![logged("1", "555 0101", 10)],
+        ..PageState::default()
+    };
+    assert_eq!(palette_page(&mut s, other, true), (Vec::new(), false, false));
+    assert_eq!((s.device, s.generation, s.log.len()), (Some(shown), 4, 1));
+    let (people, _, need_log) = palette_page(&mut s, shown, true);
+    assert_eq!(people, [("555 0101".to_owned(), "555 0101".to_owned())]);
+    assert!(!need_log);
+
+    // Nothing shown yet: the first device that has calls or contacts, not a PC before it.
+    let mut s = PageState::default();
+    assert_eq!(palette_page(&mut s, other, false), (Vec::new(), false, false));
+    assert_eq!(s.device, None);
+    assert_eq!(palette_page(&mut s, shown, true), (Vec::new(), true, true));
+    assert_eq!(s.device, Some(shown));
+}
+
 #[test]
 fn a_calls_clock_starts_on_this_pcs_time() {
     let now = 1_000_000;
@@ -264,6 +334,27 @@ fn the_sim_is_the_picked_one_then_the_phones_default_then_the_first() {
 }
 
 #[test]
+fn a_call_goes_out_on_the_picked_sim_also_before_the_phones_sims_are_read() {
+    use nectarlink_core::CallSim;
+    let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let picked = |sim: &str| Some(sim.to_owned());
+    // Messages read this phone's contacts, and nobody opened Calls yet.
+    let mut s = PageState { device: Some(phone), ..PageState::default() };
+    assert_eq!(sim_to_dial(&s, phone, picked("2")).as_deref(), Some("2"));
+    assert_eq!(sim_to_dial(&s, phone, None), None, "nothing picked: the phone decides");
+    assert_eq!(sim_to_dial(&s, phone, picked("app:chat")), None);
+
+    let sim = |id: &str| CallSim { id: id.into(), label: format!("SIM {id}") };
+    s.sims = CallSims { sims: vec![sim("1"), sim("2")], default: None };
+    assert_eq!(sim_to_dial(&s, phone, picked("2")).as_deref(), Some("2"));
+    assert_eq!(sim_to_dial(&s, phone, picked("9")).as_deref(), Some("1"), "that SIM is gone");
+    assert_eq!(sim_to_dial(&s, other, picked("2")).as_deref(), Some("2"), "a phone that isn't shown");
+    // One SIM left: nothing to pick.
+    s.sims.sims.pop();
+    assert_eq!(sim_to_dial(&s, phone, picked("2")), None);
+}
+
+#[test]
 fn sim_choices_round_trip_through_their_file() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("call-sims.json");
@@ -299,4 +390,26 @@ fn only_a_clear_no_to_an_answer_counts() {
     for unknown in [Error::Timeout, Error::Offline, Error::Network("reset".into())] {
         assert!(!super::state::answer_refused(&unknown), "{unknown}");
     }
+}
+
+/// An app's call, and a phone call that came and went during it: music isn't for in between.
+#[test]
+fn pc_media_waits_for_the_last_call_of_a_phone() {
+    let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut calls = OngoingCalls::default();
+    let rings = |calls: &mut OngoingCalls, device: DeviceId, id: &str| {
+        calls.ongoing(device, id, CallMedia::Pause, true, false)
+    };
+    assert_eq!(rings(&mut calls, phone, "app:1"), Some(CallMedia::Pause));
+    assert_eq!(rings(&mut calls, phone, "7"), None, "seen to already");
+    assert!(!calls.ended(phone, Some("7")), "the app's goes on");
+    assert!(!calls.ended(phone, Some("7")), "said twice");
+    assert_eq!(rings(&mut calls, other, "7"), Some(CallMedia::Pause));
+    assert!(!calls.ended(phone, Some("app:1")), "the other phone's goes on");
+    assert!(calls.ended(other, Some("7")));
+    // The phone went, with all of them.
+    rings(&mut calls, phone, "app:1");
+    rings(&mut calls, phone, "7");
+    assert!(calls.ended(phone, None));
+    assert!(!calls.ended(phone, None) && !calls.ended(phone, Some("7")));
 }

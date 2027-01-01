@@ -118,6 +118,11 @@ pub(super) fn default_tray_one_colour() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// How long NectarLink's own pop-ups can stay. A time from a newer version: until closed.
+pub fn normalize_own_popup_seconds(seconds: i32) -> i32 {
+    if matches!(seconds, 15 | 60) { seconds } else { 0 }
+}
+
 pub fn normalize_notification_media(value: &str) -> String {
     CallMedia::parse_or(value, CallMedia::Nothing).key().to_owned()
 }
@@ -376,6 +381,9 @@ pub struct Settings {
     /// times a second. Only measured on Windows, so it starts off elsewhere.
     #[serde(default = "default_smooth_motion")]
     pub smooth_motion: bool,
+    /// The desktop draws the main window's title bar on Linux (#1847).
+    #[serde(default)]
+    pub system_title_bar: bool,
     /// What setup turned off before a phone was paired, for the first one
     /// that pairs: names of its switches with commas between.
     #[serde(default)]
@@ -433,6 +441,10 @@ pub struct Settings {
     /// "flyout" (default, as before the setting) or "off".
     #[serde(default = "default_media_tray_hover", alias = "media_tray_hover")]
     pub media_tray_hover: String,
+    /// What scrolling over the media tray icon does (#1854): "none" (default) or
+    /// "skip" (back and forward in the track, by [`Settings::skip_seconds`]).
+    #[serde(default = "default_media_tray_wheel", alias = "media_tray_wheel")]
+    pub media_tray_wheel: String,
     /// What left-clicking the media tray icon does (#1100): a [`TrayClickAction`]
     /// key, "play_pause" by default.
     #[serde(default = "default_media_tray_left_click", alias = "media_tray_left_click")]
@@ -569,6 +581,9 @@ pub struct Settings {
     /// Outgoing PC screen share, with zero following the phone.
     pub pc_screen_resolution: i32,
     pub pc_screen_fps: i32,
+    /// A virtual monitor that another PC showed leaves the desktop while nobody
+    /// looks at it (#1808, Windows).
+    pub extra_monitor_follows: bool,
     /// This PC's name on other devices, or "" for its hostname (#648).
     pub own_name: String,
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -576,6 +591,8 @@ pub struct Settings {
     pub sync_dnd: bool,
     /// What PC media does briefly when a phone notification sounds (#1090).
     pub notification_media: String,
+    /// How long NectarLink's own pop-ups stay, in seconds; 0 until they're closed (#1732).
+    pub own_popup_seconds: i32,
     /// Wherever this PC types on the phone (mirroring and app windows, Type on
     /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
     /// makes a new line.
@@ -588,6 +605,15 @@ pub struct Settings {
     /// In mirroring and app windows, right-click is a long press instead of Back.
     #[serde(default)]
     pub right_click_long_press: bool,
+    /// In mirroring and app windows, the mouse is a mouse to the phone's apps,
+    /// with hover and its own buttons, instead of a finger (#1856). Only where
+    /// the phone takes one (Elevated).
+    #[serde(default)]
+    pub mirror_mouse: bool,
+    /// Apps offers the desktop of a phone that shows it in a window (Samsung
+    /// DeX, Android's desktop mode; Elevated). Off until it's tried more.
+    #[serde(default)]
+    pub phone_desktop: bool,
     /// No floating toolbar in mirroring and app windows (D475): it sits over
     /// the app's own top corner. Ctrl+Shift+T in a window brings it back.
     #[serde(default)]
@@ -703,6 +729,10 @@ pub struct Settings {
     /// for each phone's own in `hidden_apps`, a phone paired later included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_hidden_apps: Option<Vec<String>>,
+    /// Groups of apps that open together (#1085), each on one phone, in the
+    /// order they were made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_groups: Vec<AppGroup>,
     /// The phones whose Apps page leaves out turned-off apps (#1606), by
     /// device ID. Shown by default, as they always were.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -763,6 +793,10 @@ pub struct Settings {
     pub phone_mic_output: Option<String>,
     /// How loud a phone's microphone plays, in percent (50 to 400).
     pub phone_mic_gain: u32,
+    /// Start the phone's microphone when an app opens the one it plays into, and
+    /// stop it when the last one closes it (#1665, Windows and Linux).
+    #[serde(default)]
+    pub phone_mic_auto_start: bool,
     /// The microphone a phone call records on this PC (an input endpoint ID;
     /// `None`: Windows' default communications microphone).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -814,8 +848,22 @@ pub struct Settings {
     pub beside_right_hotkey: String,
     /// The same at the top (#1450).
     pub beside_top_hotkey: String,
+    /// Global hotkey that keeps the mouse on this PC, or lets it go over again (Windows).
+    #[serde(default)]
+    pub mouse_stays_hotkey: String,
     /// Global hotkey that locks the phone (#1633; Windows and Linux).
     pub lock_phone_hotkey: String,
+    /// The keys for Back, Home, Recent apps and the notifications while a
+    /// mirroring or app window has the keyboard (#1857). Never global, and
+    /// empty until the user sets them.
+    #[serde(default)]
+    pub mirror_back_hotkey: String,
+    #[serde(default)]
+    pub mirror_home_hotkey: String,
+    #[serde(default)]
+    pub mirror_recents_hotkey: String,
+    #[serde(default)]
+    pub mirror_notifications_hotkey: String,
     /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
     #[serde(default, alias = "local_api_enabled")]
     pub local_api_enabled: bool,
@@ -841,6 +889,9 @@ pub struct Settings {
     /// Where files received from devices are saved (`None` = `Downloads\Nectarlink`).
     #[serde(skip_serializing_if = "Option::is_none", alias = "received_folder")]
     pub received_folder: Option<PathBuf>,
+    /// Where the phones' folders are mounted on Linux (`None` = `~/Nectarlink`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phones_folder: Option<PathBuf>,
     /// Show a floating drop pill when dragging files to the screen edge (Windows, off by default).
     #[serde(default, alias = "screen_edge_drop")]
     pub screen_edge_drop: bool,
@@ -883,7 +934,7 @@ pub struct Settings {
     /// The adb page and its commands on the selected phone (#1733). Off, there's no page.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub adb_commands: bool,
-    /// The commands saved on that page, for it and for automation rules.
+    /// The commands and lists of them saved on that page, for it and for automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub adb_saved_commands: Vec<crate::adb_commands::SavedAdbCommand>,
     /// Reach paired phones over Bluetooth when nothing else does (#313).
@@ -927,6 +978,10 @@ pub struct Settings {
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
+    /// The mouse goes over to no device beside this PC (Discussion #432). Stays until it's
+    /// turned off.
+    #[serde(default)]
+    pub mouse_stays_here: bool,
     /// Per-device crossing zone and behaviour options for Beside this PC (#1462).
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "beside_options")]
     pub beside_options: std::collections::HashMap<String, BesideDeviceOptions>,
@@ -1141,6 +1196,7 @@ impl Default for Settings {
             fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
             smooth_motion: default_smooth_motion(),
+            system_title_bar: false,
             first_phone_off: String::new(),
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
@@ -1156,6 +1212,7 @@ impl Default for Settings {
             media_tray: false,
             media_tray_keep: false,
             media_tray_hover: default_media_tray_hover(),
+            media_tray_wheel: default_media_tray_wheel(),
             media_tray_left_click: default_media_tray_left_click(),
             media_tray_double_click: default_media_tray_double_click(),
             media_tray_middle_click: default_media_tray_middle_click(),
@@ -1184,6 +1241,7 @@ impl Default for Settings {
             boost_phone_speaker: false,
             pc_screen_resolution: 0,
             pc_screen_fps: 0,
+            extra_monitor_follows: true,
             own_name: String::new(),
             language: String::new(),
             layout_direction: String::new(),
@@ -1197,9 +1255,12 @@ impl Default for Settings {
             media_player_custom_order: Vec::new(),
             sync_dnd: false,
             notification_media: CallMedia::Nothing.key().to_owned(),
+            own_popup_seconds: 0,
             enter_sends: false,
             enter_sends_asked: false,
             right_click_long_press: false,
+            mirror_mouse: false,
+            phone_desktop: false,
             hide_mirror_toolbar: false,
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
@@ -1234,6 +1295,7 @@ impl Default for Settings {
             shared_pinned_apps: None,
             hidden_apps: std::collections::HashMap::new(),
             shared_hidden_apps: None,
+            app_groups: Vec::new(),
             apps_hide_off: Vec::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
@@ -1255,6 +1317,7 @@ impl Default for Settings {
             webcam_file: None,
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
+            phone_mic_auto_start: false,
             call_mic: None,
             call_speaker: None,
             timeline_retention_days: 90,
@@ -1270,7 +1333,12 @@ impl Default for Settings {
             beside_left_hotkey: String::new(),
             beside_right_hotkey: String::new(),
             beside_top_hotkey: String::new(),
+            mouse_stays_hotkey: String::new(),
             lock_phone_hotkey: String::new(),
+            mirror_back_hotkey: String::new(),
+            mirror_home_hotkey: String::new(),
+            mirror_recents_hotkey: String::new(),
+            mirror_notifications_hotkey: String::new(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
             local_api_private: false,
@@ -1279,6 +1347,7 @@ impl Default for Settings {
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
             received_folder: None,
+            phones_folder: None,
             screen_edge_drop: false,
             screen_edge_drop_side: default_edge_drop_side(),
             sync_wifi_only: false,
@@ -1304,6 +1373,7 @@ impl Default for Settings {
             phone_beside_side: String::new(),
             phone_beside_last: String::new(),
             hide_cursor_on_phone: true,
+            mouse_stays_here: false,
             beside_options: std::collections::HashMap::new(),
             folder_sync_rules: Vec::new(),
             folder_sync_interval_secs: default_folder_sync_interval_secs(),
@@ -1408,10 +1478,12 @@ impl Settings {
         }
         self.call_media = normalize_call_media(&self.call_media);
         self.notification_media = normalize_notification_media(&self.notification_media);
+        self.own_popup_seconds = normalize_own_popup_seconds(self.own_popup_seconds);
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.media_tray_hover = normalize_media_tray_hover(&self.media_tray_hover);
+        self.media_tray_wheel = normalize_media_tray_wheel(&self.media_tray_wheel);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.webcam_source = normalize_webcam_source(&self.webcam_source);
         self.webcam_file = self.webcam_file.take().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty());
@@ -1436,6 +1508,7 @@ impl Settings {
         self.shared_pinned_apps = self.shared_pinned_apps.take().map(normalize_pinned_apps);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
         self.shared_hidden_apps = self.shared_hidden_apps.take().map(normalize_app_keys);
+        self.app_groups = normalize_app_groups(std::mem::take(&mut self.app_groups));
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();
         // A file from before there could be several devices has only the older fields.

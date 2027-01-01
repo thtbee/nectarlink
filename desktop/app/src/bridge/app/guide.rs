@@ -117,7 +117,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "Local by default\n\
              Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you're away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.\n\n\
              What NectarLink sends\n\
-             - Once a day, a count: the app's version, your system, how often each feature worked, and a random number made only for counting installs. The phone app sends its own, with the phone's model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.\n\
+             - Once a day, a count: the app's version, your system, how often each feature worked, and a random number made only for this count. The phone app sends its own, with the phone's model. No names, messages, files or addresses. Turn it off with Send a daily count in Settings › Storage and privacy.\n\
              - A problem report, only when you make one. You see all of it before it's sent.\n\n\
              End-to-end encrypted\n\
              Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device's key. On Linux it's a file that only your account can read.\n\n\

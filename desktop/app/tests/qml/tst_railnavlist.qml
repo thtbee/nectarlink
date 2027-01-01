@@ -357,6 +357,18 @@ Item {
             verify(!resetBtn.enabled)
         }
 
+        // Without its rows it would be an empty card that shrinks as it fades.
+        function test_the_sheet_has_its_rows_until_its_gone() {
+            reorderSheet.open()
+            tryVerify(() => !reorderSheet.moving, 2000)
+            const card = findChild(reorderSheet, "sheetCard")
+            const tall = card.height
+            reorderSheet.close()
+            verify(reorderSheet.visible && root.find(reorderSheet, "railPageRow_deck"))
+            compare(card.height, tall)
+            tryVerify(() => !reorderSheet.visible && !root.find(reorderSheet, "railPageRow_deck"), 2000)
+        }
+
         function test_sheet_hides_and_shows_pages_but_not_home_or_settings() {
             reorderSheet.open()
             waitForRendering(reorderSheet, 500)

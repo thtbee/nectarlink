@@ -120,6 +120,7 @@ EOF
               libx11
               libxkbcommon
               libxtst
+              libxi
               libxrandr
               libxscrnsaver
               ffmpeg_8
@@ -140,6 +141,9 @@ EOF
             # Desktop integration
             install -Dm644 desktop/packaging/linux/nectarlink.desktop $out/share/applications/nectarlink.desktop
             install -Dm644 desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml $out/share/metainfo/org.nectarlink.desktop.metainfo.xml
+
+            # The widget for KDE Plasma
+            bash desktop/packaging/linux/install-plasma-widget.sh $out/share
 
             # Icons
             if [ -f assets/brand/icon.svg ]; then

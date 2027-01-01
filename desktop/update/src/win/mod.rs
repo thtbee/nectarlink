@@ -17,10 +17,13 @@ use windows::{
 
 pub mod admin_folder;
 pub mod elevated;
+pub mod hold;
 pub mod http;
 pub mod permissions;
 pub mod process;
 pub mod registry;
+pub mod scope;
+pub mod unlock_users;
 pub mod update_off;
 
 /// Fills `buf` from the system's random source. False when there's none.

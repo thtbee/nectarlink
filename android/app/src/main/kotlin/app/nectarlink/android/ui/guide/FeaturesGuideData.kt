@@ -555,7 +555,7 @@ object FeaturesGuideCatalog {
             area = FeatureArea.MirroringCamera,
             titleRes = R.string.guide_mirror_title,
             summaryRes = R.string.guide_mirror_summary,
-            keywords = listOf("screen mirroring", "mirror", "screen", "cast", "display", "audio", "stream", "view pc screen", "capture"),
+            keywords = listOf("screen mirroring", "mirror", "screen", "cast", "display", "audio", "stream", "view pc screen", "capture", "see screen", "tablet"),
             whereTextRes = R.string.guide_mirror_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
             accessNameResIds = listOf(R.string.guide_req_assist_or_elevated),
@@ -565,6 +565,7 @@ object FeaturesGuideCatalog {
             stepByStepPhoneResIds = listOf(
                 R.string.guide_mirror_phone_1,
                 R.string.guide_mirror_phone_2,
+                R.string.guide_mirror_phone_3,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_mirror_pc_1,

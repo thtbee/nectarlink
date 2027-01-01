@@ -23,7 +23,8 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
-pub use crate::feed::Fresh;
+pub use crate::http::Fresh;
+use crate::{download_tries::Tries, http::Http};
 
 /// The version this program says it is, set by [`name_as`].
 static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -43,8 +44,17 @@ const STATUS_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 15_000);
 /// Limits (ms) for an extra that's no use late ([`get_quick`]).
 const QUICK_TIMEOUTS: (i32, i32, i32, i32) = (4_000, 4_000, 4_000, 8_000);
 
+/// Limits (ms) for a download from our own place: GitHub is behind it, so one that's
+/// out of reach is left soon.
+const OWN_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 60_000);
+/// Limits (ms) for a download from GitHub that our own place has too, until
+/// something has come: where GitHub is blocked, nothing ever does.
+const FIRST_TIMEOUTS: (i32, i32, i32, i32) = (10_000, 10_000, 15_000, 20_000);
+
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
+/// Tries at our own place as long as nothing at all has come from it.
+const OWN_SILENT: u32 = 1;
 
 /// Waits between tries; the last one repeats.
 const BACKOFF: [Duration; 5] = [
@@ -130,10 +140,23 @@ impl Response {
     }
 }
 
-/// Sends a GET for an `https://` URL (following redirects), asking for the
-/// bytes from `from` on when that's past 0, and only if it changed from
-/// `etag` when there's one (a 304 answers otherwise).
-fn open(url: &str, from: u64, etag: Option<&str>) -> Result<Response, String> {
+/// How a download is asked for.
+#[derive(Clone, Copy)]
+struct Way {
+    /// Follow redirects.
+    follow: bool,
+    timeouts: (i32, i32, i32, i32),
+    /// Tries in a row without progress before it gives up.
+    attempts: u32,
+}
+
+const USUAL: Way = Way { follow: true, timeouts: TIMEOUTS, attempts: ATTEMPTS };
+const DIRECT: Way = Way { follow: false, timeouts: OWN_TIMEOUTS, ..USUAL };
+
+/// Sends a GET for an `https://` URL, asking for the bytes from `from` on when
+/// that's past 0, and only if it changed from `etag` when there's one (a 304
+/// answers otherwise).
+fn open(url: &str, from: u64, etag: Option<&str>, way: Way) -> Result<Response, String> {
     // GitHub's API wants the Accept header; it's harmless elsewhere.
     let mut headers = "Accept: application/vnd.github+json, application/octet-stream\r\n".to_owned();
     if from > 0 {
@@ -143,7 +166,11 @@ fn open(url: &str, from: u64, etag: Option<&str>) -> Result<Response, String> {
     if let Some(etag) = etag.filter(|e| e.len() <= 200 && !e.contains(['\r', '\n'])) {
         headers.push_str(&format!("If-None-Match: {etag}\r\n"));
     }
-    start("GET", url, &headers, &[], TIMEOUTS)
+    start_as(&user_agent(), way.follow, "GET", url, &headers, &[], way.timeouts)
+}
+
+fn user_agent() -> String {
+    format!("Nectarlink/{} (Windows)", VERSION.get().map_or("0", String::as_str))
 }
 
 /// Sends a `method` request for an `https://` URL (following redirects)
@@ -156,8 +183,7 @@ fn start(
     body: &[u8],
     timeouts: (i32, i32, i32, i32),
 ) -> Result<Response, String> {
-    let agent = format!("Nectarlink/{} (Windows)", VERSION.get().map_or("0", String::as_str));
-    start_as(&agent, true, method, url, headers, body, timeouts)
+    start_as(&user_agent(), true, method, url, headers, body, timeouts)
 }
 
 /// [`start`] under the name `agent`, following redirects or not.
@@ -232,11 +258,26 @@ fn start_as(
 
 /// Fetches an `https://` URL (following redirects), up to `limit` bytes.
 pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
-    let response = open(url, 0, None)?;
+    whole(&open(url, 0, None, USUAL)?, limit)
+}
+
+/// [`get`] for a check somebody waits for: it gives up soon.
+pub fn get_soon(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    whole(&start("GET", url, "Accept: */*\r\n", &[], STATUS_TIMEOUTS)?, limit)
+}
+
+/// Fetches an `https://` URL from our own place: a redirect is an error like
+/// any answer but 200, and it gives up soon.
+pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    whole(&start_as(&user_agent(), false, "GET", url, "Accept: */*\r\n", &[], STATUS_TIMEOUTS)?, limit)
+}
+
+/// The body of a response that has to be a 200.
+fn whole(response: &Response, limit: usize) -> Result<Vec<u8>, String> {
     if response.status != 200 {
         return Err(format!("HTTP {}", response.status));
     }
-    read_all(&response, limit)
+    read_all(response, limit)
 }
 
 /// Sends `body` as JSON to an `https://` URL with `headers` (name, value)
@@ -272,10 +313,23 @@ pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>),
     Ok((response.status as u16, read_all(&response, limit)?))
 }
 
+/// The requests an update needs.
+#[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
+pub const HTTP: Http = Http {
+    get_fresh,
+    get_soon,
+    get_direct,
+    download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
+    download_first: |url, file, limit, silent, go_on, progress| {
+        download_first(url, file, limit, silent, go_on, progress)
+    },
+    download_direct: |url, file, limit, go_on, progress| download_direct(url, file, limit, go_on, progress),
+};
+
 /// Fetches an `https://` URL unless it's unchanged since `etag`: the server
 /// then answers 304, a few hundred bytes with no body.
 pub fn get_fresh(url: &str, limit: usize, etag: Option<&str>) -> Result<Fresh, String> {
-    let response = open(url, 0, etag)?;
+    let response = open(url, 0, etag, USUAL)?;
     match response.status {
         304 if etag.is_some() => Ok(Fresh::NotModified),
         200 => {
@@ -331,24 +385,64 @@ fn retryable(error: &str) -> bool {
 /// Downloads `url` into `file`, continuing from what `file` already holds
 /// (a download cut short earlier, even by a restart). Retries network
 /// errors, giving up after [`ATTEMPTS`] tries in a row that got nowhere.
-/// `progress(done, total)` reports as it goes (`total` is 0 when unknown).
+/// `progress(done, total)` reports as it goes (`total` is 0 when unknown). After an
+/// error it only tries again while `go_on` says so.
 pub fn download(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(USUAL, None, url, file, limit, go_on, progress)
+}
+
+/// [`download`] of a file that's at our own place too. As long as nothing has
+/// come, each try hears sooner that the place can't be reached, and it's `silent`
+/// tries at most.
+pub fn download_first(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    silent: u32,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(USUAL, Some(silent), url, file, limit, go_on, progress)
+}
+
+/// [`download`] from our own place: never through a redirect, and with one try as
+/// long as nothing comes, as GitHub has the file too.
+pub fn download_direct(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(DIRECT, Some(OWN_SILENT), url, file, limit, go_on, progress)
+}
+
+fn download_by(
+    way: Way,
+    silent: Option<u32>,
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    let mut failures = 0;
+    let started = Instant::now();
+    let mut tries = Tries::new(way.attempts, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
-        match download_once(url, file, limit, &mut progress) {
+        let way = if tries.soon() && way.follow { Way { timeouts: FIRST_TIMEOUTS, ..way } } else { way };
+        match download_once(way, url, file, limit, &mut progress) {
             Ok(()) => return Ok(()),
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
-                failures = if after > before { 1 } else { failures + 1 };
-                if failures >= ATTEMPTS {
-                    return Err(e);
-                }
+                let failed = tries.failed(&e, before, after, started.elapsed());
+                let Some(failures) = failed.filter(|_| go_on()) else { return Err(e) };
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
                 std::thread::sleep(BACKOFF[(failures as usize - 1).min(BACKOFF.len() - 1)]);
             }
@@ -358,13 +452,14 @@ pub fn download(
 }
 
 fn download_once(
+    way: Way,
     url: &str,
     file: &Path,
     limit: u64,
     progress: &mut impl FnMut(u64, u64),
 ) -> Result<(), String> {
     let have = file.metadata().map(|m| m.len()).unwrap_or(0);
-    let response = open(url, have, None)?;
+    let response = open(url, have, None, way)?;
     let (append, total) = match response.status {
         206 => {
             let total = response.header("Content-Range").and_then(|r| range_total(&r));
@@ -438,6 +533,24 @@ mod tests {
         assert!(!retryable("only https"));
     }
 
+    /// Nothing listens there, so each try fails at once.
+    #[test]
+    fn a_place_that_cant_be_reached_is_left_soon_for_the_other() {
+        let dir = tempfile::tempdir().unwrap();
+        for silent in [1, 2] {
+            let again = std::cell::Cell::new(0);
+            let go_on = || {
+                again.set(again.get() + 1);
+                true
+            };
+            let file = dir.path().join("part");
+            assert!(
+                download_first("https://127.0.0.1/file", &file, 1024, silent, &go_on, |_, _| {}).is_err()
+            );
+            assert_eq!(again.get() + 1, silent);
+        }
+    }
+
     /// Needs the internet: `cargo test -- --ignored`.
     #[test]
     #[ignore = "needs the internet"]
@@ -455,11 +568,11 @@ mod tests {
         let url = "https://github.com/thtbee/nectarlink/releases/download/v0.1.0/SHA256SUMS.txt";
         let dir = tempfile::tempdir().unwrap();
         let whole = dir.path().join("whole");
-        download(url, &whole, 1 << 20, |_, _| {}).unwrap();
+        download(url, &whole, 1 << 20, &|| true, |_, _| {}).unwrap();
         let full = std::fs::read(&whole).unwrap();
         let part = dir.path().join("part");
         std::fs::write(&part, &full[..50]).unwrap();
-        download(url, &part, 1 << 20, |_, _| {}).unwrap();
+        download(url, &part, 1 << 20, &|| true, |_, _| {}).unwrap();
         assert_eq!(std::fs::read(&part).unwrap(), full);
     }
 }
@@ -476,7 +589,7 @@ mod release_download {
         let file = dir.path().join("setup.exe.part");
         let started = std::time::Instant::now();
         let mut reports = 0;
-        super::download(url, &file, 400 << 20, |_, _| reports += 1).unwrap();
+        super::download(url, &file, 400 << 20, &|| true, |_, _| reports += 1).unwrap();
         let len = std::fs::metadata(&file).unwrap().len();
         println!("{len} bytes in {:?}, {reports} progress reports", started.elapsed());
         assert_eq!(len, 38_473_164);

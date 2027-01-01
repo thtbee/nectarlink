@@ -14,8 +14,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+use nectarlink_update::download_tries::Tries;
+
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
+/// Tries at our own place as long as nothing at all has come from it.
+const OWN_SILENT: u32 = 1;
 
 /// Waits between tries; the last one repeats.
 const BACKOFF: [Duration; 5] = [
@@ -25,6 +29,12 @@ const BACKOFF: [Duration; 5] = [
     Duration::from_secs(10),
     Duration::from_secs(20),
 ];
+
+/// How long a download waits for an answer.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(60);
+/// The same for one from GitHub that our own place has too, until something has
+/// come: where GitHub is blocked, nothing ever does.
+const FIRST_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
 
 fn user_agent() -> String {
     format!("Nectarlink/{} (Linux)", env!("CARGO_PKG_VERSION"))
@@ -63,16 +73,37 @@ fn curl_get_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
 }
 
 /// Builds the `wget` argument list for fetching `url` with HTTPS-only redirect enforcement.
+/// Once, not the 20 times it tries by itself.
 fn wget_get_args(ua: &str, url: &str) -> Vec<String> {
     vec![
         "-qSO-".into(),
         "--https-only".into(),
-        "--timeout=60".into(),
+        "--timeout=30".into(),
+        "--tries=1".into(),
         "--header=Accept: application/vnd.github+json, application/octet-stream".into(),
         format!("--user-agent={ua}"),
         "--".into(),
         url.into(),
     ]
+}
+
+/// [`curl_get_args`] for our own place: a redirect isn't followed, so its
+/// status is the answer, and it gives up soon.
+fn curl_direct_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
+    let mut args = curl_get_args(max_size, ua, url);
+    args[0] = "-sS".into();
+    // The last of an option given twice counts.
+    let at = args.len() - 2;
+    args.splice(at..at, ["--connect-timeout", "8", "--max-time", "20"].map(String::from));
+    args
+}
+
+/// [`wget_get_args`] for our own place.
+fn wget_direct_args(ua: &str, url: &str) -> Vec<String> {
+    let mut args = wget_get_args(ua, url);
+    let at = args.len() - 2;
+    args.splice(at..at, ["--max-redirect=0", "--timeout=8"].map(String::from));
+    args
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -347,12 +378,27 @@ fn run_bounded_status_cmd(mut cmd: Command, stdin: &[u8], limit: usize) -> Resul
 
 /// Fetches `url` over HTTPS, returning at most `limit` bytes.
 pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    let (ua, max_size) = (user_agent(), (limit.saturating_add(1)).to_string());
+    get_by(&curl_get_args(&max_size, &ua, url), &wget_get_args(&ua, url), url, limit)
+}
+
+/// [`get`] for a check somebody waits for. Only Windows' update task has those.
+pub fn get_soon(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    get(url, limit)
+}
+
+/// Fetches an `https://` URL from our own place: a redirect is an error like
+/// any answer but 200, and it gives up soon.
+pub fn get_direct(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    let (ua, max_size) = (user_agent(), (limit.saturating_add(1)).to_string());
+    get_by(&curl_direct_args(&max_size, &ua, url), &wget_direct_args(&ua, url), url, limit)
+}
+
+fn get_by(curl_args: &[String], wget_args: &[String], url: &str, limit: usize) -> Result<Vec<u8>, String> {
     validate_https(url)?;
-    let ua = user_agent();
-    let max_size = (limit.saturating_add(1)).to_string();
 
     if let Ok(spawned) = Command::new("curl")
-        .args(curl_get_args(&max_size, &ua, url))
+        .args(curl_args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -397,7 +443,7 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     // Fallback to `wget` with bounded stdout read.
     let mut child = ChildGuard::new(
         Command::new("wget")
-            .args(wget_get_args(&ua, url))
+            .args(wget_args)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -429,7 +475,19 @@ pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     if !status.success() {
         return Err(format!("wget failed with status {status}"));
     }
+    if left_https(&stderr_text) {
+        return Err("only https".into());
+    }
     Ok(body)
+}
+
+/// Whether a redirect in `wget -S` output led off https. wget has no option against that:
+/// `--https-only` is for the links in pages. What came over such a way isn't taken.
+fn left_https(headers: &str) -> bool {
+    headers.lines().filter_map(|line| line.trim().split_once(':')).any(|(name, to)| {
+        let to = to.trim().to_ascii_lowercase();
+        name.eq_ignore_ascii_case("location") && to.contains("://") && !to.starts_with("https://")
+    })
 }
 
 /// Sends `body` as JSON to an `https://` URL with `headers` (name, value)
@@ -476,7 +534,20 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
     run_bounded_status_cmd(cmd, stdin, limit)
 }
 
-pub use nectarlink_update::feed::Fresh;
+pub use nectarlink_update::http::Fresh;
+
+/// The requests an update needs (`nectarlink_update`).
+#[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
+pub const HTTP: nectarlink_update::http::Http = nectarlink_update::http::Http {
+    get_fresh,
+    get_soon,
+    get_direct,
+    download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
+    download_first: |url, file, limit, silent, go_on, progress| {
+        download_first(url, file, limit, silent, go_on, progress)
+    },
+    download_direct: |url, file, limit, go_on, progress| download_direct(url, file, limit, go_on, progress),
+};
 
 /// The `ETag` of the last response in `curl -D` output.
 fn last_etag(headers: &str) -> Option<String> {
@@ -574,28 +645,68 @@ pub fn get_retrying(url: &str, limit: usize) -> Result<Vec<u8>, String> {
 /// Downloads `url` into `file`, continuing from what `file` already holds
 /// (a download cut short earlier, even by a restart). Retries network
 /// errors, giving up after [`ATTEMPTS`] tries in a row that got nowhere.
-/// `progress(done, total)` reports as it goes (`total` is 0 when unknown).
+/// `progress(done, total)` reports as it goes (`total` is 0 when unknown). After an
+/// error it only tries again while `go_on` says so.
 pub fn download(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(false, None, url, file, limit, go_on, progress)
+}
+
+/// [`download`] of a file that's at our own place too. As long as nothing has
+/// come, each try hears sooner that the place can't be reached, and it's `silent`
+/// tries at most.
+pub fn download_first(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    silent: u32,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(false, Some(silent), url, file, limit, go_on, progress)
+}
+
+/// [`download`] from our own place: never through a redirect, and with one try as
+/// long as nothing comes, as GitHub has the file too.
+pub fn download_direct(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(true, Some(OWN_SILENT), url, file, limit, go_on, progress)
+}
+
+fn download_by(
+    direct: bool,
+    silent: Option<u32>,
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
     validate_https(url)?;
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let mut failures = 0;
+    let started = Instant::now();
+    let mut tries = Tries::new(ATTEMPTS, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
-        match download_once(url, file, limit, &mut progress) {
+        let answers_within = if tries.soon() { FIRST_ANSWERS_WITHIN } else { ANSWERS_WITHIN };
+        match download_once(direct, answers_within, url, file, limit, &mut progress) {
             Ok(()) => return Ok(()),
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
-                failures = if after > before { 1 } else { failures + 1 };
-                if failures >= ATTEMPTS {
-                    return Err(e);
-                }
+                let failed = tries.failed(&e, before, after, started.elapsed());
+                let Some(failures) = failed.filter(|_| go_on()) else { return Err(e) };
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
                 std::thread::sleep(BACKOFF[(failures as usize - 1).min(BACKOFF.len() - 1)]);
             }
@@ -604,7 +715,39 @@ pub fn download(
     }
 }
 
+/// `curl` arguments that download `url` from byte `have` on.
+fn curl_download_args(direct: bool, ua: &str, have: u64, url: &str) -> Vec<String> {
+    let mut args = vec![
+        if direct { "-sS" } else { "-sSL" }.to_owned(),
+        "-D".to_owned(),
+        "/dev/stderr".to_owned(),
+        "--proto".to_owned(),
+        "=https".to_owned(),
+        "--proto-redir".to_owned(),
+        "=https".to_owned(),
+        "--connect-timeout".to_owned(),
+        if direct { "8" } else { "30" }.to_owned(),
+        "--speed-time".to_owned(),
+        "60".to_owned(),
+        "--speed-limit".to_owned(),
+        "1".to_owned(),
+        "-H".to_owned(),
+        "Accept: application/vnd.github+json, application/octet-stream".to_owned(),
+        "-A".to_owned(),
+        ua.to_owned(),
+    ];
+    if have > 0 {
+        args.push("-H".to_owned());
+        args.push(format!("Range: bytes={have}-"));
+    }
+    args.push("--".to_owned());
+    args.push(url.to_owned());
+    args
+}
+
 fn download_once(
+    direct: bool,
+    answers_within: Duration,
     url: &str,
     file: &Path,
     limit: u64,
@@ -613,35 +756,9 @@ fn download_once(
     let have = file.metadata().map(|m| m.len()).unwrap_or(0);
     let ua = user_agent();
 
-    let mut curl_args = vec![
-        "-sSL".to_owned(),
-        "-D".to_owned(),
-        "/dev/stderr".to_owned(),
-        "--proto".to_owned(),
-        "=https".to_owned(),
-        "--proto-redir".to_owned(),
-        "=https".to_owned(),
-        "--connect-timeout".to_owned(),
-        "30".to_owned(),
-        "--speed-time".to_owned(),
-        "60".to_owned(),
-        "--speed-limit".to_owned(),
-        "1".to_owned(),
-        "-H".to_owned(),
-        "Accept: application/vnd.github+json, application/octet-stream".to_owned(),
-        "-A".to_owned(),
-        ua.clone(),
-    ];
-    if have > 0 {
-        curl_args.push("-H".to_owned());
-        curl_args.push(format!("Range: bytes={have}-"));
-    }
-    curl_args.push("--".to_owned());
-    curl_args.push(url.to_owned());
-
     let mut child = ChildGuard::new(
         Command::new("curl")
-            .args(&curl_args)
+            .args(curl_download_args(direct, &ua, have, url))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -654,6 +771,9 @@ fn download_once(
                     "--header=Accept: application/vnd.github+json, application/octet-stream".to_owned(),
                     format!("--user-agent={ua}"),
                 ];
+                if direct {
+                    wget_args.push("--max-redirect=0".to_owned());
+                }
                 if have > 0 {
                     wget_args.push(format!("--header=Range: bytes={have}-"));
                 }
@@ -673,7 +793,7 @@ fn download_once(
     let stderr = child.stderr_take().ok_or_else(|| "missing downloader stderr".to_owned())?;
     let hdr_rx = spawn_header_reader(stderr);
 
-    let hdrs = match hdr_rx.recv_timeout(Duration::from_secs(60)) {
+    let hdrs = match hdr_rx.recv_timeout(answers_within) {
         Ok(h) => h,
         Err(_) => {
             let status = child.kill_and_wait().map_err(|e| e.to_string())?;
@@ -823,7 +943,8 @@ mod tests {
         assert_eq!(get("http://example.com/releases", 1024).unwrap_err(), "only https");
         assert_eq!(get_retrying("http://example.com/releases", 1024).unwrap_err(), "only https");
         assert_eq!(
-            download("http://example.com/setup", Path::new("out.bin"), 1024, |_, _| {}).unwrap_err(),
+            download("http://example.com/setup", Path::new("out.bin"), 1024, &|| true, |_, _| {})
+                .unwrap_err(),
             "only https"
         );
     }
@@ -872,7 +993,64 @@ mod tests {
 
         let wget_args = wget_get_args("NectarLink/0.1", "https://example.com/feed.json");
         assert!(wget_args.iter().any(|a| a == "--https-only"));
+        assert!(wget_args.iter().any(|a| a == "--tries=1"));
         assert_eq!(&wget_args[wget_args.len() - 2..], ["--", "https://example.com/feed.json"]);
+    }
+
+    #[test]
+    fn an_answer_that_came_through_a_redirect_off_https_isnt_taken() {
+        let answer = |to: &str| format!("  HTTP/1.1 301 Moved\n  Location: {to}\n  HTTP/1.1 200 OK\n");
+        for to in
+            ["https://github.com/an-owner/nectarlink/x", "/an-owner/nectarlink/x", "HTTPS://example.com"]
+        {
+            assert!(!left_https(&answer(to)), "{to}");
+        }
+        for to in ["http://github.com/x", "HTTP://github.com/x", "ftp://example.com/x"] {
+            assert!(left_https(&answer(to)), "{to}");
+        }
+    }
+
+    #[test]
+    fn our_own_places_redirects_arent_followed() {
+        let url = "https://example.com/feed.json";
+        let feed = curl_direct_args("1025", "NectarLink/0.1", url);
+        let file = curl_download_args(true, "NectarLink/0.1", 5, url);
+        for args in [&feed, &file] {
+            // Neither -L nor --location, alone or among other letters.
+            assert!(!args.iter().any(|a| a.starts_with("--location")));
+            assert!(!args.iter().any(|a| a.starts_with('-') && !a.starts_with("--") && a.contains('L')));
+            assert!(args.windows(2).any(|w| w == ["--proto", "=https"]));
+            assert_eq!(args[args.len() - 2..], ["--", url]);
+        }
+        assert!(file.contains(&"Range: bytes=5-".to_owned()));
+        assert_eq!(curl_download_args(false, "NectarLink/0.1", 0, url)[0], "-sSL", "GitHub's are");
+        let wget = wget_direct_args("NectarLink/0.1", url);
+        assert!(wget.contains(&"--max-redirect=0".to_owned()) && wget.contains(&"--https-only".to_owned()));
+        assert_eq!(wget[wget.len() - 2..], ["--", url]);
+        assert_eq!(get_direct("http://example.com/feed", 1024).unwrap_err(), "only https");
+        let (to, none) = (Path::new("out.bin"), |_, _| {});
+        assert_eq!(
+            download_direct("http://example.com/setup", to, 1024, &|| true, none).unwrap_err(),
+            "only https"
+        );
+    }
+
+    /// Nothing listens there, so each try fails at once.
+    #[test]
+    fn a_place_that_cant_be_reached_is_left_soon_for_the_second() {
+        let dir = tempfile::tempdir().unwrap();
+        for silent in [1, 2] {
+            let again = std::cell::Cell::new(0);
+            let go_on = || {
+                again.set(again.get() + 1);
+                true
+            };
+            let file = dir.path().join("part");
+            assert!(
+                download_first("https://127.0.0.1/file", &file, 1024, silent, &go_on, |_, _| {}).is_err()
+            );
+            assert_eq!(again.get() + 1, silent);
+        }
     }
 
     #[test]

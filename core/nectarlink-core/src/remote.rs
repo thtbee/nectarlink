@@ -2,7 +2,7 @@
 //! Phone as touchpad, keyboard and presentation remote (`docs/protocol/remote.md`).
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU32, Ordering},
@@ -13,8 +13,8 @@ use std::{
 use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
-    ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
-    held_keys, key_positions, remote_keys,
+    ButtonAction, KeyMod, MagnifyAction, MouseButton, PadRumble, PadState, RemoteInput, SlideAction,
+    TouchGesture, held_keys, key_positions, remote_keys,
 };
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, ProtocolError,
@@ -32,6 +32,9 @@ pub const INPUT_INJECT: &str = "input.inject";
 /// controller for a phone (`docs/protocol/remote.md` §3.1). Offered with
 /// [`INPUT_INJECT`], under the same per-device toggle.
 pub const INPUT_GAMEPAD: &str = "input.gamepad";
+/// A phone that vibrates as a game on the PC asks its controller to
+/// (`docs/protocol/remote.md` §3.1).
+pub const INPUT_RUMBLE: &str = "input.rumble";
 /// A PC that does touchpad gestures (three and four fingers, pinch) the
 /// way its own touchpad would.
 pub const INPUT_GESTURES: &str = "input.gestures";
@@ -169,13 +172,42 @@ pub(crate) struct RemoteState {
     peers: HashMap<DeviceId, PeerLimiter>,
     /// Peers that already triggered the one-time prompt while `remote_input`
     /// was off.
-    prompted: HashSet<DeviceId>,
+    prompted: HashMap<DeviceId, Prompted>,
     /// How often each peer may still make this device do something its user notices.
     noticed: HashMap<(DeviceId, Noticed), TokenBucket>,
     /// Tests only: any number of links may open ([`crate::Node::lift_link_limit`]).
     #[cfg(feature = "test-support")]
     pub(crate) any_number_of_links: bool,
 }
+
+/// A peer whose prompt was emitted.
+#[derive(Debug)]
+struct Prompted {
+    /// When it last tried to control this device.
+    last_try: Instant,
+    /// Its connection ended after that.
+    reconnected: bool,
+    again: PromptAgain,
+}
+
+/// Whether a peer's prompt comes again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PromptAgain {
+    /// It's up, or the user answered it.
+    No,
+    /// Nobody answered it: once the peer starts anew, so a remote left open
+    /// there doesn't bring it up over and over.
+    AfterPause,
+    /// The user never saw it: with the next try.
+    Now,
+}
+
+/// Without a try for this long, the next one is a new start. A phone whose
+/// remote is open tries every 1.5 seconds until it's allowed.
+const NEW_START_AFTER: Duration = Duration::from_secs(4);
+/// The same when the connection was lost in between: a remote that's still
+/// open goes on trying once it's back.
+const NEW_START_AFTER_RECONNECT: Duration = Duration::from_secs(10 * 60);
 
 /// Things a peer asks for that the user notices each time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -220,9 +252,46 @@ impl RemoteState {
     }
 
     /// Records that `peer` asked for remote input while the toggle was off.
-    /// Returns `true` the first time for that peer.
+    /// Returns `true` when the user is to be asked: the first time for that
+    /// peer, and again as [`Self::prompt_unanswered`] says.
     pub fn mark_prompted(&mut self, peer: DeviceId) -> bool {
-        self.prompted.insert(peer)
+        self.mark_prompted_at(peer, Instant::now())
+    }
+
+    fn mark_prompted_at(&mut self, peer: DeviceId, now: Instant) -> bool {
+        let Some(prompted) = self.prompted.get_mut(&peer) else {
+            let first = Prompted { last_try: now, reconnected: false, again: PromptAgain::No };
+            self.prompted.insert(peer, first);
+            return true;
+        };
+        let pause = now.saturating_duration_since(prompted.last_try);
+        let new_start = if prompted.reconnected { NEW_START_AFTER_RECONNECT } else { NEW_START_AFTER };
+        prompted.last_try = now;
+        prompted.reconnected = false;
+        let ask = match prompted.again {
+            PromptAgain::No => false,
+            PromptAgain::AfterPause => pause >= new_start,
+            PromptAgain::Now => true,
+        };
+        if ask {
+            prompted.again = PromptAgain::No;
+        }
+        ask
+    }
+
+    /// `peer`'s prompt went away without an answer, or was never shown (`seen`
+    /// is false): it may come again.
+    pub fn prompt_unanswered(&mut self, peer: &DeviceId, seen: bool) {
+        if let Some(prompted) = self.prompted.get_mut(peer) {
+            prompted.again = if seen { PromptAgain::AfterPause } else { PromptAgain::Now };
+        }
+    }
+
+    /// The connection with `peer` is over.
+    pub fn session_over(&mut self, peer: &DeviceId) {
+        if let Some(prompted) = self.prompted.get_mut(peer) {
+            prompted.reconnected = true;
+        }
     }
 
     pub fn remove_peer(&mut self, peer: &DeviceId) {
@@ -250,7 +319,8 @@ pub(crate) fn allowed(shared: &Shared, peer: &DeviceId) -> bool {
 }
 
 /// Checks the per-device `remote_input` toggle for `peer`. When it is off
-/// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer.
+/// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer
+/// (again if nobody answered: [`RemoteState::prompt_unanswered`]).
 pub(crate) fn check_toggle(
     shared: &Shared,
     peer: &DeviceId,
@@ -330,6 +400,11 @@ fn inject(
     event: RemoteInput,
     session: Option<u64>,
 ) -> std::result::Result<(), String> {
+    // Its own question waits for an answer here, which it could tap itself.
+    if shared.phone_screen_waits_for(peer) {
+        input_drops::dropped(peer, DROP_KIND, "asks_for_screen");
+        return Ok(());
+    }
     let wait = session.is_some();
     match event {
         RemoteInput::Hold { n, keys, buttons } => {
@@ -360,7 +435,14 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Arc<Session>) -> Resul
 /// Discrete actions travel on the control stream. If `input` is
 /// [`RemoteInput::Move`], permission is checked first and the motion itself is
 /// sent as a QUIC datagram, never on the control stream.
-pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: RemoteInput) -> Result<()> {
+///
+/// `typed`: when it was pressed, for what's only worth it soon ([`crate::typed_late`]).
+pub(crate) async fn input(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    event: RemoteInput,
+    typed: Option<Instant>,
+) -> Result<()> {
     if !event.is_valid() {
         return Err(Error::Protocol("invalid remote input".into()));
     }
@@ -381,7 +463,10 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
     }
     let give_up = Instant::now() + RATE_LIMIT_RETRY_FOR;
     loop {
-        let env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        let mut env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        if let Some(typed) = typed {
+            crate::typed_late::stamp(&mut env, typed);
+        }
         let reply = session.request(env, TIMEOUT).await?;
         match reply.expect(types::OK) {
             Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Denied, msg })
@@ -485,6 +570,15 @@ pub(crate) async fn pad(shared: &Arc<Shared>, session: &Arc<Session>, pad: PadSt
     send_offered_datagram(session, &event).await
 }
 
+/// Tells `peer` (a phone) how its controller on this PC vibrates now. Never waits: on a link
+/// that's busy one can be left out, so the caller repeats it while anything vibrates.
+pub(crate) fn rumble(shared: &Shared, session: &Session, rumble: PadRumble) -> Result<()> {
+    if !peer_offers(shared, &session.peer, INPUT_RUMBLE)? {
+        return Err(Error::Unsupported);
+    }
+    session.try_send_realtime(Envelope::new(types::REMOTE_RUMBLE, &rumble)?)
+}
+
 /// Sends a laser pointer update. While `on` is `true`, positions travel in
 /// QUIC datagrams; when `on` is `false`, a datagram and a control-stream
 /// `remote.input` are both sent so the dot reliably hides.
@@ -503,7 +597,7 @@ pub(crate) async fn laser(
         send_datagram(shared, session, &event).await
     } else {
         let _ = send_datagram(shared, session, &event).await;
-        input(shared, session, event).await
+        input(shared, session, event, None).await
     }
 }
 
@@ -535,9 +629,25 @@ async fn send_offered_datagram(session: &Arc<Session>, event: &RemoteInput) -> R
 
 /// Handles incoming `remote.*` requests on the control stream.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
+    if env.t == types::REMOTE_RUMBLE {
+        // From a PC only (`features::roles`). The app plays it while its Gamepad for that PC is open.
+        if shared.we_offer(INPUT_RUMBLE)
+            && let Ok(rumble) = env.body::<PadRumble>()
+        {
+            shared.emit(NodeEvent::PadRumble {
+                device: session.peer,
+                strong: rumble.strong,
+                weak: rumble.weak,
+            });
+        }
+        return Ok(true);
+    }
     let reply = match env.t.as_str() {
         types::REMOTE_CHECK => match check_allowed_with(shared, &session.peer, true) {
-            Ok(()) => Envelope::empty(types::OK),
+            Ok(()) => {
+                shared.platform.remote_checked(&session.peer);
+                Envelope::empty(types::OK)
+            }
             Err((code, msg)) => Envelope::error(code, msg),
         },
         types::REMOTE_INPUT => match check_allowed(shared, &session.peer) {
@@ -558,6 +668,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             _ => "no game controller here",
                         },
                     )
+                }
+                // Done, as far as the sender goes: what comes after it isn't late.
+                Ok(event)
+                    if matches!(
+                        event,
+                        RemoteInput::Text { .. } | RemoteInput::Key { .. } | RemoteInput::Press { .. }
+                    ) && event.is_valid()
+                        && crate::typed_late::is_too_late(env, &session.typed) =>
+                {
+                    input_drops::dropped(&session.peer, DROP_KIND, "late");
+                    Envelope::empty(types::OK)
                 }
                 Ok(event) if event.is_control_allowed() && event.is_valid() => {
                     let allowed = shared
@@ -696,5 +817,41 @@ mod tests {
         assert!(state.mark_prompted(b));
         state.remove_peer(&a);
         assert!(state.mark_prompted(a), "unpairing resets prompt state");
+    }
+
+    #[test]
+    fn a_prompt_nobody_answered_comes_again_when_the_peer_starts_anew() {
+        let mut state = RemoteState::default();
+        let phone = DeviceId([1; 32]);
+        let mut now = Instant::now();
+        let mut tries = |state: &mut RemoteState, after: Duration| {
+            now += after;
+            state.mark_prompted_at(phone, now)
+        };
+        // How often a phone tries while its remote is open.
+        let poll = Duration::from_millis(1_500);
+        assert!(tries(&mut state, poll));
+        assert!(!tries(&mut state, NEW_START_AFTER), "it's still up, or was answered");
+
+        state.prompt_unanswered(&phone, true);
+        for _ in 0..1_000 {
+            assert!(!tries(&mut state, poll), "a remote left open doesn't bring it back");
+        }
+        // Nor does one that's still open after the connection was lost for a moment.
+        state.session_over(&phone);
+        assert!(!tries(&mut state, Duration::from_secs(60)));
+        assert!(!tries(&mut state, poll));
+        // Closed and opened again.
+        assert!(tries(&mut state, NEW_START_AFTER));
+        assert!(!tries(&mut state, NEW_START_AFTER), "once");
+
+        state.prompt_unanswered(&phone, true);
+        state.session_over(&phone);
+        assert!(tries(&mut state, NEW_START_AFTER_RECONNECT), "another day");
+
+        // One the user never saw doesn't wait for a new start.
+        state.prompt_unanswered(&phone, false);
+        assert!(tries(&mut state, poll));
+        assert!(!tries(&mut state, poll));
     }
 }

@@ -110,6 +110,23 @@ class PcInputTest {
     }
 
     @Test
+    fun aMouseMovesOnNectarlinksOwnScreensButPressesNothingThere() {
+        fun mouse(buttons: Int = 0, dy: Float = 0f) = MirrorInputEvent.Mouse(0.5f, 0.5f, buttons.toUByte(), 0f, dy, false)
+        assertEquals(Verdict.NOT_SHARED, verdict(mouse()))
+        assertEquals(Verdict.NOT_SHARED, verdict(mouse(), typing = true))
+        for (input in listOf(mouse(), mouse(1), mouse(2), mouse(dy = 1f))) assertEquals(Verdict.TAKE, verdict(input, shared = true))
+        assertEquals(Verdict.TAKE, verdict(mouse(), shared = true, ownScreen = true))
+        for (input in listOf(mouse(1), mouse(2), mouse(dy = 1f))) {
+            assertEquals("$input", Verdict.OWN_SCREEN, verdict(input, shared = true, ownScreen = true))
+            assertEquals("$input", Verdict.TAKE, verdict(input, shared = true, ownScreen = true, hasAdb = true))
+        }
+        // A button that went down comes up again, whatever changed.
+        assertEquals(Verdict.TAKE, verdict(mouse(), fingerDown = true))
+        assertTrue(PcInput.presses(mouse(4)))
+        assertFalse(PcInput.presses(mouse(dy = 1f)))
+    }
+
+    @Test
     fun aControllerCanAlwaysBeLetGoOf() {
         fun pad(lx: Int = 0, rt: Int = 0) =
             MirrorInputEvent.Gamepad(0u.toUShort(), lx.toShort(), 0, 0, 0, 0u.toUByte(), rt.toUByte())

@@ -223,6 +223,16 @@ fn a_picture_that_didnt_arrive_can_go_again() {
     assert!(memory.send(&copied(COPIED), PC, true, start + secs(3)).is_none());
 }
 
+#[test]
+fn an_earlier_try_that_fails_doesnt_undo_a_newer_one_that_arrived() {
+    let (mut memory, start) = (Memory::default(), Instant::now());
+    let first = memory.send(&copied(COPIED), PC, true, start).expect("sent");
+    let second = memory.send(&copied(COPIED), PC, false, start + secs(1)).expect("sent by hand");
+    assert_eq!(second.id, first.id);
+    memory.not_sent(first);
+    assert!(memory.send(&copied(COPIED), PC, true, start + secs(2)).is_none());
+}
+
 /// Another picture that didn't arrive leaves the first where it is.
 #[test]
 fn a_picture_that_didnt_arrive_replaces_nothing() {

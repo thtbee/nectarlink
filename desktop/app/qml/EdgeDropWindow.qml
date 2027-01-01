@@ -111,7 +111,8 @@ Window {
 
     Timer {
         id: closeDelayTimer
-        interval: 160
+        // Once it has gone.
+        interval: Theme.leaveTime + 10
         repeat: false
         onTriggered: ClipboardOverlays.finishEdgeDropClose()
     }
@@ -123,14 +124,14 @@ Window {
 
         Behavior on opacity {
             enabled: !Theme.reduceMotion
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.leaveTime; easing.type: Easing.OutCubic }
         }
 
         transform: Translate {
-            x: edgeDropWin.shown ? 0 : (edgeDropWin.side === "left" ? -32 : 32)
+            x: edgeDropWin.shown ? 0 : (edgeDropWin.side === "left" ? -Theme.pageTravel : Theme.pageTravel)
             Behavior on x {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
             }
         }
 
@@ -153,7 +154,7 @@ Window {
 
             Behavior on width {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
             }
 
             GlassRim {
@@ -178,7 +179,7 @@ Window {
 
                     Behavior on color {
                         enabled: !Theme.reduceMotion
-                        ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        ColorAnimation { duration: Theme.fadeFast }
                     }
 
                     Icon {

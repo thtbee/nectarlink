@@ -42,6 +42,7 @@ Item {
     function syncLayer() {
         const win = layerReady && modalActive ? Window.window : null
         if (modalWindow === win) return
+        const left = modalWindow
         if (modalWindow) ModalStack.remove(layer)
         previousFocus = null
         lastFocus = null
@@ -49,6 +50,9 @@ Item {
         if (win) {
             ModalStack.push(layer)
             trap()
+        } else if (layerReady && left.activeFocusItem && inside(left.activeFocusItem)) {
+            // Closed is closed: Enter doesn't press what's still seen of it.
+            left.activeFocusItem.focus = false
         }
     }
 

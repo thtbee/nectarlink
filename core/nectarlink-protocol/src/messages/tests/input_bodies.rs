@@ -17,6 +17,30 @@ mod tests {
     }
 
     #[test]
+    fn the_mouse_goes_whole_and_leaves_with_nothing_held() {
+        let at = |buttons, dy, away| MirrorInput::Mouse { x: 0.25, y: 0.5, buttons, dx: 0.0, dy, away };
+        for input in [at(0, 0.0, false), at(2, 0.0, false), at(1, -1.5, false), at(0, 0.0, true)] {
+            assert!(input.is_valid(), "{input:?}");
+            let env = mirror_input_envelope(&input, 7).unwrap();
+            let env = Envelope::from_cbor(&env.to_cbor()).unwrap();
+            assert_eq!(env.body::<MirrorInput>().unwrap(), input);
+            assert_eq!(env.body::<MirrorSession>().unwrap().session, 7);
+        }
+        // A plain move says no more than where it is.
+        let env = Envelope::new(types::MIRROR_INPUT, &at(0, 0.0, false)).unwrap();
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+            panic!("a mouse is a map")
+        };
+        assert_eq!(fields.iter().filter_map(|(k, _)| k.as_text()).collect::<Vec<_>>(), ["type", "x", "y"]);
+        // A button it has no name for, one held while it's gone, or a place off the picture.
+        assert!(!at(8, 0.0, false).is_valid());
+        assert!(!at(1, 0.0, true).is_valid());
+        assert!(!at(0, 1.0, true).is_valid());
+        assert!(!at(0, 101.0, false).is_valid());
+        assert!(!MirrorInput::Mouse { x: 1.2, y: 0.5, buttons: 0, dx: 0.0, dy: 0.0, away: false }.is_valid());
+    }
+
+    #[test]
     fn a_touch_names_its_finger_only_when_it_isnt_the_first() {
         // Finger 0 goes out as it always did, so a 0.1.6 phone reads it the same.
         let first = MirrorInput::Touch { action: TouchAction::Down, x: 0.25, y: 0.75, pointer: 0 };
@@ -439,6 +463,16 @@ mod tests {
         let slide = RemoteInput::Slide { action: SlideAction::Next };
         let env = Envelope::new(types::REMOTE_INPUT, &slide).unwrap();
         assert_eq!(env.body::<RemoteInput>().unwrap(), slide);
+    }
+
+    #[test]
+    fn a_rumble_is_both_motors_and_one_left_out_is_still() {
+        let rumble = PadRumble { strong: 255, weak: 40 };
+        let env = Envelope::new(types::REMOTE_RUMBLE, &rumble).unwrap();
+        assert_eq!(env.body::<PadRumble>().unwrap(), rumble);
+        let none =
+            Envelope::new(types::REMOTE_RUMBLE, &std::collections::BTreeMap::<String, u8>::new()).unwrap();
+        assert_eq!(none.body::<PadRumble>().unwrap(), PadRumble::default());
     }
 
     #[test]

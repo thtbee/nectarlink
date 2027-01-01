@@ -9,6 +9,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // The switch to this page is over (PageHost).
+    property bool settled: active
     // The phone shown (the one on Home).
     property string deviceId
     property string deviceName
@@ -28,8 +30,21 @@ Item {
         : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
     SyncModel { id: recentModel }
     onShownCallsChanged: {
+        const another = recentList.shownQuery !== query
+        recentList.livens = livensFor(recentModel, shownCalls, recentList)
         recentModel.sync(shownCalls)
+        // Another search starts with its first row.
+        if (another)
+            recentList.positionViewAtBeginning()
         searchFurther()
+    }
+    // Whether a change of a list moves its rows: a call that comes in does,
+    // another search doesn't, nor older ones at the end or the first ones.
+    function livensFor(model, rows, list) {
+        const same = list.shownQuery === query
+        list.shownQuery = query
+        return same && settled && model.count > 0
+            && !(rows.length > model.count && String(rows[model.count - 1].id) === model.idAt(model.count - 1))
     }
     // The log comes 50 calls at a time: a search with little to show goes on
     // through the older ones.
@@ -54,6 +69,27 @@ Item {
             const nums = (c.numbers || []).map(n => n.number + " " + (n.label || "")).join(" ")
             return AppController.textMatches(query, c.name + " " + nums, c.name)
         })
+    SyncModel { id: contactModel }
+    function syncContacts() {
+        const rows = shownContacts.map(c => ({ id: String(c.id), contact: c }))
+        const another = contactList.shownQuery !== query
+        contactList.livens = livensFor(contactModel, rows, contactList)
+        // Another search is filled anew: with thousands of contacts, finding what
+        // differs takes far longer at each letter.
+        if (another)
+            contactModel.clear()
+        contactModel.sync(rows)
+        if (another)
+            contactList.positionViewAtBeginning()
+    }
+    onShownContactsChanged: syncContacts()
+
+    // Recent and Contacts are side by side, as in the choice above them.
+    onTabChanged: {
+        const way = (tab === "contacts" ? 1 : -1) * (Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1)
+        const turn = tab === "contacts" ? contactsTurn : recentTurn
+        turn.come(way * Theme.pageTravel, 0)
+    }
 
     // Digits for matching a typed number to a contact.
     function digits(s) {
@@ -111,11 +147,24 @@ Item {
         }
     }
 
+    // With this phone's calls listed already, they're read again once the
+    // switch to the page is over: a list that changes in its fade holds it up.
+    property string readFor: ""
+    property bool readAgain: false
     function load() {
-        if (active && deviceId.length > 0)
-            PhoneCall.open(deviceId)
+        readAgain = active && !settled && readFor === deviceId && callLog.length > 0
+        if (!readAgain)
+            read()
         consumePendingDial()
     }
+    function read() {
+        readAgain = false
+        if (!active || deviceId.length === 0)
+            return
+        readFor = deviceId
+        PhoneCall.open(deviceId)
+    }
+    onSettledChanged: if (settled && readAgain) read()
 
     Connections {
         target: AppController
@@ -125,6 +174,7 @@ Item {
     onActiveChanged: if (active) load()
     Component.onCompleted: {
         recentModel.sync(shownCalls)
+        syncContacts()
         load()
     }
     onDeviceIdChanged: {
@@ -226,6 +276,7 @@ Item {
             }
             Field {
                 id: search
+                objectName: "callsSearch"
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left
@@ -257,6 +308,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             visible: page.tab === "recent"
+            Glide { id: recentTurn; objectName: "recentTurn" }
 
             Spinner {
                 anchors.centerIn: parent
@@ -273,6 +325,8 @@ Item {
                     : qsTr("Couldn't load recent calls")
                 body: PhoneCall.logStatus === "off" ? qsTr("Turn on Calls in Settings.")
                     : ""
+                needs: PhoneCall.logStatus === "unsupported" && AppController.capsRevision >= 0
+                    ? AppController.featureState(page.deviceId, "calls.log") : ({})
                 offline: PhoneCall.logStatus === "offline"
                 actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -281,6 +335,7 @@ Item {
             ScrollRail { flick: recentList }
             ListView {
                 id: recentList
+                objectName: "recentList"
                 anchors.fill: parent
                 visible: page.callLog.length > 0 || PhoneCall.logStatus === "ready"
                 clip: true
@@ -288,13 +343,21 @@ Item {
                 reuseItems: true
                 cacheBuffer: 480
                 model: recentModel
+                property bool livens: false
+                property string shownQuery: ""
+                remove: RowLeaves { on: recentList.livens }
                 onAtYEndChanged: if (atYEnd && PhoneCall.moreLog && count > 0) PhoneCall.loadOlder()
                 delegate: CallRow {
+                    Glide { id: callGlide; moves: recentList.livens }
+                    ListView.onAdd: if (recentList.livens) callGlide.come(0, Theme.rowTravel)
+                    ListView.onPooled: callGlide.aside(index < 0)
+                    ListView.onReused: callGlide.anew()
                     width: recentList.width
                     required property string json
                     required property int index
                     entry: JSON.parse(json)
-                    previous: index > 0 ? page.shownCalls[index - 1] : null
+                    // One that's leaving (-1) heads no day.
+                    previous: index < 0 ? entry : index > 0 ? page.shownCalls[index - 1] : null
                 }
                 footer: Item {
                     width: recentList.width
@@ -319,6 +382,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             visible: page.tab === "contacts"
+            Glide { id: contactsTurn; objectName: "contactsTurn" }
 
             Spinner {
                 anchors.centerIn: parent
@@ -335,6 +399,8 @@ Item {
                     : qsTr("Couldn't load contacts")
                 body: PhoneCall.contactsStatus === "off" ? qsTr("Turn on Contacts in Settings.")
                     : ""
+                needs: PhoneCall.contactsStatus === "unsupported" && AppController.capsRevision >= 0
+                    ? AppController.featureState(page.deviceId, "contacts.read") : ({})
                 offline: PhoneCall.contactsStatus === "offline"
                 actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -342,17 +408,27 @@ Item {
 
             ListView {
                 id: contactList
+                objectName: "contactList"
+                property bool livens: false
+                property string shownQuery: ""
+                remove: RowLeaves { on: contactList.livens }
                 anchors.fill: parent
                 visible: page.contacts.length > 0 || PhoneCall.contactsStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
                 cacheBuffer: 480
-                model: page.shownContacts
+                model: contactModel
                 delegate: ContactRow {
+                    required property string json
+                    required property int index
+                    Glide { id: contactGlide; moves: contactList.livens }
+                    ListView.onAdd: if (contactList.livens) contactGlide.come(0, Theme.rowTravel)
+                    ListView.onPooled: contactGlide.aside(index < 0)
+                    ListView.onReused: contactGlide.anew()
                     width: contactList.width
-                    contact: modelData
-                    previous: index > 0 ? page.shownContacts[index - 1] : null
+                    contact: JSON.parse(json).contact
+                    previous: index < 0 ? contact : index > 0 ? page.shownContacts[index - 1] : null
                 }
                 Txt {
                     anchors.centerIn: parent
@@ -376,16 +452,20 @@ Item {
         anchors.left: list.right
         anchors.right: parent.right
         height: parent.height
-        contentHeight: Math.max(height, rightColumn.height + Theme.contentPadding * 2)
+        contentHeight: Math.max(height, rightColumn.height + Theme.pageTop + Theme.contentPadding)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // It stays in the middle as cards come and go, with them on their way.
+        Glide { item: rightColumn }
         Column {
             id: rightColumn
+            objectName: "callsColumn"
             width: Math.min(380, rightPane.width - Theme.contentPadding * 2)
             x: Math.max(Theme.contentPadding, (rightPane.width - width) / 2)
-            y: Math.max(Theme.contentPadding, (rightPane.height - height) / 2)
+            y: Math.max(Theme.pageTop, (rightPane.height - height) / 2)
             spacing: 16
+            Glides {}
 
             // Active call on the phone (reuses CallCard).
             CallCard {
@@ -532,6 +612,7 @@ Item {
                 Column {
                     width: parent.width
                     spacing: 14
+                    Glides {}
 
                     // Number entry box + backspace.
                     Rectangle {
@@ -630,7 +711,7 @@ Item {
                                 border.width: Theme.focusVisible(padKey) ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
                                 border.color: Theme.focusVisible(padKey) ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                                 scale: padTap.pressed ? Theme.pressScale : 1
-                                Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+                                Lively on scale {}
 
                                 // In a call a digit is a tone for the call (a PIN, say),
                                 // not something to leave in the number box after it.
@@ -869,7 +950,9 @@ Item {
             visible: row.newDay
             topPadding: 19
             bottomPadding: 9
+            // Both, as Qt doesn't mirror a text's padding.
             leftPadding: 20
+            rightPadding: 20
             role: "label"
             muted: true
             text: row.newDay ? Format.day(row.entry.date) : ""

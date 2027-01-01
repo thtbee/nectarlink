@@ -75,6 +75,61 @@ async fn a_read_that_breaks_off_isnt_taken_for_a_whole_file() {
     assert_eq!(bytes.len(), 40);
 }
 
+/// The cable is pulled in the middle of a file and only mobile data is left: the rest stays on
+/// the phone while "Remote PC file access" is off, and goes on when Wi-Fi is back or it's on.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_rest_of_a_file_doesnt_go_over_mobile_data() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+    // More than the connection holds on its way.
+    const SIZE: u64 = 256 << 20;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let root = tempfile::tempdir().unwrap();
+    std::fs::File::create(root.path().join("video.mp4")).unwrap().set_len(SIZE).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    // How much of the file came, and whether that was all.
+    let read_with = async |then: &dyn Fn()| {
+        let opened = pc.node.storage_read_stream(phone_id, "video.mp4", 0, None).await;
+        let (_, mut recv) = opened.unwrap();
+        let mut got = recv.read_chunk(64 * 1024).await.unwrap().unwrap().len() as u64;
+        phone.node.storage_as_if_relayed(true);
+        then();
+        let whole = loop {
+            match recv.read_chunk(64 * 1024).await {
+                Ok(Some(chunk)) => got += chunk.len() as u64,
+                Ok(None) => break true,
+                Err(_) => break false,
+            }
+        };
+        phone.node.storage_as_if_relayed(false);
+        (got, whole)
+    };
+    let limit = Duration::from_secs(90);
+
+    let (got, whole) = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it ends");
+    assert!(!whole && got < SIZE, "{got} bytes came");
+
+    let node = phone.node.clone();
+    let wifi_back = move || {
+        let node = node.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            node.storage_as_if_relayed(false);
+        });
+    };
+    let came = tokio::time::timeout(limit, read_with(&wifi_back)).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+
+    phone.node.set_device_toggle(pc_id, "remote_files", true).unwrap();
+    let came = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+}
+
 /// A whole file, or nothing at the place it was to go.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_downloads_a_pcs_file_whole() {
@@ -828,6 +883,51 @@ async fn a_save_goes_on_after_the_connection_dropped() {
     }
     assert!(same_files(&film, &saved[0]));
     assert_eq!(std::fs::read_dir(into.path()).unwrap().count(), 1, "no part of it is left");
+}
+
+/// An update of the PC app waits while files go across, and not for one that hangs.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_shows_when_part_of_a_file_last_went_across() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let (root, here) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    // Several pieces of it.
+    std::fs::write(root.path().join("film.mp4"), vec![1; 512 * 1024]).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    with_timeout("list", pc.node.storage_list(phone_id, "")).await.unwrap();
+    assert_eq!(pc.node.storage_moved_at(), None, "looking into a folder is no copy");
+
+    let part = here.path().join("film");
+    let file = tokio::fs::File::create(&part).await.unwrap();
+    let mut hold = pc.node.hold_at("fetch.read");
+    let looks = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        let moved = pc.node.storage_moved_at();
+        assert!(moved.is_some());
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(pc.node.storage_moved_at(), moved, "nothing comes while it hangs");
+        hold.release();
+        moved
+    };
+    let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part.clone(), WAIT, || true);
+    let (fetched, first) = with_timeout("fetch", async { tokio::join!(fetch, looks) }).await;
+    assert_eq!(fetched.unwrap().version.size, 512 * 1024);
+    let fetched_at = pc.node.storage_moved_at();
+    assert!(fetched_at > first);
+
+    let sent = pc.node.storage_write_over(phone_id, "back.mp4", &part, vec![]);
+    with_timeout("send", sent).await.unwrap();
+    let sent_at = pc.node.storage_moved_at();
+    assert!(sent_at > fetched_at);
+    let same = with_timeout("compare", pc.node.storage_same_content(phone_id, "back.mp4", &part)).await;
+    assert!(same.unwrap().is_some());
+    assert!(pc.node.storage_moved_at() > sent_at);
 }
 
 /// What's here of a file that changed meanwhile doesn't go with what's there now, and a

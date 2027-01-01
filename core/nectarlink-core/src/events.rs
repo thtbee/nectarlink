@@ -274,6 +274,17 @@ pub enum NodeEvent {
         session: u32,
         code: String,
     },
+    /// Another phone's screen isn't shown here any more, or won't be: once for
+    /// each question it was asked ([`crate::Node::phone_screen_ask`]).
+    PhoneScreenOver {
+        device: DeviceId,
+        why: crate::PhoneScreenEnd,
+    },
+    /// The phone shown here refuses taps and keys sent to it (Xiaomi, until
+    /// USB debugging (Security settings) is on).
+    PhoneScreenTouchBlocked {
+        device: DeviceId,
+    },
     /// A phone ended a mirroring shown here and said why (`mirror.stop`'s
     /// `reason`): an app window's app couldn't start. `Mirroring` with `on:
     /// false` follows.
@@ -289,7 +300,8 @@ pub enum NodeEvent {
     },
     /// A paired phone asked to control this PC's mouse and keyboard while its
     /// `remote_input` toggle is off (emitted once per phone so the UI can show
-    /// a one-time prompt).
+    /// a one-time prompt; again if nobody answered that:
+    /// [`crate::Node::remote_input_unanswered`]).
     RemoteInputRequested {
         device: DeviceId,
     },
@@ -363,6 +375,14 @@ pub enum NodeEvent {
         device: DeviceId,
         outputs: Vec<crate::PcOutput>,
     },
+    /// How this phone's controller on a paired PC vibrates now, as a game there asked
+    /// (`remote.rumble`): 0 to 255 for each motor. Repeated while either is above 0, so
+    /// without one for a second it's over.
+    PadRumble {
+        device: DeviceId,
+        strong: u8,
+        weak: u8,
+    },
     /// A paired device asked for this device's files while its toggle for them
     /// is off (`storage` on a phone, `pc_folders` on a PC). Emitted once per
     /// device, so the app can say so.
@@ -433,6 +453,13 @@ pub enum NodeEvent {
         id: String,
         text: String,
     },
+    /// A paired device changed a note it had sent, to `text`, or a note in the chat with
+    /// it was deleted there (`None`): for a notification that still shows it.
+    ChatChanged {
+        device: DeviceId,
+        id: String,
+        text: Option<String>,
+    },
     /// LocalSend interop state or discovered LocalSend peers changed.
     LocalSendChanged,
     /// A PCM audio frame arrived from a paired PC (`audio.pcm`).
@@ -449,5 +476,52 @@ pub enum NodeEvent {
         peer: DeviceId,
         peer_name: String,
         dropped_count: u32,
+    },
+    /// Phone side: a UAC consent prompt on a paired Windows PC started a live,
+    /// authenticated session (its first record decrypted). `yes_to_sign` is what
+    /// this phone's answer key signs, after the owner's finger, to say Yes to it.
+    SecureDesktopActive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        width: u32,
+        height: u32,
+        yes_to_sign: Vec<u8>,
+    },
+    /// Phone side: one authenticated picture of that prompt.
+    SecureDesktopFrame {
+        device: DeviceId,
+        session_id: [u8; 16],
+        width: u32,
+        height: u32,
+        jpeg: Vec<u8>,
+    },
+    /// Phone side: the helper went quiet (`live` false: the picture is stale, and
+    /// no answer is sent) or came back.
+    SecureDesktopLive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        live: bool,
+    },
+    /// Phone side: the session ended.
+    SecureDesktopEnded {
+        device: DeviceId,
+        session_id: [u8; 16],
+        reason: String,
+    },
+    /// Phone side: a PC's elevated setup step asks to enroll this phone and
+    /// shows a code on its screen. Any paired PC can ask: the code box opens only
+    /// once the owner says so (`Node::open_secure_desktop_code`). `replaces_pin`
+    /// when this phone already trusts another key for that PC; `retry` after
+    /// a code that didn't match (the PC now shows a new one).
+    SecureDesktopEnrollAsk {
+        device: DeviceId,
+        replaces_pin: bool,
+        retry: bool,
+    },
+    /// Phone side: enrollment finished (`enrolled`) or stopped, with a reason.
+    SecureDesktopEnrollEnded {
+        device: DeviceId,
+        enrolled: bool,
+        reason: String,
     },
 }

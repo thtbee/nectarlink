@@ -20,7 +20,7 @@ use tokio::{
 /// still arrives.
 const CALL_TIMEOUT: Duration = Duration::from_secs(125);
 /// Longest the app may take to say it's there.
-const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, PartialEq)]
@@ -116,8 +116,8 @@ fn gateway_port(agents_dir: &Path) -> Result<u16, ClientError> {
 }
 
 /// The other side of `nectarlink_actions::hello`: the app shows it's the app
-/// before it gets the agent's token.
-mod hello {
+/// before it gets the agent's token, or the widget command the local API's.
+pub(crate) mod hello {
     use hmac::{Hmac, KeyInit, Mac};
     use sha2::{Digest, Sha256};
 
@@ -135,6 +135,10 @@ mod hello {
 
     pub fn proof(token: &str, nonce: &str, port: u16) -> String {
         keyed(token, &format!("nectarlink agents app v1|{nonce}|{port}"))
+    }
+
+    pub fn api_proof(token: &str, nonce: &str, port: u16) -> String {
+        keyed(token, &format!("nectarlink local api v1|{nonce}|{port}"))
     }
 }
 #[cfg(test)]
@@ -307,6 +311,10 @@ mod tests {
         assert_eq!(
             hello::proof(&token, "00112233445566778899aabbccddeeff", 53321),
             "696ede28bd276db5b09f656405d3f78444902b41f33d2ec471380f5dbda428b8"
+        );
+        assert_eq!(
+            hello::api_proof(&token, "00112233445566778899aabbccddeeff", 53320),
+            "9474eaae11d2522f2d7e9ee09b6e14d2d7d23ff4d371724dba4daf842e13c417"
         );
     }
 

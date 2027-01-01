@@ -99,7 +99,7 @@ Sheet {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
-            model: historySheet.opened ? NotificationHistory : null
+            model: historySheet.seen ? NotificationHistory : null
             delegate: HistoryItem {
                 required property string deviceId
                 required property string app

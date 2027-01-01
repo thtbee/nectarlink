@@ -168,6 +168,9 @@ impl Beacon {
                 self.last_error = None;
             }
             Err(e) => {
+                // BlueZ can still take it after we stopped waiting for its answer, and would
+                // then refuse every later one.
+                unregister(conn, &adapter);
                 // Tried again on every check, so say it once.
                 let error = e.to_string();
                 if self.last_error.as_ref() != Some(&error) {
@@ -188,7 +191,7 @@ impl Beacon {
 
 fn unregister(conn: &super::dbus::Connection, adapter: &OwnedObjectPath) {
     let path = ObjectPath::from_static_str_unchecked(ADVERTISEMENT_PATH);
-    // Fails when the adapter is gone, which takes the beacon with it.
+    // Fails when the adapter is gone, which takes the beacon with it, or never had it.
     let _ = conn.call_method(
         Some(BLUEZ),
         adapter,
@@ -395,6 +398,10 @@ mod tests {
     #[derive(Clone, Default)]
     struct FakeManager {
         calls: Arc<Mutex<Vec<String>>>,
+        /// It has a beacon, and refuses another.
+        taken: Arc<AtomicBool>,
+        /// It takes the beacon, but whoever asked has stopped waiting for the answer.
+        too_late: Arc<AtomicBool>,
     }
 
     impl FakeManager {
@@ -412,6 +419,9 @@ mod tests {
             path: OwnedObjectPath,
             _options: HashMap<String, OwnedVariant>,
         ) -> zbus::fdo::Result<()> {
+            if self.taken.swap(true, Ordering::SeqCst) {
+                return Err(zbus::fdo::Error::Failed("Already Exists".into()));
+            }
             let reply = conn
                 .call_method(
                     header.sender().map(|s| s.as_str()),
@@ -425,10 +435,14 @@ mod tests {
             let kind = props.get("Type").and_then(extract_string).unwrap_or_default();
             let data = props.get("ManufacturerData").and_then(extract_mfg_ffff);
             self.calls.lock().unwrap().push(format!("register {} {kind} {data:?}", path.as_str()));
+            if self.too_late.load(Ordering::SeqCst) {
+                return Err(zbus::fdo::Error::NoReply("timed out".into()));
+            }
             Ok(())
         }
 
         fn unregister_advertisement(&self, path: OwnedObjectPath) {
+            self.taken.store(false, Ordering::SeqCst);
             self.calls.lock().unwrap().push(format!("unregister {}", path.as_str()));
         }
     }
@@ -467,6 +481,7 @@ mod tests {
         assert_eq!(manager.take(), [unregister.clone(), register.clone()]);
 
         // BlueZ dropped it, so it goes back.
+        manager.taken.store(false, Ordering::SeqCst);
         bluez
             .call_method(
                 conn.inner().unique_name().map(|n| n.as_str()),
@@ -494,6 +509,27 @@ mod tests {
 
         beacon.stop(&conn);
         assert_eq!(manager.take(), [unregister]);
+    }
+
+    #[test]
+    fn a_beacon_bluez_took_after_the_wait_is_taken_back_and_works_the_next_time() {
+        let Some(bus) = TestBus::start() else { return };
+        let manager = FakeManager::default();
+        let _bluez = bus.open(|b| b.name(BLUEZ).serve_at("/org/bluez/hci0", manager.clone()));
+        let (conn, mut beacon) = Beacon::serve(bus.connect()).unwrap();
+        let on = adapter("/org/bluez/hci0", true, true);
+        let frame = nectarlink_core::beacon::frame(&[0x5A; 32], 7);
+        let register = format!("register {ADVERTISEMENT_PATH} broadcast {:?}", Some(frame.to_vec()));
+
+        manager.too_late.store(true, Ordering::SeqCst);
+        beacon.sync(&conn, &on, Some(frame));
+        assert_eq!(manager.take(), [register.clone(), format!("unregister {ADVERTISEMENT_PATH}")]);
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::CantAdvertise);
+
+        manager.too_late.store(false, Ordering::SeqCst);
+        beacon.sync(&conn, &on, Some(frame));
+        assert_eq!(manager.take(), [register]);
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::Broadcasting);
     }
 
     #[test]

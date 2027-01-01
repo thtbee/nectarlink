@@ -162,7 +162,8 @@ pub(super) async fn handle_connection(mut stream: TcpStream, expected_token: &st
     let Some(req) = read? else {
         return Ok(());
     };
-    let (status, reason, payload) = answer(req, expected_token).await;
+    let port = stream.local_addr()?.port();
+    let (status, reason, payload) = answer(req, expected_token, port).await;
     tokio::time::timeout(IO_TIMEOUT, write_json_response(&mut stream, status, reason, &payload))
         .await
         .unwrap_or(Ok(()))

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -73,6 +74,7 @@ class GamepadContentTest {
     private var options by mutableStateOf(GamepadOptions())
     private var appearance by mutableStateOf(Appearance(theme = "bloom", mode = "light", dynamicColor = false))
     private var autoHide by mutableStateOf(false)
+    private var draft by mutableStateOf<PadArrangement?>(null)
     private var closed = 0
     private var retried = 0
     private var opened = 0
@@ -102,6 +104,8 @@ class GamepadContentTest {
                             onRetry = { retried++ },
                             onOpenDownload = { opened++ },
                             onClose = { closed++ },
+                            draft = draft,
+                            onDraft = { draft = it },
                         )
                     }
                 }
@@ -193,13 +197,37 @@ class GamepadContentTest {
     fun `controls hide from the options and come back from the handle`() {
         show()
         openOptions()
-        compose.onNodeWithText(text(R.string.gamepad_hide_controls)).performClick()
+        compose.onNodeWithText(text(R.string.gamepad_hide_controls)).performScrollTo().performClick()
         compose.runOnIdle { assertTrue(hidden) }
         compose.onNodeWithContentDescription(text(R.string.gamepad_show_controls)).performClick()
         compose.runOnIdle { assertFalse(hidden) }
         openOptions()
-        compose.onNodeWithText(text(R.string.gamepad_leave)).performClick()
+        compose.onNodeWithText(text(R.string.gamepad_leave)).performScrollTo().performClick()
         assertEquals(1, closed)
+    }
+
+    @Test
+    fun `Customize saves for the Gamepad alone, and presses nothing meanwhile`() {
+        options = GamepadOptions(introSeen = true)
+        show()
+        openOptions()
+        compose.onNodeWithText(text(R.string.desk_customize)).performScrollTo().performClick()
+        surface().assertDoesNotExist()
+        val home = PadLayout(IntSize(873, 393), 1f).guide
+        compose.onRoot().performTouchInput {
+            down(home)
+            for (step in 1..10) moveTo(home + Offset(0f, 10f * step))
+            up()
+        }
+        compose.runOnIdle { assertTrue(pad.isNeutral) }
+        // The part is still picked: its Done is an icon.
+        compose.onNodeWithContentDescription(text(R.string.action_done)).performClick()
+        compose.runOnIdle {
+            assertEquals(null, draft)
+            assertEquals(setOf(PadPart.GUIDE), options.arrangement.tweaks.keys)
+            assertTrue(options.arrangementOverPicture.isUsual)
+        }
+        surface().assertExists()
     }
 
     private val looks = mapOf(
@@ -233,9 +261,15 @@ class GamepadContentTest {
             }
             val resting = take("playing") {}
             val layout = PadLayout(IntSize(width, height), 1f)
-            val a = layout.faces.first { it.first == PadSnapshot.A }.second
+            fun place(bit: Int) = layout.faces.first { it.first == bit }.second
             // Beside the letter, on the key.
-            fun key(of: Bitmap) = of.getPixel((a.x - 16).toInt(), a.y.toInt())
+            fun key(of: Bitmap, bit: Int = PadSnapshot.A) = place(bit).let { of.getPixel((it.x - 16).toInt(), it.y.toInt()) }
+            // The same key as the other three, with nothing under its edge.
+            fun edge(of: Bitmap, bit: Int) = place(bit).let { of.getPixel((it.x + 22 * layout.u).toInt(), (it.y + 22 * layout.u).toInt()) }
+            for (other in listOf(PadSnapshot.B, PadSnapshot.X, PadSnapshot.Y)) {
+                assertEquals("$name: A is filled like the others", key(resting, other), key(resting))
+                assertEquals("$name: A has no shadow", edge(resting, other), edge(resting, PadSnapshot.A))
+            }
             assertNotEquals("$name: a press shows", key(resting), key(take("pressed") { pad = held }))
             // The words in the middle: nearly as far from the page as text can be, in the dark looks too.
             fun strongest(of: Bitmap): Float {

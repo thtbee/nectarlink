@@ -48,6 +48,16 @@ internal class ControlPcScene(context: Context) {
             screenAsks++
             screenAnswer?.let { throw it }
         }
+        val pads = mutableListOf<Pair<PadSnapshot, Boolean>>()
+        var unplugged = 0
+        var padAnswer: NectarlinkException? = null
+        override suspend fun remotePad(
+            id: String, buttons: UShort, lt: UByte, rt: UByte, lx: Short, ly: Short, rx: Short, ry: Short, reliable: Boolean,
+        ) {
+            if (reliable) padAnswer?.let { throw it }
+            pads += PadSnapshot(buttons.toInt(), lt.toInt(), rt.toInt(), lx.toInt(), ly.toInt(), rx.toInt(), ry.toInt()) to reliable
+        }
+        override suspend fun remotePadOff(id: String) { unplugged++ }
         override suspend fun mirrorStop(pcId: String, session: UInt) = Unit
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
     }
@@ -56,6 +66,13 @@ internal class ControlPcScene(context: Context) {
 
     /** Control is turned off at the PC, or on again. */
     var refuses by node::refuses
+
+    /** What the PC got of the controller, each with whether the phone waited for the answer, and how often it was unplugged. */
+    val pads: MutableList<Pair<PadSnapshot, Boolean>> by node::pads
+    val unplugged by node::unplugged
+
+    /** What the PC answers instead of a yes when a controller is plugged in. */
+    var padAnswer by node::padAnswer
 
     /** How often the PC was asked for its screen, and what it answers instead of a yes. */
     val screenAsks by node::screenAsks

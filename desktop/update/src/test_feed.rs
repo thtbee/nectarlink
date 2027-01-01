@@ -49,6 +49,12 @@ pub fn maybe_hold() {
     }
 }
 
+/// Whether the task that finishes updates is ended before it does anything, as by a shutdown: while
+/// the test's `hold-finish` exists.
+pub fn finish_held() -> bool {
+    folder().join("hold-finish").exists()
+}
+
 /// Called once a new version is in place: does to its program what the test's `break-app` says, as
 /// a virus scanner might. `gone`, or anything else for one Windows can't start.
 pub fn maybe_break(app: &Path) {

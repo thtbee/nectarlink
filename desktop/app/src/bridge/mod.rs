@@ -55,6 +55,8 @@ pub mod native;
 #[allow(unsafe_code)]
 pub mod notifications;
 #[allow(unsafe_code)]
+pub mod own_popups;
+#[allow(unsafe_code)]
 pub mod pairing;
 #[allow(unsafe_code)]
 pub mod palette_results;

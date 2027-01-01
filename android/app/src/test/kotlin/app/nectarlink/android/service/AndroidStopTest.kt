@@ -7,6 +7,8 @@ import android.app.Application
 import android.app.ApplicationExitInfo
 import android.content.Context
 import app.nectarlink.android.ui.Preferences
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,6 +84,37 @@ class AndroidStopTest {
         AndroidStop.noteAtStart(context)
         assertTrue(Preferences.isAppQuit(context))
         assertFalse(Preferences.isStoppedByAndroid(context))
+    }
+
+    @Test
+    fun `Stop counts also when Android notes it after the new process started`() = runBlocking {
+        ended(1_000, ApplicationExitInfo.REASON_SIGNALED, null)
+        val before = AndroidStop.noteAtStart(context)
+        assertEquals(1_000L, before)
+        assertFalse(AndroidStop.notedLater(context, before, listOf(0L)) { false })
+        ended(2_000, ApplicationExitInfo.REASON_USER_REQUESTED, stop)
+        assertTrue(AndroidStop.notedLater(context, before, listOf(0L)) { false })
+        assertTrue(Preferences.isStoppedByAndroid(context))
+    }
+
+    @Test
+    fun `a late note doesn't close what the user opened meanwhile`() = runBlocking {
+        val before = AndroidStop.noteAtStart(context)
+        ended(2_000, ApplicationExitInfo.REASON_USER_REQUESTED, stop)
+        assertFalse(AndroidStop.notedLater(context, before, listOf(0L)) { true })
+        assertFalse(Preferences.isAppQuit(context))
+    }
+
+    @Test
+    fun `the phone closing it isn't a Stop later either`() = runBlocking {
+        ended(1_000, ApplicationExitInfo.REASON_USER_REQUESTED, stop)
+        val before = AndroidStop.noteAtStart(context)
+        Preferences.setAppQuit(context, false)
+        // The Stop that was seen already doesn't count twice.
+        assertFalse(AndroidStop.notedLater(context, before, listOf(0L)) { false })
+        ended(2_000, ApplicationExitInfo.REASON_LOW_MEMORY, null)
+        assertFalse(AndroidStop.notedLater(context, before, listOf(0L)) { false })
+        assertFalse(Preferences.isAppQuit(context))
     }
 
     @Test

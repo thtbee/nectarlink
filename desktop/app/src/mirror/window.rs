@@ -29,6 +29,29 @@ pub fn flexible(window: &Window) -> bool {
         })
 }
 
+/// Whether `window` shows a phone's desktop rather than one app.
+pub fn is_desktop(window: &Window) -> bool {
+    state(|s| {
+        s.windows.get(window).and_then(|w| w.pkg.as_deref()) == Some(nectarlink_core::MIRROR_DESKTOP_APP)
+    })
+}
+
+/// Whether windows of `app_key` go on with what it has open on the phone.
+pub fn continues_open(device: &DeviceId, app_key: &str) -> bool {
+    state(|s| s.saved.continues.contains(&format!("{device}/{app_key}")))
+}
+
+/// Sets [`continues_open`], from the app's next window on.
+pub fn set_continues_open(device: &DeviceId, app_key: &str, on: bool) {
+    state(|s| {
+        let key = format!("{device}/{app_key}");
+        let changed = if on { s.saved.continues.insert(key) } else { s.saved.continues.remove(&key) };
+        if changed {
+            s.saved.save();
+        }
+    });
+}
+
 /// What a window's saved choices are kept under: its app, or the screen.
 fn saved_key(s: &State, window: &Window) -> Option<String> {
     if window.session == MIRROR_SCREEN {
@@ -203,6 +226,7 @@ pub fn reopen(window: Window) {
     }
     let app_key = state(|s| {
         s.reset_screen_off(&window.device);
+        s.returning.remove(&window);
         let shown = s.windows.get_mut(&window)?;
         let app_key = shown.pkg.clone()?;
         shown.phase = Phase::Asking;
@@ -222,6 +246,7 @@ pub fn reopen(window: Window) {
             session: window.session,
             app: Some(raw_pkg.to_owned()),
             app_user,
+            continue_open: continues_open(&window.device, &app_key),
             ..options
         },
     );

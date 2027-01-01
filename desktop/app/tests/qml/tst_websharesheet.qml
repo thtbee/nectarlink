@@ -89,6 +89,13 @@ Item {
             compare(findChild(sheet, "webShareTextBox").text, "")
         }
 
+        function test_each_thing_that_is_shared_has_a_row() {
+            WebShare.state = root.liveState({})
+            sheet.open()
+            for (const id of [1, 2, 3])
+                verify(shown("webShareFile:" + id), "row " + id)
+        }
+
         function test_a_live_share_takes_more_text_and_folders() {
             sheet.open()
             WebShare.state = root.liveState({})

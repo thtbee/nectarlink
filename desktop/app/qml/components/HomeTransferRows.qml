@@ -10,17 +10,11 @@ Column {
     id: rows
     property int limit: -1
     spacing: 4
+    Glides {}
     Column {
         id: transferList
         width: parent.width
-        move: Transition {
-            enabled: !Theme.reduceMotion && !page.resizing
-            NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
-        }
-        add: Transition {
-            enabled: !Theme.reduceMotion && !page.resizing
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-        }
+        Glides {}
         Repeater {
             model: TransferList
             delegate: TransferItem {

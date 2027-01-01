@@ -6,12 +6,15 @@ import android.media.MediaFormat
 import app.nectarlink.android.core.Device
 import app.nectarlink.core.DeckLayout
 import app.nectarlink.core.DeckState
+import app.nectarlink.core.Link
 
 /** What [PcMirrorView] reads of its PC. */
 internal data class PcViewInfo(
     val sendsSound: Boolean,
     val canWake: Boolean,
     val online: Boolean,
+    /** Connected over Bluetooth alone, which carries no controller. */
+    val onlyBluetooth: Boolean,
     val deckLayout: DeckLayout?,
     val deckState: DeckState?,
     val takesPen: Boolean,
@@ -24,6 +27,7 @@ internal data class PcViewInfo(
             sendsSound = pc?.has(PcViewerSound.CAPABILITY) == true,
             canWake = pc?.canWake == true,
             online = pc?.online == true,
+            onlyBluetooth = (pc?.link as? Link.Online)?.bluetooth == true,
             deckLayout = if (showDeckControls) pc?.deckLayout else null,
             deckState = if (showDeckControls) pc?.deckState else null,
             takesPen = pc?.has(PenMath.FEATURE) == true,

@@ -39,6 +39,23 @@ pub enum MirrorInput {
     Text { text: String },
     /// Gamepad controller state (XInput-style buttons bitmask, stick axes, and triggers).
     Gamepad { buttons: u16, lx: i16, ly: i16, rx: i16, ry: i16, lt: u8, rt: u8 },
+    /// The PC's mouse as a mouse, with hover and its own buttons (#1856), only
+    /// to a phone that offers [`mirror::INPUT_MOUSE`]. Always the whole mouse,
+    /// as in [`MirrorMouse`]: where it is, every button held (1 left, 2 right,
+    /// 4 middle) and the notches the wheel turned (positive: right / down).
+    /// `away`: it left the picture, so nothing is under it any more.
+    Mouse {
+        x: f32,
+        y: f32,
+        #[serde(default, skip_serializing_if = "no_buttons")]
+        buttons: u8,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        dx: f32,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        dy: f32,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        away: bool,
+    },
 }
 
 fn is_first_finger(pointer: &u8) -> bool {
@@ -130,6 +147,8 @@ impl std::fmt::Debug for MirrorInput {
             MirrorInput::Key { key } => write!(f, "Key({key})"),
             MirrorInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
             MirrorInput::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInput::Mouse { away: true, .. } => f.write_str("Mouse(away)"),
+            MirrorInput::Mouse { buttons, .. } => write!(f, "Mouse({buttons:#04x})"),
         }
     }
 }
@@ -152,6 +171,13 @@ impl MirrorInput {
             MirrorInput::Key { key } => mirror_keys::ALL.contains(&key.as_str()),
             MirrorInput::Text { text } => !text.is_empty() && text.len() <= mirror::MAX_TEXT_BYTES,
             MirrorInput::Gamepad { .. } => true,
+            MirrorInput::Mouse { x, y, buttons, dx, dy, away } => {
+                let mouse = MirrorMouse { x: *x, y: *y, buttons: *buttons, dx: *dx, dy: *dy };
+                // Gone from the picture, it holds nothing and turns nothing.
+                mouse.is_valid()
+                    && *buttons <= MirrorMouse::LEFT | MirrorMouse::RIGHT | MirrorMouse::MIDDLE
+                    && (!*away || (*buttons == 0 && *dx == 0.0 && *dy == 0.0))
+            }
         }
     }
 }
@@ -377,6 +403,19 @@ impl PadState {
     pub fn is_valid(&self) -> bool {
         self.buttons & !remote::PAD_BUTTONS == 0
     }
+}
+
+/// Body of `remote.rumble`: how the phone's controller vibrates now, as a game on
+/// the PC asked (`docs/protocol/remote.md` §3.1). Only to a phone that offers
+/// `input.rumble`. Each has both motors, so the next one replaces it; both at 0 is still.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PadRumble {
+    /// The heavy, slow motor, 0 to 255.
+    #[serde(default)]
+    pub strong: u8,
+    /// The light, quick one.
+    #[serde(default)]
+    pub weak: u8,
 }
 
 /// A mouse button on the PC (`docs/protocol/remote.md` §3).

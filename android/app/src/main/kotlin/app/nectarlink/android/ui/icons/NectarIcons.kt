@@ -29,7 +29,7 @@ enum class NavTabIcon {
 /**
  * Single entry point for Android UI icons (Material Symbols Rounded, Apache-2.0).
  *
- * Keeps the same metaphors as the desktop app (send = paper plane, deck = dashboard,
+ * Keeps the same metaphors as the desktop app (send = paper plane, apps = shapes, deck = dots,
  * settings = Material gear, USB = Material USB). Selected and "on" states switch to the
  * filled glyph instead of scaling; media transport glyphs stay filled on both apps.
  *
@@ -110,6 +110,7 @@ object NectarIcons {
     @DrawableRes val Language: Int = R.drawable.ic_language
     @DrawableRes val TextFields: Int = R.drawable.ic_text_fields
     @DrawableRes val Apps: Int = R.drawable.ic_apps
+    @DrawableRes val Deck: Int = R.drawable.ic_deck
     @DrawableRes val Terminal: Int = R.drawable.ic_terminal
     @DrawableRes val ToggleOff: Int = R.drawable.ic_toggle_off
     @DrawableRes val ToggleOn: Int = R.drawable.ic_toggle_on
@@ -198,6 +199,7 @@ object NectarIcons {
         @DrawableRes val Walkthrough: Int = R.drawable.ic_settings_walkthrough
         @DrawableRes val Language: Int = R.drawable.ic_settings_language
         @DrawableRes val Apps: Int = R.drawable.ic_settings_apps
+        @DrawableRes val Tiles: Int = R.drawable.ic_settings_tiles
         @DrawableRes val Mic: Int = R.drawable.ic_settings_mic
         @DrawableRes val Camera: Int = R.drawable.ic_settings_camera
         @DrawableRes val Link: Int = R.drawable.ic_settings_link

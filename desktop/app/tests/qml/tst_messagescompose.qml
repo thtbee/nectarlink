@@ -58,6 +58,21 @@ Item {
             Messages.asked = []
         }
 
+        // Letters such as those of Arabic and Persian reach below their line.
+        function test_the_box_has_room_below_the_line_in_arabic_and_persian() {
+            const input = root.find(page, "composeBodyInput")
+            const scroll = input.parent.parent
+            input.text = "x"
+            compare(scroll.height, input.contentHeight)
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                verify(scroll.height >= input.contentHeight + 0.21 * input.font.pixelSize, language)
+                compare(scroll.contentHeight, scroll.height, "nothing to scroll")
+            }
+            Preferences.uiLanguage = "en"
+            input.text = ""
+        }
+
         function kept(id, to, name, body, state) {
             return JSON.stringify([{ id: id, to: to, name: name, body: body, attachment: false, state: state }])
         }
@@ -309,6 +324,44 @@ Item {
             page.active = false
             page.active = true
             verify(!page.composing, "an empty one closes")
+        }
+
+        // The page fades out after it stops being the current one: what's in it
+        // doesn't change until then.
+        function test_a_conversation_closes_once_the_page_cant_be_seen() {
+            Messages.thread = "t1"
+            page.gone = false
+            page.active = false
+            compare(Messages.thread, "t1", "still on screen")
+            page.gone = true
+            compare(Messages.thread, "")
+            // Back before it was gone, it's as it was.
+            page.active = true
+            page.gone = false
+            Messages.thread = "t2"
+            page.active = false
+            page.active = true
+            compare(Messages.thread, "t2")
+            Messages.thread = ""
+            page.gone = Qt.binding(() => !page.active)
+        }
+
+        // A list that's there is read again after the switch, an empty one at once.
+        function test_the_list_is_read_again_once_the_switch_is_over() {
+            Messages.device = "phone"
+            page.active = false
+            page.settled = false
+            Messages.asked = []
+            page.active = true
+            compare(Messages.lastAsk("open"), "phone", "nothing to show yet: at once")
+            page.active = false
+            Messages.threads = JSON.stringify([{ id: "t1", title: "Alice", addresses: "+15550100", snippet: "Hi", date: 1, unread: 0, photo: "" }])
+            Messages.asked = []
+            page.active = true
+            compare(Messages.lastAsk("open"), undefined, "not in the fade")
+            page.settled = true
+            compare(Messages.lastAsk("open"), "phone")
+            page.settled = Qt.binding(() => page.active)
         }
 
         function test_compose_to_populates_one_or_multiple_chips() {

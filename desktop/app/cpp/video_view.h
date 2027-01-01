@@ -111,9 +111,14 @@ public:
     // macOS leaves at 0.
     Q_INVOKABLE int nativeKey() const { return m_nativeKey; }
     Q_INVOKABLE void setWindowFullscreen(bool enabled);
+    // Whether a Wayland compositor tiled the window (windowIsTiled).
+    Q_INVOKABLE bool windowTiled() const;
 
     // Any thread, while the view registry's lock protects this view's lifetime.
     void queueFrame();
+    // The graphics card (its LUID) that draws this view's window, 0 before the
+    // first time. Any thread.
+    quint64 card() const { return m_card.load(std::memory_order_relaxed); }
 
 signals:
     void streamChanged();
@@ -172,6 +177,7 @@ private:
     bool m_shapeTurned = false;
     bool m_sizing = false;
     std::atomic_bool m_framePending{false};
+    std::atomic<quint64> m_card{0};
 #ifdef _WIN32
     quint64 m_lastFrozenCheckSerial = 0;
     std::atomic<qint64> m_lastGpuCheckMs{0};
@@ -187,6 +193,10 @@ void video_frame(rust::Str stream, uint32_t width, uint32_t height, rust::Slice<
 // RGBA8 shared NT handle (`epoch` identifies the resource).
 // Returns false if GPU presentation is unavailable. Any thread.
 bool video_gpu_frame(rust::Str stream, uint32_t width, uint32_t height, uint64_t epoch, size_t handle);
+
+// The LUID of the graphics card that draws `stream`'s view, or any view's while
+// it has none that has drawn. 0 when none has, or not with Direct3D. Any thread.
+uint64_t video_card(rust::Str stream);
 
 // The stream ended: views of it go blank. Any thread.
 void video_clear(rust::Str stream);

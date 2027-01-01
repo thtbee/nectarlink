@@ -114,8 +114,6 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
-            Preferences.mediaTray = false
-            Preferences.mediaTrayMiddleClick = "next"
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
@@ -380,8 +378,6 @@ Item {
         function test_a_hidden_row_shows_where_it_is(data) {
             Preferences.settingsLayout = data.layout
             Preferences.theme = "graphite"
-            Preferences.mediaTray = true
-            Preferences.mediaTrayMiddleClick = "skip_forward"
             AppController.sendsMouseForTest = true
             addPhone()
             addPhone({ deviceId: "phone-2", name: "Pixel 8", rawName: "Pixel 8" })
@@ -392,9 +388,6 @@ Item {
             compare(page.onePage, data.tag !== "sidebar")
 
             const found = [["control", "Edge delay"]]
-            // The menu bar on a Mac has no such clicks.
-            if (Qt.platform.os !== "osx")
-                found.push(["general", "Skip by"])
             for (const [section, title] of found) {
                 const open = [
                     () => page.openTarget("settings:" + section + ":" + title),
@@ -496,6 +489,32 @@ Item {
             toggle.toggled(true)
             tryVerify(() => AppController.deviceToggles("pc-1").find(t => t.name === "pc_screen").on)
             AppController.deviceTogglesFor = ({})
+        }
+
+        // Unpairing can't take the right to answer administrator prompts away without Windows.
+        function test_phones_that_still_answer_prompts_can_be_removed() {
+            if (Qt.platform.os !== "windows")
+                skip("Administrator prompts are Windows'")
+            const page = make()
+            page.showSection("control")
+            const section = page.sectionItem("control")
+            tryVerify(() => findChild(section, "promptsLeftCard") !== null)
+            const card = findChild(section, "promptsLeftCard")
+            verify(!card.visible)
+            AppController.secureDesktopOrphansForTest = 1
+            // As when a phone unpairs itself: only the devices change.
+            DeviceList.revision += 1
+            verify(card.visible)
+            const calls = AppController.removeSecureDesktopOrphansCalls
+            findChild(card, "promptsLeftRemove").clicked()
+            compare(AppController.removeSecureDesktopOrphansCalls, calls + 1)
+            AppController.secureDesktopResult("orphans", "declined")
+            verify(card.failed)
+            AppController.secureDesktopOrphansForTest = 0
+            AppController.secureDesktopResult("orphans", "ok")
+            AppController.togglesRevision += 1
+            verify(!card.failed)
+            verify(!card.visible)
         }
 
         function test_every_choice_lays_out_in_a_line_when_it_fits_data() {
@@ -627,6 +646,51 @@ Item {
                 Preferences.pcScreenResolution = oldResolution
                 Preferences.pcScreenFps = oldFps
             }
+        }
+
+        // #1808: only Windows needs a driver's monitor, which stays when nobody sees it.
+        // Its row is there with a phone that has a desktop, and to turn it off without one.
+        function test_the_phones_desktop_is_offered_with_a_phone_that_has_one() {
+            addPhone()
+            const page = make()
+            page.openTarget("settings:screen")
+            tryVerify(() => findChild(page, "phoneDesktopRow") !== null)
+            const row = findChild(page, "phoneDesktopRow")
+            verify(!row.visible)
+            Mirror.desktopPhones = ["phone-1"]
+            AppController.capsRevision++
+            try {
+                tryVerify(() => row.visible)
+                compare(Preferences.phoneDesktop, false)
+                Preferences.phoneDesktop = true
+                Mirror.desktopPhones = []
+                AppController.capsRevision++
+                verify(row.visible, "it's on, so it can be turned off")
+            } finally {
+                Preferences.phoneDesktop = false
+                Mirror.desktopPhones = []
+            }
+        }
+
+        function test_the_extra_monitor_can_be_kept() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("screen")
+            tryVerify(() => page.sectionItem("screen").visible)
+            waitForPolish(root.Window.window)
+            const row = findChild(page, "extraMonitorRow")
+            verify(row !== null)
+            compare(row.visible, Qt.platform.os === "windows")
+            if (!row.visible)
+                return
+            compare(row.newKey, "extra-monitor")
+            const toggle = findChild(row, "extraMonitorToggle")
+            verify(toggle.checked)
+            compare(toggle.label, row.title)
+            toggle.toggled(false)
+            compare(Preferences.extraMonitorFollows, false)
+            tryCompare(toggle, "checked", false)
+            Preferences.extraMonitorFollows = true
         }
 
         // Nightly 5: in a section built in the background a choice had no
@@ -849,6 +913,31 @@ Item {
             Updater.canUpdate = false
         }
 
+        // Installed without an administrator (#901): what needs one after all says so.
+        function test_a_copy_for_one_account_offers_one_for_everyone() {
+            const page = make()
+            tryVerify(() => page.sectionItem("updates").loaded && page.sectionItem("camera").loaded)
+            const row = findChild(page, "onlyMeRow")
+            const camera = findChild(page, "cameraForEveryone")
+            verify(row && camera)
+            verify(!row.visible)
+            Updater.onlyMe = true
+            Webcam.addonNeedsProgramFiles = true
+            page.showSection("updates")
+            verify(row.visible)
+            const before = Updater.installForEveryoneCalls
+            findChild(page, "forEveryoneButton").clicked()
+            compare(Updater.installForEveryoneCalls, before + 1)
+            Updater.updateBusy = true
+            verify(!findChild(page, "forEveryoneButton").enabled)
+            Updater.updateBusy = false
+            page.showSection("camera")
+            tryCompare(camera, "visible", true)
+            Webcam.addonNeedsProgramFiles = false
+            Updater.onlyMe = false
+            verify(!camera.visible)
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
@@ -882,6 +971,7 @@ Item {
             page.showSection("sound")
             waitForSections(page)
             PhoneMic.micSetup = data.state
+            PhoneMic.micRemovable = data.state === "named"
             if (data.tag === "selected") {
                 PhoneMic.device = "phone-1"
                 PhoneMic.micRender = "out-1"
@@ -894,7 +984,9 @@ Item {
             const confirm = findChild(page, "micSetupConfirm")
             const rename = findChild(page, "micRename")
             tryVerify(() => confirm && confirm.visible)
-            compare(findChild(page, "micRemove").visible, data.state !== "missing")
+            compare(findChild(page, "micRemove").visible, data.state === "named", "only one from NectarLink")
+            compare(findChild(page, "micInstalledApps").visible, data.state !== "missing" && data.state !== "named")
+            verify(findChild(page, "micLicence").visible)
             compare(PhoneMic.asked.length, 0)
             if (data.action === "rename" || data.action === "restore") {
                 verify(rename.visible)
@@ -905,6 +997,7 @@ Item {
             }
             compare(PhoneMic.asked, [data.action])
             PhoneMic.micSetup = "missing"
+            PhoneMic.micRemovable = false
             PhoneMic.micRender = ""
             PhoneMic.output = ""
             PhoneMic.device = ""
@@ -919,6 +1012,7 @@ Item {
             page.showSection("sound")
             waitForSections(page)
             PhoneMic.micSetup = "named"
+            PhoneMic.micRemovable = true
             PhoneMic.asked = []
             const open = findChild(page, "micSetupOpen")
             open.clicked()
@@ -954,6 +1048,38 @@ Item {
             compare(PhoneMic.asked, ["remove"])
             PhoneMic.asked = []
             PhoneMic.micSetup = "missing"
+            PhoneMic.micRemovable = false
+        }
+
+        function test_windows_mic_setup_sends_to_vb_audio_data() {
+            return [
+                {tag: "nothing wrong", result: "", byHand: false, website: false, setUp: true},
+                {tag: "no download", result: "download", byHand: false, website: true, setUp: true},
+                {tag: "another package", result: "changed", byHand: false, website: true, setUp: true},
+                {tag: "setup failed", result: "failed", byHand: false, website: true, setUp: true},
+                {tag: "still open", result: "still", byHand: false, website: false, setUp: true},
+                {tag: "Windows on ARM", result: "", byHand: true, website: true, setUp: false}
+            ]
+        }
+
+        function test_windows_mic_setup_sends_to_vb_audio(data) {
+            if (Qt.platform.os !== "windows") skip("Windows add-on")
+            failOnWarning(/ReferenceError|TypeError/)
+            addPhone()
+            const page = make()
+            page.showSection("sound")
+            waitForSections(page)
+            PhoneMic.setupResult = data.result
+            PhoneMic.micByHand = data.byHand
+            compare(findChild(page, "micWebsite").visible, data.website)
+            compare(findChild(page, "micSetupOpen").visible, data.setUp)
+            // Installed by hand, it's used like any other.
+            PhoneMic.setupResult = ""
+            PhoneMic.micSetup = "stock"
+            verify(!findChild(page, "micWebsite").visible)
+            verify(findChild(page, "micSetupOpen").visible)
+            PhoneMic.micSetup = "missing"
+            PhoneMic.micByHand = false
         }
 
         function test_sheets_and_file_dialogs_build_when_first_used() {
@@ -962,10 +1088,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 17 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
+            // 18 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 30)
+            compare(parts.length, 32)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1454,6 +1580,101 @@ Item {
             Preferences.shelfHotkey = ""
         }
 
+        // Local mode (Discussion #432): one switch for every device, and a shortcut on Windows.
+        function test_the_mouse_can_be_kept_on_this_pc() {
+            AppController.sendsMouseForTest = true
+            addPhone()
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: "right", monitor: "" }])
+            Preferences.mouseStaysHere = false
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const stays = findChild(page, "besideMouseStays")
+            verify(stays !== null)
+            verify(!stays.checked, "it goes over as ever")
+            stays.toggled(true)
+            compare(Preferences.mouseStaysHere, true)
+            // As the shortcut does it.
+            Preferences.mouseStaysHere = false
+            verify(!stays.checked)
+            page.showSection("shortcuts")
+            tryVerify(() => findChild(page, "mouseStaysHotkey") !== null)
+            const field = findChild(page, "mouseStaysHotkey")
+            compare(field.value, "", "no keys until they're set")
+            field.recorded("Ctrl+Alt+L")
+            compare(Preferences.mouseStaysHotkey, "Ctrl+Alt+L")
+            Preferences.mouseStaysHotkey = ""
+            Preferences.besidePlaces = "[]"
+        }
+
+        // #1878
+        function test_a_saved_adb_command_gets_keys_of_its_own() {
+            if (Qt.platform.os === "osx")
+                skip("macOS has no global shortcuts")
+            AdbCommands.reset()
+            AdbCommands.saved = JSON.stringify([
+                { id: "adb-1", name: "Update", command: "", commands: ["push a /sdcard", "reboot"] },
+                { id: "adb-2", name: "Restart", command: "reboot" }
+            ])
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const card = findChild(page, "adbShortcuts")
+            verify(!card.visible, "nothing of it while adb commands are off")
+            AdbCommands.enabled = true
+            tryVerify(() => card.visible)
+            tryVerify(() => findChild(card, "adbShortcut:adb-1") !== null)
+            const update = findChild(card, "adbShortcut:adb-1")
+            const restart = findChild(card, "adbShortcut:adb-2")
+            compare([update.value, restart.value], ["", ""])
+            update.recorded("Ctrl+Alt+1")
+            compare(JSON.parse(AdbCommands.saved)[0].keys, "Ctrl+Alt+1")
+            tryCompare(update, "value", "Ctrl+Alt+1")
+            compare(update.problem, "")
+            // The same keys twice are said on both, here and at the app's others.
+            restart.recorded("Ctrl+Alt+1")
+            tryVerify(() => update.problem.indexOf("Restart") >= 0)
+            verify(restart.problem.indexOf("Update") >= 0, restart.problem)
+            restart.recorded("Ctrl+Alt+S")
+            Preferences.shelfHotkey = "Ctrl+Alt+S"
+            tryVerify(() => restart.problem.indexOf("Shelf") >= 0)
+            verify(findChild(page, "shelfHotkey").problem.indexOf("Restart") >= 0)
+            Preferences.shelfHotkey = ""
+
+            // Where the desktop keeps the keys, each has a switch.
+            Preferences.desktopShortcutsJson = JSON.stringify({ keys: { "adb-1": "Meta+U" }, canChange: true })
+            verify(!update.visible)
+            compare(findChild(card, "adbDesktopKey:adb-1").text, "Meta+U")
+            const toggle = findChild(card, "adbDesktopToggle:adb-1")
+            verify(toggle.checked)
+            toggle.toggled(false)
+            compare(JSON.parse(AdbCommands.saved)[0].keys, "")
+            toggle.toggled(true)
+            verify(JSON.parse(AdbCommands.saved)[0].keys.length > 0, "asked for with a key")
+            Preferences.desktopShortcutsJson = ""
+            AdbCommands.reset()
+            tryVerify(() => !card.visible)
+        }
+
+        function test_shortcuts_for_the_phones_buttons_have_no_keys_at_first() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const back = findChild(page, "mirrorBackHotkey")
+            verify(back && back.visible, "on every system")
+            compare(back.value, "")
+            back.recorded("Alt+B")
+            compare(Preferences.mirrorBackHotkey, "Alt+B")
+            compare(back.problem, "")
+            const home = findChild(page, "mirrorHomeHotkey")
+            home.recorded("Alt+B")
+            verify(home.problem.length > 0 && back.problem.length > 0, "both rows say so")
+            home.recorded("Ctrl+Shift+C")
+            verify(home.problem.length > 0, "the window has that one already")
+            Preferences.mirrorHomeHotkey = ""
+            Preferences.mirrorBackHotkey = ""
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([
@@ -1619,6 +1840,54 @@ Item {
             toggle.toggled(false)
             compare(Diagnostics.keyringCalls, [true, false])
             Diagnostics.keyPlace = ""
+        }
+
+        // Where a phone is mounted on Linux (#1835).
+        function test_the_phones_folder_says_where_it_is() {
+            const page = make()
+            page.showSection("files")
+            const row = findChild(page, "phonesFolderRow")
+            const reset = findChild(row, "resetPhonesFolder")
+            compare(row.visible, Qt.platform.os === "linux")
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            verify(row.description.indexOf("/home/me/Nectarlink") === 0, row.description)
+            verify(!reset.visible)
+            Preferences.phonesFolderIsDefault = false
+            Preferences.phonesFolder = "/mnt/phones"
+            compare(row.description, "/mnt/phones")
+            compare(reset.visible, row.visible)
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            Preferences.phonesFolderUnavailable = true
+            verify(row.description.indexOf("isn't available") > 0, row.description)
+            // What's missing comes first: without it the phone is in neither folder.
+            Preferences.phonesFolderNeeds = "Install fuse3"
+            compare(row.description, "Install fuse3")
+            Preferences.phonesFolderNeeds = ""
+            Preferences.phonesFolderUnavailable = false
+            Preferences.phonesFolderIsDefault = true
+            Preferences.phonesFolder = ""
+        }
+
+        // Files opened in the phone's folder in File Explorer (#1866).
+        function test_opened_phone_files_can_give_their_space_back() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "phoneCopies")
+            const button = findChild(row, "freePhoneCopies")
+            compare(row.visible, Qt.platform.os === "windows", "elsewhere nothing stays here")
+            Diagnostics.dataRetentionSummary = "{}"
+            verify(!button.visible, "nothing to give back")
+            const none = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 1, phoneCopyBytes: 2048 })
+            const one = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 12, phoneCopyBytes: 5000000 })
+            verify(none !== one && one !== row.description, row.description)
+            compare(row.description.indexOf("%"), -1, row.description)
+            compare(button.visible, row.visible)
+            const before = Diagnostics.freePhoneCopiesCalls
+            button.clicked()
+            compare(Diagnostics.freePhoneCopiesCalls, before + 1)
+            Diagnostics.dataRetentionSummary = ""
         }
 
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
@@ -2058,6 +2327,45 @@ Item {
             verify(!Preferences.disconnectAlerts)
         }
 
+        function test_pop_ups_that_stay_are_for_the_apps_picked() {
+            NotificationList.apps = JSON.stringify([
+                { app: "com.bank", name: "Bank", icon: "", rule: "show", onPc: false, ownPopups: false },
+                { app: "com.game", name: "Game", icon: "", rule: "hidden", onPc: false, ownPopups: false }
+            ])
+            const page = make()
+            page.showSection("notifications")
+            tryVerify(() => page.sectionItem("notifications").loaded)
+            const time = findChild(page, "ownPopupTime")
+            verify(!time.visible, "no app picked: nothing to set")
+            findChild(page, "chooseOwnPopupApps").clicked()
+            tryVerify(() => findChild(page, "ownPopup:com.bank") !== null)
+            verify(findChild(page, "ownPopup:com.game") === null, "it never pops up")
+            NotificationList.setOwnPopupsCalls = []
+            findChild(page, "ownPopup:com.bank").toggled(true)
+            compare(NotificationList.setOwnPopupsCalls, [{ app: "com.bank", on: true }])
+            NotificationList.apps = JSON.stringify([
+                { app: "com.bank", name: "Bank", icon: "", rule: "show", onPc: false, ownPopups: true }])
+            tryVerify(() => time.visible)
+            const seconds = findChild(page, "ownPopupSeconds")
+            compare(seconds.value, "0", "until closed")
+            seconds.picked("60")
+            compare(Preferences.ownPopupSeconds, 60)
+            Preferences.ownPopupSeconds = 0
+            NotificationList.apps = "[]"
+        }
+
+        function test_pop_ups_that_stay_say_why_a_system_cant_have_them() {
+            for (const why of ["layer", "mac"]) {
+                OwnPopups.whyNot = why
+                const page = make()
+                page.showSection("notifications")
+                tryVerify(() => page.sectionItem("notifications").loaded)
+                verify(findChild(page, "own-popups").reason.length > 0, why)
+                verify(!findChild(page, "chooseOwnPopupApps").visible, why)
+            }
+            OwnPopups.whyNot = ""
+        }
+
         function test_adb_commands_are_off_until_turned_on() {
             AdbCommands.reset()
             Preferences.usbDebugging = true
@@ -2095,7 +2403,7 @@ Item {
             tryVerify(() => page.sectionItem("connection").loaded)
             const row = findChild(page, "localApiRow")
             verify(row !== null)
-            verify(row.description.indexOf("place calls") > 0)
+            verify(row.description.indexOf("asks you before") > 0)
             Preferences.localApiEnabled = true
             for (const state of ["starting", "taken", "failed", "listening"]) {
                 Preferences.localApiState = state
@@ -2140,12 +2448,20 @@ Item {
             verify(dwell, "Edge delay slider is in Control")
             compare(dwell.value, 200, "defaults to 0.2 s")
             compare(dwell.valueText, "0.2 s")
+            const dwellText = findChild(page, "besideDwellText")
+            verify(dwellText && dwellText.visible, "it's to be seen beside the slider")
+            compare(dwellText.text, "0.2 s")
+            const dwellWidth = dwellText.width
             dwell.moved(0)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 0)
             compare(dwell.valueText, "Instant")
+            compare(dwellText.text, "Instant")
+            verify(!dwellText.truncated)
+            compare(dwellText.width, dwellWidth, "the slider stays put")
             dwell.moved(2000)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000)
             compare(dwell.valueText, "2.0 s")
+            compare(dwellText.text, "2.0 s")
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle", "keeps zone options")
 
             const dragToggle = findChild(page, "besideDragToScrollToggle")
@@ -2198,6 +2514,52 @@ Item {
             Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
             tryVerify(() => !row.visible)
             Preferences.besideOptions = "{}"
+        }
+
+        // And a Mac's on a PC (#1807), never on another Mac or a phone.
+        function test_a_pc_beside_a_mac_has_its_keys() {
+            AppController.sendsMouseForTest = true
+            addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
+            Preferences.besideOptions = "{}"
+            const page = make()
+            page.showSection("control")
+            tryVerify(() => page.sectionItem("control").loaded)
+            const row = findChild(page, "besidePcKeysRow")
+            verify(row !== null)
+            compare(row.fromAMac, Qt.platform.os === "osx")
+            row.fromAMac = true
+            tryVerify(() => row.visible)
+            const keys = findChild(row, "besidePcKeys")
+            compare(keys.value, "mac", "as it always was")
+            const before = row.description
+            keys.picked("pc")
+            compare(JSON.parse(Preferences.besideOptions)["pc-1"].pcKeys, "pc")
+            compare(keys.value, "pc")
+            verify(row.description !== before)
+            row.fromAMac = false
+            verify(!row.visible)
+            Preferences.besideOptions = "{}"
+            Preferences.besidePlaces = "[]"
+        }
+
+        // Ctrl+Alt+Esc has other names on a Mac's keyboard, and Command isn't one of them.
+        function test_a_mac_names_its_own_keys_to_bring_the_mouse_back() {
+            AppController.sendsMouseForTest = true
+            for (const other of [{}, { deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" }]) {
+                DeviceList.clear()
+                addPhone(other)
+                const page = make()
+                page.showSection("control")
+                tryVerify(() => page.sectionItem("control").loaded)
+                const row = findChild(page, "besideThisPcRow")
+                compare(row.macKeys, Qt.platform.os === "osx")
+                row.macKeys = true
+                verify(row.description.indexOf("press Control+Option+Esc,") > 0, row.description)
+                verify(row.description.indexOf("Ctrl") < 0, row.description)
+                row.macKeys = false
+                verify(row.description.indexOf("press Ctrl+Alt+Esc,") > 0, row.description)
+            }
         }
 
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {

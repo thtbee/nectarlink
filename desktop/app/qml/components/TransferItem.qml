@@ -33,6 +33,16 @@ Item {
     property real shown: status === "done" ? 1 : Math.max(0, Math.min(1, progress))
     Behavior on shown { enabled: item.motion; NumberAnimation { duration: 260 } }
 
+    onShowBarChanged: {
+        if (!showBar && motion) {
+            filled.restart()
+        } else {
+            filled.stop()
+            barSlot.open = showBar
+        }
+    }
+    Component.onCompleted: barSlot.open = showBar
+
     implicitHeight: column.height + 20
 
     // What's coming, by its ending; a name without one is a folder.
@@ -132,6 +142,7 @@ Item {
         Column {
             id: column
             width: row.width - 32 - actions.width - row.spacing * 2
+            Glides {}
             Item {
                 width: parent.width
                 height: titleText.height
@@ -157,91 +168,85 @@ Item {
             // One bar for the whole transfer. A highlight sweeps along what's
             // been sent while it moves, waiting breathes, paused holds still,
             // and when it's done the bar fills up, then folds away.
-            Item {
+            Grow {
                 id: barSlot
                 width: parent.width
-                height: item.showBar ? 16 : 0
-                opacity: item.showBar ? 1 : 0
-                visible: item.showBar || height > 0 || opacity > 0
-                clip: true
+                Accessible.ignored: !open
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: item.title
                 Accessible.description: percent.text
-                Behavior on height {
-                    enabled: item.motion
-                    SequentialAnimation {
-                        PauseAnimation { duration: item.showBar ? 0 : 360 }
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                    }
-                }
-                Behavior on opacity {
-                    enabled: item.motion
-                    SequentialAnimation {
-                        PauseAnimation { duration: item.showBar ? 0 : 360 }
-                        NumberAnimation { duration: 180 }
-                    }
+                // Seen full for a moment before it folds away.
+                Timer {
+                    id: filled
+                    interval: 360
+                    onTriggered: barSlot.open = item.showBar
                 }
 
-                Rectangle {
-                    id: track
-                    width: parent.width
-                    height: 6
-                    radius: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.surfaceContainerHighest
-                }
-                // The filled part and its highlight, cut to the fill's rounded
-                // shape (a plain clip only cuts rectangles).
                 Item {
-                    id: fill
-                    anchors.fill: track
-                    // Fills from where reading starts, highlight included.
-                    transform: Scale { origin.x: fill.width / 2; xScale: fill.LayoutMirroring.enabled ? -1 : 1 }
-                    readonly property real reach: item.shown <= 0 ? 0 : Math.max(track.height, track.width * item.shown)
-                    readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
-                    opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1
-                    LoopClock { id: breathClock; running: item.status === "waiting" && item.motion; period: 1800 }
-                    layer.enabled: Theme.shaders && barSlot.visible && width > 0 && height > 0 && fill.reach > 0
-                    layer.smooth: true
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: fillMask
-                        maskThresholdMin: 0.5
-                        maskSpreadAtMin: 1.0
-                    }
+                    id: bar
+                    width: barSlot.width
+                    height: 16
                     Rectangle {
-                        width: fill.reach
-                        height: parent.height
-                        radius: Theme.shaders ? 0 : height / 2
-                        color: Theme.primary
+                        id: track
+                        width: parent.width
+                        height: 6
+                        radius: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.surfaceContainerHighest
                     }
-                    Rectangle {
-                        id: sheen
-                        readonly property real span: Math.min(72, Math.max(24, fill.reach * 0.6))
-                        readonly property real at: sheenClock.swing
-                        visible: item.status === "running" && item.motion && Theme.shaders && fill.reach > span
-                        x: -span + (fill.reach + span) * at
-                        width: span
-                        height: parent.height
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.55 : 0.45) }
-                            GradientStop { position: 1; color: "transparent" }
+                    // The filled part and its highlight, cut to the fill's rounded
+                    // shape (a plain clip only cuts rectangles).
+                    Item {
+                        id: fill
+                        anchors.fill: track
+                        // Fills from where reading starts, highlight included.
+                        transform: Scale { origin.x: fill.width / 2; xScale: fill.LayoutMirroring.enabled ? -1 : 1 }
+                        readonly property real reach: item.shown <= 0 ? 0 : Math.max(track.height, track.width * item.shown)
+                        readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
+                        opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1
+                        LoopClock { id: breathClock; running: item.status === "waiting" && item.motion; period: 1800 }
+                        layer.enabled: Theme.shaders && (barSlot.open || barSlot.moving) && width > 0 && height > 0 && fill.reach > 0
+                        layer.smooth: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: fillMask
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1.0
                         }
-                        LoopClock { id: sheenClock; running: sheen.visible; period: 1500 }
+                        Rectangle {
+                            width: fill.reach
+                            height: parent.height
+                            radius: Theme.shaders ? 0 : height / 2
+                            color: Theme.primary
+                        }
+                        Rectangle {
+                            id: sheen
+                            readonly property real span: Math.min(72, Math.max(24, fill.reach * 0.6))
+                            readonly property real at: sheenClock.swing
+                            visible: item.status === "running" && item.motion && Theme.shaders && fill.reach > span
+                            x: -span + (fill.reach + span) * at
+                            width: span
+                            height: parent.height
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: "transparent" }
+                                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.55 : 0.45) }
+                                GradientStop { position: 1; color: "transparent" }
+                            }
+                            LoopClock { id: sheenClock; running: sheen.visible; period: 1500 }
+                        }
                     }
-                }
-                Item {
-                    id: fillMask
-                    anchors.fill: track
-                    visible: false
-                    layer.enabled: fill.layer.enabled
-                    layer.smooth: true
-                    Rectangle {
-                        width: fill.reach
-                        height: parent.height
-                        radius: height / 2
+                    Item {
+                        id: fillMask
+                        anchors.fill: track
+                        visible: false
+                        layer.enabled: fill.layer.enabled
+                        layer.smooth: true
+                        Rectangle {
+                            width: fill.reach
+                            height: parent.height
+                            radius: height / 2
+                        }
                     }
                 }
             }

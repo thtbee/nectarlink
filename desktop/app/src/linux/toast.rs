@@ -315,7 +315,23 @@ fn capabilities() -> Capabilities {
     caps
 }
 
-fn with_session_connection<T, F>(mut op: F) -> Option<T>
+/// Starts the notification server where it only runs once a program shows
+/// something, as mako and dunst do on many desktops without one of their own.
+/// False when there's none to start.
+fn start_server_on(conn: &super::dbus::Connection) -> bool {
+    super::dbus_name_has_owner(conn, "org.freedesktop.Notifications")
+        || conn
+            .call_method(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                Some("org.freedesktop.DBus"),
+                "StartServiceByName",
+                &("org.freedesktop.Notifications", 0u32),
+            )
+            .is_ok()
+}
+
+pub(super) fn with_session_connection<T, F>(mut op: F) -> Option<T>
 where
     T: Send,
     F: FnMut(&super::dbus::Connection) -> zbus::Result<T> + Send,
@@ -367,6 +383,15 @@ pub fn refresh_enabled(report: impl FnOnce(bool) + Send + 'static) {
     }
 }
 
+/// Whether KDE's Do Not Disturb is on, or GNOME's.
+pub(super) fn banners_off() -> bool {
+    if super::desktop_is(&["gnome"]) {
+        // As it is now, not as it was some seconds ago.
+        super::forget_gsettings();
+    }
+    !query_enabled()
+}
+
 fn query_enabled() -> bool {
     if let Some(inhibited) = with_session_connection(|conn| {
         let msg = conn.call_method(
@@ -407,6 +432,33 @@ pub fn set_process_id() {}
 /// Whether notifications that pop up play a sound. A call rings either way.
 pub fn set_sound(on: bool) {
     SOUND.store(on, Ordering::Relaxed);
+}
+
+/// Plays the desktop's sound for a message, for a pop-up of the app's own.
+pub fn play_sound() {
+    if cfg!(test) || !SOUND.load(Ordering::Relaxed) {
+        return;
+    }
+    // Another program plays it, one of those that are there.
+    let _ = std::thread::Builder::new().name("popup-sound".into()).spawn(|| {
+        const FILE: &str = "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga";
+        let ways: [(&str, &[&str]); 3] = [
+            ("canberra-gtk-play", &["-i", "message-new-instant"]),
+            ("pw-play", &[FILE]),
+            ("paplay", &[FILE]),
+        ];
+        for (program, args) in ways {
+            let played = std::process::Command::new(program)
+                .args(args)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+            if played.is_ok_and(|status| status.success()) {
+                return;
+            }
+        }
+    });
 }
 
 pub fn start<F>(icon: PathBuf, on_event: F)
@@ -495,6 +547,10 @@ pub fn show(toast: Toast) {
 }
 
 fn execute_show(toast: Toast) {
+    if !cfg!(test) {
+        // First, so it can be asked what it shows.
+        super::non_tokio(|| dbus_session().is_some_and(|conn| start_server_on(&conn)));
+    }
     let image_str = toast.image.as_ref().map(|p| p.to_string_lossy().to_string());
     let title = format_summary(&toast.title, &toast.attribution);
     let markup = capabilities().body_markup;
@@ -958,6 +1014,35 @@ pub fn parse_dbus_signal(msg: &zbus::message::Message) -> Option<MonitorSignal> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_notification_server_that_isnt_running_is_started() {
+        use crate::platform::test_bus::TestBus;
+        const SERVER: &str = "org.freedesktop.Notifications";
+        let exe = std::env::current_exe().unwrap();
+        let (_, module) = module_path!().split_once("::").unwrap();
+        // Its output goes nowhere: the bus closes that, and the test program ends over it.
+        let run = format!("{} --ignored --exact {module}::stands_in_for_mako", exe.display());
+        let exec = format!("/bin/sh -c 'exec {run} >/dev/null 2>&1'");
+        let Some(bus) = TestBus::with_service(SERVER, &exec) else { return };
+        let conn = bus.open(|b| b.method_timeout(Duration::from_secs(20)));
+        assert!(!crate::platform::dbus_name_has_owner(&conn, SERVER));
+        assert!(start_server_on(&conn));
+        assert!(crate::platform::dbus_name_has_owner(&conn, SERVER));
+
+        // None installed.
+        let Some(bus) = TestBus::with_service("org.example.Other", "/bin/false") else { return };
+        assert!(!start_server_on(&bus.open(|b| b.method_timeout(Duration::from_secs(20)))));
+    }
+
+    #[test]
+    #[ignore = "a_notification_server_that_isnt_running_is_started has the bus run it"]
+    fn stands_in_for_mako() {
+        let Ok(address) = std::env::var("DBUS_STARTER_ADDRESS") else { return };
+        let bus = zbus::connection::Builder::address(address.as_str()).name("org.freedesktop.Notifications");
+        let _server = crate::platform::dbus::Connection::open(bus).unwrap();
+        std::thread::sleep(Duration::from_secs(3));
+    }
 
     #[test]
     fn builds_actions_and_hints_without_gvariant_text_mangling() {

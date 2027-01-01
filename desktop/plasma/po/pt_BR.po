@@ -1,0 +1,378 @@
+# NectarLink's widget for KDE Plasma.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+msgid ""
+msgstr ""
+"Project-Id-Version: NectarLink\n"
+"Report-Msgid-Bugs-To: https://github.com/thtbee/nectarlink/issues\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+
+#: package/contents/config/config.qml:7
+msgid "General"
+msgstr "Geral"
+
+#: package/contents/ui/ConfigGeneral.qml:43
+msgctxt "@item:inlistbox"
+msgid "Whichever is connected"
+msgstr "O que estiver conectado"
+
+#: package/contents/ui/ConfigGeneral.qml:53
+msgctxt "@label:listbox what the widget shows"
+msgid "When small:"
+msgstr "Quando pequeno:"
+
+#: package/contents/ui/ConfigGeneral.qml:54
+msgctxt "@label:listbox"
+msgid "In the panel:"
+msgstr "No painel:"
+
+#: package/contents/ui/ConfigGeneral.qml:58
+msgctxt "@item:inlistbox"
+msgid "Icon and percentage"
+msgstr "Ícone e porcentagem"
+
+#: package/contents/ui/ConfigGeneral.qml:59
+msgctxt "@item:inlistbox"
+msgid "Icon"
+msgstr "Ícone"
+
+#: package/contents/ui/ConfigGeneral.qml:60
+msgctxt "@item:inlistbox"
+msgid "Percentage"
+msgstr "Porcentagem"
+
+#: package/contents/ui/ConfigGeneral.qml:68
+msgctxt "@label:listbox"
+msgid "Device when small:"
+msgstr "Dispositivo quando pequeno:"
+
+#: package/contents/ui/ConfigGeneral.qml:69
+msgctxt "@label:listbox"
+msgid "Device in the panel:"
+msgstr "Dispositivo no painel:"
+
+#: package/contents/ui/ConfigGeneral.qml:102
+msgctxt "@title:group"
+msgid "When opened, show:"
+msgstr "Ao abrir, mostrar:"
+
+#: package/contents/ui/ConfigGeneral.qml:103
+msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
+msgid "Connection type"
+msgstr "Tipo de conexão"
+
+#: package/contents/ui/ConfigGeneral.qml:107
+msgctxt "@option:check"
+msgid "Ring"
+msgstr "Fazer tocar"
+
+#: package/contents/ui/ConfigGeneral.qml:111
+msgctxt "@option:check"
+msgid "Send clipboard"
+msgstr "Enviar item copiado"
+
+#: package/contents/ui/ConfigGeneral.qml:115
+msgctxt "@option:check"
+msgid "Send files"
+msgstr "Enviar arquivos"
+
+#: package/contents/ui/ConfigGeneral.qml:119
+msgctxt "@option:check"
+msgid "Clear notifications"
+msgstr "Limpar notificações"
+
+#: package/contents/ui/ConfigGeneral.qml:123
+msgctxt "@option:check"
+msgid "Notifications"
+msgstr "Notificações"
+
+#: package/contents/ui/ConfigGeneral.qml:127
+msgctxt "@option:check"
+msgid "What's playing"
+msgstr "O que está tocando"
+
+#: package/contents/ui/DeviceItem.qml:31
+msgctxt "@info %1 is a device"
+msgid ""
+"Clear all notifications from %1? They will also be cleared on the phone."
+msgstr "Limpar todas as notificações de %1? Elas também serão removidas do celular."
+
+#: package/contents/ui/DeviceItem.qml:112
+msgctxt "@info while files are dragged over a device"
+msgid "Drop to send here"
+msgstr "Solte aqui para enviar"
+
+#: package/contents/ui/DeviceItem.qml:143
+msgctxt "@action:button"
+msgid "Stop ringing"
+msgstr "Parar de tocar"
+
+#: package/contents/ui/DeviceItem.qml:143
+msgctxt "@action:button makes the phone ring"
+msgid "Ring"
+msgstr "Fazer tocar"
+
+#: package/contents/ui/DeviceItem.qml:152
+msgctxt "@action:button"
+msgid "Send clipboard"
+msgstr "Enviar item copiado"
+
+#: package/contents/ui/DeviceItem.qml:160
+msgctxt "@action:button"
+msgid "Send files…"
+msgstr "Enviar arquivos…"
+
+#: package/contents/ui/DeviceItem.qml:169
+msgctxt "@action:button"
+msgid "Clear notifications…"
+msgstr "Limpar notificações…"
+
+#: package/contents/ui/DeviceItem.qml:187
+msgctxt "@action:button"
+msgid "Clear all"
+msgstr "Limpar tudo"
+
+#: package/contents/ui/DeviceItem.qml:197
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: package/contents/ui/FullView.qml:74 package/contents/ui/main.qml:297
+msgctxt "@action:button"
+msgid "Open NectarLink"
+msgstr "Abrir o NectarLink"
+
+#: package/contents/ui/MediaItem.qml:55
+msgctxt "@action:button"
+msgid "Previous track"
+msgstr "Faixa anterior"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Pause"
+msgstr "Pausar"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Play"
+msgstr "Reproduzir"
+
+#: package/contents/ui/MediaItem.qml:65
+msgctxt "@action:button"
+msgid "Next track"
+msgstr "Próxima faixa"
+
+#: package/contents/ui/NotificationItem.qml:62
+msgctxt "@info in place of a notification's words"
+msgid "Hidden, as on the phone's lock screen"
+msgstr "Oculto, como na tela de bloqueio do celular"
+
+#: package/contents/ui/NotificationItem.qml:86
+msgctxt ""
+"@action:button opens the notification in NectarLink, to answer it there"
+msgid "Reply…"
+msgstr "Responder…"
+
+#: package/contents/ui/NotificationItem.qml:99
+msgctxt "@action:button takes a notification away, on the phone too"
+msgid "Dismiss"
+msgstr "Dispensar"
+
+#: package/contents/ui/main.qml:25
+msgid "Notifications need NectarLink 0.1.9 or newer."
+msgstr "As notificações precisam do NectarLink 0.1.9 ou mais recente."
+
+#: package/contents/ui/main.qml:26
+msgid ""
+"To see notifications here, turn on Notifications and messages in "
+"NectarLink's Settings, under Connection."
+msgstr "Para ver as notificações aqui, ative Notificações e mensagens nas Configurações do NectarLink, em Conexão."
+
+#: package/contents/ui/main.qml:62
+msgctxt "@action:inmenu"
+msgid "Open NectarLink"
+msgstr "Abrir o NectarLink"
+
+#: package/contents/ui/main.qml:70
+msgctxt "battery charge"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/main.qml:75
+msgid "Connecting…"
+msgstr "Conectando…"
+
+#: package/contents/ui/main.qml:78
+msgid "Not connected"
+msgstr "Não conectado"
+
+#: package/contents/ui/main.qml:81
+msgctxt "%1 is a time, or a date and time"
+msgid "Last seen %1"
+msgstr "Visto por último %1"
+
+#: package/contents/ui/main.qml:85
+msgid "Connected over Wi-Fi"
+msgstr "Conectado por Wi-Fi"
+
+#: package/contents/ui/main.qml:86 package/contents/ui/main.qml:87
+msgid "Connected over USB"
+msgstr "Conectado por USB"
+
+#: package/contents/ui/main.qml:88
+msgid "Connected over Bluetooth"
+msgstr "Conectado por Bluetooth"
+
+#: package/contents/ui/main.qml:89
+msgid "Connected over the internet"
+msgstr "Conectado pela internet"
+
+#. Turned off, only what's out of the ordinary is left: charging, or away.
+#: package/contents/ui/main.qml:92
+msgid "Connected"
+msgstr "Conectado"
+
+#: package/contents/ui/main.qml:96
+msgid "charging"
+msgstr "carregando"
+
+#: package/contents/ui/main.qml:97
+msgid "full in %1 minute"
+msgid_plural "full in %1 minutes"
+msgstr[0] "carga completa em %1 minuto"
+msgstr[1] "carga completa em %1 minutos"
+
+#: package/contents/ui/main.qml:98
+msgctxt "%1 hours, %2 minutes"
+msgid "full in %1 h %2 min"
+msgstr "carga completa em %1 h %2 min"
+
+#: package/contents/ui/main.qml:100
+msgctxt "%1 is the connection, %2 the charging"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+#: package/contents/ui/main.qml:107
+msgctxt "%1 is the charge, %2 the connection"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/main.qml:116
+msgid "NectarLink is starting"
+msgstr "O NectarLink está iniciando"
+
+#: package/contents/ui/main.qml:118
+msgid "No device paired"
+msgstr "Nenhum dispositivo pareado"
+
+#: package/contents/ui/main.qml:119
+msgid "Pair your phone in NectarLink, and it shows here."
+msgstr "Pareie seu celular no NectarLink e ele aparece aqui."
+
+#: package/contents/ui/main.qml:127
+msgid "NectarLink isn't installed"
+msgstr "O NectarLink não está instalado"
+
+#: package/contents/ui/main.qml:128
+msgid ""
+"This widget shows what the NectarLink app knows about your phone. If you "
+"have it as an AppImage, open it once."
+msgstr "Este widget mostra o que o app NectarLink sabe sobre o seu celular. Se você o tem como AppImage, abra-o uma vez."
+
+#: package/contents/ui/main.qml:132
+msgid "NectarLink is closed"
+msgstr "O NectarLink está fechado"
+
+#: package/contents/ui/main.qml:135
+msgid "Local automation API is off"
+msgstr "A API de automação local está desativada"
+
+#: package/contents/ui/main.qml:136
+msgid ""
+"The widget gets everything through it. Turn it on in NectarLink's Settings, "
+"under Connection."
+msgstr "O widget recebe tudo por ela. Ative-a nas Configurações do NectarLink, em Conexão."
+
+#: package/contents/ui/main.qml:140
+msgid "Update NectarLink"
+msgstr "Atualize o NectarLink"
+
+#: package/contents/ui/main.qml:141
+msgid "This widget needs NectarLink 0.1.8 or newer."
+msgstr "Este widget precisa do NectarLink 0.1.8 ou mais recente."
+
+#: package/contents/ui/main.qml:144
+msgid "NectarLink doesn't answer"
+msgstr "O NectarLink não responde"
+
+#: package/contents/ui/main.qml:144
+msgid "Trying again…"
+msgstr "Tentando de novo…"
+
+#: package/contents/ui/main.qml:169
+msgctxt "@info under each of several devices"
+msgid "Point here and paste again to send"
+msgstr "Aponte para cá e cole de novo para enviar"
+
+#: package/contents/ui/main.qml:201 package/contents/ui/main.qml:208
+#: package/contents/ui/main.qml:219
+msgid "That didn't work. Look in NectarLink."
+msgstr "Não deu certo. Veja no NectarLink."
+
+#: package/contents/ui/main.qml:218
+msgid "That notification is gone from the phone."
+msgstr "Essa notificação não existe mais no celular."
+
+#: package/contents/ui/main.qml:236
+msgid "Only files on this PC can be sent."
+msgstr "Só é possível enviar arquivos deste PC."
+
+#: package/contents/ui/main.qml:241
+msgid "Sending %1 item"
+msgid_plural "Sending %1 items"
+msgstr[0] "Enviando %1 item"
+msgstr[1] "Enviando %1 itens"
+
+#: package/contents/ui/main.qml:242
+msgid "%1 item goes when it's connected again"
+msgid_plural "%1 items go when it's connected again"
+msgstr[0] "%1 item será enviado quando reconectar"
+msgstr[1] "%1 itens serão enviados quando reconectar"
+
+#: package/contents/ui/main.qml:244
+msgid "Update NectarLink to send files from here."
+msgstr "Atualize o NectarLink para enviar arquivos daqui."
+
+#: package/contents/ui/main.qml:246
+msgid "That's too much at once."
+msgstr "É muita coisa de uma vez."
+
+#: package/contents/ui/main.qml:248
+msgid "NectarLink asks you first. Allow it in its window, then send it again."
+msgstr "O NectarLink pergunta antes. Permita na janela dele e envie de novo."
+
+#: package/contents/ui/main.qml:250
+msgid "Not sent: you said no in NectarLink."
+msgstr "Não enviado: você recusou no NectarLink."
+
+#: package/contents/ui/main.qml:252
+msgid "NectarLink couldn't send that."
+msgstr "O NectarLink não conseguiu enviar isso."
+
+#: package/contents/ui/main.qml:255
+msgid "Too many files at once. Send their folder instead."
+msgstr "Arquivos demais de uma vez. Envie a pasta deles."
+
+#: package/contents/ui/main.qml:287
+msgctxt "@title:window %1 is a device"
+msgid "Send to %1"
+msgstr "Enviar para %1"
+
+#: package/contents/ui/main.qml:303
+msgctxt "@action:button"
+msgid "Open nectarlink.org"
+msgstr "Abrir nectarlink.org"

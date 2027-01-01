@@ -31,7 +31,7 @@ use crate::{
     core_host,
     state::{Changes, CoreStatus},
     storage::{
-        PhoneVersion, Versions, base_sync_dir, find_named, folder_names, forget_versions,
+        PhoneVersion, Versions, base_sync_dir, find_named, folder_names, forget_versions, in_trash,
         sanitize_folder_name, versions_of,
     },
 };

@@ -141,6 +141,14 @@ impl StorageEntry {
     }
 }
 
+/// How much room the storage a folder is on has, in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageSpace {
+    /// What an app can still write.
+    pub free: u64,
+    pub total: u64,
+}
+
 /// Body of `storage.entries`: immediate children of a listed folder.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StorageEntries {
@@ -149,6 +157,29 @@ pub struct StorageEntries {
     /// More entries follow: ask again with `offset` past these.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub more: bool,
+    /// What tells the storage the folder is on from another, such as an SD card with the same
+    /// name. Absent when the phone can't say, and from phones before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<String>,
+    /// How much room that storage has, on the first page. Absent when the phone can't say, and
+    /// from phones before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<StorageSpace>,
+}
+
+impl StorageEntries {
+    /// The longest [`Self::storage`] that counts.
+    pub const MAX_STORAGE_ID: usize = 64;
+
+    /// [`Self::storage`], unless it's none an app would send.
+    pub fn storage_id(&self) -> Option<&str> {
+        self.storage.as_deref().filter(|id| !id.is_empty() && id.len() <= Self::MAX_STORAGE_ID)
+    }
+
+    /// [`Self::space`], unless it can't be.
+    pub fn storage_space(&self) -> Option<StorageSpace> {
+        self.space.filter(|space| space.total > 0 && space.free <= space.total)
+    }
 }
 
 /// Body of `storage.read` on a `storage/read` stream (`docs/protocol/storage.md` §4.1).

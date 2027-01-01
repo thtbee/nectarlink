@@ -12,7 +12,7 @@ use std::{
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::ExitCode,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use crate::{
@@ -23,9 +23,9 @@ use crate::{
     result::{self, Outcome},
     shared::{self, Answer, Ask},
     swap::Swapped,
-    tasks,
     version::{self, Channel},
-    win::{http, process::Process, registry},
+    watch::Awake,
+    win::{hold, http, process::Process, registry, scope},
 };
 
 /// What the task runs.
@@ -41,11 +41,18 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(180);
 const NO_ROOM_FOR_A_TRIAL: i32 = 4;
 /// How long setup may take, each time. Longer than on any slow disk: something it started hangs.
 const SETUP_WITHIN: Duration = Duration::from_secs(if cfg!(feature = "test-feed") { 100 } else { 15 * 60 });
+/// Has setup install for this account only, without an administrator (`nectarlink.nsi`).
+pub const ONLY_ME_SWITCH: &str = "/ONLYME";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The task's job.
 pub fn run_task() -> ExitCode {
-    let Some(install) = Install::here() else { return ExitCode::FAILURE };
+    let Some(install) = Install::here(true) else { return ExitCode::FAILURE };
+    // Without a task, the app starts this itself, maybe while one runs. What's asked for stays then.
+    let turn = scope::only_me().then(|| installed::take_service_turn(&install.dir));
+    if matches!(turn, Some(Err(_))) {
+        return ExitCode::FAILURE;
+    }
     let asked = shared::take_ask();
     install.tidy();
     match asked {
@@ -65,7 +72,10 @@ pub fn run_task() -> ExitCode {
 
 /// The same after the administrator prompt, on the channel the user follows.
 pub fn run_elevated(channel: &str) -> ExitCode {
-    Install::here().map_or(ExitCode::FAILURE, |install| {
+    if scope::only_me() {
+        return ExitCode::FAILURE;
+    }
+    Install::here(false).map_or(ExitCode::FAILURE, |install| {
         // Without the task, nobody else does.
         install.tidy();
         install.latest(Channel::parse(channel))
@@ -74,7 +84,10 @@ pub fn run_elevated(channel: &str) -> ExitCode {
 
 /// Going back after the administrator prompt, where there's no task.
 pub fn run_elevated_ask(what: &str, version: &str) -> ExitCode {
-    match (Install::here(), Ask::parse(&format!("{what} {version}"))) {
+    if scope::only_me() {
+        return ExitCode::FAILURE;
+    }
+    match (Install::here(false), Ask::parse(&format!("{what} {version}"))) {
         (Some(install), Some(Ask::GoBack(version, why))) => install.go_back(&version, why),
         _ => ExitCode::FAILURE,
     }
@@ -85,11 +98,14 @@ struct Install {
     dir: PathBuf,
     /// The version that's installed.
     version: String,
+    /// The task does this, maybe for an app nobody asked: that can have it wait ([`hold`]).
+    by_task: bool,
 }
 
 impl Install {
-    fn here() -> Option<Install> {
-        let install = Install { dir: installed::own_folder()?, version: registry::installed_version()? };
+    fn here(by_task: bool) -> Option<Install> {
+        let (dir, version) = (installed::own_folder()?, registry::installed_version()?);
+        let install = Install { dir, version, by_task };
         http::name_as(&install.version);
         Some(install)
     }
@@ -117,12 +133,11 @@ impl Install {
         ExitCode::FAILURE
     }
 
-    /// Removes the version before once it was kept long enough, and the task that watches when
-    /// there's nothing left to watch.
+    /// Removes the version before once it was kept long enough, and puts an updater back where the
+    /// tasks look for it when it's gone from there. Those that made way for another go.
     fn tidy(&self) {
-        if previous::read().is_none_or(|previous| previous.ran_well) && tasks::exists(tasks::WATCH) {
-            tasks::remove(tasks::WATCH);
-        }
+        installed::heal(&self.dir);
+        installed::sweep(&self.dir);
         if previous::read().is_some_and(|previous| previous.until <= previous::unix_now()) {
             self.log("the version before was kept long enough");
             installed::forget_previous(&self.dir);
@@ -135,16 +150,16 @@ impl Install {
         if version != self.version || previous::note_ran_well().is_err() {
             return ExitCode::FAILURE;
         }
-        tasks::remove(tasks::WATCH);
-        if installed::take_over(&self.dir, true) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        if installed::take_over(&self.dir) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
     }
 
     /// Goes back to `version`, if it's the one that's kept and that's still allowed.
     fn go_back(&self, version: &str, why: Why) -> ExitCode {
-        // Offline, what the feeds said before counts.
+        // Offline, what the feeds said before counts. The user waits for this.
+        let mut again = feed::Again::soon();
         let heard = [Channel::Stable, Channel::Nightly]
             .into_iter()
-            .filter_map(|channel| fetch(channel).ok().flatten()?.oldest_ok)
+            .filter_map(|channel| fetch(channel, &mut again).ok().flatten()?.oldest_ok)
             .fold(None, |oldest, heard| previous::newest(oldest, Some(heard)));
         let oldest_ok = previous::oldest_ok(heard);
         let kept = previous::read();
@@ -165,14 +180,36 @@ impl Install {
         }
     }
 
-    fn latest(&self, channel: Option<Channel>) -> ExitCode {
-        let channel = channel.unwrap_or_else(|| version::channel_of(&self.version));
-        let fetch = |channel| {
-            let found = fetch(channel)?;
-            previous::oldest_ok(found.as_ref().and_then(|found| found.oldest_ok.clone()));
-            Ok(found)
+    /// The newest build on `channel`, or, when neither place can be reached (a PC going to sleep, or
+    /// a proxy only the user's account knows), the update whose signed feed the app left beside its
+    /// download. The app waits for this with its window open, so the places get seconds at first,
+    /// and the usual time only when there's nothing left to go by.
+    fn find(&self, channel: Channel) -> Result<Option<Update>, String> {
+        let suffixes = offer::install_suffixes();
+        let latest = |again: &mut feed::Again| {
+            offer::latest_for(channel, &self.version, suffixes, |channel| {
+                let found = fetch(channel, again)?;
+                previous::oldest_ok(found.as_ref().and_then(|found| found.oldest_ok.clone()));
+                Ok(found)
+            })
         };
-        let update = match offer::latest_for(channel, &self.version, offer::install_suffixes(), fetch) {
+        let left = || -> Result<Update, String> {
+            let keys = nectarlink_feed_signature::PINNED;
+            let (update, oldest_ok) =
+                offer::left_update(&shared::staging_dir(), channel, &self.version, suffixes, keys)?;
+            previous::oldest_ok(oldest_ok);
+            Ok(update)
+        };
+        let mut again = feed::Again::soon();
+        let soon = latest(&mut again);
+        offer::or_left(soon, again.answered(), left, || latest(&mut feed::Again::both()))
+    }
+
+    fn latest(&self, channel: Option<Channel>) -> ExitCode {
+        // The app that asked knows that this runs. Windows says it started the task either way.
+        self.note("", Outcome::Unpacking);
+        let channel = channel.unwrap_or_else(|| version::channel_of(&self.version));
+        let update = match self.find(channel) {
             Ok(Some(update)) => update,
             Ok(None) => {
                 self.log("up to date");
@@ -190,7 +227,8 @@ impl Install {
         {
             return self.stopped(to, Outcome::Refused, why);
         }
-        let dir = match service_dir() {
+        let dir = if scope::only_me() { own_service_dir(&shared::staging_dir()) } else { service_dir() };
+        let dir = match dir {
             Ok(dir) => dir,
             Err(e) => {
                 return self.stopped(to, Outcome::NoFolder, &format!("no folder for the download: {e}"));
@@ -245,6 +283,10 @@ impl Install {
             }
             Ok(Some(0)) => {}
             Ok(Some(NO_ROOM_FOR_A_TRIAL)) => {
+                // With a trial the app says until the last moment that it isn't a good one.
+                if self.by_task && hold::update_held() {
+                    return Err(self.stopped(to, Outcome::PutOff, "somebody uses the PC again"));
+                }
                 self.log("installing without a trial");
                 return Ok(());
             }
@@ -277,7 +319,7 @@ impl Install {
             std::fs::remove_file(&file).map_err(|_| Outcome::NoAnswer)?;
         }
         self.note(to, Outcome::Unpacked);
-        let asked = Instant::now();
+        let mut asked = Awake::start();
         while asked.elapsed() < ANSWER_WITHIN {
             std::thread::sleep(Duration::from_millis(500));
             match shared::read_small_file(&file).and_then(|answer| shared::read_trial_answer(&answer, to)) {
@@ -292,12 +334,12 @@ impl Install {
 }
 
 #[cfg(not(feature = "test-feed"))]
-fn fetch(channel: Channel) -> Result<Option<feed::Feed>, String> {
-    feed::fetch(channel, None, &http::get_fresh)
+fn fetch(channel: Channel, again: &mut feed::Again) -> Result<Option<feed::Feed>, String> {
+    feed::fetch(channel, http::HTTP, again)
 }
 
 #[cfg(feature = "test-feed")]
-fn fetch(channel: Channel) -> Result<Option<feed::Feed>, String> {
+fn fetch(channel: Channel, _again: &mut feed::Again) -> Result<Option<feed::Feed>, String> {
     let Some(text) = crate::test_feed::read(channel.as_str())? else { return Ok(None) };
     feed::checked(&text, channel).map(Some)
 }
@@ -307,7 +349,8 @@ fn fetch(channel: Channel) -> Result<Option<feed::Feed>, String> {
 /// new folder in place of one something runs in.
 fn setup(installer: &Path, argument: Option<&str>) -> std::io::Result<Option<i32>> {
     let mut cmd = std::process::Command::new(installer);
-    cmd.arg("/S").args(argument).creation_flags(CREATE_NO_WINDOW);
+    cmd.arg("/S").args(scope::only_me().then_some(ONLY_ME_SWITCH)).args(argument);
+    cmd.creation_flags(CREATE_NO_WINDOW);
     if let Some(folder) = installer.parent() {
         cmd.current_dir(folder);
     }
@@ -384,9 +427,40 @@ fn service_dir() -> std::io::Result<PathBuf> {
     Err(std::io::Error::other(tried.join("; ")))
 }
 
+/// The same for an installation that's only this account's, beside the app's own downloads. Other
+/// programs of the account could change what's in it, but not the installer while it's held
+/// ([`crate::download::Verified`]); and it gets no more rights than they have.
+fn own_service_dir(staging: &Path) -> std::io::Result<PathBuf> {
+    let parent = staging.parent().ok_or_else(|| std::io::Error::other("no folder for updates"))?;
+    std::fs::create_dir_all(parent)?;
+    for entry in std::fs::read_dir(parent)?.flatten() {
+        // A link isn't a folder here, so nothing is followed.
+        if entry.file_type().is_ok_and(|kind| kind.is_dir())
+            && entry.file_name().to_string_lossy().starts_with(SERVICE_DIR_PREFIX)
+        {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+    let dir = parent.join(new_service_dir_name()?);
+    std::fs::create_dir(&dir)?;
+    Ok(dir)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_accounts_own_download_folder_is_new_each_time_and_clears_the_last() {
+        let data = tempfile::tempdir().unwrap();
+        let staging = data.path().join("update").join("updates");
+        let first = own_service_dir(&staging).unwrap();
+        std::fs::write(first.join("setup.exe"), "x").unwrap();
+        std::fs::write(data.path().join("update").join("update-channel"), "stable").unwrap();
+        let second = own_service_dir(&staging).unwrap();
+        assert!(!first.exists() && second.is_dir() && first != second);
+        assert!(data.path().join("update").join("update-channel").is_file());
+    }
 
     #[test]
     fn the_service_folder_is_under_the_windows_folder_and_never_the_users_temp() {

@@ -19,6 +19,7 @@ pub(crate) mod dbus;
 pub mod doctor;
 pub mod elevated;
 pub(crate) mod gamescope;
+pub(crate) mod gamescope_pointer;
 #[cfg(linux_gst_nvenc)]
 pub(crate) mod gst_nvenc;
 pub mod h264;
@@ -36,12 +37,15 @@ pub mod magnifier;
 pub mod media_sessions;
 pub mod media_sni;
 pub mod media_tray;
+pub mod mic_use;
 pub mod mp4;
 pub mod net;
+pub(crate) mod niri;
 pub mod pc_camera;
 pub mod pen;
 pub mod phone_unlock;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 pub(crate) mod screen_portal;
 pub mod share;
@@ -72,6 +76,7 @@ pub mod wifi;
 pub mod wifi_share;
 pub mod window_capture;
 pub mod wol;
+mod x11_clipboard;
 
 use std::{fs, io::Read, process::Command};
 
@@ -191,6 +196,12 @@ pub fn machine_guid() -> Option<String> {
 pub fn account_id() -> Option<String> {
     // SAFETY: takes nothing and never fails.
     Some(unsafe { libc::getuid() }.to_string())
+}
+
+/// This PC by its hardware: only root may read that here, so a copy of this system on
+/// another PC can't be told from it.
+pub fn computer_id() -> Option<String> {
+    None
 }
 
 /// Human-readable Linux distribution and kernel version (e.g. `"Ubuntu 24.04 LTS (6.8.0)"`).
@@ -488,7 +499,10 @@ pub(crate) fn survive_x11_loss(display: *mut std::ffi::c_void) {
     type ExitHandler = unsafe extern "C" fn(*mut c_void, *mut c_void);
     type SetExitHandler = unsafe extern "C" fn(*mut c_void, ExitHandler, *mut c_void);
     unsafe extern "C" fn lost(_display: *mut c_void, _data: *mut c_void) {
-        X11_LOST.store(true, std::sync::atomic::Ordering::Release);
+        if !X11_LOST.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            // In Steam's Game Mode: Gamescope ended or crashed.
+            tracing::info!("an X server this app was connected to is gone");
+        }
     }
     // SAFETY: looks a function up in the system's libX11, which stays loaded,
     // by the signature in Xlib.h, for a display the caller has just opened.
@@ -794,6 +808,11 @@ pub fn system_dark() -> bool {
     };
     let kdeglobals = dirs::config_dir().and_then(|c| fs::read_to_string(c.join("kdeglobals")).ok());
     parse_system_dark_sources(gtk_theme.as_deref(), gsettings.as_deref(), kdeglobals.as_deref())
+}
+
+/// Whether the desktop is shown somewhere else, over xrdp.
+pub fn remote_session() -> bool {
+    std::env::var_os("XRDP_SESSION").is_some()
 }
 
 /// Whether desktop animations are turned off, or on KDE turned off or

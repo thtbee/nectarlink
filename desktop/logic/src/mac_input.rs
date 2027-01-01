@@ -40,6 +40,8 @@ pub const MOUSE_BUTTON_RIGHT: u32 = 1;
 pub const MOUSE_BUTTON_CENTER: u32 = 2;
 
 // `CGEventField` values.
+/// `kCGMouseEventNumber`: which press an event belongs to.
+pub const FIELD_MOUSE_EVENT_NUMBER: u32 = 0;
 pub const FIELD_MOUSE_CLICK_STATE: u32 = 1;
 pub const FIELD_MOUSE_DELTA_X: u32 = 4;
 pub const FIELD_MOUSE_DELTA_Y: u32 = 5;
@@ -58,6 +60,9 @@ pub const FLAG_SHIFT: u64 = 1 << 17; // kCGEventFlagMaskShift
 pub const FLAG_CONTROL: u64 = 1 << 18; // kCGEventFlagMaskControl
 pub const FLAG_ALTERNATE: u64 = 1 << 19; // kCGEventFlagMaskAlternate (Option)
 pub const FLAG_COMMAND: u64 = 1 << 20; // kCGEventFlagMaskCommand
+// What macOS marks some keys with, whether or not anything is held.
+pub const FLAG_NUMERIC_PAD: u64 = 1 << 21; // kCGEventFlagMaskNumericPad
+pub const FLAG_FN: u64 = 1 << 23; // kCGEventFlagMaskSecondaryFn
 
 // ---- Carbon virtual keycodes (<Carbon/HIToolbox/Events.h>) ----
 
@@ -107,6 +112,7 @@ pub const VK_COMMAND: u16 = 0x37;
 pub const VK_SHIFT: u16 = 0x38;
 pub const VK_OPTION: u16 = 0x3A;
 pub const VK_CONTROL: u16 = 0x3B;
+pub const VK_FN: u16 = 0x3F;
 pub const VK_VOLUME_UP: u16 = 0x48;
 pub const VK_VOLUME_DOWN: u16 = 0x49;
 pub const VK_MUTE: u16 = 0x4A;
@@ -246,6 +252,14 @@ pub fn button_bit(button: MouseButton) -> u8 {
     }
 }
 
+fn button_index(button: MouseButton) -> usize {
+    match button {
+        MouseButton::Left => 0,
+        MouseButton::Right => 1,
+        MouseButton::Middle => 2,
+    }
+}
+
 /// CoreGraphics `(CGEventType, CGMouseButton)` for pressing (`down = true`) or
 /// releasing `button`.
 pub fn button_event_type(button: MouseButton, down: bool) -> (u32, u32) {
@@ -286,6 +300,18 @@ fn primary_held_button(held_buttons: u8) -> Option<MouseButton> {
     }
 }
 
+/// Whether macOS `version` ("27.3.1") wants each press numbered, as a real
+/// mouse's are. From macOS 27, a click without a number of its own reaches the
+/// page of a window behind another one, but doesn't bring that window forward
+/// (discussion #432). A version that can't be read is a new one.
+pub fn presses_need_numbers(version: &str) -> bool {
+    version
+        .split('.')
+        .next()
+        .and_then(|major| major.trim().parse::<u32>().ok())
+        .is_none_or(|major| major >= 27)
+}
+
 /// When the last move was posted, and where the cursor was before and after it.
 type PostedMove = (Instant, (f64, f64), (f64, f64));
 
@@ -303,6 +329,10 @@ pub struct InputState {
     last_click_at: Option<Instant>,
     last_click_pos: Option<(f64, f64)>,
     click_count: i64,
+    /// The highest number a press was given.
+    last_press: i64,
+    /// The number of each button's last press: left, right, middle.
+    press_numbers: [Option<i64>; 3],
     last_move: Option<PostedMove>,
 }
 
@@ -318,6 +348,8 @@ impl InputState {
             last_click_at: None,
             last_click_pos: None,
             click_count: 0,
+            last_press: 0,
+            press_numbers: [None; 3],
             last_move: None,
         }
     }
@@ -386,6 +418,26 @@ impl InputState {
     pub fn mouse_up(&mut self, button: MouseButton) -> i64 {
         self.held_buttons &= !button_bit(button);
         if self.last_click_button == Some(button) { self.click_count.max(1) } else { 1 }
+    }
+
+    /// Numbers a press of `button`, higher than any before it: than ours, and
+    /// than the `counted` ones macOS knows of, the Mac's own mouse's among
+    /// them. Without `counted` it gets none.
+    pub fn number_press(&mut self, button: MouseButton, counted: Option<i64>) -> Option<i64> {
+        let number = counted.map(|counted| self.last_press.max(counted) + 1);
+        self.last_press = number.unwrap_or(self.last_press);
+        self.press_numbers[button_index(button)] = number;
+        number
+    }
+
+    /// The number of the last press of `button`, for its release.
+    pub fn press_number(&self, button: MouseButton) -> Option<i64> {
+        self.press_numbers[button_index(button)]
+    }
+
+    /// The number of the press a drag event belongs to.
+    pub fn drag_press_number(&self) -> Option<i64> {
+        self.press_number(primary_held_button(self.held_buttons)?)
     }
 
     /// Click state to attach to a drag event while a button is held (supports
@@ -535,6 +587,60 @@ fn flag_of(code: u16) -> Option<u64> {
     })
 }
 
+/// `flags` for the key `code`, with those a keyboard's own event for it always has. Without
+/// them macOS takes Control with an arrow for no shortcut of its own (Mission Control, the
+/// next space). A key without a modifier does without: macOS would keep them for every click
+/// after it, and letting go of the modifier is what ends them. Only F11 has them alone too:
+/// macOS shows the desktop for it, and [`lets_go_of_fn`] ends them.
+pub fn with_own_flags(code: u16, flags: u64) -> u64 {
+    if flags == 0 && code != VK_F11 { 0 } else { flags | own_flags(code) }
+}
+
+/// What follows the release of the key `code` that was pressed with `flags`, when no
+/// modifier's release ends the flags it had: that of Fn.
+pub fn lets_go_of_fn(code: u16, flags: u64) -> Option<Stroke> {
+    (code == VK_F11 && flags == 0).then_some((VK_FN, false, 0))
+}
+
+fn own_flags(code: u16) -> u64 {
+    match code {
+        VK_LEFT_ARROW | VK_RIGHT_ARROW | VK_DOWN_ARROW | VK_UP_ARROW => FLAG_FN | FLAG_NUMERIC_PAD,
+        VK_HOME | VK_END | VK_PAGE_UP | VK_PAGE_DOWN | VK_FORWARD_DELETE => FLAG_FN,
+        VK_F1 | VK_F2 | VK_F3 | VK_F4 | VK_F5 | VK_F6 | VK_F7 | VK_F8 | VK_F9 | VK_F10 | VK_F11 | VK_F12
+        | VK_F13 => FLAG_FN,
+        _ => 0,
+    }
+}
+
+/// One event of a keyboard: a key code, whether it goes down, and the flags it has.
+pub type Stroke = (u16, bool, u64);
+
+/// What a keyboard sends for the key `code` pressed with `flags` while phones have the
+/// modifiers `held` down: each modifier goes down before it and up after it. macOS keeps
+/// the flags of the last key as those that are down, so a key that only carries Command
+/// leaves it down for every click after it (discussion #432).
+pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
+    let pressed: Vec<(u16, u64)> = [VK_CONTROL, VK_OPTION, VK_SHIFT, VK_COMMAND]
+        .into_iter()
+        .filter_map(|modifier| Some((modifier, flag_of(modifier)?)))
+        .filter(|(_, flag)| flags & !held & flag != 0)
+        .collect();
+    let mut strokes = Vec::with_capacity(2 * pressed.len() + 2);
+    let mut now = held;
+    for &(modifier, flag) in &pressed {
+        now |= flag;
+        strokes.push((modifier, true, now));
+    }
+    let with_key = with_own_flags(code, flags | held);
+    strokes.extend([(code, true, with_key), (code, false, with_key)]);
+    strokes.extend(lets_go_of_fn(code, flags | held));
+    for &(modifier, flag) in pressed.iter().rev() {
+        now &= !flag;
+        strokes.push((modifier, false, now));
+    }
+    strokes
+}
+
 /// How long macOS may still count a modifier as down after its release was posted.
 pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
 
@@ -543,7 +649,8 @@ pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
 /// ago). macOS reads the modifiers off every event, so that one would be down again.
 pub fn mouse_flags(made: u64, held: u64, let_go: Option<(u64, Duration)>) -> u64 {
     let gone = let_go.filter(|(_, ago)| *ago < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
-    (made & !gone) | held
+    // Those of a key such as an arrow ([`with_own_flags`]) are never a click's.
+    (made & !gone & !(FLAG_FN | FLAG_NUMERIC_PAD)) | held
 }
 
 /// The flags of the modifiers among `keys`.
@@ -1255,6 +1362,81 @@ mod tests {
     }
 
     #[test]
+    fn an_arrow_has_the_flags_of_a_keyboards() {
+        let arrow = FLAG_FN | FLAG_NUMERIC_PAD;
+        assert_eq!(
+            tap_strokes(VK_UP_ARROW, FLAG_CONTROL, 0),
+            [
+                (VK_CONTROL, true, FLAG_CONTROL),
+                (VK_UP_ARROW, true, FLAG_CONTROL | arrow),
+                (VK_UP_ARROW, false, FLAG_CONTROL | arrow),
+                (VK_CONTROL, false, 0),
+            ]
+        );
+        assert_eq!(with_own_flags(VK_HOME, FLAG_SHIFT), FLAG_SHIFT | FLAG_FN);
+        assert_eq!(with_own_flags(VK_F3, FLAG_CONTROL), FLAG_CONTROL | FLAG_FN);
+        assert_eq!(with_own_flags(VK_ANSI_A, FLAG_CONTROL), FLAG_CONTROL);
+        // Nothing would end them after a key on its own, and no click has them.
+        assert_eq!(tap_strokes(VK_UP_ARROW, 0, 0), [(VK_UP_ARROW, true, 0), (VK_UP_ARROW, false, 0)]);
+        assert_eq!(mouse_flags(arrow | FLAG_CONTROL, FLAG_CONTROL, None), FLAG_CONTROL);
+    }
+
+    #[test]
+    fn f11_alone_is_a_keyboards_and_shows_the_desktop() {
+        assert_eq!(
+            tap_strokes(VK_F11, 0, 0),
+            [(VK_F11, true, FLAG_FN), (VK_F11, false, FLAG_FN), (VK_FN, false, 0)],
+            "Fn is let go of, so no key after it has it"
+        );
+        // With a modifier, its release does that.
+        let with = FLAG_COMMAND | FLAG_FN;
+        assert_eq!(
+            tap_strokes(VK_F11, FLAG_COMMAND, 0),
+            [
+                (VK_COMMAND, true, FLAG_COMMAND),
+                (VK_F11, true, with),
+                (VK_F11, false, with),
+                (VK_COMMAND, false, 0),
+            ]
+        );
+        // The other keys of that row stay as they were.
+        assert_eq!(tap_strokes(VK_F12, 0, 0), [(VK_F12, true, 0), (VK_F12, false, 0)]);
+        assert_eq!(lets_go_of_fn(VK_F12, 0), None);
+    }
+
+    #[test]
+    fn a_shortcut_lets_go_of_its_modifiers() {
+        let both = FLAG_SHIFT | FLAG_COMMAND;
+        assert_eq!(
+            tap_strokes(VK_ANSI_4, both, 0),
+            [
+                (VK_SHIFT, true, FLAG_SHIFT),
+                (VK_COMMAND, true, both),
+                (VK_ANSI_4, true, both),
+                (VK_ANSI_4, false, both),
+                (VK_COMMAND, false, FLAG_SHIFT),
+                (VK_SHIFT, false, 0),
+            ]
+        );
+        assert_eq!(tap_strokes(VK_RETURN, 0, 0), [(VK_RETURN, true, 0), (VK_RETURN, false, 0)]);
+        // What a phone has down is neither pressed again nor let go of.
+        assert_eq!(
+            tap_strokes(VK_ANSI_C, both, FLAG_COMMAND),
+            [
+                (VK_SHIFT, true, both),
+                (VK_ANSI_C, true, both),
+                (VK_ANSI_C, false, both),
+                (VK_SHIFT, false, FLAG_COMMAND),
+            ]
+        );
+        for m in [KeyMod::Ctrl, KeyMod::Alt, KeyMod::Shift, KeyMod::Win] {
+            let strokes = tap_strokes(VK_ANSI_1, mod_flag(m), 0);
+            assert_eq!(strokes.len(), 4, "{m:?}");
+            assert_eq!(strokes.last().map(|&(_, down, flags)| (down, flags)), Some((false, 0)), "{m:?}");
+        }
+    }
+
+    #[test]
     fn typing_with_a_modifier_held_presses_keys() {
         let us = KeyLayout::us();
         assert_eq!(us.typed_with('c', FLAG_COMMAND), Some((VK_ANSI_C, FLAG_COMMAND)));
@@ -1317,6 +1499,45 @@ mod tests {
             rebuilt.push_str(&String::from_utf16(&units).expect("valid UTF-16 chunk"));
         }
         assert_eq!(rebuilt, long);
+    }
+
+    #[test]
+    fn each_press_has_a_number_of_its_own_and_keeps_it_until_its_release() {
+        let now = Instant::now();
+        let mut s = InputState::new();
+        let press = |s: &mut InputState, button, counted| {
+            s.mouse_down(button, (0.0, 0.0), now);
+            s.number_press(button, counted)
+        };
+        // The first one too comes after every press macOS has counted.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(40)), Some(41));
+        assert_eq!(s.drag_press_number(), Some(41));
+        // Another button meanwhile is another press.
+        assert_eq!(press(&mut s, MouseButton::Right, Some(40)), Some(42));
+        assert_eq!(s.drag_press_number(), Some(41), "the drag is the left button's");
+        s.mouse_up(MouseButton::Left);
+        assert_eq!(s.press_number(MouseButton::Left), Some(41));
+        assert_eq!(s.drag_press_number(), Some(42));
+        s.mouse_up(MouseButton::Right);
+        assert_eq!(s.drag_press_number(), None, "nothing is dragged");
+        // The Mac's own trackpad was clicked in between.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(51));
+        s.mouse_up(MouseButton::Left);
+        // Another device takes over: no number comes twice.
+        s.reset_transient();
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(52));
+        // Up to macOS 26 there are none.
+        assert_eq!(press(&mut s, MouseButton::Left, None), None);
+        assert_eq!(s.press_number(MouseButton::Left), None);
+    }
+
+    #[test]
+    fn presses_are_numbered_from_macos_27() {
+        for (version, numbered) in
+            [("14.4.1", false), ("26.6", false), ("27.0", true), ("27.3.1", true), ("28.0", true), ("", true)]
+        {
+            assert_eq!(presses_need_numbers(version), numbered, "{version}");
+        }
     }
 
     #[test]

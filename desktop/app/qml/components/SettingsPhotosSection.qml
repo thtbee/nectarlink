@@ -37,6 +37,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: Icons.photo
@@ -46,12 +47,13 @@ SettingsSection {
                 Repeater {
                     // By id: the status changes with every file copied, and rebuilding
                     // the rows would drop a click on a switch.
-                    model: page.backupPhoneIds ? page.backupPhoneIds.split(",") : []
+                    model: SyncModel { rows: page.backupPhoneIds.split(",") }
                     delegate: Column {
                         id: backupDelegate
-                        required property string modelData
-                        readonly property var phone: page.backupPhones.find((p) => p.id === modelData) || ({})
+                        required property string rid
+                        readonly property var phone: page.backupPhones.find((p) => p.id === rid) || ({})
                         width: parent.width
+                        Glides {}
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
@@ -93,7 +95,7 @@ SettingsSection {
                             }
                         }
                         ListRow {
-                            objectName: "backUpAgainRow:" + backupDelegate.modelData
+                            objectName: "backUpAgainRow:" + backupDelegate.rid
                             width: parent.width
                             visible: Boolean(backupDelegate.phone.enabled) && backupDelegate.phone.done > 0
                             iconPath: StrokeIcons.history

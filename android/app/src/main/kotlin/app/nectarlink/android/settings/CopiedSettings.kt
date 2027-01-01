@@ -37,6 +37,7 @@ import app.nectarlink.android.ui.home.HomeLayoutRules
 import app.nectarlink.android.ui.home.HomeLayoutStore
 import app.nectarlink.android.ui.remote.GamepadOptions
 import app.nectarlink.android.ui.remote.GamepadPrefs
+import app.nectarlink.android.ui.remote.PadArrangement
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.remote.PcViewerSound
 import app.nectarlink.android.ui.remote.hasStylus
@@ -349,7 +350,7 @@ internal object CopiedSettings {
         )
         add(
             CopiedSetting(
-                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), true,
+                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), false,
                 after = { app, on -> WheelAsFinger.set(app, on as Boolean) },
             ),
         )
@@ -369,6 +370,12 @@ internal object CopiedSettings {
         gamepad("screen.gamepadSize", GamepadPrefs.SIZE, 100, oneOf(GamepadOptions.SIZES))
         gamepad("screen.gamepadVibration", GamepadPrefs.VIBRATION, true)
         gamepad("screen.gamepadTriggersPartway", GamepadPrefs.PARTWAY, false)
+        gamepad("screen.gamepadRumble", GamepadPrefs.RUMBLE, true)
+        gamepad("screen.gamepadVisibility", GamepadPrefs.VISIBILITY, 66, oneOf(GamepadOptions.VISIBILITIES))
+        // As the app writes it: what it doesn't know in a file stays out.
+        val arranged = { text: Any -> PadArrangement.read(text as String)?.write() }
+        gamepad("screen.gamepadArrangement", GamepadPrefs.ARRANGEMENT, "", arranged)
+        gamepad("screen.gamepadArrangementOverPicture", GamepadPrefs.ARRANGEMENT_OVER_PICTURE, "", arranged)
         add(
             CopiedSetting(
                 "screen.controlPages", Place.ControlPages, PagesJson.write(PageKinds.standard()),

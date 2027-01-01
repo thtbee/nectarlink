@@ -9,7 +9,7 @@ pub use nectarlink_update::result::{Last, Outcome, for_report};
 use super::Stopped;
 use crate::i18n::tr;
 
-/// The last update on this PC, `None` when there was none (or before 0.1.8).
+/// The last update on this PC, `None` when there was none (or before 0.1.9).
 pub fn last() -> Option<Last> {
     nectarlink_update::result::last(std::env::current_exe().ok()?.parent()?)
 }

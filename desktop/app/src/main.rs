@@ -33,7 +33,7 @@ mod call_audio_test;
 mod call_output;
 mod call_volume;
 mod calls;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) use nectarlink_desktop_logic::camera_demand;
 mod camera_window;
 mod chat;
@@ -47,6 +47,7 @@ mod core_stop;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod decoder_hangs;
 mod desktop_apps;
 #[cfg(debug_assertions)]
 mod dev_qml;
@@ -101,6 +102,7 @@ mod notification_store;
 mod notifications;
 mod obs;
 mod otp;
+mod own_popups;
 pub(crate) use nectarlink_desktop_logic::palette;
 mod paste;
 mod pc_audio_stream;
@@ -124,19 +126,23 @@ mod photos;
 mod play_on_phone;
 pub(crate) use nectarlink_desktop_logic::pointer_desk;
 mod pointer_in;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 mod pointer_out;
-/// Only Windows takes the mouse to another device so far: elsewhere it's always here.
-#[cfg(not(any(windows, test)))]
+/// Linux has no hooks for it yet: there the mouse is always here.
+#[cfg(not(any(windows, target_os = "macos", test)))]
 mod pointer_out {
     pub(crate) fn asked_back() -> bool {
         false
     }
 
     pub(crate) fn bring_back() {}
+
+    pub(crate) fn is_on(_: nectarlink_core::DeviceId) -> bool {
+        false
+    }
 }
-// The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+// The arithmetic builds and is tested everywhere; Linux has no hooks for it yet.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(crate) use nectarlink_desktop_logic::pointer_flow;
 #[cfg(test)]
 mod qml_hints;
@@ -257,7 +263,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("", "");
+    let (chosen, direction) = setup::chosen_language();
+    let language = i18n::install(&chosen, &direction);
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
@@ -287,11 +294,69 @@ static MAIN_STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLo
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn nectarlink_note_first_frame() {
-    if let Some(started) = MAIN_STARTED.get() {
+    // Started without its window, the app draws its first frame whenever it's
+    // opened, which says nothing about the start (`note_tray_ready`).
+    if !STARTED_MINIMIZED.load(Ordering::Relaxed)
+        && let Some(started) = MAIN_STARTED.get()
+    {
         // Printed as `[PERF] cold_start_first_frame_ms=<ms>`.
         tracing::info!(cold_start_first_frame_ms = started.elapsed().as_millis(), "[PERF]");
     }
     updater::is_on_screen();
+}
+
+/// When the main window was last asked for, and whether that was the start
+/// itself.
+static MAIN_ASKED: std::sync::Mutex<Option<(std::time::Instant, bool)>> = std::sync::Mutex::new(None);
+
+/// The main window was asked for and is about to be built (App.qml).
+pub(crate) fn note_main_asked() {
+    static OPENED: AtomicBool = AtomicBool::new(false);
+    let first = !OPENED.swap(true, Ordering::Relaxed) && !STARTED_MINIMIZED.load(Ordering::Relaxed);
+    let asked = MAIN_STARTED.get().filter(|_| first).copied().unwrap_or_else(std::time::Instant::now);
+    *MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()) = Some((asked, first));
+}
+
+/// How long ago the main window was asked for, in ms (`cpp/native_window.cpp`).
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_main_open_ms() -> i64 {
+    let asked = *MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    asked.map_or(0, |(asked, _)| i64::try_from(asked.elapsed().as_millis()).unwrap_or(i64::MAX))
+}
+
+/// How opening the main window went (`cpp/native_window.cpp`), each in ms since
+/// it was asked for: built, shown to Windows, its first frame out, on screen,
+/// and still, which is left out when it never was. `main_open_bare_ms` is how
+/// long it was on screen with nothing in it. `forced`: something other than its
+/// first frame put it on screen. Once an opening, in debug and release builds.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_note_main_open(
+    built_ms: i64,
+    shown_ms: i64,
+    frame_ms: i64,
+    visible_ms: i64,
+    still_ms: i64,
+    forced: bool,
+) {
+    let cold = MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|(_, cold)| cold);
+    tracing::info!(
+        main_open_built_ms = built_ms,
+        main_open_shown_ms = shown_ms,
+        main_open_frame_ms = frame_ms,
+        main_open_visible_ms = visible_ms,
+        main_open_bare_ms = bare_ms(frame_ms, visible_ms),
+        main_open_still_ms = (still_ms >= 0).then_some(still_ms),
+        cold,
+        forced,
+        "[PERF]"
+    );
+}
+
+/// How long a window that could be seen from `visible_ms` on had nothing in it.
+fn bare_ms(frame_ms: i64, visible_ms: i64) -> i64 {
+    (frame_ms - visible_ms).max(0)
 }
 
 /// Whether a second copy should just exit: one started minimized with
@@ -356,11 +421,23 @@ fn main() -> ExitCode {
     platform::stack_overflow::install();
     #[cfg(windows)]
     if let Some(code) = platform::mic_setup::handle_setup() {
-        return code;
+        // Its codes don't fit an `ExitCode`.
+        std::process::exit(code.cast_signed());
     }
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if std::env::args_os().skip(1).eq([std::ffi::OsString::from(nectarlink_update::older::APP_ARG)]) {
+        return if setup::ask_older_for_setup() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if let [arg, network] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
+        && arg == platform::doctor::SET_PRIVATE
+    {
+        let set = network.to_str().is_some_and(platform::doctor::set_network_private);
+        return if set { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     #[cfg(windows)]
     if let [arg, instance] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
@@ -375,6 +452,7 @@ fn main() -> ExitCode {
     platform::keep_mta();
     #[cfg(windows)]
     platform::http::name_as(env!("CARGO_PKG_VERSION"));
+    nectarlink_update::feed::keep_seq_in(|| core_host::try_data_dir().map(Path::to_path_buf));
     // Before any thread: programs started from here mustn't get this app's Qt.
     #[cfg(target_os = "linux")]
     // SAFETY: nothing above starts a thread on Linux.
@@ -439,7 +517,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
-        return run_setup_window(setup::Mode::Install { installer });
+        return run_setup_window(setup::Mode::Install { installer, everyone: options.setup_everyone });
     }
     if options.remove {
         let installed = options
@@ -451,6 +529,26 @@ fn main() -> ExitCode {
     }
     if options.update_service {
         return updater::run_service();
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_broker {
+        return ExitCode::from(platform::secure_desktop_service::run_broker() as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_helper {
+        return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
+    }
+    #[cfg(windows)]
+    if let Some((dev, pipe)) = &options.secure_desktop_enroll {
+        return ExitCode::from(platform::secure_desktop_service::run_enroll(dev, pipe) as u8);
+    }
+    #[cfg(windows)]
+    if let Some(dev) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(dev) as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_repair_task {
+        return ExitCode::from(platform::secure_desktop_service::run_repair_task() as u8);
     }
     if options.register_vcam {
         return match platform::vcam::register_hklm() {
@@ -681,19 +779,22 @@ fn main() -> ExitCode {
             options.reopened,
         );
     }
-    let mut started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
-    // Opened again because Windows had nothing left to give: it may take a moment.
-    let tries = if options.reopened.is_some() { core_stop::START_TRIES } else { 0 };
-    for _ in 0..tries {
-        let Err(e) = &started else { break };
-        tracing::warn!(error = %e, "can't start the core runtime yet; trying again");
-        std::thread::sleep(core_stop::START_EVERY);
-        started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
-    }
+    let started = core_stop::start_core(options.reopened.is_some(), options.minimized, || {
+        core_host::start(data_dir.clone(), Arc::new(DesktopPlatform))
+    });
     #[cfg(target_os = "linux")]
     let has_core = started.is_ok();
+    // What a copy that wasn't opened by the one before says once it's open.
+    let mut not_started = None;
     if let Err(e) = started {
         tracing::error!(error = %e, "can't start the core runtime");
+        // Nobody reads what the check would show.
+        if options.ui_check {
+            return ExitCode::FAILURE;
+        }
+        if options.reopened.is_none() {
+            not_started = Some(e.to_string());
+        }
         // It opens all the same, to say so, and its updater goes on.
         if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
             tracing::error!(error = %e, "can't open without the core either");
@@ -794,6 +895,7 @@ fn main() -> ExitCode {
     );
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
+    adb_commands::register_shortcuts();
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
@@ -921,6 +1023,9 @@ fn main() -> ExitCode {
     if options.reopened.is_some() {
         core_stop::interface_up();
     }
+    if let Some(error) = not_started {
+        core_stop::not_started(error);
+    }
     // Requests left while no instance was running, then this launch's own.
     for waiting in launch::drain(&data_dir) {
         if matches!(
@@ -988,6 +1093,12 @@ fn main() -> ExitCode {
                 eprintln!("nectarlink: --ui-check: the window never came up to open {page}");
             });
         }
+        if let Some(pages) = std::env::var("NECTARLINK_UI_CHECK_SWITCHES").ok().filter(|p| !p.is_empty()) {
+            std::thread::spawn(move || switch_pages(&pages));
+        }
+        if std::env::var_os("NECTARLINK_UI_CHECK_REOPEN").is_some() {
+            std::thread::spawn(reopen_main_window);
+        }
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(ui_check_seconds()));
             bridge::app::request_quit();
@@ -997,6 +1108,8 @@ fn main() -> ExitCode {
 
     SHUTTING_DOWN.store(true, Ordering::Release);
     core_stop::quitting();
+    #[cfg(windows)]
+    updater::quitting();
     tracing::info!(code, "shutting down");
     // First: the rest takes seconds, and a phone may have a key down.
     held_down::end();
@@ -1019,6 +1132,9 @@ fn main() -> ExitCode {
     // The Settings page's last changes are on disk before what follows them stops.
     if !settings::flush(Duration::from_secs(2)) {
         tracing::warn!("settings changes weren't all saved before quitting");
+    }
+    if !badges::flush(Duration::from_secs(2)) {
+        tracing::warn!("what was looked at wasn't saved before quitting");
     }
     if let Some(host) = core_host::try_host() {
         notification_store::flush(&host.data_dir);
@@ -1058,6 +1174,7 @@ fn main() -> ExitCode {
     magnifier::reset();
     quit.at(Step::Webcam);
     webcam::shutdown();
+    phone_mic::shutdown();
     quit.at(Step::Storage);
     storage::shutdown();
     quit.at(Step::Network);
@@ -1153,6 +1270,12 @@ mod tests {
         // Started by hand, or minimized with something to pass on: the running copy gets it.
         assert!(!quiet_second_start(false, &Request::Show));
         assert!(!quiet_second_start(true, &Request::Task { action: "find-phone".into() }));
+    }
+
+    #[test]
+    fn a_window_is_bare_only_while_its_seen_without_a_frame() {
+        assert_eq!(bare_ms(120, 80), 40);
+        assert_eq!(bare_ms(120, 127), 0, "held until its frame was out");
     }
 
     #[test]

@@ -17,6 +17,7 @@ QtObject {
     property string failure: ""
     property string blocker: ""
     property string vpn: ""
+    property string publicNetwork: ""
     property bool reachBusy: false
     property var nearby: []
     // What was asked, in order.
@@ -39,6 +40,7 @@ QtObject {
     property int reachChecks: 0
     function checkReach() { reachChecks++ }
     function allowInFirewall() { record("allowInFirewall") }
+    function makePrivate() { record("makePrivate") }
     function setNearbyShown(shown) {}
     function installQr() { return JSON.stringify({ path: "M0 0h1v1h-1z", size: 29 }) }
 }

@@ -13,6 +13,7 @@ QtObject {
     property string messages: "[]"
     property bool more: false
     property bool loadingOlder: false
+    property bool readFailed: false
     property bool sending: false
     property string composeTo: ""
     property string composeName: ""
@@ -48,7 +49,7 @@ QtObject {
         return undefined
     }
 
-    function open(device) {}
+    function open(device) { ask("open", device) }
     function openThread(id) { ask("openThread", id); thread = id }
     function closeThread() { ask("closeThread"); thread = "" }
     function setOnScreen(on) {}

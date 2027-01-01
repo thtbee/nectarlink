@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.LocalNetwork
+import app.nectarlink.android.core.NetworkBlock
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.core.PairingFailure
 import app.nectarlink.core.PairingUnreached
@@ -46,6 +48,13 @@ internal fun unreachedText(why: PairingUnreached?): Int = when (why) {
     PairingUnreached.SHUT_OUT -> R.string.pair_unreached_shut_out
     PairingUnreached.NO_ANSWER -> R.string.pair_unreached_no_answer
     null -> R.string.pair_failed_unreachable
+}
+
+/** What to say when Android keeps the network from this app, so that no PC can answer. */
+@StringRes
+internal fun blockedText(block: NetworkBlock): Int = when (block) {
+    NetworkBlock.PERMISSION -> R.string.network_permission_off
+    NetworkBlock.VPN -> R.string.pair_blocked_vpn
 }
 
 /** Whether joining another network is what helps. */
@@ -70,6 +79,15 @@ internal fun pairingTrouble(failure: PairingFailure, actions: PairingActions): P
         val allow = PairingStep(stringResource(R.string.action_allow)) { ask.ask(LocalNetwork.PERMISSION) }
         return PairingTrouble(stringResource(R.string.local_network_text), null, listOf(allow, tryAgain))
     }
+    // The PC never heard from this phone then: nothing on the PC is to blame.
+    val block = remember { NetworkBlock.now(context) }
+    if (block != null) {
+        val open = when (block) {
+            NetworkBlock.PERMISSION -> PairingStep(stringResource(R.string.action_app_info)) { openAppInfo(context) }
+            NetworkBlock.VPN -> PairingStep(stringResource(R.string.pair_open_vpn)) { openVpnSettings(context) }
+        }
+        return PairingTrouble(stringResource(blockedText(block)), null, listOf(open, tryAgain, scan))
+    }
     val why = remember { actions.unreached() }
     val vpn = remember { LocalNetwork.vpnOn(context) }
     val steps = buildList {
@@ -84,9 +102,18 @@ internal fun pairingTrouble(failure: PairingFailure, actions: PairingActions): P
     )
 }
 
-private fun openWifiSettings(context: Context) {
+private fun openWifiSettings(context: Context) =
+    openSettings(context, Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+private fun openVpnSettings(context: Context) =
+    openSettings(context, Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+/** The app's page in Android's settings, where its permissions are. */
+internal fun openAppInfo(context: Context) = openSettings(context, BackgroundAccess.appDetailsIntent(context))
+
+private fun openSettings(context: Context, page: Intent) {
     try {
-        context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(page)
     } catch (_: ActivityNotFoundException) {
         // A device without that page: the text says what to do.
     }

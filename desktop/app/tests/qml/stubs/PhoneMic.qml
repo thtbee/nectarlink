@@ -11,7 +11,9 @@ QtObject {
     property string micRender: ""
     property string setupResult: ""
     property bool setupBusy: false
-    property bool needsCable: false
+    property bool cableMissing: false
+    property bool micRemovable: false
+    property bool micByHand: false
     function takePeak() { return 16384 }
     function micAction(action) { asked = asked.concat([action]) }
     function chooseOutput(id) {}
@@ -24,6 +26,9 @@ QtObject {
     property string outputName: ""
     property string outputs: "[]"
     property string phase: "off"
+    property bool autoStart: false
+    property bool autoStartSupported: true
+    function setStartWithApps(on) { autoStart = on }
     function refresh() {}
     function setLoudness(percent) {}
     // What was asked, for tests that look.

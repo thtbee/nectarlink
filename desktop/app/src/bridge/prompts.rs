@@ -148,6 +148,7 @@ impl cxx_qt::Initialize for qobject::Prompts {
 
 impl qobject::Prompts {
     fn refresh(mut self: Pin<&mut Self>) {
+        tell_unanswered();
         let (ringing, ringing_devices, ask, monitor_asked, pc_mirror_peer_name) =
             core_host::host().hub.read(|s| {
                 let ringing =
@@ -209,7 +210,7 @@ impl qobject::Prompts {
                     unanswered = open;
                     Changes::REMOTE
                 });
-                if let Some((device, AskKind::Screen)) = unanswered {
+                if let Some((device, AskKind::Screen | AskKind::Webcam)) = unanswered {
                     crate::pc_viewers::refused(device);
                 }
             });
@@ -288,6 +289,23 @@ impl qobject::Prompts {
     }
 }
 
+/// Tells the core which questions to control this PC nobody answered, so that they can
+/// come again.
+fn tell_unanswered() {
+    if !core_host::host().hub.read(|s| s.asks.has_unanswered_control()) {
+        return;
+    }
+    let Some(node) = core_host::node() else { return };
+    let mut unanswered = std::collections::HashMap::new();
+    core_host::host().hub.update(|s| {
+        unanswered = s.asks.take_unanswered_control();
+        Changes::NONE
+    });
+    for (device, seen) in unanswered {
+        node.remote_input_unanswered(&device, seen);
+    }
+}
+
 fn view_kind(camera: bool) -> AskKind {
     if camera { AskKind::Webcam } else { AskKind::Screen }
 }
@@ -317,7 +335,7 @@ fn refuse(kinds: &[AskKind]) {
         turned_down = open;
         Changes::REMOTE
     });
-    if let Some((device, AskKind::Screen)) = turned_down {
+    if let Some((device, AskKind::Screen | AskKind::Webcam)) = turned_down {
         crate::pc_viewers::refused(device);
     }
 }

@@ -79,6 +79,14 @@ Sheet {
 
     onOpenedChanged: if (opened) start()
 
+    // The other step takes this one's place, from its side.
+    Glide { id: turn; item: steps }
+    onStepChanged: {
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (opened && entrance === 1)
+            turn.come((step === 1 ? way : -way) * Theme.pageTravel, 0)
+    }
+
     Connections {
         target: Report
         function onSendStateChanged() {
@@ -88,6 +96,7 @@ Sheet {
     }
 
     Column {
+        id: steps
         width: parent.width
         spacing: 16
 
@@ -115,6 +124,7 @@ Sheet {
             spacing: 14
             visible: sheet.step === 0
 
+            Glides {}
             Txt { role: "label"; text: qsTr("What is it about?") }
             Flow {
                 width: parent.width
@@ -250,6 +260,7 @@ Sheet {
             spacing: 12
             visible: sheet.step === 1
 
+            Glides {}
             Txt {
                 width: parent.width
                 wrapMode: Text.WordWrap

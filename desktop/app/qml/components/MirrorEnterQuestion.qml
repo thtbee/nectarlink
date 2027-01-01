@@ -36,7 +36,11 @@ Rectangle {
     }
 
     objectName: "mirrorEnterQuestion"
-    visible: open && win.phase === "showing" && !win.editingKeys
+    readonly property bool wanted: open && win.phase === "showing" && !win.editingKeys
+    visible: wanted || opacity > 0
+    enabled: wanted
+    opacity: wanted ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     z: 30
     x: video.x + (video.width - width) / 2
     y: video.y + 12 + topRoom

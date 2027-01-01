@@ -169,6 +169,169 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     .unwrap();
 }
 
+/// A portal that notes in a file that it was asked for a session. It says no, or
+/// nothing at all, as while the desktop's question is open.
+struct RefusingPortal {
+    asked: std::path::PathBuf,
+    answers: bool,
+}
+
+#[zbus::interface(name = "org.freedesktop.portal.RemoteDesktop")]
+impl RefusingPortal {
+    async fn create_session(
+        &self,
+        _options: HashMap<String, zbus::OwnedVariant>,
+    ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
+        std::fs::write(&self.asked, "").unwrap();
+        if !self.answers {
+            std::future::pending::<()>().await;
+        }
+        Err(zbus::fdo::Error::Failed("no session in this test".into()))
+    }
+}
+
+/// `ydotool` for [`a_wayland_desktop_without_control`]: it notes what it's asked, and moves the
+/// pointer only while there's a file `moves` beside it.
+const FAKE_YDOTOOL: &str = r#"#!/bin/sh
+echo "$*" >> "${0%/*}/log"
+[ "$1" != mousemove ] || [ -e "${0%/*}/moves" ]
+"#;
+
+#[test]
+fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
+    run_on_wayland("a_wayland_desktop_without_control", true);
+}
+
+#[test]
+fn an_open_question_of_the_desktops_holds_nothing_up() {
+    run_on_wayland("a_wayland_desktop_that_asks", false);
+}
+
+/// Runs the ignored test `name` on a Wayland desktop whose portal `answers`, or doesn't. The
+/// environment decides which way input goes, so it runs in a process of its own.
+fn run_on_wayland(name: &str, answers: bool) {
+    use std::os::unix::fs::PermissionsExt;
+
+    if uinput_writable() {
+        eprintln!("skipped: the virtual mouse would take the presses");
+        return;
+    }
+    let Some(bus) = super::super::test_bus::TestBus::start() else { return };
+    let dir = tempfile::tempdir().unwrap();
+    let _portal = bus.open(|b| {
+        b.name("org.freedesktop.portal.Desktop").serve_at(
+            "/org/freedesktop/portal/desktop",
+            RefusingPortal { asked: dir.path().join("asked"), answers },
+        )
+    });
+    let ydotool = dir.path().join("ydotool");
+    std::fs::write(&ydotool, FAKE_YDOTOOL).unwrap();
+    std::fs::set_permissions(&ydotool, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // No X server answers there: what XTest would get goes to `xdotool`.
+    std::os::unix::fs::symlink(&ydotool, dir.path().join("xdotool")).unwrap();
+
+    let (_, module) = module_path!().split_once("::").unwrap();
+    let ran = Command::new(std::env::current_exe().unwrap())
+        .args(["--ignored", "--exact", "--nocapture"])
+        .arg(format!("{module}::{name}"))
+        .env("NECTARLINK_TEST_WAYLAND", dir.path())
+        .env("WAYLAND_DISPLAY", "wayland-test")
+        .env("XDG_CURRENT_DESKTOP", "sway")
+        .env("PATH", dir.path())
+        .env("YDOTOOL_SOCKET", dir.path().join("socket"))
+        .env("DBUS_SESSION_BUS_ADDRESS", &bus.address)
+        .env("DISPLAY", ":77")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&ran.stdout);
+    assert!(ran.status.success(), "{said}{}", String::from_utf8_lossy(&ran.stderr));
+    assert!(said.contains("1 passed"), "{said}");
+}
+
+#[test]
+#[ignore = "on_wayland_a_press_lands_only_where_the_pointer_was_put runs it"]
+fn a_wayland_desktop_without_control() {
+    let Some(dir) = std::env::var_os("NECTARLINK_TEST_WAYLAND").map(std::path::PathBuf::from) else {
+        return;
+    };
+    // What `ydotool` was told since the last look, but for the moves.
+    let done = || -> Vec<String> {
+        let log = std::fs::read_to_string(dir.join("log")).unwrap_or_default();
+        let _ = std::fs::remove_file(dir.join("log"));
+        log.lines().filter(|line| !line.starts_with("mousemove --absolute")).map(str::to_owned).collect()
+    };
+    let (press, release) = ("click 0x40", "click 0x80");
+    let moves = dir.join("moves");
+
+    // The screen is shared without control, and nothing else moves the pointer.
+    with_screencast_input(None, || {
+        assert!(!mirror_touch(TouchAction::Down, 0.5, 0.5));
+        assert!(!mirror_touch(TouchAction::Move, 0.6, 0.5));
+        assert_eq!(done(), [""; 0], "a tap that has nowhere to go");
+        assert!(mirror_touch(TouchAction::Up, 0.6, 0.5));
+        assert_eq!(done(), [release]);
+
+        let peer = nectarlink_core::DeviceId([7; 32]);
+        let mouse = |held| crate::remote::handle_mirror_mouse(peer, held, || move_absolute(0.5, 0.5));
+        assert!(!mouse(1));
+        assert_eq!(done(), [""; 0], "another PC's mouse");
+        // Held on until the pointer can be moved: that's not where it was pressed.
+        std::fs::write(&moves, "").unwrap();
+        assert!(mouse(1));
+        assert_eq!(done(), [""; 0]);
+        assert!(mouse(0));
+        assert!(mouse(1));
+        assert_eq!(done(), [release, press]);
+        std::fs::remove_file(&moves).unwrap();
+        assert!(!mouse(0));
+        assert_eq!(done(), [release], "what went down is let go");
+
+        std::fs::write(&moves, "").unwrap();
+        assert!(mirror_touch(TouchAction::Down, 0.5, 0.5));
+        assert_eq!(done(), [press]);
+        std::fs::remove_file(&moves).unwrap();
+        assert!(mirror_touch(TouchAction::Up, 0.5, 0.5));
+        assert_eq!(done(), [release]);
+    });
+
+    // Another PC's mouse isn't let in, and no session is asked for to place it.
+    assert!(pointer_screens().is_empty());
+    put_pointer_at(300, 200);
+    assert_eq!(done(), [""; 0], "X11 input that stays in X11 programs");
+    let asked = dir.join("asked");
+    assert!(!asked.exists(), "a session without a screen can't place the pointer");
+    // A touchpad's moves need no place: the same portal is asked for those.
+    move_relative(5.0, 5.0);
+    assert!(asked.exists());
+    done();
+    // With ydotool's daemon there, it's placed.
+    std::fs::write(dir.join("socket"), "").unwrap();
+    assert_eq!(pointer_screens().len(), 1);
+    std::fs::remove_file(dir.join("socket")).unwrap();
+    assert!(pointer_screens().is_empty());
+}
+
+#[test]
+#[ignore = "an_open_question_of_the_desktops_holds_nothing_up runs it"]
+fn a_wayland_desktop_that_asks() {
+    use std::time::{Duration, Instant};
+
+    let Some(dir) = std::env::var_os("NECTARLINK_TEST_WAYLAND").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let started = Instant::now();
+    move_relative(5.0, 5.0);
+    assert!(dir.join("asked").exists());
+    assert!(started.elapsed() < Duration::from_secs(20), "it waited for the answer");
+    // What comes while the question is open doesn't wait at all.
+    let started = Instant::now();
+    move_relative(5.0, 5.0);
+    mouse_button(MouseButton::Left, ButtonAction::Click);
+    assert!(held_key("ctrl").is_none());
+    assert!(started.elapsed() < Duration::from_secs(1), "it waited behind the question");
+    assert!(!dir.join("log").exists(), "nothing goes another way, which would ask again");
+}
+
 #[test]
 fn resolves_named_keys_and_shortcuts() {
     for key in ["win", "meta"] {
@@ -252,21 +415,62 @@ fn maps_normalized_coordinates() {
 }
 
 #[test]
-fn taps_in_gamescope_go_to_the_uinput_pointer_first() {
+fn taps_in_gamescope_go_to_the_virtual_mouse_first() {
     use TouchPath::*;
     // Other desktops keep their order.
     assert_eq!(touch_paths(false, false), [XTest, Xdotool, MoveThenPress]);
     assert_eq!(touch_paths(false, true), [MoveThenPress]);
-    // Gamescope tries its pointer first, then whatever the desktop would.
-    assert_eq!(touch_paths(true, false), [UinputPointer, XTest, Xdotool, MoveThenPress]);
-    assert_eq!(touch_paths(true, true), [UinputPointer, MoveThenPress]);
+    // Gamescope tries the mouse first, then XTest, which its Xwayland hands on.
+    assert_eq!(touch_paths(true, false), [UinputMouse, XTest, Xdotool, MoveThenPress]);
+    assert_eq!(touch_paths(true, true), [UinputMouse, XTest, Xdotool, MoveThenPress]);
 }
 
 #[test]
-fn the_uinput_pointer_counts_the_screens_pixels() {
-    assert_eq!(normalized_to_pixels(1.0, 1.0, 1280, 800), (axis_max(1280), axis_max(800)));
-    assert_eq!(normalized_to_pixels(0.5, 0.5, 1920, 1080), (960, 540));
-    assert_eq!(axis_max(1), 1);
+fn the_mouse_goes_to_a_point_from_where_it_is_or_from_the_corner() {
+    assert_eq!(moves_to((640, 360), Some((600, 400))), [(40, -40)]);
+    assert!(moves_to((640, 360), Some((640, 360))).is_empty());
+    // It could be anywhere: past the corner first, where Gamescope stops it at 0,0.
+    let moves = moves_to((640, 360), None);
+    assert_eq!(moves.last(), Some(&(640, 360)));
+    assert!(moves[0].0 < -16_384 && moves[0].1 < -16_384);
+}
+
+/// Taps in a real Gamescope session, as the phone sends them. Needs to run in
+/// one, with a window open, write access to `/dev/uinput` and `$DISPLAY`:
+/// `cargo test -p nectarlink-desktop taps_land_in_gamescope -- --ignored --nocapture`.
+#[test]
+#[ignore = "needs a Gamescope session with a window"]
+fn taps_land_in_gamescope() {
+    use std::time::Duration;
+    assert!(gamescope_session(), "not Gamescope's session");
+    prepare_gamescope_input();
+    let settle = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let here = || super::super::gamescope_pointer::pointer().expect("Gamescope's pointer");
+    let (_, (w, h)) = here();
+    let at = |x: f32, y: f32| normalized_to_pixels(x, y, w as i32, h as i32);
+    settle(1000);
+    for (x, y) in [(0.25, 0.25), (0.75, 0.6), (0.1, 0.9)] {
+        mirror_touch(TouchAction::Down, x, y);
+        mirror_touch(TouchAction::Up, x, y);
+        settle(300);
+        assert_eq!(here().0, at(x, y), "a tap at {x}, {y}");
+        println!("tap {x},{y} -> {:?}", here().0);
+    }
+    // The touchpad moves it; the next tap still lands.
+    move_relative(37.0, -21.0);
+    settle(300);
+    assert_eq!(here().0, (at(0.1, 0.9).0 + 37, at(0.1, 0.9).1 - 21), "the touchpad");
+    // Gamescope hides the pointer, and says it's in the corner.
+    settle(4500);
+    println!("after a pause X has it at {:?}", here());
+    mirror_touch(TouchAction::Down, 0.5, 0.5);
+    settle(600);
+    // Held still, then dragged: no way round by the corner.
+    mirror_touch(TouchAction::Move, 0.55, 0.5);
+    mirror_touch(TouchAction::Move, 0.6, 0.5);
+    mirror_touch(TouchAction::Up, 0.6, 0.5);
+    settle(300);
+    assert_eq!(here().0, at(0.6, 0.5), "a drag");
 }
 
 #[test]

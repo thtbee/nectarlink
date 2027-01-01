@@ -48,6 +48,9 @@
     <string name="pair_unreached_no_answer">The PC didn\'t answer. Check its firewall with Connection Doctor in NectarLink there. Guest Wi-Fi and some routers block it too; a USB cable works then.</string>
     <string name="pair_unreached_vpn">A VPN is on. If it still doesn\'t work, turn it off while you pair.</string>
     <string name="pair_open_wifi">Wi-Fi settings</string>
+    <string name="pair_blocked_vpn">Android is blocking NectarLink\'s network. This happens when your VPN is off while “Block connections without VPN” is on. Turn the VPN on, or turn that off in VPN settings.</string>
+    <string name="pair_open_vpn">VPN settings</string>
+    <string name="network_permission_off">This phone doesn\'t let NectarLink use the network. In App info, open Permissions and allow Network.</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
     <string name="pair_failed_other">Couldn\'t pair. Open the pairing screen on your PC and try again.</string>
     <string name="your_pc">your PC</string>
@@ -121,10 +124,10 @@
     <string name="media_seek">Position in the track</string>
     <string name="action_send_files">Send files</string>
     <string name="action_send_folder">Send a folder</string>
-    <string name="input_service_label">NectarLink: control from your PC</string>
-    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
+    <string name="input_service_label">NectarLink: control from your devices</string>
+    <string name="input_service_description">Lets your own paired PC, phone or tablet tap, swipe and type on this phone while you share its screen with it, or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
-    <string name="control_off">Turn on Assist to tap, swipe and type here from your PC. In Accessibility it\'s “NectarLink: control from your PC”.</string>
+    <string name="control_off">Turn on Assist to tap, swipe and type here from your PC, or your other phone or tablet. In Accessibility it\'s “NectarLink: control from your devices”.</string>
     <string name="control_harmony_blocked">HarmonyOS doesn\'t let Android apps control the screen.</string>
     <string name="elevated_harmony_unavailable">Needs Android\'s Wireless debugging, which HarmonyOS doesn\'t offer to Android apps.</string>
     <string name="dnd_access_title">Do Not Disturb and silent mode</string>
@@ -152,19 +155,20 @@
     <string name="elevated_start_with">Start it with</string>
     <string name="elevated_method_wireless">Wireless</string>
     <string name="elevated_method_shizuku" translatable="false">Shizuku</string>
+    <string name="elevated_method_shevery" translatable="false">Shevery</string>
     <string name="elevated_method_root" translatable="false">Root</string>
     <string name="elevated_set_up">Set up</string>
     <string name="elevated_root_hint">No pairing, and it starts again after a restart, also away from Wi-Fi. Same permissions as Wireless debugging.</string>
     <string name="elevated_running_root">Started with root.</string>
     <string name="elevated_root_failed">Root wasn\'t allowed, or your root manager can\'t start Elevated. On KernelSU or APatch, add NectarLink to the Superuser list and try again. Or use Wireless debugging.</string>
     <string name="elevated_root_no_groups">Your root manager didn\'t give NectarLink\'s helper the access it needs. Update Magisk to 26 or newer and try again, or set it up with Wireless debugging.</string>
-    <string name="elevated_shizuku_hint">No pairing of its own, and it keeps working away from Wi-Fi while Shizuku runs. Same permissions as Wireless debugging.</string>
-    <string name="elevated_running_shizuku">Started with Shizuku.</string>
-    <string name="elevated_shizuku_waiting">Waiting for Shizuku. Start it in the Shizuku app, then open NectarLink.</string>
-    <string name="elevated_shizuku_not_running">Shizuku isn\'t running. Start it in the Shizuku app, then try again.</string>
-    <string name="elevated_shizuku_denied">Shizuku didn\'t let NectarLink in. Allow it in Shizuku (and update Shizuku if it\'s old), then try again.</string>
-    <string name="elevated_shizuku_root">This didn\'t work with Shizuku running as root. Start Shizuku with Wireless debugging, or choose Root.</string>
-    <string name="elevated_open_shizuku">Open Shizuku</string>
+    <string name="elevated_shizuku_hint">No pairing of its own, and it keeps working away from Wi-Fi while %1$s runs. Same permissions as Wireless debugging.</string>
+    <string name="elevated_running_shizuku">Started with %1$s.</string>
+    <string name="elevated_shizuku_waiting">Waiting for %1$s. Start it in the %1$s app, then open NectarLink.</string>
+    <string name="elevated_shizuku_not_running">%1$s isn\'t running. Start it in the %1$s app, then try again.</string>
+    <string name="elevated_shizuku_denied">%1$s didn\'t let NectarLink in. Allow it in %1$s (and update %1$s if it\'s old), then try again.</string>
+    <string name="elevated_shizuku_root">This didn\'t work with %1$s running as root. Start %1$s with Wireless debugging, or choose Root.</string>
+    <string name="elevated_open_shizuku">Open %1$s</string>
     <string name="elevated_turn_off">Turn off</string>
     <string name="elevated_try_again">Try again</string>
     <string name="elevated_steps_title">Set up Wireless debugging</string>
@@ -207,6 +211,70 @@
     <string name="mirror_since">Since %1$s</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
+    <!-- One phone's or tablet's screen on another. %1$s is the other device, "Tab S9". -->
+    <string name="channel_phone_screen_asks">Your screen on another phone: questions</string>
+    <string name="channel_phone_screen">Your screen on another phone</string>
+    <string name="channel_phone_screen_seen">Who saw your screen</string>
+    <string name="phone_screen_a_device">Another device</string>
+    <string name="phone_screen_ask_use">Let your screen be seen and used by %1$s?</string>
+    <string name="phone_screen_ask_see">Let your screen be seen by %1$s?</string>
+    <string name="phone_screen_ask_text">Everything on it shows there, until you stop it or lock this phone.</string>
+    <string name="phone_screen_add_sign">Show a sign on the screen</string>
+    <string name="phone_screen_no_prompt">This phone\'s own screen sharing is missing or turned off, so its screen can\'t be shown.</string>
+    <string name="phone_screen_shown_use">Your screen is seen and used by %1$s</string>
+    <string name="phone_screen_shown_see">Your screen is seen by %1$s</string>
+    <string name="phone_screen_shown_text">Locking this phone stops it too.</string>
+    <!-- On a small sign over the phone's screen; a tap stops it. -->
+    <string name="phone_screen_sign">Seen by %1$s · Stop</string>
+    <string name="phone_screen_sign_stop">This screen is seen by %1$s. Stop</string>
+    <string name="phone_screen_seen_use">Your screen was seen and used by %1$s</string>
+    <string name="phone_screen_seen_see">Your screen was seen by %1$s</string>
+    <string name="phone_screen_seen_text">From %1$s to %2$s</string>
+    <string name="phone_screen_never">Don\'t let it ask again</string>
+    <string name="phone_screen_tap_here">This has to be tapped on the phone itself. Whoever is holding it can do that.</string>
+    <string name="phone_screen_toggle">Can ask to see this screen</string>
+    <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone. Turn it off and it can\'t ask.</string>
+    <string name="timeline_your_screen">Your screen on another device</string>
+    <string name="timeline_their_screen">Another device\'s screen</string>
+    <!-- See screen, on the device that looks. %1$s is the phone it looks at, "Pixel 9". -->
+    <string name="see_screen">See screen</string>
+    <string name="see_screen_waiting">Tap Allow on %1$s</string>
+    <string name="see_screen_picture">The screen of %1$s</string>
+    <string name="see_screen_back">Back</string>
+    <string name="see_screen_home">Home</string>
+    <string name="see_screen_recents">Recents</string>
+    <string name="see_screen_keyboard">Keyboard</string>
+    <string name="see_screen_close">Close</string>
+    <string name="see_screen_type">Type on %1$s</string>
+    <string name="see_screen_view_only">View only. To use it, turn on Assist on %1$s, then ask again</string>
+    <string name="see_screen_ask_again">Ask again</string>
+    <string name="see_screen_stop_mine">Stop sharing</string>
+    <string name="see_screen_refused">%1$s said no</string>
+    <string name="see_screen_refused_text">Nothing was shown.</string>
+    <string name="see_screen_no_answer">Nobody answered on %1$s</string>
+    <string name="see_screen_locked">%1$s is locked</string>
+    <string name="see_screen_locked_text">Unlock it there, then ask again.</string>
+    <string name="see_screen_stopped">%1$s stopped sharing</string>
+    <string name="see_screen_time_up">%1$s stopped by itself</string>
+    <string name="see_screen_time_up_text">It does that after 30 minutes, or when nobody touches it for a while. Ask again to go on.</string>
+    <string name="see_screen_left">You left the screen of %1$s</string>
+    <string name="see_screen_lost">Lost %1$s</string>
+    <string name="see_screen_again_text">It has to allow it again.</string>
+    <string name="see_screen_far">Use the same Wi-Fi</string>
+    <string name="see_screen_far_text">This works only while both are on the same network.</string>
+    <string name="see_screen_failed">%1$s couldn\'t show its screen</string>
+    <string name="see_screen_paused">Wait before you ask again</string>
+    <string name="see_screen_paused_text">After a no or a Stop, %1$s doesn\'t ask for a while.</string>
+    <string name="see_screen_busy">%1$s is busy</string>
+    <string name="see_screen_busy_text">It shows its screen to another device, or sees another one\'s.</string>
+    <string name="see_screen_sees_yours">%1$s sees your screen</string>
+    <string name="see_screen_sees_yours_text">Only one can look at a time. Stop it here first.</string>
+    <string name="see_screen_cant_ask">%1$s can\'t ask now</string>
+    <string name="see_screen_cant_ask_text">NectarLink\'s notifications have to be on there, and not silent.</string>
+    <string name="see_screen_off">%1$s doesn\'t take this question</string>
+    <string name="see_screen_off_text">It\'s turned off for this device there, in Settings › Your devices.</string>
+    <string name="see_screen_old">Update NectarLink on %1$s</string>
+    <string name="see_screen_old_text">Its version can\'t show its screen on a phone yet.</string>
     <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
     <string name="mirror_already_shared">Already shared with %1$s. Stop that first.</string>
     <string name="mirror_no_prompt">This phone\'s own screen sharing is missing or turned off, so a PC can\'t show its screen.</string>
@@ -218,6 +286,8 @@
     </plurals>
     <string name="app_windows_text">Shown on %1$s. They run on this phone.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
+    <!-- In place of an app's name in app_window_ask_title: "Studio PC wants to open this phone's desktop". -->
+    <string name="app_window_ask_desktop">this phone\'s desktop</string>
     <string name="app_window_no_answer">The phone asks first. Tap Allow in its notification there, then open the app again.</string>
     <string name="app_window_cant_ask">The phone couldn\'t ask. Turn on NectarLink\'s notifications there, or open NectarLink on it, then open the app again.</string>
     <string name="app_window_allowed_late">Allowed. Open the app again on %1$s.</string>
@@ -234,6 +304,7 @@
     <string name="contacts_off">Search contacts and call or text from your PC. Needs access to contacts.</string>
     <string name="photos_title">Photos and videos on your PC</string>
     <string name="photos_partial">Only some are shared. Allow all to see the whole gallery there.</string>
+    <string name="photos_no_place">Copies on your PC lose the place a photo was taken. Allow this to keep it, and to move photos to your PC.</string>
     <string name="photos_off">Browse them there and get new screenshots right away. Needs access to photos and videos.</string>
     <string name="action_select_photos">Allow all</string>
     <string name="transfer_too_many">That folder has too many files to send at once.</string>
@@ -427,6 +498,7 @@
     <string name="pc_unlock_not_enrolled">Unlocking with this phone isn\'t set up for the account on %1$s. Turn it on in NectarLink on the PC.</string>
     <string name="pc_unlock_not_ready">%1$s can\'t be unlocked from here right now. Restart NectarLink on the PC, then try again.</string>
     <string name="pc_unlock_busy">%1$s is already being unlocked. Try again in a few seconds.</string>
+    <string name="pc_unlock_too_often">%1$s was asked to unlock too often. Wait 15 minutes, or unlock it on the PC.</string>
     <string name="action_sleep_pc">Sleep</string>
     <string name="action_hibernate_pc">Hibernate</string>
     <string name="action_phone_sound_on_pc">Play phone sound on the PC</string>
@@ -542,7 +614,7 @@
     <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
     <string name="settings_hide_phone_keyboard_hint">It comes back once you stop.</string>
     <string name="settings_wheel_finger">Scroll apps like a finger</string>
-    <string name="settings_wheel_finger_hint">Your PC\'s mouse wheel and touchpad scroll this phone\'s apps the way a finger does. Turn it off if an app needs a real mouse wheel.</string>
+    <string name="settings_wheel_finger_hint">Turn it on if the list behind an open comment section scrolls along when you use your PC\'s mouse wheel or touchpad. When off, scrolling is smoother.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>
@@ -595,6 +667,23 @@
     <!-- A switch: the on-screen triggers (LT, RT) can be pressed a little or all the way, as on a real controller -->
     <string name="gamepad_partway">Press triggers partway</string>
     <string name="gamepad_partway_hint">Slide down to press harder</string>
+    <!-- A switch: the phone vibrates when a game on the PC makes the controller rumble. "Vibration" above it is the click under the buttons -->
+    <string name="gamepad_rumble">Rumble</string>
+    <string name="gamepad_rumble_hint">Vibrates along with the game</string>
+    <!-- How solid the Gamepad is drawn over the PC's picture in full screen: Faint, Medium or Strong -->
+    <string name="gamepad_visibility">Visibility</string>
+    <string name="gamepad_visibility_faint">Faint</string>
+    <string name="gamepad_visibility_medium">Medium</string>
+    <string name="gamepad_visibility_strong">Strong</string>
+    <!-- Customize: moving, resizing and hiding the parts of the Gamepad -->
+    <string name="gamepad_left_stick">Left stick</string>
+    <string name="gamepad_right_stick">Right stick</string>
+    <string name="gamepad_dpad">D-pad</string>
+    <string name="gamepad_customize_hint">Drag a part to move it. Tap it to resize or hide it.</string>
+    <string name="gamepad_move_left">Move left</string>
+    <string name="gamepad_move_right">Move right</string>
+    <string name="gamepad_save_changes">Save your changes?</string>
+    <string name="gamepad_discard">Discard</string>
     <!-- A button that closes the Gamepad -->
     <string name="gamepad_leave">Leave</string>
     <!-- Under "Desk PC is offline" -->
@@ -647,6 +736,30 @@
     <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
     <string name="pc_mirror_secure_screen">Windows is asking for permission on the PC. Answer it there, then control comes back.</string>
     <string name="pc_mirror_pc_locked">The PC is locked. Unlock it there, then control comes back.</string>
+    <string name="pc_secure_desktop_prompt_title">Administrator prompt on %1$s</string>
+    <string name="pc_secure_desktop_yes">Yes</string>
+    <string name="pc_secure_desktop_no">No</string>
+    <string name="pc_secure_desktop_check_hint">Check it\'s the prompt you expect, then answer.</string>
+    <string name="pc_secure_desktop_finger_title">Say Yes on %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">This lets the app in the picture make changes as administrator. It counts for this prompt only.</string>
+    <string name="pc_secure_desktop_finger_touch">Touch the fingerprint sensor to say Yes on %1$s. This lets the app in the picture make changes as administrator.</string>
+    <string name="pc_secure_desktop_answered">Sent to the PC.</string>
+    <string name="pc_secure_desktop_key_gone">This phone can\'t say Yes any more because its fingerprints changed. Turn this off and on again on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s shows a code so this phone can answer its administrator prompts. Only go on if you just turned this on there.</string>
+    <string name="pc_secure_desktop_enroll_open">Enter code</string>
+    <string name="pc_secure_desktop_waiting">Waiting for the picture from the PC.</string>
+    <string name="pc_secure_desktop_stale_hint">The picture stopped updating. Control is paused until it\'s back.</string>
+    <string name="pc_secure_desktop_stop">Stop</string>
+    <string name="pc_secure_desktop_enroll_title">Answer administrator prompts on %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Type the code shown on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">That code didn\'t match. Type the new one %1$s shows.</string>
+    <string name="pc_secure_desktop_enroll_field">Code</string>
+    <string name="pc_secure_desktop_enroll_debugging">First turn off USB debugging and Wireless debugging on this phone. You can turn them back on afterwards.</string>
+    <string name="pc_secure_desktop_enroll_hint">Only go on if you just turned this on at %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">This phone already answers administrator prompts on a PC with this name. Going on replaces that. Only go on if you just turned this on at %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">This phone can now answer administrator prompts on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">The code didn\'t match, so nothing changed. Try again from %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Nothing changed. Try again from %1$s.</string>
     <string name="pc_mirror_fullscreen">Full screen</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Exit full screen</string>
@@ -841,6 +954,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
     <string name="webcam_denied_text">Webcam is turned off for this phone on %1$s.</string>
+    <string name="webcam_other_phone">Another phone is the webcam on %1$s. You can switch there.</string>
+    <string name="mic_other_phone">Another phone is the microphone on %1$s. You can switch there.</string>
     <string name="webcam_offline_hint">Connect %1$s to the same network to stream.</string>
 
     <!-- Timeline -->
@@ -948,7 +1063,6 @@
     <string name="continuity_camera_shutter_scan">Capture document</string>
     <string name="continuity_camera_preview_desc">Captured preview</string>
     <string name="continuity_camera_corners_desc">Drag corners to adjust document edges</string>
-    <string name="continuity_camera_permission_denied">Camera permission denied on phone</string>
     <string name="continuity_camera_not_sent">Picture not sent</string>
     <string name="continuity_camera_kept">%1$s didn\'t get the picture. It\'s on this phone, in Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s didn\'t get the picture, and it couldn\'t be saved on this phone.</string>
@@ -1090,6 +1204,12 @@
     <string name="widget_unlock_pc_named">Unlock %1$s</string>
     <string name="widget_unlock_asking">Unlocking %1$s… Confirm with your fingerprint when asked.</string>
     <string name="widget_unlock_offline">%1$s isn\'t connected, so it can\'t be unlocked now.</string>
+    <!-- Settings › Appearance: the widgets on the home screen, and what each shows. -->
+    <string name="widget_settings_title">Home screen widgets</string>
+    <string name="widget_settings_hint">Pick the colors and the actions of each widget.</string>
+    <string name="widget_look_app">Same as the app</string>
+    <string name="widget_actions_order">In this order, as many as fit the widget\'s size.</string>
+    <string name="widget_settings_empty">No NectarLink widgets yet. Touch and hold an empty spot on your home screen, then choose Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby</string>
@@ -1127,7 +1247,7 @@
     <string name="mirror_allow_pc_control">Allow PC mouse control</string>
     <string name="action_open_controls">Controls</string>
     <string name="remote_input_requested_title">Your PC tried to control this phone</string>
-    <string name="remote_input_requested_text">Turn on Assist to allow it. In Accessibility it\'s “NectarLink: control from your PC”.</string>
+    <string name="remote_input_requested_text">Turn on Assist to allow it. In Accessibility it\'s “NectarLink: control from your devices”.</string>
     <string name="permissions_setup_title">Permissions and setup (%1$d remaining)</string>
     <string name="permissions_setup_subtitle">Notifications, calls, texts, photos and background access</string>
     <string name="permissions_setup_optional_title">Optional permissions</string>
@@ -1487,6 +1607,7 @@
     <string name="guide_mirror_phone_1">When your PC starts it, tap “Always allow this PC”, then Start now on Android\'s prompt.</string>
     <string name="guide_mirror_phone_2">Tap Stop on Home or in the notification to end it.</string>
     <string name="guide_mirror_pc_1">Start Screen mirroring on your PC.</string>
+    <string name="guide_mirror_phone_3">See screen: Shows this phone on your other phone or tablet, or that one here. It\'s on that device\'s Home card, and someone allows it each time.</string>
     <string name="guide_mirror_privacy">A new PC asks on your phone until you tap “Always allow this PC”. Without Elevated, Android asks too. You can change it with “Ask before sharing my screen”.</string>
     <string name="guide_mirror_limits">Apps that block screenshots, such as banking apps, show black.</string>
 
@@ -1540,11 +1661,11 @@
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone.</string>
+    <string name="guide_assist_summary">Lets your PC\'s mouse and keyboard, or your other phone or tablet, tap, swipe and type on this phone.</string>
     <string name="guide_assist_where">Settings › Power and permissions › Assist</string>
     <string name="guide_assist_phone_1">Open Settings › Power and permissions and tap Allow under Assist.</string>
     <string name="guide_assist_pc_1">Click, scroll and type in the phone\'s window on your PC.</string>
-    <string name="guide_assist_privacy">Reads the text field you\'re typing in, to put text there and press Send. It only acts on what you do on the PC, and doesn\'t collect or share what\'s on your screen.</string>
+    <string name="guide_assist_privacy">Reads the text field you\'re typing in, to put text there and press Send. It only acts on what you do on your own devices, and doesn\'t collect or share what\'s on your screen.</string>
     <string name="guide_assist_limits">If you installed the app from a file: Allow restricted settings in App info (Android 13+).</string>
 
     <!-- 22. Elevated -->
@@ -1624,9 +1745,9 @@
     <string name="update_done_title">NectarLink is updated to %1$s</string>
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
-    <string name="update_auto_text">From GitHub, in the background over Wi-Fi. On mobile data a notification tells you.</string>
+    <string name="update_auto_text">In the background over Wi-Fi. On mobile data a notification tells you.</string>
     <string name="update_check_auto_title">Check for updates automatically</string>
-    <string name="update_check_auto_text">On GitHub, once a day, or every hour on Nightly.</string>
+    <string name="update_check_auto_text">Once a day, or every hour on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update channel</string>
@@ -1974,7 +2095,7 @@
     <string name="community_invite_join">Join Discord</string>
     <string name="community_invite_later">Not now</string>
     <string name="settings_daily_count_title">Send a daily count</string>
-    <string name="settings_daily_count_body">Once a day: the app\'s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs.</string>
+    <string name="settings_daily_count_body">Once a day: the app\'s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count.</string>
     <string name="deck_confirm_restart_title">Restart %1$s?</string>
     <string name="deck_confirm_shut_down_title">Shut down %1$s?</string>
     <string name="deck_confirm_power_text">Apps on it with unsaved work can still stop it.</string>
@@ -2034,7 +2155,7 @@
     <string name="device_control_request_text">Allow it to move a pointer here and type with its keyboard. You can turn it off in Settings › Your devices.</string>
     <string name="device_control_toggle">Let it control this device</string>
     <string name="device_control_toggle_hint">%1$s can move a pointer and type here.</string>
-    <string name="peer_control">Control</string>
+    <string name="peer_control">Touchpad</string>
     <string name="remote_unsupported_device_text">Turn on Elevated on %1$s to control it from this phone.</string>
     <string name="settings_own_name">This phone\'s name</string>
     <string name="settings_own_name_hint">How this phone shows on your PCs. Leave it empty to use %1$s.</string>
@@ -2253,13 +2374,13 @@
     <string name="disclosure_contacts_title">Contacts on your PC</string>
     <string name="disclosure_contacts_text">NectarLink reads your contacts\' names, numbers and photos and sends them to your paired PCs, to show who\'s texting or calling and to pick someone to text or call.</string>
     <string name="disclosure_photos_title">Photos on your PC</string>
-    <string name="disclosure_photos_text">NectarLink reads the photos and videos on this phone and sends them to your paired PCs, so you can browse and save them there and see new screenshots right away.</string>
+    <string name="disclosure_photos_text">NectarLink reads the photos and videos on this phone, with the place they were taken, and sends them to your paired PCs, so you can browse and save them there and see new screenshots right away.</string>
     <string name="disclosure_notifications_title">Notifications on your PC</string>
     <string name="disclosure_notifications_text">NectarLink reads the notifications on this phone and sends them to your paired PCs while they\'re connected, so they show there and you can reply to or dismiss them from the PC.</string>
     <string name="disclosure_apps_title">Your apps on your PC</string>
     <string name="disclosure_apps_text">NectarLink sends the names and icons of the apps on this phone to your paired PCs, so you can see which app a notification is from, open apps from the PC and uninstall them there. With Elevated, that includes apps in work and cloned profiles.</string>
-    <string name="disclosure_control_title">Control this phone from your PC</string>
-    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
+    <string name="disclosure_control_title">Control this phone from your other devices</string>
+    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so your own paired devices can control this phone: taps, swipes, scrolling and typing from your PC\'s mouse and keyboard, or from your other phone or tablet while you let it see this screen, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on those devices, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
     <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen and sound without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It can read what you copy on this phone while NectarLink is in the background, to send it to your PCs. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time. On Android 13 and older, Android still asks before each screen share unless Elevated uses root.</string>
     <string name="disclosure_elevated_pause">If you turn on Assist only while a PC uses the phone, or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
     <string name="disclosure_usage_text">To pause while a banking app is open, NectarLink needs to see which app is in front. It checks this on the phone only and never sends it anywhere.</string>
@@ -2278,7 +2399,7 @@
     <string name="walkthrough_perm_storage_requires_play">Android shares only the folders you pick.</string>
     <string name="guide_req_storage_play">Selected folders</string>
     <string name="guide_storage_phone_1_play">Pick folders in Settings › Files and photos.</string>
-    <string name="guide_assist_limits_play">It acts only on what you do in the phone\'s window on your PC, never on its own.</string>
+    <string name="guide_assist_limits_play">It acts only on what you do on your own paired devices, never on its own.</string>
     <string name="report_limited_play">Too many reports came from this network today. Send it tomorrow.</string>
     <string name="report_failed_play">The report couldn\'t be sent. Try again in a while.</string>
     <string name="elevated_steps_play">1. In Settings › About phone, tap Build number 7 times to turn on Developer options.\n2. On Wi-Fi, turn on Wireless debugging in Developer options, open it and tap Pair device with pairing code.\n3. Keep the code open and type it into NectarLink\'s notification.</string>

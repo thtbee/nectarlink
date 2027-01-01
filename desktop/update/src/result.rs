@@ -77,7 +77,7 @@ pub struct Last {
     pub at: u64,
 }
 
-/// The last update in the install folder `dir`, `None` when there was none (or before 0.1.8).
+/// The last update in the install folder `dir`, `None` when there was none (or before 0.1.9).
 pub fn last(dir: &Path) -> Option<Last> {
     // The time and the text of one file: another may take its place meanwhile.
     let mut file = std::fs::File::open(dir.join(FILE)).ok()?;

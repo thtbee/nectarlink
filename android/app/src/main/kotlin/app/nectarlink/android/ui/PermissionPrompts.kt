@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.ui.settings.findActivity
 import app.nectarlink.android.ui.settings.openAppInfoSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,6 +91,32 @@ internal fun PermissionPromptHost(onAnswer: () -> Unit) {
             PermissionPrompts.taken(it)
             request.ask(*it.toTypedArray())
         }
+    }
+}
+
+/**
+ * Asks once for the place photos were taken, for people who allowed Photos before that was
+ * asked for with it ([RecentPhotos.placeToAsk]). Android shows no question for it; the Google
+ * Play build says what it's for first. Waits until nothing else is asked ([free]).
+ */
+@Composable
+internal fun PhotoPlaceRequest(free: Boolean, onAnswer: () -> Unit) {
+    val context = LocalContext.current
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val request = rememberPermissionRequest { grants ->
+        // Empty when another question was still open: next time, then.
+        if (grants.isNotEmpty()) RecentPhotos.placeAsked(context)
+        PermissionPrompts.answered()
+        onAnswer()
+    }
+    LaunchedEffect(free) {
+        if (!free || asked) return@LaunchedEffect
+        val place = RecentPhotos.placeToAsk(context)
+        if (place.isEmpty()) return@LaunchedEffect
+        asked = true
+        // Its disclosure isn't shown at every start to someone who said Not now.
+        if (BuildConfig.PLAY) RecentPhotos.placeAsked(context)
+        Disclosures.beforePermissions(context, place) { request.askQuietly(*it) }
     }
 }
 

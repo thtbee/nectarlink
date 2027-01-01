@@ -173,6 +173,9 @@ impl qobject::Preferences {
         if settings.phone_mic_gain != before.phone_mic_gain {
             crate::phone_mic::set_gain(settings.phone_mic_gain);
         }
+        if settings.phone_mic_auto_start != before.phone_mic_auto_start {
+            crate::phone_mic::set_auto_start(settings.phone_mic_auto_start);
+        }
         self.as_mut().project_settings(settings);
         self.save();
     }

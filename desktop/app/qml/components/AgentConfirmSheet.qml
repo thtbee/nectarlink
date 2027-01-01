@@ -15,6 +15,8 @@ Sheet {
     property bool armed: false
     // Files that aren't in a folder agents may send from.
     readonly property bool outside: request !== null && request.outside === true
+    // From a tool that uses the local automation API, not from an agent.
+    readonly property bool api: request !== null && request.api === true
     // The photos it's about: a picture's address each, "" for one that has none.
     readonly property var photos: request !== null && request.photos ? request.photos : []
     readonly property bool loading: request !== null && request.loading === true
@@ -192,17 +194,22 @@ Sheet {
             objectName: "agentOutside"
             width: parent.width
             wrapMode: Text.WordWrap
-            visible: sheet.outside
-            text: sheet.request && sheet.request.canRemember
+            visible: sheet.outside && (!sheet.api || sheet.request.canRemember)
+            text: sheet.api
+                  ? qsTr("Tools may not send from this folder. If you always allow it, agents and tools can send what's in it without asking.")
+                  : sheet.request && sheet.request.canRemember
                   ? qsTr("Agents may not send from this folder. If you always allow it, every agent that may send files can send what's in it without asking.")
                   : qsTr("Agents may not send from there without asking.")
         }
         Txt {
+            objectName: "agentWhose"
             width: parent.width
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("This request came from an AI agent, not from you. Only allow it if you asked for it.")
+            text: sheet.api
+                  ? qsTr("This request came from a script or tool that uses the local automation API. Only allow it if you expected it.")
+                  : qsTr("This request came from an AI agent, not from you. Only allow it if you asked for it.")
         }
 
         Row {
@@ -217,7 +224,8 @@ Sheet {
                 variant: "text"
                 visible: sheet.request !== null && sheet.request.canRemember
                 enabled: sheet.armed && !sheet.loading
-                text: sheet.outside ? qsTr("Always from this folder") : qsTr("Always allow for this agent")
+                text: sheet.outside ? qsTr("Always from this folder")
+                      : sheet.api ? qsTr("Always allow for tools") : qsTr("Always allow for this agent")
                 onClicked: Agents.answer(sheet.request.id, "always")
             }
             Button {

@@ -182,7 +182,10 @@ class CapabilityListPinTest {
                 "perm.ask",
                 "wifi.join",
                 "media.watch",
+                "mirror.capture.phone",
+                "mirror.view.phone",
                 "notify.show",
+                "input.rumble",
                 "wallpaper.send",
                 "toggles.read",
                 "toggles.ringer",
@@ -211,6 +214,7 @@ class CapabilityListPinTest {
             Manifest.permission.READ_SMS,
             Manifest.permission.SEND_SMS,
             Manifest.permission.CAMERA,
+            Manifest.permission.ACCESS_MEDIA_LOCATION,
         )
         app.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit()
             .putBoolean("quiet_while_using_pc", true).commit()
@@ -230,7 +234,10 @@ class CapabilityListPinTest {
                 "perm.ask",
                 "wifi.join",
                 "media.watch",
+                "mirror.capture.phone",
+                "mirror.view.phone",
                 "notify.show",
+                "input.rumble",
                 "wallpaper.send",
                 "mic.stream",
                 "toggles.read",
@@ -252,6 +259,7 @@ class CapabilityListPinTest {
                 "photos.read",
                 "photos.stream",
                 "photos.trash-check",
+                "photos.place",
             ) + notPlay("photos.trash") + onlyPlay("photos.delete.ask") + listOf(
                 "call.state",
                 "call.control",
@@ -275,6 +283,7 @@ class CapabilityListPinTest {
                 notPlay("storage.read", "storage.write", "storage.thumb") + listOf(
                 "unlock.key",
                 "unlock.linux.key",
+                "input.secure_desktop",
                 "beacon.wake",
                 "camera.stream",
                 "camera.capture",
@@ -285,11 +294,14 @@ class CapabilityListPinTest {
                 "mirror.virtual_display",
                 "mirror.resize.dpi",
                 "mirror.app_profiles",
+                "mirror.app_continue",
                 "mirror.notification_link",
                 "mirror.apps.uninstall",
             ) + onlyPlay("mirror.apps.uninstall.ask") + notPlay("mirror.apps.manage", "mirror.apps.all") + listOf(
                 "mirror.apps.icons",
                 "mirror.touch.multi",
+                "mirror.input.mouse",
+                "mirror.resume",
                 "mirror.pointer",
                 "mirror.pointer.motion",
                 "mirror.pointer.edges",
@@ -299,6 +311,21 @@ class CapabilityListPinTest {
                 "mirror.volume",
             ),
             core(photoAccess = true, beaconSetupUntilMs = Long.MAX_VALUE).advertised(notificationAccess = true),
+        )
+    }
+
+    /** A PC's Move goes by these, 0.1.7's too: offered neither, it stops before it copies anything. */
+    @Test
+    @Config(sdk = [32])
+    fun aPhoneThatCantReadWherePhotosWereTakenOffersNoWayToTheTrash() {
+        fun photos() = core(photoAccess = true).advertised(notificationAccess = false).filter { it.startsWith("photos.") }
+        allFilesAccess(true)
+        assertEquals(listOf("photos.read", "photos.stream", "photos.trash-check"), photos())
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_MEDIA_LOCATION)
+        assertEquals(
+            listOf("photos.read", "photos.stream", "photos.trash-check", "photos.place") +
+                notPlay("photos.trash") + onlyPlay("photos.delete.ask"),
+            photos(),
         )
     }
 
@@ -372,14 +399,14 @@ class CapabilityListPinTest {
         // S-CAP-AND the same IDs, in the same order, come from CapabilityIds.
         assertEquals(
             listOf(
-                "wifi.join", "media.watch", "notify.show", "mic.stream", "notify.sensitive", "photos.trash",
+                "wifi.join", "media.watch", "mirror.capture.phone", "mirror.view.phone", "notify.show", "input.rumble", "mic.stream", "notify.sensitive", "photos.place", "photos.trash",
                 "photos.delete.ask", "call.state", "call.control", "call.incall", "call.audio",
                 "call.audio.app", "call.audio.test", "call.log", "call.dial", "call.sims", "contacts.read",
                 "sms.read", "sms.send", "sms.sims", "sms.group", "sms.mark_read",
-                "sms.mark_unread", "sms.delete", "backup.contacts", "unlock.key", "unlock.linux.key", "camera.stream",
+                "sms.mark_unread", "sms.delete", "backup.contacts", "unlock.key", "unlock.linux.key", "input.secure_desktop", "camera.stream",
                 "camera.capture", "mirror.input", "mirror.lock", "input.inject", "clip.read.auto", "mirror.virtual_display",
-                "mirror.resize.dpi", "mirror.app_profiles", "mirror.notification_link", "mirror.apps.uninstall", "mirror.apps.uninstall.ask",
-                "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.apps.icons", "mirror.touch.multi", "mirror.pointer", "mirror.pointer.motion", "mirror.pointer.edges",
+                "mirror.resize.dpi", "mirror.app_profiles", "mirror.app_continue", "mirror.desktop", "mirror.notification_link", "mirror.apps.uninstall", "mirror.apps.uninstall.ask",
+                "mirror.apps.uninstall", "mirror.apps.manage", "mirror.apps.all", "mirror.apps.icons", "mirror.touch.multi", "mirror.input.mouse", "mirror.resume", "mirror.pointer", "mirror.pointer.motion", "mirror.pointer.edges",
                 "mirror.screen.pickup", "mirror.audio.playback", "mirror.sound", "mirror.volume", "mirror.decode.hevc",
             ),
             builderIds("app/nectarlink/android/core/Core.kt", "private fun capabilities(notificationAccess: Boolean)"),

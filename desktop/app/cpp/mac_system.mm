@@ -262,6 +262,26 @@ bool nl_mac_serial_number(char *out, size_t size)
     }
 }
 
+// Keeps App Nap from slowing the app's threads and timers down while it's in
+// the background, or no longer. The Mac still sleeps when it's left alone. Any
+// thread, any number of times.
+void nl_mac_no_nap(bool on)
+{
+    @autoreleasepool {
+        static id<NSObject> activity = nil;
+        @synchronized(NSProcessInfo.class) {
+            if (on && !activity) {
+                activity = [NSProcessInfo.processInfo
+                    beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical
+                                      reason:@"The mouse is on another device"];
+            } else if (!on && activity) {
+                [NSProcessInfo.processInfo endActivity:activity];
+                activity = nil;
+            }
+        }
+    }
+}
+
 // Whether the Mac runs on its battery now, and whether it has one built in.
 void nl_mac_power(bool *onBattery, bool *hasBattery)
 {

@@ -93,6 +93,13 @@ pub fn log_available(device: DeviceId) -> bool {
         .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
 }
 
+/// Whether `device`'s contacts can be shown here.
+pub fn contacts_available(device: DeviceId) -> bool {
+    core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("contacts.read")) == Some(FeatureState::Available)
+    })
+}
+
 /// Opens the Calls page on `device` for a call's notification (a call that
 /// is ringing, in progress or missed is at the top of its log). False when
 /// the phone's call log can't be shown here.
@@ -151,7 +158,7 @@ pub fn on_event(event: &NodeEvent) {
             // A picked voice chat can't go on without the phone either.
             crate::call_audio::gone(*device);
             finish(*device);
-            note_call_ended(*device);
+            note_call_ended(*device, None);
             if Some(*device) == page_device {
                 page_state(|s| {
                     if s.log.is_empty() {
@@ -172,7 +179,7 @@ pub fn on_event(event: &NodeEvent) {
             stop_ringing(*device);
             crate::call_audio::gone(*device);
             finish(*device);
-            note_call_ended(*device);
+            note_call_ended(*device, None);
             forget_page_data(*device);
         }
         // A call can arrive before what the phone can do with it: once the
@@ -271,10 +278,8 @@ pub(super) fn changed(device: DeviceId, call: &CallState) {
         // Answered (here or on the phone) or over.
         _ => stop_ringing_call(device, &call.id),
     }
-    // PC media stays as the calls had it until the last one of this phone is over.
-    let others = ringing(|r| r.contains_key(&device)) || in_progress(|c| c.contains_key(&device));
-    if call.state == "ended" && !others {
-        note_call_ended(device);
+    if call.state == "ended" {
+        note_call_ended(device, Some(&call.id));
     }
 }
 

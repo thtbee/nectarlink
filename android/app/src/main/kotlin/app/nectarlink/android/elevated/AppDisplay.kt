@@ -73,9 +73,28 @@ class AppDisplay(
     var displayId: Int = -1
         private set
 
-    /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
+    /**
+     * Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the
+     * main screen when `pkg == "-"`). With [continues], it goes on with what the app has open on
+     * the phone, where there is something ([OpenOnPhone]). With [unlessInFront], it ends at once
+     * when the phone's own screen shows the app.
+     */
+    fun run(
+        pkg: String,
+        out: OutputStream,
+        userId: Int = 0,
+        cloned: Boolean = false,
+        continues: Boolean = false,
+        unlessInFront: Boolean = false,
+    ) {
         val fullScreen = pkg == "-"
+        val isDesktop = pkg == DesktopMode.APP
+        val openOnPhone = if (fullScreen || isDesktop) null else OpenOnPhone.forWindow(pkg, userId)
+        if (unlessInFront && openOnPhone?.inFront() == true) {
+            InputServer.diag("app window: not opened again, its app is in front on the phone")
+            return
+        }
+        val taken = if (continues) openOnPhone?.find() else null
         // The size and density last asked for, and the ones the encoder took.
         var askedW = width
         var askedH = height
@@ -103,7 +122,11 @@ class AppDisplay(
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
-                val created = createDisplay(curW, curH, curDpi, first.surface)
+                val created = if (isDesktop) {
+                    createDesktop(curW, curH, curDpi, first.surface, data) ?: return
+                } else {
+                    createDisplay(curW, curH, curDpi, first.surface, keepsTasks = taken != null)
+                }
                 appDisplayPublic = created.public
                 appDisplayReqFlags = created.requestedFlags
                 created.display
@@ -131,8 +154,13 @@ class AppDisplay(
                 if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
                     wakePhone()
                 }
-                launch(pkg, displayId, userId, cloned)
-                watchActivities(displayId)
+                if (isDesktop) {
+                    startDesktop(displayId)
+                } else {
+                    openOnPhone?.note()
+                    if (taken == null || openOnPhone?.take(taken, displayId) != true) launch(pkg, displayId, userId, cloned)
+                    watchActivities(displayId)
+                }
                 keepActive(displayId)
             }
             while (running) {
@@ -187,11 +215,14 @@ class AppDisplay(
                 }
             }
         } finally {
+            // Before the display goes, and what's on it with it.
+            if (displayId > 0) openOnPhone?.giveBack(displayId, endOthers = taken != null)
             if (mayForceDensity(fullScreen, displayId) &&
                 resetDensityAtEnd(densityForced, WindowDensity.shared.densityOf(displayId), curDpi)
             ) {
                 forceDensity(fullScreen, displayId, null)
             }
+            if (isDesktop && displayId > 0) desktop.forget(displayId)
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -416,9 +447,9 @@ class AppDisplay(
         val requestedFlags: Int,
     )
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface): CreatedDisplay =
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, keepsTasks: Boolean): CreatedDisplay =
         try {
-            createDisplay(w, h, d, surface, public = true)
+            createDisplay(w, h, d, surface, public = true, keepsTasks)
         } catch (e: SecurityException) {
             // A public display mirrors unless it shows only its own content, and stock
             // Android lets the shell make one that doesn't. Some ROMs mirror it anyway
@@ -427,17 +458,17 @@ class AppDisplay(
             // owns it, so it can still start the app there.
             if (e.message?.contains("CAPTURE_VIDEO_OUTPUT") != true) throw e
             System.err.println("a public display was refused (${e.message}); making a private one")
-            createDisplay(w, h, d, surface, public = false)
+            createDisplay(w, h, d, surface, public = false, keepsTasks)
         }
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean): CreatedDisplay {
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean, keepsTasks: Boolean): CreatedDisplay {
         val sdk = Build.VERSION.SDK_INT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val vdmFlags = displayFlags(sdk, public, virtualDevice = true)
+            val vdmFlags = displayFlags(sdk, public, virtualDevice = true, keepsTasks)
             ownedDisplay(w, h, d, surface, vdmFlags)?.let { return CreatedDisplay(it, public, vdmFlags) }
         }
         wakePhone()
-        val plainFlags = displayFlags(sdk, public, virtualDevice = false)
+        val plainFlags = displayFlags(sdk, public, virtualDevice = false, keepsTasks)
         val constructor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
         constructor.isAccessible = true
         val manager = constructor.newInstance(ShellContext.get())
@@ -445,6 +476,57 @@ class AppDisplay(
         // the shell may use.
         @SuppressLint("WrongConstant")
         return CreatedDisplay(manager.createVirtualDisplay("Nectarlink", w, h, d, surface, plainFlags), public, plainFlags)
+    }
+
+    /** What makes a display the phone's desktop. */
+    private val desktop = DesktopDisplay()
+
+    /**
+     * The display for the phone's desktop: a plain one, as Android has no desktop on a virtual
+     * device's, under a name of its own, so nothing Android remembers of it reaches an app
+     * window's. Null when Android refuses it, which [out] then says.
+     */
+    private fun createDesktop(w: Int, h: Int, d: Int, surface: Surface, out: DataOutputStream): CreatedDisplay? =
+        runCatching {
+            wakePhone()
+            val flags = desktopFlags(Build.VERSION.SDK_INT)
+            val constructor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
+            constructor.isAccessible = true
+            val manager = constructor.newInstance(ShellContext.get())
+            @SuppressLint("WrongConstant")
+            val made = manager.createVirtualDisplay(DESKTOP_NAME, w, h, d, surface, flags)
+            CreatedDisplay(checkNotNull(made) { "no display" }, public = true, requestedFlags = flags)
+        }.getOrElse { e ->
+            InputServer.diag("desktop: Android refused its display: $e")
+            write(out, KIND_END, 0, DesktopMode.NO_DISPLAY.toByteArray(Charsets.UTF_8))
+            out.flush()
+            null
+        }
+
+    /**
+     * Has apps on [display] open as windows, and waits for the phone to put its desktop there.
+     * Ends the window saying which of the two didn't happen: without windows it would only be one
+     * big app, and without a desktop nothing but black.
+     */
+    private fun startDesktop(display: Int) {
+        val problem = desktop.useWindows(display)
+        if (problem != null) {
+            endReason = problem
+            running = false
+            return
+        }
+        Thread({
+            try {
+                desktop.awaitHome(goesOn = { running }) { visibleTasks(display)?.size }?.let { why ->
+                    endReason = why
+                    running = false
+                }
+            } catch (_: InterruptedException) {
+            }
+        }, "app-display-desktop").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     /**
@@ -653,6 +735,10 @@ class AppDisplay(
          * activity's name ([resolveActivity] asks for it in a user): a package-only
          * launcher intent isn't resolved on some phones (Samsung's One UI answers
          * "intent not resolved"), and nothing would open.
+         *
+         * With the action and category a home screen starts apps with: Android then knows the app's
+         * icon on the phone for the same start, and goes on where the window was. Without them it
+         * put a new first screen on top.
          */
         internal fun launchCommand(
             pkg: String,
@@ -666,8 +752,8 @@ class AppDisplay(
             // only resolve their launcher in the owner.
             val activity = resolveActivity(pkg, userId)
                 ?: if (cloned) resolveActivity(pkg, 0) else null
-            val target = activity?.let { arrayOf("-n", it) }
-                ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+            val target = arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER") +
+                (activity?.let { arrayOf("-n", it) } ?: arrayOf("-p", pkg))
             val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
             return arrayOf("am", "start") + userArgs +
                 arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
@@ -716,6 +802,7 @@ class AppDisplay(
         internal const val SUPPORTS_TOUCH = 1 shl 6
         internal const val ROTATES_WITH_CONTENT = 1 shl 7
         internal const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
+        internal const val SHOW_SYSTEM_DECORATIONS = 1 shl 9
         internal const val TRUSTED = 1 shl 10
         internal const val OWN_DISPLAY_GROUP = 1 shl 11
         internal const val ALWAYS_UNLOCKED = 1 shl 12
@@ -730,9 +817,13 @@ class AppDisplay(
          * [VirtualDevice] ([virtualDevice] = true), which omits [OWN_DISPLAY_GROUP]
          * so it stays in the device's own group; a plain [DisplayManager] display
          * keeps [OWN_DISPLAY_GROUP] and leaves out [DEVICE_DISPLAY_GROUP].
+         *
+         * One that [keepsTasks] (its app came from the phone) has Android move what's on it to the
+         * phone's screen when it goes, also when the helper is killed, instead of ending it.
          */
-        internal fun displayFlags(sdk: Int, public: Boolean, virtualDevice: Boolean): Int {
-            var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT or DESTROY_CONTENT_ON_REMOVAL
+        internal fun displayFlags(sdk: Int, public: Boolean, virtualDevice: Boolean, keepsTasks: Boolean = false): Int {
+            var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT
+            if (!keepsTasks) flags = flags or DESTROY_CONTENT_ON_REMOVAL
             if (public) flags = flags or PUBLIC
             if (sdk >= Build.VERSION_CODES.TIRAMISU) {
                 flags = flags or TRUSTED or ALWAYS_UNLOCKED or TOUCH_FEEDBACK_DISABLED
@@ -744,6 +835,16 @@ class AppDisplay(
             }
             return flags
         }
+
+        /** The desktop's display, by a name no app window's has. */
+        internal const val DESKTOP_NAME = "NectarlinkDesktop"
+
+        /**
+         * Flags of the desktop's display on Android [sdk]: an app window's, with the phone's own
+         * bars and home on it, and without turning to its apps, which are windows there.
+         */
+        internal fun desktopFlags(sdk: Int): Int =
+            (displayFlags(sdk, public = true, virtualDevice = false) or SHOW_SYSTEM_DECORATIONS) and ROTATES_WITH_CONTENT.inv()
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000

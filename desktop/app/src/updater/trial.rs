@@ -9,7 +9,7 @@
 //! an `ok` in time it removes it again, and nothing has changed.
 //!
 //! Any user may write the answer. A false `ok` only skips a check that didn't exist before
-//! 0.1.8, a false `no` keeps the old version for now, and neither says what's installed.
+//! 0.1.9, a false `no` keeps the old version for now, and neither says what's installed.
 
 use std::process::{Child, Command, Stdio};
 
@@ -122,17 +122,22 @@ fn progress(before: Option<&result::Last>, now: Option<result::Last>) -> Progres
 /// The app's side of an update the task (or the elevated update) was just asked for: waits until
 /// it's unpacked, and tries it. The version that runs, to [`answer`] for once everything is
 /// ready for it, or `None` when it's installed without a trial. `asked` is the last result
-/// from before, and `gone` whether whoever installs it has ended.
+/// from before, `starts_within` how long whoever installs it may take to note anything, and `gone`
+/// whether that has ended. `meanwhile` is called twice a second until it's unpacked.
 #[cfg(windows)]
 pub(super) fn wait_and_try(
     asked: Option<&result::Last>,
+    starts_within: Option<Duration>,
     gone: impl Fn() -> bool,
+    mut meanwhile: impl FnMut(),
 ) -> Result<Option<String>, Outcome> {
     let since = Instant::now();
     loop {
         // Before looking: what it wrote last is there once it has ended.
         let ended = gone();
-        match progress(asked, result::last()) {
+        let last = result::last();
+        let silent = last.as_ref() == asked && starts_within.is_some_and(|limit| since.elapsed() > limit);
+        match progress(asked, last) {
             Progress::Unpacked(version) => {
                 crate::bridge::updater::trying();
                 let new = std::env::current_exe().map(|exe| exe.with_file_name("new").join(APP_EXE));
@@ -145,10 +150,13 @@ pub(super) fn wait_and_try(
             }
             Progress::Installing => return Ok(None),
             Progress::Stopped(outcome) => return Err(outcome),
-            Progress::Waiting if ended || since.elapsed() > UNPACKED_WITHIN => {
+            Progress::Waiting if ended || silent || since.elapsed() > UNPACKED_WITHIN => {
                 return Err(Outcome::NotStarted);
             }
-            Progress::Waiting => std::thread::sleep(Duration::from_millis(500)),
+            Progress::Waiting => {
+                meanwhile();
+                std::thread::sleep(Duration::from_millis(500));
+            }
         }
     }
 }

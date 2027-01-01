@@ -90,6 +90,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.video
@@ -98,6 +99,8 @@ SettingsSection {
                         ? Webcam.addonStatus
                         : Webcam.addonRegistered
                         ? qsTranslate("SettingsPage", "Registered for Zoom, Teams and Meet.")
+                        : Webcam.addonNeedsProgramFiles && Updater.onlyMe
+                        ? qsTranslate("SettingsPage", "Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.")
                         : Webcam.addonNeedsProgramFiles
                         ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                         : Webcam.addonNeedsSignedApp
@@ -135,7 +138,19 @@ SettingsSection {
                             onClicked: Webcam.openApprovalSettings()
                         }
                         Button {
+                            objectName: "cameraForEveryone"
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: Updater.onlyMe && !Webcam.addonRegistered
+                            variant: "tonal"
+                            size: "sm"
+                            enabled: !Updater.updateBusy
+                            text: qsTranslate("SettingsPage", "Install for everyone…")
+                            onClicked: Updater.installForEveryone()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            // A copy for one account never has it, and can't remove everyone's.
+                            visible: !Updater.onlyMe
                             variant: Webcam.addonRegistered ? "outline" : "tonal"
                             size: "sm"
                             enabled: !Webcam.addonBusy && (Webcam.addonRegistered
@@ -444,7 +459,10 @@ SettingsSection {
                         readonly property bool inView: {
                             if (!visible || height <= 0 || contentFlickable.contentHeight <= 0)
                                 return false
-                            const top = mapToItem(contentFlickable.contentItem, 0, 0).y - contentFlickable.contentY
+                            // Where it is, not where it's drawn on its way there.
+                            let top = -contentFlickable.contentY
+                            for (let p = settingsWebcamPreview; p && p !== contentFlickable.contentItem; p = p.parent)
+                                top += p.y
                             return top + height > 0 && top < contentFlickable.height
                         }
                         onInViewChanged: page.syncWebcamPreview()

@@ -179,6 +179,21 @@ Item {
 
         function box() { return findChild(page, "chatInput") }
 
+        // Letters such as those of Arabic and Persian reach below their line.
+        function test_the_box_has_room_below_the_line_in_arabic_and_persian() {
+            const input = box()
+            const scroll = input.parent.parent
+            input.text = "x"
+            compare(scroll.height, input.contentHeight)
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                verify(scroll.height >= input.contentHeight + 0.21 * input.font.pixelSize, language)
+                compare(scroll.contentHeight, scroll.height, "nothing to scroll")
+            }
+            Preferences.uiLanguage = "en"
+            input.text = ""
+        }
+
         function test_each_device_keeps_its_own_draft() {
             box().text = "for the first"
             page.deviceId = "phone-2"
@@ -244,6 +259,53 @@ Item {
             page.submit()
             compare(ChatModel.asked.length, 1)
             compare(page.editingId, "n1", "what was typed isn't lost")
+            page.stopEditing()
+        }
+
+        function test_a_failed_note_can_still_be_saved_after_going_offline_or_reconnecting() {
+            root.addWaitingNote("1", "n1", "Failed note", "failed", 1700000000)
+            tryVerify(() => bubbleAt(0) !== null)
+
+            // Begun while connected, then the device drops offline: the note is still failed, so saving works.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"]])
+
+            // Begun while offline, then the device briefly reconnects and drops again: failed notes don't auto-send.
+            page.startEditing("n1", "Failed note, fixed", "failed")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed again"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"], ["edit", "n1", "Failed note, fixed again"]])
+
+            // By contrast, a waiting note goes out on reconnect, so after disconnecting again it cannot be saved offline.
+            page.startEditing("n2", "Waiting note", "waiting")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            // Retrying a failed note while editing moves it out of "failed": online it goes out at once,
+            // offline it waits and goes out on reconnect.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            verify(page.canSave)
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
             page.stopEditing()
         }
 

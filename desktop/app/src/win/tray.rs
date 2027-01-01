@@ -100,12 +100,16 @@ pub enum TrayEvent {
     TypeOtp,
     /// A shortcut for the phone beside the PC.
     Beside(Action),
+    /// The shortcut of the saved adb command with this number.
+    AdbCommand(u64),
     TakePhoto,
     ScanDocument,
     FindPhone,
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    /// Clear every phone's notifications: the Notifications page asks first.
+    ClearNotifications,
     ShowIsland,
     /// A phone views this PC: end it.
     StopSharing,
@@ -139,6 +143,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub clear_notifications: String,
     pub show_island: String,
     pub quit: String,
 }
@@ -151,6 +156,8 @@ pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
 const WM_REFRESH_ICON: u32 = WM_APP + 7;
 const WM_SYNC_TRAY_VISIBILITY: u32 = WM_APP + 8;
+/// The wheel over the media tray icon, seen by the mouse hook (#1854).
+pub(super) const WM_MEDIA_WHEEL: u32 = WM_APP + 9;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
 const TIMER_CLICK: usize = 2;
@@ -169,7 +176,10 @@ const HOTKEY_LOCK_PHONE_ID: i32 = 107;
 const HOTKEY_BESIDE_LEFT_ID: i32 = 108;
 const HOTKEY_BESIDE_RIGHT_ID: i32 = 109;
 const HOTKEY_BESIDE_TOP_ID: i32 = 110;
-const HOTKEY_IDS: [i32; 10] = [
+const HOTKEY_STAY_ID: i32 = 111;
+/// The saved adb commands' shortcuts, from here on.
+const HOTKEY_ADB_ID: i32 = 200;
+const HOTKEY_IDS: [i32; 11] = [
     HOTKEY_PHOTO_ID,
     HOTKEY_SCAN_ID,
     HOTKEY_PALETTE_ID,
@@ -180,7 +190,13 @@ const HOTKEY_IDS: [i32; 10] = [
     HOTKEY_BESIDE_LEFT_ID,
     HOTKEY_BESIDE_RIGHT_ID,
     HOTKEY_BESIDE_TOP_ID,
+    HOTKEY_STAY_ID,
 ];
+
+/// Every ID a shortcut can have.
+fn hotkey_ids() -> impl Iterator<Item = i32> {
+    HOTKEY_IDS.into_iter().chain((HOTKEY_ADB_ID..).take(crate::adb_commands::MAX_SAVED))
+}
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
@@ -194,6 +210,7 @@ const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
 const CMD_NOW_PLAYING: u32 = 10;
 const CMD_SHOW_ISLAND: u32 = 11;
 const CMD_STOP_SHARING: u32 = 12;
+const CMD_CLEAR_NOTIFICATIONS: u32 = 13;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
@@ -216,12 +233,18 @@ static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
 static OTP_HOTKEY: Mutex<String> = Mutex::new(String::new());
 /// The keys of the shortcuts for the phone beside the PC.
 static BESIDE_HOTKEYS: Mutex<Option<crate::beside_shortcuts::Keys>> = Mutex::new(None);
+/// The shortcuts of saved adb commands, the first with [`HOTKEY_ADB_ID`].
+static ADB_HOTKEYS: Mutex<Vec<crate::adb_commands::Shortcut>> = Mutex::new(Vec::new());
+/// The numbers of the commands they were registered for, in the same order.
+static ADB_REGISTERED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
     static LABELS: RefCell<Option<MenuLabels>> = const { RefCell::new(None) };
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
+    static CAN_CLEAR: Cell<bool> = const { Cell::new(false) };
     static ISLAND_HIDDEN: Cell<bool> = const { Cell::new(false) };
+    static BATTERY_ROWS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     /// Whether the icon is currently registered in the notification area.
@@ -231,6 +254,8 @@ thread_local! {
     static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
+    /// The pointer is on the media tray icon and its wheel does something.
+    static WATCH_MEDIA_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
     static WATCH_SHELF_OUTSIDE: Cell<bool> = const { Cell::new(false) };
     static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
@@ -361,6 +386,10 @@ impl Tray {
         Ok(Tray { hwnd })
     }
 
+    pub fn set_batteries(&self, rows: &[String]) {
+        BATTERY_ROWS.with(|r| rows.clone_into(&mut r.borrow_mut()));
+    }
+
     pub fn set_tooltip(&self, text: &str) {
         TOOLTIP.with(|t| *t.borrow_mut() = text.to_owned());
         if !ICON_ADDED.with(Cell::get) {
@@ -382,6 +411,11 @@ impl Tray {
         CAN_FIND_PHONE.with(|c| c.set(enabled));
     }
 
+    /// Whether "Clear phone notifications" is offered (there are some).
+    pub fn set_can_clear_notifications(&self, can: bool) {
+        CAN_CLEAR.with(|c| c.set(can));
+    }
+
     /// Whether "Show Nectar Island" is shown in the tray menu (while the Island is hidden).
     pub fn set_island_hidden(&self, hidden: bool) {
         ISLAND_HIDDEN.with(|c| c.set(hidden));
@@ -393,6 +427,7 @@ impl Drop for Tray {
         TRAY_HWND.store(0, Ordering::Release);
         let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
         WATCH_WHEEL.with(|w| w.set(false));
+        WATCH_MEDIA_WHEEL.with(|w| w.set(false));
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
         WATCH_SHELF_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
@@ -407,7 +442,7 @@ impl Drop for Tray {
             }
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
-            for id in HOTKEY_IDS {
+            for id in hotkey_ids() {
                 let _ = UnregisterHotKey(Some(self.hwnd), id);
             }
             let hook = FG_HOOK.with(|h| h.replace(HWINEVENTHOOK::default()));
@@ -541,19 +576,19 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             if WHEEL_ENABLED.load(Ordering::Acquire) {
                 let delta = wparam.0 as isize as i32;
                 let steps = WHEEL_ACCUM.with(|slot| {
-                    let mut accum = slot.get();
-                    if (accum > 0 && delta < 0) || (accum < 0 && delta > 0) {
-                        accum = 0;
-                    }
-                    accum = accum.saturating_add(delta);
-                    let steps = accum / 120;
-                    slot.set(accum - steps * 120);
+                    let mut left = slot.get();
+                    let steps = crate::media_tray::wheel_notches(&mut left, delta);
+                    slot.set(left);
                     steps
                 });
                 if steps != 0 {
                     emit(TrayEvent::Wheel(steps));
                 }
             }
+            LRESULT(0)
+        }
+        WM_MEDIA_WHEEL => {
+            media_tray::on_wheel(wparam.0 as isize as i32);
             LRESULT(0)
         }
         WM_FLYOUT_DISMISS => {
@@ -630,7 +665,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_BESIDE_LEFT_ID => emit(TrayEvent::Beside(Action::Left)),
                 HOTKEY_BESIDE_RIGHT_ID => emit(TrayEvent::Beside(Action::Right)),
                 HOTKEY_BESIDE_TOP_ID => emit(TrayEvent::Beside(Action::Top)),
-                _ => {}
+                HOTKEY_STAY_ID => emit(TrayEvent::Beside(Action::Stay)),
+                id => {
+                    if let Some(number) = hotkeys::adb_command_of(id) {
+                        emit(TrayEvent::AdbCommand(number));
+                    }
+                }
             }
             LRESULT(0)
         }
@@ -680,6 +720,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_DPICHANGED | WM_DISPLAYCHANGE => {
             refresh_icon();
             crate::pointer_out::screens_changed();
+            super::extra_monitor::screens_changed();
             LRESULT(0)
         }
         // Explorer restarted: the tray is new and our icon must be re-added,

@@ -114,6 +114,9 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The reason a PC knows for a camera refused here (`camera.capture.cancel`): it says so in its own language. */
+private const val REFUSED = "permission_denied"
+
 /**
  * Full-screen Continuity Camera capture activity launched when a paired PC
  * requests a photo (`"photo"`) or document scan (`"scan"`).
@@ -139,8 +142,13 @@ class ContinuityCameraActivity : ComponentActivity() {
                 SystemClock.elapsedRealtime() - cameraAskedAt,
             ) { shouldShowRequestPermissionRationale(it) }
             if (unshown) PermissionPrompts.openSettings(this)
-            cancelAndFinish(getString(R.string.continuity_camera_permission_denied))
+            cancelAndFinish(REFUSED)
         }
+    }
+
+    private fun askForCamera() {
+        cameraAskedAt = SystemClock.elapsedRealtime()
+        permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -162,12 +170,9 @@ class ContinuityCameraActivity : ComponentActivity() {
         val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         cameraPermissionGranted.value = hasPerm
-        if (!hasPerm) {
-            cameraAskedAt = SystemClock.elapsedRealtime()
-            permissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+        // Turning the phone doesn't ask again: the question already open answers here.
+        if (!hasPerm && savedInstanceState == null) askForCamera()
 
-        val app = application as NectarlinkApplication
         val preferences = Preferences(this)
         val model = ViewModelProvider(this)[CaptureModel::class.java]
 
@@ -209,7 +214,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                         completedOrCancelled = true
                                         ContinuityCameraRequests.clear(pcId, requestId)
                                         ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
-                                        app.core.sendCameraCaptureResult(
+                                        (application as NectarlinkApplication).core.sendCameraCaptureResult(
                                             pcId = pcId,
                                             requestId = requestId,
                                             mode = mode,
@@ -244,7 +249,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                                     OutlinedButton(onClick = { cancelAndFinish(getString(R.string.continuity_camera_cancelled)) }) {
                                         Text(stringResource(R.string.action_cancel))
                                     }
-                                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                                    Button(onClick = ::askForCamera) {
                                         Text(stringResource(R.string.action_allow_camera))
                                     }
                                 }

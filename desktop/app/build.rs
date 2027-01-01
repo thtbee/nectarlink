@@ -33,12 +33,15 @@ const QML: &[&str] = &[
     "qml/MirrorWindow.qml",
     "qml/PcScreenWindow.qml",
     "qml/ShelfWindow.qml",
+    "qml/components/AdbConnectPanel.qml",
+    "qml/components/AdbListSheet.qml",
     "qml/components/AgentConfirmSheet.qml",
     "qml/components/AgentLimits.qml",
     "qml/components/AgentRequestLine.qml",
     "qml/components/AgentWords.qml",
     "qml/components/AskSheet.qml",
     "qml/components/AgentsSection.qml",
+    "qml/components/AppGroupSheet.qml",
     "qml/components/AppIcon.qml",
     "qml/components/AppsSheet.qml",
     "qml/components/AutomationRuleEditor.qml",
@@ -77,6 +80,7 @@ const QML: &[&str] = &[
     "qml/components/HeldValue.qml",
     "qml/components/HotkeyField.qml",
     "qml/components/ShortcutRow.qml",
+    "qml/components/AdbShortcutRows.qml",
     "qml/components/PageHost.qml",
     "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
@@ -112,6 +116,7 @@ const QML: &[&str] = &[
     "qml/components/KeymapOverlay.qml",
     "qml/components/LanguageSheet.qml",
     "qml/components/LayerGate.qml",
+    "qml/components/ListGlides.qml",
     "qml/components/ListRow.qml",
     "qml/components/LoopClock.qml",
     "qml/components/MediaTrayRows.qml",
@@ -129,6 +134,9 @@ const QML: &[&str] = &[
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
     "qml/components/OpenLinkSheet.qml",
+    "qml/components/OwnPopupAppsSheet.qml",
+    "qml/components/OwnPopupCard.qml",
+    "qml/components/OwnPopupsWindow.qml",
     "qml/components/PhoneFilesPane.qml",
     "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
@@ -157,10 +165,12 @@ const QML: &[&str] = &[
     "qml/components/DeviceMenu.qml",
     "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/ShownDevice.qml",
     "qml/components/RailDevice.qml",
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",
     "qml/components/RailPagesSheet.qml",
+    "qml/components/RailPlace.qml",
     "qml/components/RailTip.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
@@ -182,6 +192,18 @@ const QML: &[&str] = &[
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
     "qml/components/MotionSpring.qml",
+    "qml/components/ChangingText.qml",
+    "qml/components/Glide.qml",
+    "qml/components/GlideRun.qml",
+    "qml/components/Glides.qml",
+    "qml/components/Grow.qml",
+    "qml/components/HeightEdge.qml",
+    "qml/components/Lively.qml",
+    "qml/components/Marker.qml",
+    "qml/components/Opener.qml",
+    "qml/components/Picture.qml",
+    "qml/components/PopOut.qml",
+    "qml/components/RowLeaves.qml",
     "qml/components/TransferItem.qml",
     "qml/components/ValueSlider.qml",
     "qml/components/WheelScroll.qml",
@@ -206,6 +228,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsSection.qml",
     "qml/components/SettingsBody.qml",
     "qml/components/OnDemand.qml",
+    "qml/components/SecureDesktopControlRow.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/components/DeckEditorSheet.qml",
@@ -224,6 +247,8 @@ const QML: &[&str] = &[
     "qml/components/MainRemotePromptSheet.qml",
     "qml/components/MainRingingSheet.qml",
     "qml/components/MainTopBar.qml",
+    "qml/components/MainTopBarActions.qml",
+    "qml/components/UpdateButton.qml",
     "qml/components/NowPlayingChips.qml",
     "qml/components/NowPlayingExpandedControls.qml",
     "qml/components/NowPlayingHeader.qml",
@@ -274,6 +299,8 @@ const QML: &[&str] = &[
     "qml/components/ProgressBar.qml",
     "qml/components/PhotosViewerStage.qml",
     "qml/components/ShelfClearSheet.qml",
+    "qml/components/ShelfClipRows.qml",
+    "qml/components/Shield.qml",
     "qml/components/ShelfClipText.qml",
     "qml/components/ShelfDropBanner.qml",
     "qml/components/ShelfHost.qml",
@@ -347,6 +374,7 @@ const QML: &[&str] = &[
     "qml/setup/SadBee.qml",
     "qml/setup/SetupButton.qml",
     "qml/setup/SetupWindow.qml",
+    "qml/setup/WhoChoices.qml",
 ];
 
 /// QML singletons.
@@ -906,6 +934,8 @@ fn main() {
             "cpp/native_window.cpp",
             "cpp/video_view.h",
             "cpp/video_view.cpp",
+            "cpp/window_tiling.h",
+            "cpp/window_tiling.cpp",
         ])
         .qrc(fonts_qrc())
         .qrc(shaders_qrc())
@@ -933,6 +963,7 @@ fn main() {
             "src/bridge/mirror.rs",
             "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
+            "src/bridge/own_popups.rs",
             "src/bridge/palette_results.rs",
             "src/bridge/pairing.rs",
             "src/bridge/phone_files.rs",
@@ -1054,6 +1085,8 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
     println!("cargo:rerun-if-changed=cpp/video_view.cpp");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.h");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.cpp");
 }
 
 fn build_linux_video_codec() {

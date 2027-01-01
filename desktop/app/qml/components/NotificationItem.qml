@@ -94,13 +94,25 @@ Item {
     signal navigateRequested(int delta)
     signal dismissedByKey
 
+    // How its list shows a row go: called with the row and what takes it out
+    // (Glides.leave). Without one, it's simply taken out.
+    property var leaves: null
     function dismissSelf() {
         if (!canDismiss)
             return
-        if (isGroupLead && !groupExpanded)
-            NotificationList.dismissGroup(item.deviceId, item.app)
+        const device = item.deviceId, key = item.key
+        const group = isGroupLead && !groupExpanded ? item.app : ""
+        const out = () => {
+            if (group.length > 0)
+                NotificationList.dismissGroup(device, group)
+            else
+                NotificationList.dismiss(device, key)
+        }
+        // The rest of a group goes; the newest, which can't, stays.
+        if (leaves && !(group.length > 0 && ongoing))
+            leaves(item, out)
         else
-            NotificationList.dismiss(item.deviceId, item.key)
+            out()
     }
 
     implicitHeight: content.implicitHeight + 24
@@ -213,8 +225,27 @@ Item {
         }
         NotificationList.reply(item.deviceId, item.key, item.replyAction, input.text)
         input.text = ""
+        item.endReply()
+    }
+    // The reply's box takes the place of the buttons, and gives it back.
+    function startReply() {
+        item.replyTitle = item.title
+        item.replyChanged = false
+        item.replying = true
+        input.forceActiveFocus()
+        boxTurn.come(0, Theme.rowTravel)
+    }
+    // With what was already written in it.
+    function focusReply() {
+        if (item.replying)
+            input.forceActiveFocus()
+        else if (item.replyAction.length > 0)
+            item.startReply()
+    }
+    function endReply() {
         item.replying = false
         item.replyChanged = false
+        buttonsTurn.come(0, 0)
     }
 
     // Hover tracking; clicking the card body opens the app window when available.
@@ -308,7 +339,9 @@ Item {
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(64, 64)
-            asynchronous: true
+            // A small file of the app's own: read at once for a window that
+            // isn't on screen yet, so no initial shows in its place.
+            asynchronous: !Theme.opening
             smooth: true
             mipmap: true
             visible: status === Image.Ready
@@ -548,14 +581,17 @@ Item {
             }
         }
 
-        // The picture it shows (a photo in a message), up to a modest size.
+        // The picture it shows (a photo in a message), up to a modest size. Its
+        // room is there before it has loaded, so nothing below it moves.
         RoundedImage {
             id: picture
             objectName: "notificationPicture"
             width: Math.min(parent.width, 320)
-            height: status === Image.Ready
-                    ? Math.min(220, width * implicitImageHeight / Math.max(1, implicitImageWidth)) : 0
-            visible: item.imageId.length > 0 && status === Image.Ready
+            readonly property real shape: status === Image.Ready
+                ? implicitImageHeight / Math.max(1, implicitImageWidth)
+                : status === Image.Loading ? NotificationList.pictureShape(item.imageId) : 0
+            height: Math.min(220, width * shape)
+            visible: item.imageId.length > 0 && shape > 0
             source: item.imageId.length > 0 ? NotificationList.picture(item.imageId) : ""
             sourceSize.width: 640
             activeFocusOnTab: true
@@ -606,6 +642,8 @@ Item {
         }
 
         Flow {
+            id: buttonsRow
+            Glide { id: buttonsTurn; item: buttonsRow }
             // Alone, a text button's padding doesn't show: its words start in
             // line with the text above.
             readonly property bool wordsFirst: item.otpCode.length === 0 && item.replyAction.length === 0
@@ -628,12 +666,7 @@ Item {
                 variant: "tonal"
                 size: "sm"
                 text: item.replyLabel.length > 0 ? item.replyLabel : qsTr("Reply")
-                onClicked: {
-                    item.replyTitle = item.title
-                    item.replyChanged = false
-                    item.replying = true
-                    input.forceActiveFocus()
-                }
+                onClicked: item.startReply()
             }
             Repeater {
                 model: item.buttons
@@ -649,6 +682,8 @@ Item {
 
         // Inline reply.
         Rectangle {
+            id: replyBox
+            Glide { id: boxTurn; item: replyBox }
             width: parent.width
             height: 40
             visible: item.replying
@@ -667,7 +702,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Keys.onReturnPressed: item.send()
                 Keys.onEnterPressed: item.send()
-                Keys.onEscapePressed: { text = ""; item.replying = false; item.replyChanged = false }
+                Keys.onEscapePressed: { text = ""; item.endReply() }
                 Accessible.name: qsTr("Reply to %1").arg(item.title)
 
                 hint: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
@@ -698,6 +733,7 @@ Item {
         // Collapsible group bar for apps with 2+ notifications.
         Row {
             id: groupBar
+            Glide { item: groupBar }
             visible: item.isGroupLead
             width: parent.width
             spacing: 8

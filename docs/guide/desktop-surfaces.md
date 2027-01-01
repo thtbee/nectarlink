@@ -69,7 +69,7 @@ full-screen app or game is in front, and costs nothing while it's off.
 
 `Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, NectarLink docks the Island, the `Shelf` and the laser dot on desktops that support layer-shell, such as KDE Plasma, Sway, Hyprland and Niri, much as on X11: the Island at the edge and position picked in Settings, clear of your bar or panel, and the `Shelf` at the right edge. GNOME has no layer-shell: there the desktop decides where the Island opens, which may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header. On a Mac it lives in the menu bar unless you pick the pill (see [On a Mac](#on-a-mac-in-the-menu-bar)).
 
-Docked this way they're layers, not windows, so window rules you made for them no longer apply. On Hyprland and Niri, layer rules can name them: `nectarlink-island`, `nectarlink-shelf` and `nectarlink-laser`. To have regular windows again, start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`. The laser dot then stays off on Wayland, and on Hyprland, which would tile the Island's window, NectarLink asks Hyprland (through `hyprctl`) to float it, pin it to every workspace, switch off its blur, shadow, border and dimming, and keep it at the edge and position picked in Settings. A build from source docks them when LayerShellQt is installed for the Qt it runs with.
+Docked this way they're layers, not windows, so window rules you made for them no longer apply. On Hyprland and Niri, layer rules can name them: `nectarlink-island`, `nectarlink-shelf`, `nectarlink-laser` and `nectarlink-popups`. To have regular windows again, start NectarLink with `NECTARLINK_DISABLE_LAYER_SHELL=1`. The laser dot then stays off on Wayland, and on Hyprland, which would tile the Island's window, NectarLink asks Hyprland (through `hyprctl`) to float it, pin it to every workspace, switch off its blur, shadow, border and dimming, and keep it at the edge and position picked in Settings. A build from source docks them when LayerShellQt is installed for the Qt it runs with.
 
 On a Mac, with **Floating** picked under **Island style**, the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Notifications** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
 
@@ -204,7 +204,8 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/camera`: Ask the phone for a photo or scan (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
    - `GET /v1/widget` and `POST /v1/widget`: What a desktop widget shows, and its buttons.
-5. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
+5. NectarLink asks you before a tool sends a text, places a call, opens a link on a device, presses a Deck tile or sends a file from a folder you haven't chosen. Choose the folders, and see what tools did, in **Settings › AI agents**.
+6. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
 
 #### Your phone in a panel or widget
 
@@ -228,6 +229,48 @@ For example, the first phone's battery in [Waybar](https://github.com/Alexays/Wa
 
 What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#widgets-level-3).
 
+##### On KDE Plasma
+
+NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along. It speaks your desktop's language where NectarLink does.
+
+<p align="center">
+  <img src="images/plasma-widget.png" alt="The NectarLink widget opened from a KDE Plasma panel, with four devices, their batteries and buttons" width="412">
+</p>
+
+1. Turn on **Local automation API** in PC **Settings › Connection**. The widget gets everything through it.
+2. Right-click the panel or the desktop, pick **Add or Manage Widgets…** and drag **NectarLink** where you want it.
+
+**With the AppImage,** download `Nectarlink-<version>-plasma.plasmoid` from the same [release](https://github.com/thtbee/nectarlink/releases) and install it first:
+
+```sh
+kpackagetool6 --type Plasma/Applet --install Nectarlink-*-plasma.plasmoid
+```
+
+For a newer one, use `--upgrade` in place of `--install`.
+
+The panel shows a phone that fills up with its battery, and the percentage. The phone is faint while it isn't connected. Click it for every paired device, with its connection and battery, or when it was last seen, and **Ring**, **Send clipboard** and **Send files…**.
+
+Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Or copy files, click the widget and press **Ctrl+V**. With several devices, keep the pointer on the one they're for: they go to the device under it, or to the one whose button you reached with **Tab**. Otherwise they go to the device you picked in the widget's settings, and with none picked nothing is sent. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8. The first time you send from a folder, NectarLink asks you: **Always from this folder** sends the next ones from there right away.
+
+Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. **Clear notifications** is off too: turn it on for a button that clears all of a phone's notifications, on the phone as well. It asks first, and needs NectarLink 0.1.9. The widget on the desktop can be made as small as what's turned on needs. For two phones, add the widget twice and pick one in each.
+
+**Notifications** (NectarLink 0.1.9, off at first) lists each phone's notifications under it, newest first, with the app's name:
+
+1. Turn on **Notifications** in the widget's settings.
+2. Turn on **Notifications and messages** in NectarLink's **Settings › Connection**, under **Local automation API**. Until then the widget says so.
+
+It shows the ones that made a sound or popped up on the phone, up to 20 for each phone, while it's connected. The cross dismisses one, on the phone too. The arrow opens it in NectarLink with the reply field ready, where its app allows a reply. Apps you hid in NectarLink stay out.
+
+Anyone who can see your screen can read a widget, so it shows no more than your phone's lock screen would. What the lock screen hides altogether isn't there, and where it hides the content you see only the app's name. That needs NectarLink 0.1.9 on the phone; an older one doesn't say, and everything is shown.
+
+A widget that came with a package is updated with it, and Plasma shows the new one after you sign in again. One you installed yourself with `kpackagetool6` hides the package's and stays as old as it is. To remove it, and get the package's back:
+
+```sh
+kpackagetool6 --type Plasma/Applet --remove org.nectarlink.phone
+```
+
+With the AppImage the widget works while NectarLink runs, and says it's closed otherwise. It shows no messages or calls, and notifications only when you turn them on.
+
 ### 9. Now Playing from the Tray Icon
 
 Control what plays on your phone or this PC without opening the main window.
@@ -238,7 +281,7 @@ Control what plays on your phone or this PC without opening the main window.
 4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
 5. In PC **Settings › General**, pick what the tray icon does:
    - **Tray left-click**, **Tray double-click**, **Tray middle-click** and **Tray middle double-click**: open NectarLink, show or hide its window, the Command palette, a page (Messages, Calls, Notifications, Photos, Apps or Deck), Now playing, play or pause, the previous or next track, skip back or forward, the player's app, the Shelf, Send files, the phone's screen, or nothing, and on Windows the tray menu. By default a left-click and a double-click open NectarLink and the middle clicks do nothing. One click only waits to see if a second follows when the double-click does something different.
-   - **Skip by**: how far **Skip back** and **Skip forward** go in what's playing, on the phone or this PC: 5, 10 (default), 15 or 30 seconds. It shows once a click is set to one of them, and counts for both tray icons. A skip stops at the start and just before the end, so it never changes the track. A player that can't seek does nothing, and neither does **Skip forward** in a live stream.
+   - How far **Skip back** and **Skip forward** go in what's playing, on the phone or this PC, is **Skip by** under **Settings › Sound and media**: 5, 10 (default), 15 or 30 seconds. It counts for both tray icons and for the skip buttons in Now playing. A skip stops at the start and just before the end, so it never changes the track. A player that can't seek does nothing, and neither does **Skip forward** in a live stream.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
    - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
 
@@ -251,6 +294,7 @@ On Windows and Linux, a second tray icon can sit beside NectarLink's own, just f
 3. On Windows, rest the pointer on it and **Now playing** opens beside it after a short pause, the same flyout as the main icon's, in place of a tooltip. A pointer passing over it opens nothing. Move onto the flyout to use it; it closes shortly after the pointer leaves both. With nothing playing, the tooltip says so instead. To get the tooltip back, set **Media icon hover**, below **Media tray icon**, to **Off**; it's separate from the main icon's **Tray hover**. On Linux, resting the pointer shows the title, the artist, the app and where it plays: on your phone (by its name) or on this PC.
 4. Click it to play or pause. Middle-click it for the next track, or double middle-click it for the one before; a middle-click waits a moment to see if a second follows. With **Now playing** open from a hover, a click keeps it open to show the change until you click elsewhere.
    - To change what a click does, pick it under **Media icon left-click**, **Media icon double-click**, **Media icon middle-click** or **Media icon middle double-click**, below **Media tray icon**. The choices are the main tray icon's. **Open the player's app** brings the app playing on this PC to the front, or opens it, on Windows, and shows a player that hides in the notification area (such as AIMP) again; for a phone's player, and on Linux, it opens **Now playing**.
+   - To skip in the track with the mouse wheel, set **Media icon mouse wheel** to **Skip in the track**. Up goes forward and down goes back, by **Skip by** for each notch. It never changes the track, and does nothing with a player that can't seek.
 5. Right-click it for **Previous**, **Play** or **Pause**, **Next** and **Open Now playing**. Items the player can't do are grayed out. On Linux, **Open Now playing** is how you open the flyout from this icon.
 6. It acts on the same player as the main tray icon's middle-click and wheel, and **Now playing** shows that player too. It remembers the player you last played, paused or skipped from NectarLink (or picked in **Now playing**), so with nothing playing, Play resumes that one and not another paused app. A player that starts playing takes over, whether you started it in NectarLink or in its own app. Otherwise it's something playing on the phone first, then on this PC, then whatever is paused.
 7. When nothing plays, it goes away and comes back with the next song. Turn on **Keep it when nothing plays** to keep it, faint, in the tray; its menu still opens **Now playing**.
@@ -270,6 +314,8 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 - **Hide tray icon** (`Settings › General` on PC, **Hide menu bar icon** on macOS, default: **Off**): Takes the tray icon away, with its clicks, hover and menu, while NectarLink keeps running. The **Media tray icon** stays if it's on.
 - **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.
 - **Media icon hover** (`Settings › General` on PC, Windows, shown when the media tray icon is on, default: **Now playing**): Whether resting the pointer on the media tray icon opens **Now playing** or shows its tooltip.
+- **Media icon mouse wheel** (`Settings › General` on PC, shown when the media tray icon is on, default: **Nothing**): Whether the wheel over the media tray icon skips in the track.
+- **Skip by** (`Settings › Sound and media` on PC, default: **10 s**): How far a skip goes, from Now playing and from the tray icons.
 - **Media icon left-click / double-click / middle-click / middle double-click** (`Settings › General` on PC, shown when the media tray icon is on, defaults: **Play or pause**, **Play or pause**, **Next track**, **Previous track**): What each click on the media tray icon does.
 - **Local automation API** (`Settings › Connection` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
@@ -281,6 +327,7 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 ## Limits
 
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
-- **No widget for the Windows Widgets board or the Mac's desktop yet**: Windows shows only widgets from a signed package (or with Developer Mode on), and a Mac needs the app signed with a paid Apple account. To make your own, see [Your phone in a panel or widget](#your-phone-in-a-panel-or-widget). The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
+- **No widget for the Windows Widgets board or the Mac's desktop yet**: Windows shows only widgets from a signed package (or with Developer Mode on), and a Mac needs the app signed with a paid Apple account. KDE Plasma has [one](#on-kde-plasma). To make your own, see [Your phone in a panel or widget](#your-phone-in-a-panel-or-widget). The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.
-- **The media tray icon has no wheel action yet**: Scrolling over it does nothing. Hovering opens **Now playing**, and **Media icon hover** shows, only on Windows, since Linux tray icons don't report hover. **Open the player's app** can bring up the app only on Windows. It isn't on macOS, where the menu bar icon is changing.
+- **The media tray icon's wheel on Linux** needs a panel that reports it, as KDE Plasma, LXQt, Waybar and GNOME's AppIndicator extension do. On a desktop with only the older X11 tray, scrolling over it does nothing.
+- **The media tray icon's hover**: It opens **Now playing**, and **Media icon hover** shows, only on Windows, since Linux tray icons don't report hover. **Open the player's app** can bring up the app only on Windows. It isn't on macOS, where the menu bar icon is changing.

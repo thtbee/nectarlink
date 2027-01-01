@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 // How long nothing in the app has moved, for work that would show as a hitch
-// in a movement (qml/components/QuietCollect.qml). Animations, scrolling and
-// dragging all draw frames, so a frame in any window counts, and so do a
-// window that moves or has just opened and a mouse button held down.
+// in a movement (qml/components/QuietCollect.qml). The animation pacer says
+// when an animation moves and VideoView when a video does; a window that
+// moves, changes size or has just opened counts too, and so do the wheel,
+// touch and a mouse button held down. What ticks on a plain timer, such as
+// Hive's comb, doesn't: it goes on for as long as the window is in front, and
+// one of its slow steps coming late can't be seen. Without the pacer nobody
+// says what draws, so every frame in any window counts.
 #include "app_helpers_internal.h"
 
 #include <QtCore/QElapsedTimer>
@@ -14,13 +18,20 @@
 
 namespace {
 
+// Since something last moved. GUI thread.
+QElapsedTimer &sinceMoved()
+{
+    static QElapsedTimer timer;
+    return timer;
+}
+
 class Stillness final : public QObject
 {
 public:
     explicit Stillness(QObject *parent)
         : QObject(parent)
     {
-        moved_.start();
+        sinceMoved().start();
     }
 
     int32_t ms()
@@ -32,8 +43,26 @@ public:
                 follow(quick);
         }
         if (QGuiApplication::mouseButtons() != Qt::NoButton)
-            moved_.start();
-        return int32_t((std::min)(moved_.elapsed(), qint64((std::numeric_limits<int32_t>::max)())));
+            note_movement();
+        return int32_t((std::min)(sinceMoved().elapsed(), qint64((std::numeric_limits<int32_t>::max)())));
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        switch (event->type()) {
+        case QEvent::Show:
+        case QEvent::Resize:
+        case QEvent::Wheel:
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::NativeGesture:
+            note_movement();
+            break;
+        default:
+            break;
+        }
+        return QObject::eventFilter(watched, event);
     }
 
 private:
@@ -41,20 +70,27 @@ private:
     {
         followed_.insert(window);
         connect(window, &QObject::destroyed, this, [this](QObject *gone) { followed_.remove(gone); });
-        const auto moved = [this] { moved_.start(); };
         // Not direct: with the threaded render loop, frames come from another
         // thread.
-        connect(window, &QQuickWindow::frameSwapped, this, moved);
-        connect(window, &QWindow::xChanged, this, moved);
-        connect(window, &QWindow::yChanged, this, moved);
+        connect(window, &QQuickWindow::frameSwapped, this, [] {
+            if (!animations_paced())
+                note_movement();
+        });
+        connect(window, &QWindow::xChanged, this, [] { note_movement(); });
+        connect(window, &QWindow::yChanged, this, [] { note_movement(); });
+        window->installEventFilter(this);
         if (window->isVisible())
-            moved_.start();
+            note_movement();
     }
 
-    QElapsedTimer moved_;
     QSet<QObject *> followed_;
 };
 } // namespace
+
+void note_movement()
+{
+    sinceMoved().start();
+}
 
 int32_t still_for_ms()
 {

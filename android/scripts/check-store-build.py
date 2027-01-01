@@ -101,6 +101,8 @@ SELF_UPDATE_TEXT = [
     b"releases/download/",
     b"api.github.com/repos/thtbee/nectarlink/releases",
     b"raw.githubusercontent.com/thtbee/nectarlink/channels/",
+    # The second place for the same feeds and downloads.
+    b"downloads.nectarlink.org",
     b"nightly.json",
     b"Lapp/nectarlink/android/update/AppUpdater$InstallResult;",
 ]

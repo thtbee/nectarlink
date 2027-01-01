@@ -222,11 +222,11 @@ internal object TransferNotifications {
     }
 
     /**
-     * Files from a PC are saved: tap to open the first one, or their folder
-     * when a folder came. A single safe document the PC handed off
-     * (`openOnArrival`) opens by itself only with [openSharedFiles] on;
-     * otherwise its notification has an Open button. Show in folder opens
-     * where they are, in the file manager the user picked ([ReceivedFolder]).
+     * Files from a PC are saved: tap or use the Open button to open the first
+     * one, or tap to open their folder when a folder came. A single safe
+     * document the PC handed off (`openOnArrival`) opens by itself only with
+     * [openSharedFiles] on. Show in folder opens where they are, in the file
+     * manager the user picked ([ReceivedFolder]).
      * [into]: the picked folder they were meant for.
      */
     fun received(
@@ -235,6 +235,7 @@ internal object TransferNotifications {
         files: List<ReceivedFiles.Published>,
         pcName: String,
         into: ReceiveDestination.Picked?,
+        isSafeDocument: (String) -> Boolean = { app.nectarlink.core.isSafeHandoffDocument(it) },
     ) {
         if (files.isEmpty()) return
         val first = files[0]
@@ -242,7 +243,7 @@ internal object TransferNotifications {
             openOnArrival = transfer.openOnArrival,
             published = files.size,
             sent = transfer.files.toInt(),
-            safe = app.nectarlink.core.isSafeHandoffDocument(first.name),
+            safe = transfer.openOnArrival && isSafeDocument(first.name),
         )
         val shouldShare = transfer.shareOnArrival && !transfer.recording && !isHandoffDoc
         if (shouldShare) {
@@ -297,7 +298,7 @@ internal object TransferNotifications {
             .setContentIntent(tap)
             .setAutoCancel(true)
         if (tellFellBack) builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
-        if (isHandoffDoc) {
+        if (isHandoffDoc || tapTo == Tap.OPEN_FILE) {
             builder.addAction(0, context.getString(R.string.clip_action_open), tap)
         }
         if (isApp) {

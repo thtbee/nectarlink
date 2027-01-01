@@ -140,10 +140,7 @@ Column {
             border.width: Theme.focusVisible(barScope) ? 2 : 0
             border.color: Theme.surface
             scale: dragArea.pressed ? 1.15 : 1.0
-            Behavior on scale {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
+            Lively on scale {}
         }
 
         MouseArea {

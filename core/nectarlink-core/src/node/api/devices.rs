@@ -105,7 +105,8 @@ impl Node {
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
     /// `supervisor.session_ended` (the reconnect loop saw its session end and
     /// has done nothing about it yet), `files.saved` (a received transfer is saved
-    /// and its sender not told yet), `photos.read` (photos a PC asked for are about to
+    /// and its sender not told yet), `files.saved_before` (one that was saved earlier is
+    /// offered again, and about to be confirmed), `photos.read` (photos a PC asked for are about to
     /// be read, the PC answered already), `usb.verified` (a connection proved
     /// who a USB tunnel's peer is, and the tunnel doesn't count as up yet),
     /// `register.usb_read` (a new session's connection was read as over the
@@ -223,7 +224,35 @@ impl Node {
         proved: Option<&crate::ProvedAdb>,
         may_connect: bool,
     ) -> crate::AdbPhone {
-        crate::usb::find_phone(&self.shared, phone, proved, may_connect).await
+        let look = crate::AdbLook { proved: proved.cloned(), may_connect, ..Default::default() };
+        self.adb_phone_by(phone, look).await
+    }
+
+    /// [`Self::adb_phone`], by `look`: also at an address the user typed, or over the kind of
+    /// connection they picked. Wherever it's found, the phone proves itself the same way.
+    pub async fn adb_phone_by(&self, phone: DeviceId, look: crate::AdbLook) -> crate::AdbPhone {
+        crate::usb::find_phone(&self.shared, phone, &look).await
+    }
+
+    /// The other way adb reaches the phone that `proved` is: by Wi-Fi beside a cable, or by a
+    /// cable beside Wi-Fi.
+    pub async fn adb_other_way(
+        &self,
+        phone: DeviceId,
+        proved: &crate::ProvedAdb,
+    ) -> Option<crate::ProvedAdb> {
+        crate::usb::other_way(&self.shared, phone, proved).await
+    }
+
+    /// Pairs this PC's adb with `phone`'s Wireless debugging, by the code it shows: at `addr`,
+    /// or where adb finds it. Only when the user asks: this PC may use its debugging then.
+    pub async fn adb_pair(
+        &self,
+        phone: DeviceId,
+        code: &str,
+        addr: Option<std::net::SocketAddr>,
+    ) -> crate::AdbPairing {
+        crate::usb::pair_phone(&self.shared, phone, code, addr).await
     }
 
     /// Whose forward `adb forward` on `local` (`tcp:5000`) would replace or remove, when it
@@ -236,6 +265,13 @@ impl Node {
         crate::usb::forward_owner(&self.shared, phone, local).await
     }
 
+    /// The app was opened with nothing connected: dials every device that's away now, whatever
+    /// the wait. Unlike [`Self::refresh`], it asks no device on the cable to pair.
+    pub async fn dial_now(&self) {
+        self.network_changed().await;
+        self.shared.reconnect_now();
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
@@ -246,7 +282,7 @@ impl Node {
         for refused in lock(&self.shared.removed_by_peer).values_mut() {
             *refused = (*refused).min(REMOVED_AFTER - 1);
         }
-        self.network_changed().await;
+        self.dial_now().await;
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
         let local_device = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone();

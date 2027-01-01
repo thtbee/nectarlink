@@ -501,6 +501,14 @@ async fn remote_input_needs_toggle_and_delivers_motion_keys_and_slides() {
         _ => None,
     })
     .await;
+    // The PC couldn't show it: the phone's next ask brings it again.
+    pc.node.remote_input_unanswered(&phone_id, false);
+    assert!(matches!(phone.node.remote_check(pc_id).await, Err(Error::Denied)));
+    wait_for(&mut pc, "the remote input prompt again", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
 
     // While the toggle is off, discrete and datagram inputs are both refused.
     assert!(matches!(
@@ -670,6 +678,34 @@ async fn gamepad_goes_to_pcs_that_offer_it_reliably_or_by_datagram() {
     // A button the Xbox layout doesn't have never leaves the phone.
     let bad = PadState { buttons: 0x0800, ..PadState::default() };
     assert!(phone.node.remote_pad(pc_id, bad).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_games_rumble_reaches_a_phone_that_takes_it() {
+    use nectarlink_core::{INPUT_RUMBLE, PadRumble};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let rumble = PadRumble { strong: 200, weak: 30 };
+
+    // A phone from before it is never sent one.
+    assert!(matches!(pc.node.remote_rumble(phone_id, rumble), Err(Error::Unsupported)));
+
+    phone.node.update_power(PowerLevel::Basic, vec![INPUT_RUMBLE.into()]).await;
+    eventually("the PC knows that the phone vibrates", || pc.node.remote_rumble(phone_id, rumble).is_ok())
+        .await;
+    let felt = |e: &NodeEvent| match e {
+        NodeEvent::PadRumble { device, strong, weak } if *device == pc_id => Some((*strong, *weak)),
+        _ => None,
+    };
+    assert_eq!(wait_for(&mut phone, "the rumble", felt).await, (200, 30));
+    pc.node.remote_rumble(phone_id, PadRumble::default()).unwrap();
+    wait_for(&mut phone, "its end", |e| felt(e).filter(|motors| *motors == (0, 0))).await;
+
+    // It goes from a PC to a phone only.
+    assert!(matches!(phone.node.remote_rumble(pc_id, rumble), Err(Error::Unsupported)));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -941,6 +977,31 @@ async fn a_key_goes_by_its_position_only_to_a_pc_that_offers_it() {
             assert!(other.platform.remote_inputs.lock().unwrap().is_empty());
         }
     }
+}
+
+/// What was pressed too long ago is answered but not typed, and the next key is. Without its
+/// time, as from a phone's remote, it's typed however long it took.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_that_comes_too_late_isnt_typed_and_the_next_one_is() {
+    use nectarlink_core::{INPUT_INJECT, RemoteInput, TYPED_TOO_LATE};
+    let mut pc = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut other = device_with("Desktop", DeviceKind::Desktop, &[INPUT_INJECT]).await;
+    pair_qr(&mut pc, &mut other).await;
+    let other_id = other.node.device_id();
+    other.node.set_device_toggle(pc.node.device_id(), "remote_input", true).unwrap();
+    let text = |text: &str| RemoteInput::Text { text: text.into() };
+    let started = std::time::Instant::now();
+    with_timeout("in time", pc.node.remote_typed(other_id, text("a"), std::time::Instant::now()))
+        .await
+        .unwrap();
+    // Pressed as the first was, and held up on the way since.
+    tokio::time::sleep(TYPED_TOO_LATE + Duration::from_millis(300)).await;
+    with_timeout("too late", pc.node.remote_typed(other_id, text("b"), started)).await.unwrap();
+    with_timeout("in time again", pc.node.remote_typed(other_id, text("c"), std::time::Instant::now()))
+        .await
+        .unwrap();
+    with_timeout("no time", pc.node.remote_input(other_id, text("d"))).await.unwrap();
+    assert_eq!(*other.platform.remote_inputs.lock().unwrap(), [text("a"), text("c"), text("d")]);
 }
 
 /// What a phone holds (`input.hold`) reaches a PC that offers it, whole, numbered

@@ -33,7 +33,7 @@ Item {
         mipmap: true
         fillMode: Image.PreserveAspectCrop
         opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
+        Behavior on opacity { enabled: !Theme.reduceMotion && !Theme.opening; NumberAnimation { duration: Theme.fadeNormal } }
         // The mask runs as the image's own layer effect, so it redraws whenever the image
         // does: a new track's artwork, a switch between sources, or the card being shown
         // again. A separate MultiEffect sampling a hidden layer kept a stale, blank texture.

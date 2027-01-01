@@ -216,7 +216,7 @@ FocusScope {
         opacity: qbtn.available || qbtn.shownActive ? 1 : 0.55
         // The same press as the app's other controls.
         scale: qtap.pressed && qbtn.available ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         // Hover and press, as a wash of the content color.
         Rectangle {

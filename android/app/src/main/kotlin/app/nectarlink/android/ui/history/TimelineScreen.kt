@@ -54,6 +54,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.files.FileSizes
 import app.nectarlink.android.files.ReceivedFolder
 import app.nectarlink.android.ui.home.appendTimelinePage
+import app.nectarlink.android.ui.home.entryTitle
 import app.nectarlink.android.ui.home.isPictureClip
 import app.nectarlink.android.ui.home.isSecretEntry
 import app.nectarlink.android.ui.home.openTimelineTarget
@@ -61,7 +62,6 @@ import app.nectarlink.android.ui.home.timelineDayLabels
 import app.nectarlink.android.ui.home.timelineDirection
 import app.nectarlink.android.ui.home.timelineFileNote
 import app.nectarlink.android.ui.home.timelineIcon
-import app.nectarlink.android.ui.home.timelineTitle
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.ConfirmDialog
 import app.nectarlink.android.ui.kit.OutlinedButton
@@ -447,7 +447,7 @@ private fun TimelineRow(
 
     HistoryItemRow(
         icon = timelineIcon(entry),
-        title = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+        title = if (concealed) stringResource(R.string.clip_hidden) else entryTitle(entry),
         meta = listOfNotNull(
             timelineDirection(entry),
             // The day is over the group: only the time is left to say.

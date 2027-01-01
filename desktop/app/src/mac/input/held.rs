@@ -10,7 +10,8 @@ use nectarlink_desktop_logic::held_input::mac_repeats;
 
 use super::*;
 use crate::mac_input::{
-    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, media_key, mouse_flags, resolve_held,
+    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, lets_go_of_fn, media_key, mouse_flags,
+    resolve_held, with_own_flags,
 };
 
 #[allow(unsafe_code)]
@@ -35,6 +36,17 @@ pub(super) fn flags_held() -> u64 {
 
 /// The modifiers let go of last, and when.
 static LET_GO: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
+
+/// Remembers that the modifiers `flags` are being let go of.
+pub(super) fn note_let_go(flags: u64) {
+    if flags == 0 {
+        return;
+    }
+    let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+    // Several at once are let go of one after the other.
+    let others = last.filter(|(_, at)| at.elapsed() < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
+    *last = Some((others | flags, Instant::now()));
+}
 
 /// The flags for a mouse event macOS made with `made`.
 pub(super) fn flags_for_mouse(made: u64) -> u64 {
@@ -79,23 +91,27 @@ fn post(key: MacKey, goes_down: bool, repeat: bool) -> bool {
         // Its own flag is among those held while it's down.
         MacKey::Modifier { code, .. } => (code, 0),
     };
-    let flags = own | flags_held();
+    let around = own | flags_held();
+    let after = if goes_down { None } else { lets_go_of_fn(code, around) };
+    let strokes = std::iter::once((code, goes_down, with_own_flags(code, around))).chain(after);
     with_event_source(|source| {
-        // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
-        // and released.
-        unsafe {
-            let event = CGEventCreateKeyboardEvent(source, code, goes_down);
-            if event.is_null() {
-                return false;
+        for (code, down, flags) in strokes {
+            // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
+            // and released.
+            unsafe {
+                let event = CGEventCreateKeyboardEvent(source, code, down);
+                if event.is_null() {
+                    return false;
+                }
+                CGEventSetFlags(event, flags);
+                if repeat {
+                    CGEventSetIntegerValueField(event, FIELD_KEYBOARD_AUTOREPEAT, 1);
+                }
+                CGEventPost(HID_EVENT_TAP, event);
+                CFRelease(event.cast_const());
             }
-            CGEventSetFlags(event, flags);
-            if repeat {
-                CGEventSetIntegerValueField(event, FIELD_KEYBOARD_AUTOREPEAT, 1);
-            }
-            CGEventPost(HID_EVENT_TAP, event);
-            CFRelease(event.cast_const());
-            true
         }
+        true
     })
 }
 
@@ -124,10 +140,7 @@ pub fn repeat_held_key(held: &HeldKey) {
 pub fn let_go_of_key(held: &HeldKey) -> bool {
     down().retain(|key| *key != held.0);
     if let MacKey::Modifier { flag, .. } = held.0 {
-        let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
-        // Several at once are let go of one after the other.
-        let others = last.filter(|(_, at)| at.elapsed() < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
-        *last = Some((others | flag, Instant::now()));
+        note_let_go(flag);
     }
     post(held.0, false, false);
     true

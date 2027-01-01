@@ -115,8 +115,8 @@ These come from the plan and will grow into a full style guide:
 - **Privacy first.** Never log notification text, message content, file names
   or keys. The [daily count](../core/nectarlink-core/src/diag/usage.rs) sends
   version, channel, platform, OS version, phone make and model on Android,
-  yesterday's feature outcome counts and a random 128-bit ID only for counting
-  installs. It defaults on for PC and the GitHub build and off for F-Droid;
+  yesterday's feature outcome counts and a random 128-bit ID made only for
+  this count. It defaults on for PC and the GitHub build and off for F-Droid;
   the Google Play build asks once and stays off without a yes.
   Debug builds skip it. Android waits a day before the first count.
   Turning it off in Settings > Storage and privacy deletes the ID. Turning it

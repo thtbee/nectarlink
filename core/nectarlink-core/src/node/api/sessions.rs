@@ -65,6 +65,28 @@ impl Node {
         self.shared.session(peer).is_some_and(|s| s.is_resting())
     }
 
+    /// Takes a peer at `port` of this computer for one on a USB network, as this device
+    /// tells the phone's USB tethering from another network and not every one does.
+    #[cfg(feature = "test-support")]
+    pub fn take_for_usb_network(&self, port: u16) {
+        self.shared.local_nets.usb_ports.lock().unwrap_or_else(|e| e.into_inner()).insert(port);
+    }
+
+    /// Starts opening a path to `addr`, where nobody answers, on the session with `peer`.
+    #[cfg(feature = "test-support")]
+    pub async fn link_tries(&self, peer: &DeviceId, addr: std::net::SocketAddr) {
+        if let Some(session) = self.shared.session(peer) {
+            session.open_path(addr, std::time::Duration::from_millis(50)).await;
+        }
+    }
+
+    /// Whether the session with `peer` really runs through a cable's tunnel now, whatever
+    /// its path is shown as. `None` without a session.
+    #[cfg(feature = "test-support")]
+    pub fn link_on_cable(&self, peer: &DeviceId) -> Option<bool> {
+        Some(self.shared.session(peer)?.selected_ip_path().is_some_and(|(_, on_cable)| on_cable))
+    }
+
     /// The packets this device sent `peer` and got from it on the current connection,
     /// QUIC's own included (tests and benchmarks).
     #[doc(hidden)]

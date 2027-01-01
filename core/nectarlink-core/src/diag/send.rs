@@ -439,9 +439,13 @@ pub enum Notice {
     Closed { issue: u64 },
 }
 
+/// NectarLink's repository in GitHub's API, by its number: that stays the same if it ever gets
+/// another name or owner, where the old name's address only redirects.
+const REPOSITORY_API: &str = "https://api.github.com/repositories/1404840859";
+
 /// GitHub's public API address for `issue`: its state and comment count.
 pub fn issue_api_url(issue: u64) -> String {
-    format!("https://api.github.com/repos/thtbee/nectarlink/issues/{issue}")
+    format!("{REPOSITORY_API}/issues/{issue}")
 }
 
 /// Reads GitHub's answer about the followed report `rid` (`status`, `body`)
@@ -479,7 +483,7 @@ pub fn check_issue(dir: &Path, rid: &str, status: u16, body: &[u8], now: u64) ->
 
 /// GitHub's public API address for `issue`'s comments, oldest first.
 pub fn comments_api_url(issue: u64) -> String {
-    format!("https://api.github.com/repos/thtbee/nectarlink/issues/{issue}/comments?per_page=100")
+    format!("{REPOSITORY_API}/issues/{issue}/comments?per_page=100")
 }
 
 /// Who wrote one answer on a report's issue.
@@ -912,6 +916,11 @@ mod tests {
         assert_eq!(Answer::read(403, b""), Answer::Later);
         assert_eq!(Answer::read(503, b""), Answer::Later);
         assert_eq!(issue_url(412), "https://github.com/thtbee/nectarlink/issues/412");
+        assert_eq!(issue_api_url(412), "https://api.github.com/repositories/1404840859/issues/412");
+        assert_eq!(
+            comments_api_url(412),
+            "https://api.github.com/repositories/1404840859/issues/412/comments?per_page=100"
+        );
     }
 
     #[test]

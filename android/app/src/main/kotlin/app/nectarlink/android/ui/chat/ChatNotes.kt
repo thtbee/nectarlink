@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.chat
 
 import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.isFileBacked
+import app.nectarlink.android.core.whole
 import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -129,6 +130,32 @@ val CHAT_KINDS: List<TimelineKind> = listOf(
 /** The timeline kinds the chat shows as attachments. */
 private val ATTACHMENT_KINDS = setOf(TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING)
 
+/**
+ * Whether [entry] belongs in the chat. A photo that a PC fetched, to show it in its Photos page or
+ * to save it, is only on the timeline: nobody here sent it. It went as a transfer, unlike a
+ * picture taken on this phone for the PC.
+ */
+fun isInChat(entry: TimelineEntry): Boolean =
+    entry.kind != TimelineKind.PHOTO || entry.incoming || entry.refId == null
+
+/**
+ * The newest [limit] entries the chat shows of one timeline read, newest first, and whether there
+ * are more. [page] reads on from the entry with that number; null when it can't be read. What the
+ * chat leaves out doesn't count, or many photos in a row would look like the chat's end.
+ */
+fun newestInChat(limit: Int, page: (offset: Int) -> Pair<List<TimelineEntry>, Boolean>?): Pair<List<TimelineEntry>, Boolean>? {
+    val shown = ArrayList<TimelineEntry>()
+    var read = 0
+    var hasMore = true
+    while (hasMore && shown.size < limit) {
+        val (entries, more) = page(read) ?: return null
+        entries.filterTo(shown, ::isInChat)
+        read += entries.size
+        hasMore = more && entries.isNotEmpty()
+    }
+    return shown.take(limit) to (hasMore || shown.size > limit)
+}
+
 /** What a tap on an attachment offers. */
 enum class AttachmentAction { Open, Share, Remove, Cancel }
 
@@ -234,7 +261,7 @@ fun chatItems(
     val notes = chatNotes(entries, deviceId)
     notes.forEach { seen += it.entryId }
     val attachments = entries.asSequence()
-        .filter { it.kind in ATTACHMENT_KINDS && it.deviceId == deviceId }
+        .filter { it.kind in ATTACHMENT_KINDS && it.deviceId == deviceId && isInChat(it) }
         .filter { seen.add(it.id) }
         .map { entry ->
             ChatAttachment(
@@ -385,7 +412,7 @@ fun composerBlock(online: Boolean, tooOld: Boolean, editing: ChatNote? = null): 
 }
 
 /** The draft as it's sent: without blank lines around it or trailing spaces. */
-fun noteText(draft: String): String = draft.trimEnd().trimStart('\n', '\r')
+fun noteText(draft: String): String = draft.trimEnd().trimStart('\n', '\r').whole()
 
 /** How many characters [text] is over the limit, or 0. Counted as the core counts them. */
 fun charsOver(text: String): Int = (text.codePointCount(0, text.length) - CHAT_MAX_CHARS).coerceAtLeast(0)
@@ -415,6 +442,24 @@ fun canAttach(online: Boolean, toAndroid: Boolean, has: (String) -> Boolean): Bo
 
 /** The draft once [sent] arrived: empty, or what was typed since, which is never thrown away. */
 fun draftAfterSend(draft: String, sent: String): String = if (noteText(draft) == sent) "" else draft
+
+/**
+ * The chat's box: [text], a new note's or that of the note [editing] is the ID of. The new note
+ * being written when an edit starts is [kept], and comes back into the box after it.
+ */
+data class ChatDraft(val text: String = "", val editing: String? = null, val kept: String = "") {
+    fun edit(noteId: String, noteText: String) = ChatDraft(noteText, noteId, if (editing == null) text else kept)
+
+    /** The edit was given up, or its note is gone. */
+    fun stopEditing(): ChatDraft = if (editing == null) this else ChatDraft(kept)
+
+    /** [sent] arrived: as a new note, or as a change to the note [noteId]. What was typed since stays. */
+    fun arrived(noteId: String?, sent: String): ChatDraft = when {
+        noteId == null && editing != null -> copy(kept = draftAfterSend(kept, sent))
+        noteId != editing -> this
+        else -> ChatDraft(listOf(kept, draftAfterSend(text, sent)).filter(String::isNotEmpty).joinToString("\n"))
+    }
+}
 
 /** What the list does when its newest item changes. */
 enum class ChatArrival { FOLLOW, TELL, STAY }

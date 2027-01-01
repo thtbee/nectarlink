@@ -26,10 +26,11 @@ Item {
     readonly property bool notesWait: canWrite && !ChatModel.online && deviceId.length > 0
     // The note of this PC's being changed in the box ("" for none).
     property string editingId: ""
-    // It hasn't gone out, so it can be changed while the device is away too. One the
-    // device has can't: only this PC's copy would change.
-    property bool editingUnsent: false
-    readonly property bool canSave: canWrite && (editingId.length === 0 || ChatModel.online || editingUnsent)
+    // Its unsent state ("waiting" or "failed") while being edited ("" once sent or
+    // gone out). Unsent notes can still be saved while the device is away; one the
+    // device has can't, because only this PC's copy would change.
+    property string editingState: ""
+    readonly property bool canSave: canWrite && (editingId.length === 0 || ChatModel.online || editingState.length > 0)
     // The new note that was in the box when the change began: back after it.
     property string keptNote: ""
     // The device the box's text is for. What's typed to one stays when you
@@ -87,10 +88,10 @@ Item {
 
     Connections {
         target: ChatModel
-        // What waited goes out now.
+        // What waited goes out now; a failed note stays failed until retried or saved.
         function onOnlineChanged() {
-            if (ChatModel.online)
-                page.editingUnsent = false
+            if (ChatModel.online && page.editingState === "waiting")
+                page.editingState = ""
         }
         // Not sent: back in the box of the device it was for.
         function onSendFailed(device, text) {
@@ -124,6 +125,16 @@ Item {
         function onModelReset() { pictureViewer.replacePictures(page.readPictures()) }
     }
 
+    // Another chat, or older notes above: they're just there. A note that's
+    // written or comes in is seen coming.
+    Connections {
+        target: ChatModel
+        function onRowsInserted(parent, first) {
+            if (ChatModel.loading || (first === 0 && ChatModel.count > 0))
+                noteGlides.refill()
+        }
+    }
+
     function dayKey(unixSecs) {
         return unixSecs > 0 ? new Date(unixSecs * 1000).toDateString() : ""
     }
@@ -132,7 +143,7 @@ Item {
         if (editingId.length === 0)
             keptNote = input.text
         editingId = noteId
-        editingUnsent = !!noteState && !ChatModel.online
+        editingState = noteState === "failed" ? "failed" : (noteState && !ChatModel.online ? noteState : "")
         input.text = text
         input.cursorPosition = input.length
         input.forceActiveFocus()
@@ -141,8 +152,14 @@ Item {
         if (editingId.length === 0)
             return
         editingId = ""
+        editingState = ""
         input.text = keptNote
         keptNote = ""
+    }
+    function retryNote(noteId) {
+        if (editingId === noteId && editingState === "failed")
+            editingState = ChatModel.online ? "" : "waiting"
+        ChatModel.retryNote(noteId)
     }
 
     // Context menu for a note or attachment (#1302).
@@ -197,7 +214,7 @@ Item {
             else if (key === "edit")
                 page.startEditing(t.noteId, t.text, t.noteState)
             else if (key === "retry")
-                ChatModel.retryNote(t.noteId)
+                page.retryNote(t.noteId)
             else if (key === "delete")
                 deleteSheet.openFor(t.noteId, t.noteState)
         } else if (t.kind === "queued") {
@@ -258,6 +275,7 @@ Item {
             onMoved: noteList.followLatest = false
             onSettled: noteList.noteEnd()
         }
+        ListGlides { id: noteGlides; objectName: "noteGlides"; view: noteList }
         ListView {
             id: noteList
             objectName: "chatNoteList"
@@ -276,14 +294,23 @@ Item {
             bottomMargin: 8
             boundsBehavior: Flickable.StopAtBounds
             model: ChatModel
+            remove: RowLeaves { on: !noteGlides.fresh }
             // Stays at the latest note until the reader scrolls away from it.
             property bool followLatest: true
+            // Where it was scrolled to when it was last at the end: scrolled on
+            // to stay there, its notes go along from where they were.
+            property real endY: NaN
+            onFollowLatestChanged: endY = NaN
             function noteEnd() {
                 followLatest = originY + contentHeight + bottomMargin - contentY - height <= 8
+                endY = followLatest ? contentY : NaN
             }
             function keepAtEnd() {
-                if (followLatest)
-                    positionViewAtEnd()
+                if (!followLatest)
+                    return
+                positionViewAtEnd()
+                noteGlides.shift(contentY - endY)
+                endY = contentY
             }
             onCountChanged: Qt.callLater(keepAtEnd)
             onContentHeightChanged: {
@@ -309,6 +336,8 @@ Item {
             // A note, or a file, photo or recording sent between the two.
             delegate: Item {
                 id: entry
+                readonly property Glide glide: Glide { item: entry; moves: !noteGlides.fresh }
+                ListView.onAdd: if (!noteGlides.fresh) glide.come(0, Theme.rowTravel)
                 required property int index
                 required property string entryId
                 required property string kind
@@ -358,7 +387,7 @@ Item {
                         dayLabel: entry.dayLabel
                         onCopyRequested: Messages.copy(entry.text)
                         onEditRequested: page.startEditing(entry.noteId, entry.text, entry.noteState)
-                        onRetryRequested: ChatModel.retryNote(entry.noteId)
+                        onRetryRequested: page.retryNote(entry.noteId)
                         onDeleteRequested: deleteSheet.openFor(entry.noteId, entry.noteState)
                         onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text,
                                                                              chatNote.canEdit, entry.noteState)
@@ -406,6 +435,7 @@ Item {
             id: transfersCard
             objectName: "transfersCard"
             visible: transfersColumn.height > 0
+            Glide { comes: true }
             anchors.left: composer.left
             anchors.right: composer.right
             anchors.bottom: waitLine.top
@@ -420,6 +450,7 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 width: parent.width - 24
+                Glides {}
                 Repeater {
                     model: TransferList
                     delegate: TransferItem {
@@ -439,14 +470,8 @@ Item {
             anchors.right: composer.right
             anchors.bottom: editBar.visible ? editBar.top : composer.top
             height: page.notesWait ? waitText.implicitHeight + 8 : 0
-            visible: height > 0
-            opacity: page.notesWait ? 1 : 0
-            clip: true
-            Behavior on height {
-                enabled: !Theme.reduceMotion && page.visible
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            visible: page.notesWait
+            Glide { comes: true }
             Txt {
                 id: waitText
                 objectName: "waitText"
@@ -466,6 +491,7 @@ Item {
         Item {
             id: editBar
             visible: page.editingId.length > 0
+            Glide { comes: true }
             anchors.left: composer.left
             anchors.right: composer.right
             anchors.bottom: composer.top
@@ -527,10 +553,12 @@ Item {
                 iconPath: Icons.attach
                 label: qsTr("Send files")
                 enabled: page.deviceId.length > 0
-                onClicked: filePicker.open()
+                onClicked: { filePicker.to = page.deviceId; filePicker.open() }
             }
             Flickable {
                 id: inputScroll
+                // Room for what reaches below the last line.
+                readonly property real below: Theme.belowLine(input.font.pixelSize)
                 opacity: page.canWrite ? 1 : 0.7
                 anchors.left: attachButton.right
                 anchors.leftMargin: 6
@@ -540,8 +568,8 @@ Item {
                 // A single line sits in the middle of the box.
                 anchors.topMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
-                contentHeight: input.contentHeight
+                anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2) - below
+                contentHeight: input.contentHeight + below
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 FieldArea {
@@ -567,8 +595,8 @@ Item {
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < inputScroll.contentY)
                             inputScroll.contentY = cursorRectangle.y
-                        else if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height)
-                            inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
+                        else if (cursorRectangle.y + cursorRectangle.height + inputScroll.below > inputScroll.contentY + inputScroll.height)
+                            inputScroll.contentY = cursorRectangle.y + cursorRectangle.height + inputScroll.below - inputScroll.height
                     }
                     hint: page.reason.length > 0 ? page.reason : qsTr("Note to %1").arg(page.name)
                 }
@@ -605,10 +633,10 @@ Item {
 
     // Files picked or dropped go to the device, as Send files on Home does;
     // each shows in the chat once it's through.
-    function sendFiles(urls) {
-        if (urls.length === 0 || deviceId.length === 0)
+    function sendFiles(urls, to) {
+        if (urls.length === 0 || to.length === 0)
             return
-        TransferList.send(deviceId, urls)
+        TransferList.send(to, urls)
         noteList.followLatest = true
     }
 
@@ -667,9 +695,11 @@ Item {
     FilePicker {
         id: filePicker
         what: "chat_files"
+        // The device it was opened for: the page can turn to another one meanwhile.
+        property string to: ""
         title: qsTr("Send files to %1").arg(page.name)
         fileMode: FileDialog.OpenFiles
-        onAccepted: page.sendFiles(selectedFiles.map(url => url.toString()))
+        onAccepted: page.sendFiles(selectedFiles.map(url => url.toString()), to)
     }
 
     DropArea {
@@ -679,7 +709,7 @@ Item {
         onEntered: (drag) => drag.accepted = drag.hasUrls
         onDropped: (drag) => {
             if (drag.hasUrls) {
-                page.sendFiles(drag.urls.map(url => url.toString()))
+                page.sendFiles(drag.urls.map(url => url.toString()), page.deviceId)
                 drag.accept(Qt.CopyAction)
             }
         }

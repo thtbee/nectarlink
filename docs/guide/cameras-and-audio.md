@@ -38,7 +38,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 #### Starting and Controlling the Webcam Stream
 
 1. Start the webcam from either side:
-   - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
+   - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**. While another phone is the webcam, it stays that, both the PC and the phone you started say so, and **Switch** on the PC's notification changes over. A phone the PC only asked by itself, for an app, gives way.
    - **From your PC**: Click **Phone as webcam** in the quick actions on the phone's Home, or open **Settings › Camera** and click **Start webcam**. The tile starts the source you chose last; its corner button (**Webcam source**) picks another and starts it, from the phone's camera or screen, a window on this PC, or a video file (see [Switching the source from Home](#switching-the-source-from-home)). For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the webcam from either your phone or your PC:
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
@@ -154,16 +154,31 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 
 Your phone's microphone can stand in for a PC microphone in calls, recordings and games.
 
-On Windows, set up a virtual audio cable once so other apps can hear the phone. In **Settings › Sound and media › Microphone for other apps**, choose **Set up**. NectarLink can download and install [VB-CABLE](https://vb-audio.com/Cable/), donationware from VB-Audio. Approve the Windows administrator prompt and restart your PC. If you already have the standard cable, choose **Manage** to use it.
+On Windows, set up a virtual audio cable once so other apps can hear the phone. In **Settings › Sound and media › Microphone for other apps**, choose **Set up**. NectarLink downloads [VB-CABLE](https://vb-audio.com/Cable/) from VB-Audio, checks that it's the package it knows and starts VB-Audio's setup. Approve the Windows administrator prompt, answer Windows if it asks about the driver, and restart your PC. If you already have the standard cable, choose **Manage** to use it.
+
+- **VB-CABLE is donationware by VB-Audio**, and all donations are welcome. Using it at work needs a [license from VB-Audio](https://vb-audio.com/Services/licensing.htm).
+- **Your speakers and microphone stay the default ones.** Windows can switch to the cable when it first appears, often after the restart. NectarLink switches back once, as long as it's running.
+- **On Windows on ARM**, or if the download doesn't work, install VB-CABLE yourself from VB-Audio's website and restart your PC. NectarLink finds it.
 
 1. On the PC, click **Mic** in **Phone controls** on the Home screen, or open **Settings › Sound and media** and click **Start** next to **Phone as microphone**.
 2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC on its page in the phone's **Settings › Your devices** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
 3. Pick the phone in the app that should hear it:
-   - **On Windows**, choose **NectarLink Microphone** in your call or recording app. Windows may add **(VB-Audio Virtual Cable)** or show **CABLE Output** or a name you chose. Check **Manage** for the current name. NectarLink sends the sound to **CABLE Input**. Keep your usual speakers as the Windows output because anything else sent to the cable goes to the microphone too.
-   - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings.
+   - **On Windows**, choose **NectarLink Microphone** in your call or recording app. Windows may add **(VB-Audio Virtual Cable)** or show **CABLE Output** or a name you chose. Check **Manage** for the current name. NectarLink sends the sound to **CABLE Input**. Keep your usual speakers as the Windows output because anything else sent to the cable goes to the microphone too. If the cable goes away while the microphone is on, NectarLink says so and plays into it again once it's back, never on your speakers instead.
+   - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings. With [Starting the microphone with your apps](#starting-the-microphone-with-your-apps) on, it's always there, as `NectarLink Phone Microphone`.
 4. Use **Microphone volume** to make it louder or quieter, and **Stop** on the PC or the phone to end it.
 
-To remove VB-CABLE, stop the microphone and choose **Manage › Remove**. Confirm and approve the Windows administrator prompt, then restart. This removes the cable for every app on the PC. If you have a different version, use Windows **Settings › Apps › Installed apps**.
+To remove a VB-CABLE that NectarLink installed, stop the microphone and choose **Manage › Remove VB-CABLE**. Confirm and approve the Windows administrator prompt, then restart. This removes the cable for every app on the PC, and the phone plays where it did before. One you installed yourself is removed in Windows **Settings › Apps › Installed apps**. Uninstalling NectarLink leaves VB-CABLE on the PC.
+
+#### Starting the Microphone with Your Apps
+
+On Windows and Linux, the phone's microphone can start by itself when an app opens the one it plays into: **NectarLink Microphone** or **CABLE Output** with VB-CABLE, or `NectarLink Phone Microphone` on Linux. Turn on **Start when an app opens the microphone** in PC **Settings › Sound and media** (off by default). It needs a virtual audio cable or virtual microphone as the **Output**, since apps can't record from speakers.
+
+- It starts once an app has recorded for two to three seconds, so a page that only asks for permission doesn't turn it on. Until the phone's microphone is on, the app hears silence.
+- It stops about ten seconds after the last app closes the microphone.
+- **The phone still decides.** It shows the same request as **Start**, and the microphone starts when you tap it, or right away with **Start the camera and microphone without asking** on for that PC (`Elevated`). The **Stop** notification and Android's microphone dot show as always.
+- A microphone you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the microphone and opens it anew.
+- It uses the first connected phone that allows its microphone, the same one **Start** in Settings asks. Bluetooth alone isn't enough.
+- An app that listens all the time, such as voice control, keeps the phone's microphone on while it's set to this one. Pick another microphone in that app, or as the system's default. Windows' own sound settings can count as an app too while they show the microphone's level.
 
 ### 5. Voice Recorder: Record on Phone, Save on PC
 

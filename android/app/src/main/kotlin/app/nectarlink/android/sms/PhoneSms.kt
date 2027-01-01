@@ -281,7 +281,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             Telephony.Sms.SUBSCRIPTION_ID,
         )
         val (selection, args) = page(Telephony.Sms.THREAD_ID, Telephony.Sms.DATE, thread, before)
-        return queryWithSim(Telephony.Sms.CONTENT_URI, columns, selection, args, "${Telephony.Sms.DATE} DESC")?.use { c ->
+        val found = queryWithSim(Telephony.Sms.CONTENT_URI, columns, selection, args, "${Telephony.Sms.DATE} DESC")
+        // No answer isn't "no texts": a PC would empty the conversation it shows.
+        return (found ?: throw ReadFailure.Failed("no answer")).use { c ->
             buildList {
                 while (size < limit && c.moveToNext()) {
                     val type = c.getInt(4)
@@ -300,7 +302,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                     )
                 }
             }
-        }.orEmpty()
+        }
     }
 
     /**

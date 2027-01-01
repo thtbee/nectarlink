@@ -16,11 +16,15 @@
 #
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
-#   --no-extras        Install the app only (no webcam or firewall setup)
+#   --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
 #   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
 #   --help             Show this
+#
+# What GitHub doesn't give, it takes from the project's own address:
+#
+#   curl -fsSL https://downloads.nectarlink.org/install.sh | sh
 #
 # NECTARLINK_ASSETS_DIR=/path takes the release files from a folder instead
 # of GitHub (for testing).
@@ -29,6 +33,8 @@
 # whole script has arrived before anything runs.
 
 REPO="thtbee/nectarlink"
+# The second place, with the same files (.github/scripts/second-place.py).
+SECOND="https://downloads.nectarlink.org"
 DATA_PORT=7718
 MDNS_PORT=5353
 LOCALSEND_PORT=53317
@@ -129,7 +135,7 @@ Installs NectarLink on Linux, with everything it needs.
 
 Options:
   --uninstall        Remove NectarLink and the system settings this added
-  --no-extras        Install the app only (no webcam or firewall setup)
+  --no-extras        Install the app only (no screen sharing, webcam or firewall setup)
   --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -298,12 +304,21 @@ fetch() {
     if [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
         cp "$NECTARLINK_ASSETS_DIR/${1##*/}" "$2"
     elif has curl; then
-        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"
+        # One that gives nothing for half a minute counts as not there.
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --speed-limit 1000 --speed-time 30 -o "$2" "$1"
     elif has wget; then
-        wget -q --https-only -O "$2" "$1"
+        wget -q --https-only --tries=3 --timeout=30 -O "$2" "$1"
     else
         fail "this needs curl or wget to download NectarLink." "Install one of them and run this again."
     fi
+}
+
+# Fetches the release's file $1 from GitHub, or from the second place.
+fetch_asset() {
+    fetch "$BASE_URL/$1" "$WORK/$1" && return 0
+    [ -z "${NECTARLINK_ASSETS_DIR:-}" ] || return 1
+    say "GitHub didn't give $1. Trying $SECOND."
+    fetch "$SECOND/v$VERSION/$1" "$WORK/$1"
 }
 
 find_release() {
@@ -317,9 +332,17 @@ find_release() {
             VERSION="${VERSION%-linux-"$ARCH".tar.gz}"
         done
     else
-        fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json" \
-            || fail "couldn't reach GitHub to find the latest release." "Check the internet connection and try again."
-        VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        VERSION=""
+        if fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json"; then
+            VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        fi
+        if [ -z "$VERSION" ]; then
+            say "GitHub didn't say. Asking $SECOND."
+            fetch "$SECOND/channels/stable.sig.json" "$WORK/stable.json" \
+                || fail "couldn't reach GitHub or $SECOND to find the latest release." "Check the internet connection and try again."
+            # The feed is JSON inside JSON, so its quotes have a backslash.
+            VERSION="$(sed -n 's/.*\\"version\\"[[:space:]]*:[[:space:]]*\\"\([0-9.]*\)\\".*/\1/p' "$WORK/stable.json" | head -n 1)"
+        fi
     fi
     [ -n "$VERSION" ] || fail "couldn't tell which version is the latest."
     BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
@@ -340,8 +363,8 @@ download() {
     else
         hint="If this release has no such file yet, try --package tarball."
     fi
-    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." "$hint"
-    fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
+    fetch_asset "$ASSET" || fail "couldn't download $ASSET." "$hint"
+    fetch_asset SHA256SUMS.txt || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"
     expected="$(while read -r sum name; do
@@ -364,7 +387,7 @@ install_tarball_dependencies() {
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
             xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxkbcommon-x11 libsm libice \
-            fuse3 openh264 libpulse libxtst libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
+            fuse3 openh264 libpulse libxtst libxi libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
             || note "$missing"
     elif has apt-get; then
         admin apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
@@ -421,8 +444,13 @@ install_app() {
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
+                # Installed, and it asks for a restart (102, 103), skipped a repository it couldn't reach (106)
+                # or a package's own script failed (107).
                 admin zypper --non-interactive install --allow-unsigned-rpm ${WANT_VERSION:+--oldpackage} "$INSTALL_DIR/$ASSET" \
-                    || fail "zypper couldn't install the package." "The messages above say why."
+                    || case $? in
+                        102 | 103 | 106 | 107) ;;
+                        *) fail "zypper couldn't install the package." "The messages above say why." ;;
+                    esac
             fi
             ;;
         tarball)
@@ -447,6 +475,32 @@ install_app() {
 # Whether the kernel can load modules here (not in most containers).
 can_load_modules() {
     [ -d "/lib/modules/$(uname -r)" ] && has modprobe
+}
+
+# The .deb and .rpm recommend these themselves; the tarball can't.
+setup_screen() {
+    [ "$PACKAGE" = tarball ] || return 0
+    step "This PC's screen on your other devices"
+    if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+        return 0
+    fi
+    if has pacman; then
+        admin pacman -S --needed --noconfirm gstreamer gst-plugins-base gst-plugin-pipewire || true
+    elif has apt-get; then
+        admin env DEBIAN_FRONTEND=noninteractive apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base \
+            gstreamer1.0-pipewire || true
+    elif has dnf; then
+        admin dnf install -y gstreamer1 gstreamer1-plugins-base pipewire-gstreamer || true
+    elif has zypper; then
+        admin zypper --non-interactive install gstreamer-utils gstreamer-plugins-base gstreamer-plugin-pipewire || true
+    fi
+    if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
+        good "Ready"
+    else
+        note "On Wayland, showing this PC's screen needs GStreamer's PipeWire plugin, which isn't installed."
+    fi
 }
 
 setup_webcam() {
@@ -567,7 +621,9 @@ ports_for() {
     esac
 }
 
-# Prints the commands that open (or with $1 = delete, close) the ports.
+# Prints the commands that open (with $1 = prepend) or close (delete) the ports.
+# In front of the rules that are there: the first that fits decides, and that
+# may be one that denies.
 ufw_rules() {
     for net in $PRIVATE_NETS fe80::/10; do
         for port in $(ports_for "$net"); do
@@ -582,13 +638,14 @@ ufw_rules() {
 firewalld_rules() {
     for zone in $ZONES; do
         for net in $PRIVATE_NETS fe80::/10; do
-            case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+            # IPv6 rules are refused where IPv6 is off, and then nothing comes in that way.
+            case "$net" in fe80::*) family=ipv6 may_fail=" || true" ;; *) family=ipv4 may_fail="" ;; esac
             for port in $(ports_for "$net"); do
                 for proto in tcp udp; do
-                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'$may_fail"
                 done
             done
-            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'$may_fail"
         done
     done
 }
@@ -632,15 +689,22 @@ firewall_kind() {
 }
 
 # Tells the app which ports were opened (it can't read the rules itself). Ones
-# noted before stay, on lines of their own, for the uninstaller to close.
+# noted before stay, on lines of their own, for the uninstaller to close. With
+# $1 = opening, before the first rule, all of them are such: if a step fails,
+# some may be open.
 remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
     dir="$(app_data)"
     opened="$(numbers "$OPEN_PORTS $IPV6_PORTS")"
+    noted_before="$(read_file "$dir/firewall_verified")"
+    if [ "$1" = opening ]; then
+        noted_before="$noted_before $opened"
+        opened=""
+    fi
     noted="$opened"
-    for port in $(numbers "$(read_file "$dir/firewall_verified")"); do
-        printf '%s\n' "$opened" | grep -qx "$port" || noted="$noted
-earlier $port"
+    for port in $(numbers "$noted_before"); do
+        printf '%s\n' "$opened" | grep -qx "$port" || noted="${noted:+$noted
+}earlier $port"
     done
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
@@ -659,21 +723,23 @@ setup_firewall() {
     case "$(firewall_kind)" in
         ufw)
             say "Opening NectarLink's ports to your local network only"
-            ufw_rules "" | while IFS= read -r rule; do
+            remember_firewall opening
+            ufw_rules prepend | while IFS= read -r rule; do
                 # IPv6 rules fail where ufw has IPv6 turned off; that's fine.
                 # shellcheck disable=SC2086
                 admin $rule || case "$rule" in *fe80::*) ;; *) exit 1 ;; esac
             done || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
             find_zones
+            remember_firewall opening
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
             admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         *)
@@ -829,11 +895,18 @@ uninstall() {
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
             /usr/share/icons/hicolor/*/apps/nectarlink.png \
-            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg \
+            /usr/share/plasma/plasmoids/org.nectarlink.phone && removed=1
+        # The folders the widget was in, when Plasma isn't here.
+        [ ! -d /usr/share/plasma/plasmoids ] \
+            || admin rmdir --ignore-fail-on-non-empty /usr/share/plasma/plasmoids /usr/share/plasma || true
     fi
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
-            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
+            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" \
+            "$user_share/plasma/plasmoids/org.nectarlink.phone" && removed=1
+        [ ! -d "$user_share/plasma/plasmoids" ] \
+            || run rmdir --ignore-fail-on-non-empty "$user_share/plasma/plasmoids" "$user_share/plasma" || true
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
     run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/applications/"nectarlink-app-*.desktop \
@@ -906,6 +979,7 @@ main() {
     find_release
     download
     install_app
+    setup_screen
     setup_webcam
     setup_input
     setup_firewall

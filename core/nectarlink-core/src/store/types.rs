@@ -179,7 +179,7 @@ impl QueueKind {
 }
 
 /// A device's queue drains in two lanes, each in the order it was queued:
-/// files one after another, and the small things (clipboard, links, alerts,
+/// files one after another (a paused one lets the others go), and the small things (clipboard, links, alerts,
 /// camera requests) alongside them, so a copied text never waits behind a
 /// large file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

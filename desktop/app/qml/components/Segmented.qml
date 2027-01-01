@@ -39,6 +39,9 @@ Rectangle {
 
     readonly property int singleHeight: Theme.fluent ? 32 : 36
     readonly property int itemHeight: singleHeight - 6
+    // Beside a label, both sides together. Graphite's capitals are wider than other themes'
+    // letters: closer together, and to their edges, a choice takes about the same room in all.
+    readonly property int labelRoom: Theme.monoLabels ? 18 : 26
     readonly property real maxInnerWidth: widthLimit > 0 ? Math.max(0, widthLimit - 6) : 0
     readonly property real unwrappedWidth: {
         let total = 0
@@ -67,48 +70,16 @@ Rectangle {
 
     Accessible.role: Accessible.PageTabList
 
-    // Sliding selection pill behind the segments.
-    Rectangle {
+    Marker {
         id: slideIndicator
         objectName: "segmentedHighlight"
-        visible: segmented.selectedItem !== null
-        // It slides on the snappy spring; at once the first time, when it
-        // wasn't anywhere yet.
-        property bool placed: false
-        readonly property bool slides: placed && !Theme.reduceMotion
-        function settle() { placed = width > 0 }
-        onWidthChanged: if (placed !== (width > 0)) Qt.callLater(slideIndicator.settle)
-        MotionSpring {
-            id: sideX
-            target: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
-            stiffness: Theme.springSnappy.stiffness
-            damping: Theme.springSnappy.damping
-            restDistance: 0.1
-            restSpeed: 5
-            enabled: slideIndicator.slides
-        }
-        MotionSpring {
-            id: sideY
-            target: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
-            stiffness: Theme.springSnappy.stiffness
-            damping: Theme.springSnappy.damping
-            restDistance: 0.1
-            restSpeed: 5
-            enabled: slideIndicator.slides
-        }
-        MotionSpring {
-            id: sideWidth
-            target: segmented.selectedItem ? segmented.selectedItem.width : 0
-            stiffness: Theme.springSnappy.stiffness
-            damping: Theme.springSnappy.damping
-            restDistance: 0.1
-            restSpeed: 5
-            enabled: slideIndicator.slides
-        }
-        x: sideX.value
-        y: sideY.value
-        width: sideWidth.value
-        height: segmented.selectedItem ? segmented.selectedItem.height : segmented.itemHeight
+        at: segmented.selectedItem && segmented.selectedItem.width > 0 ? {
+            key: segmented.selectedItem.index,
+            x: row.x + segmented.selectedItem.x,
+            y: row.y + segmented.selectedItem.y,
+            width: segmented.selectedItem.width,
+            height: segmented.selectedItem.height
+        } : null
         radius: Theme.graphite ? Math.max(2, Theme.radiusSm - 2) : Theme.pill(height)
         color: Theme.graphite
             ? Theme.surfaceContent
@@ -154,17 +125,14 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool selected: String(modelData.value) === segmented.value
-                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + 26
+                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + segmented.labelRoom
                 width: segmented.widthLimit > 0
                     ? Math.min(naturalWidth, segmented.maxInnerWidth)
                     : naturalWidth
                 height: segmented.itemHeight
                 activeFocusOnTab: true
-                scale: segMouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
-                Behavior on scale {
-                    enabled: !Theme.reduceMotion
-                    NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                }
+                scale: segMouse.pressed ? Theme.pressScale : 1.0
+                Lively on scale {}
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.label
                 Accessible.selected: selected
@@ -193,12 +161,14 @@ Rectangle {
                     id: label
                     objectName: "segmentedLabel"
                     anchors.centerIn: parent
-                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - 26))
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - segmented.labelRoom))
                     horizontalAlignment: Text.AlignHCenter
                     text: option.modelData.label
                     role: "label"
                     size: Theme.fluent ? 14 : Theme.typography.label.size
                     weight: Theme.fluent ? (option.selected ? 600 : 400) : Theme.typography.label.weight
+                    font.letterSpacing: overline ? 0.03 * scaledSize
+                        : (Theme.fluent || Theme.cjk || Theme.arabic ? 0 : spec.tracking * scaledSize)
                     color: option.selected
                         ? (Theme.graphite ? Theme.surface : (Theme.hive ? Theme.primaryContainerContent : Theme.surfaceContent))
                         : (segMouse.containsMouse ? Theme.surfaceContent : Theme.surfaceContentVariant)

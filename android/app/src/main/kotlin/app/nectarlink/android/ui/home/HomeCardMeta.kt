@@ -64,6 +64,7 @@ internal fun homeCardItemLabelRes(cardId: String, itemId: String): Int = when (c
         HomeCardItemIds.PEER_SEND_CLIPBOARD -> R.string.action_send_clipboard
         HomeCardItemIds.PEER_CHAT -> R.string.action_chat
         HomeCardItemIds.PEER_CONTROL -> R.string.peer_control
+        HomeCardItemIds.PEER_SCREEN -> R.string.see_screen
         else -> R.string.action_send_files
     }
     else -> pcActionLabel(itemId)

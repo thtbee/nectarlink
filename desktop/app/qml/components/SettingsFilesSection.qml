@@ -9,6 +9,7 @@ SettingsSection {
     required property SettingsLogic settingsLogic
     required property OnDemand receivedFolderPicker
     required property OnDemand recordingsFolderPicker
+    required property OnDemand phonesFolderPicker
     required property OnDemand folderSyncSheet
 
     settingsSection: "files"
@@ -37,6 +38,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -118,6 +120,46 @@ SettingsSection {
                             text: qsTranslate("SettingsPage", "Choose folder")
                             Accessible.name: qsTranslate("SettingsPage", "Choose where received files are saved")
                             onClicked: receivedFolderPicker.open()
+                        }
+                    }
+                }
+                // Out of the home folder, search tools don't go through the phone (#1835).
+                Divider {
+                    width: parent.width
+                    visible: phonesFolderRow.visible
+                }
+                ListRow {
+                    id: phonesFolderRow
+                    objectName: "phonesFolderRow"
+                    width: parent.width
+                    visible: Qt.platform.os === "linux"
+                    stackBelow: true
+                    iconPath: StrokeIcons.folder
+                    title: qsTranslate("SettingsPage", "Show the phones' folders in")
+                    description: Preferences.phonesFolderNeeds !== "" ? Preferences.phonesFolderNeeds
+                        : Preferences.phonesFolderUnavailable
+                        ? qsTranslate("SettingsPage", "The folder you chose isn't available, so the phones' folders are in %1 for now.").arg(Preferences.phonesFolder)
+                        : Preferences.phonesFolderIsDefault
+                        ? qsTranslate("SettingsPage", "%1. If search tools keep reading the phone, choose a folder outside your home folder.").arg(Preferences.phonesFolder)
+                        : Preferences.phonesFolder
+                    Row {
+                        spacing: 8
+                        Button {
+                            objectName: "resetPhonesFolder"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Preferences.phonesFolderIsDefault
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Reset to default")
+                            onClicked: Preferences.resetPhonesFolder()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Choose folder")
+                            Accessible.name: qsTranslate("SettingsPage", "Choose where the phones' folders are shown")
+                            onClicked: phonesFolderPicker.open()
                         }
                     }
                 }
@@ -206,6 +248,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.folder
@@ -235,11 +278,11 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.folderSyncRuleCount
+                    model: SyncModel { rows: page.folderSyncRules.map(r => r.id) }
                     delegate: Column {
                         id: syncRuleDelegate
-                        required property int index
-                        readonly property var rule: page.folderSyncRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.folderSyncRules.find(r => r.id === rid) || ({})
                         // What its last sync left undone, or why it's paused.
                         readonly property var note: page.folderSyncNotes[rule.id] || ({})
                         width: parent.width

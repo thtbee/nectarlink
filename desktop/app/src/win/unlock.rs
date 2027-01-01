@@ -4,7 +4,7 @@
 //! half on Windows:
 //!
 //! - registers the credential provider (`nectarlink_credprov.dll`, next to the
-//!   app in Program Files) when the user turns it on, with one administrator
+//!   app) when the user turns it on, with one administrator
 //!   prompt, and removes it when it's off;
 //! - serves the unlock pipe the provider asks on: only SYSTEM can open it, only
 //!   LogonUI in this session is answered, and only while the session is locked;
@@ -108,6 +108,8 @@ pub use pipe::*;
 pub use session::*;
 pub use setup::*;
 
+use crate::platform::unlock_users;
+
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
 /// `WTS_SESSIONSTATE_LOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
@@ -166,7 +168,7 @@ pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal
     let mut starts = PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner());
     if locked_out || !may_start(&mut starts, now) {
         tracing::info!(locked_out, "unlock: a phone asks too often");
-        return Err(FromPhoneRefusal::NotReady);
+        return Err(FromPhoneRefusal::TooOften);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
     Ok(())
@@ -220,6 +222,9 @@ pub enum Enrolled {
     /// The phone can't keep keys behind a strong biometric (Android 11+ and a
     /// Class 3 fingerprint or face), so it doesn't offer it (#578).
     NoBiometric,
+    /// The sign-in part and its key are gone from Windows, as after another account turned
+    /// its unlock off: turning the switch off and on puts them back.
+    NotRegistered,
     Failed,
 }
 
@@ -248,9 +253,12 @@ pub async fn enroll(phone: DeviceId, password: String) -> Enrolled {
     };
     // Sealed so only SYSTEM (the credential provider) can open it: from here on
     // this app only ever holds that, never the password.
-    let sealed = machine_public_key()
-        .ok_or_else(|| "no unlock key; turn it on again".to_owned())
-        .and_then(|public| system_seal::seal(&public, &sid, &bytes));
+    let Some(public) = machine_public_key() else {
+        wire::wipe(&mut bytes);
+        tracing::warn!("no unlock key; turn it on again");
+        return Enrolled::NotRegistered;
+    };
+    let sealed = system_seal::seal(&public, &sid, &bytes);
     wire::wipe(&mut bytes);
     let secret = match sealed {
         Ok(sealed) => Secret::new(sealed),

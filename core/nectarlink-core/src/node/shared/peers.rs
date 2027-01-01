@@ -183,7 +183,8 @@ impl Shared {
             .filter(|(name, default)| toggles.get(*name).copied().unwrap_or(*default))
             .map(|(name, _)| (*name).to_owned())
             .collect();
-        let update = HelloUpdate { allows: Some(allows), ..Default::default() };
+        let update =
+            HelloUpdate { allows: Some(allows), usb_only: Some(self.usb_only()), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             let _ = session.send(env).await;
         }
@@ -244,24 +245,25 @@ impl Shared {
         }
     }
 
-    /// Stores a newly paired device and starts keeping it connected. `account` tells it
-    /// from other accounts on the same computer (`PairConfirmed::account`).
+    /// Stores a newly paired device and starts keeping it connected. `place` tells it
+    /// from other accounts on the same computer, and from other computers with a copy of
+    /// its system.
     pub async fn complete_pairing(
         self: &Arc<Self>,
         peer: DeviceId,
         info: DeviceInfo,
-        account: Option<&str>,
+        place: &Place,
     ) -> Result<()> {
         let info = info.sanitized();
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
         // move its history and queue to the new pairing and forget the old one. Only the
-        // install ID and the account decide; same-name devices (two family phones) stay
-        // separate. All in one step: if storing the new pairing fails, the old one is
+        // install ID, the account and the computer decide; same-name devices (two family
+        // phones) stay separate. All in one step: if storing the new pairing fails, the old one is
         // untouched.
         let online_peers: Vec<DeviceId> = self.live_sessions().into_iter().map(|s| s.peer).collect();
-        let replaced = self.store.upsert_peer_skipping(&peer, &info, account, paired_at, &online_peers)?;
+        let replaced = self.store.upsert_peer_skipping(&peer, &info, place, paired_at, &online_peers)?;
         for old in replaced {
             let _ = self.store.reassign_timeline(&old, &peer);
             let _ = self.store.reassign_send_queue_peer(&old, &peer);
@@ -437,6 +439,7 @@ impl Shared {
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.cable_only_there).remove(peer);
+        lock(&self.go_along).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
@@ -445,6 +448,7 @@ impl Shared {
         // The session was taken out above, so `on_session_end` leaves this
         // here: a one-time "show my screen", say, must not outlive the pairing.
         self.forget_session_state(peer);
+        self.secure_desktop.on_peer_forgotten(peer);
         self.proximity.forget(peer);
         lock(&self.storage).forget_saves(peer);
         self.deck.forget_peer(peer);

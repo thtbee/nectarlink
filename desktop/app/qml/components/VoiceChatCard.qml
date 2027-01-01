@@ -9,12 +9,16 @@ Card {
     id: card
 
     readonly property var chats: { try { return JSON.parse(PhoneCall.voiceChats) } catch (e) { return [] } }
+    SyncModel { id: chatModel }
+    readonly property var offered: !here && status === "ready" ? chats : []
+    onOfferedChanged: chatModel.sync(offered.map(c => ({ id: c.package, name: c.name })))
     readonly property bool here: PhoneCall.voiceChat.length > 0
     readonly property string status: PhoneCall.voiceChatStatus
 
     Column {
         width: parent.width
         spacing: 10
+        Glides {}
 
         Txt { text: qsTr("Voice chats"); role: "label"; muted: true }
 
@@ -43,10 +47,11 @@ Card {
         }
 
         Repeater {
-            model: !card.here && card.status === "ready" ? card.chats : []
+            model: chatModel
             delegate: Item {
                 id: chat
-                required property var modelData
+                required property string json
+                readonly property var entry: JSON.parse(json)
                 width: parent.width
                 height: move.height
                 Txt {
@@ -54,7 +59,7 @@ Card {
                     anchors.right: move.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: chat.modelData.name
+                    text: chat.entry.name
                     elide: Text.ElideRight
                 }
                 Button {
@@ -63,8 +68,8 @@ Card {
                     size: "sm"
                     variant: "tonal"
                     text: qsTr("On PC")
-                    Accessible.name: qsTr("Move %1 to this PC").arg(chat.modelData.name)
-                    onClicked: PhoneCall.moveVoiceChat(chat.modelData.package)
+                    Accessible.name: qsTr("Move %1 to this PC").arg(chat.entry.name)
+                    onClicked: PhoneCall.moveVoiceChat(chat.entry.id)
                 }
             }
         }

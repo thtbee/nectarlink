@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+use std::io::Read as _;
+
 use super::*;
 
 /// `rel_path` inside a rule's `folder`. Sync never gets this far for a folder
@@ -232,6 +234,8 @@ pub(super) struct PhoneNow<'a> {
     /// Each folder's entries by [`sync_key`] of their name, and until when
     /// they're good enough.
     seen: HashMap<String, (HashMap<String, PhoneEntry>, Instant)>,
+    /// When each folder was last sure to be there ([`Self::has_folder`]).
+    there: HashMap<String, Instant>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,7 +247,7 @@ enum PhoneEntry {
 
 impl<'a> PhoneNow<'a> {
     pub(super) fn new(node: &'a Node, peer: DeviceId, folder: &'a str) -> Self {
-        Self { node, peer, folder, seen: HashMap::new() }
+        Self { node, peer, folder, seen: HashMap::new(), there: HashMap::new() }
     }
 
     /// The entries of `rel_dir`. A folder that isn't there has none.
@@ -273,6 +277,23 @@ impl<'a> PhoneNow<'a> {
             self.seen.insert(key.clone(), (entries, Instant::now() + good_for));
         }
         self.seen.get_mut(&key).map(|(entries, _)| entries).ok_or_else(|| "not listed".into())
+    }
+
+    /// Has the phone make `rel_dir` if it isn't there. Whether it can be: not on a card that was
+    /// pulled out since the pass began. Asked once a second for a folder many files go to, as the
+    /// phone tells every device about it.
+    pub(super) async fn has_folder(&mut self, rel_dir: &str) -> bool {
+        const SURE_FOR: Duration = Duration::from_secs(1);
+        if self.there.get(rel_dir).is_some_and(|at| at.elapsed() < SURE_FOR) {
+            return true;
+        }
+        let made = self.node.storage_mkdir(self.peer, join_phone_path(self.folder, rel_dir)).await;
+        // Anything else that's wrong shows when the file is sent.
+        let there = !matches!(made, Err(nectarlink_core::Error::NotFound));
+        if there {
+            self.there.insert(rel_dir.to_owned(), Instant::now());
+        }
+        there
     }
 
     /// Whether the phone's `rel_path` is still what the pass listed: that
@@ -314,6 +335,7 @@ pub(super) async fn hash_phone_file(
     let mut read = 0u64;
     while let Some(chunk) = recv.read_chunk(STREAM_CHUNK_SIZE).await.map_err(|e| e.to_string())? {
         read = read.saturating_add(chunk.len() as u64);
+        SYNC.moved();
         hasher.update(&chunk);
     }
     if meta.length != meta.size || read != meta.size {
@@ -380,7 +402,17 @@ pub(super) async fn fetch_phone_file(
         f.sync_all().ok()?;
         let len = f.metadata().ok()?.len();
         let mut disk_hasher = blake3::Hasher::new();
-        std::io::copy(&mut f, &mut disk_hasher).ok()?;
+        let mut piece = vec![0; 1024 * 1024];
+        loop {
+            match f.read(&mut piece) {
+                Ok(0) => break,
+                Ok(read) => disk_hasher.update(&piece[..read]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return None,
+            };
+            // A big one takes minutes on a slow disk, and all of it would come again.
+            SYNC.moved();
+        }
         Some((len, disk_hasher.finalize()))
     })
     .await

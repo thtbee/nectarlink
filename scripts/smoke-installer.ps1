@@ -109,8 +109,8 @@ Check "the firewall lets phones in" ([bool](FirewallRule))
 Check "license notices are included" ((Get-Item (Join-Path $dir 'THIRD-PARTY-NOTICES.txt')).Length -gt 100KB)
 $task = UpdateTask
 Check "the update task is registered" ($null -ne $task)
-$updater = (Get-ItemProperty 'HKLM:\Software\Nectarlink').Updater
-Check "the updater is in a folder of its own" ((Test-Path $updater) -and (Split-Path $updater) -eq (Join-Path $dir 'updater'))
+$updater = Join-Path $dir 'updater\nectarlink-updater.exe'
+Check "the updater is in a folder of its own" (Test-Path $updater)
 Check "the update task runs the updater as SYSTEM" (
     $task.Definition.Principal.UserId -match '^(SYSTEM|S-1-5-18|NT AUTHORITY\\SYSTEM)$' -and
     $task.Definition.Actions.Item(1).Path.Trim('"') -eq $updater -and
@@ -174,6 +174,8 @@ Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
 Check "the app quits when asked" ($app.WaitForExit(15000))
 Check "it shut down cleanly" ($app.ExitCode -eq 0)
 
+# As the app leaves it beside a download (updater/download.rs).
+Set-Content (Join-Path $shared 'updates\update.sig.json') '{}'
 Write-Host "Uninstalling"
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
 # The uninstaller runs from a copy in %TEMP%, so it returns before it's done.

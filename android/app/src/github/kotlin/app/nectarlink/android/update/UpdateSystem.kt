@@ -18,6 +18,7 @@ import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.core.FfiQueueStatus
@@ -31,8 +32,11 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The network a download would use now, as far as it reaches the internet. */
-internal enum class UpdateNetwork { None, Metered, Unmetered }
+/**
+ * The network a download would use now. [Unchecked]: there's one, but Android didn't reach the
+ * internet through it. That's also so on a working network that blocks the address Android asks.
+ */
+internal enum class UpdateNetwork { None, Unchecked, Metered, Unmetered }
 
 /** What [AppUpdater] needs from the phone, the network and the rest of the app; tests give their own. */
 internal interface UpdateSystem {
@@ -52,8 +56,10 @@ internal interface UpdateSystem {
     /**
      * A connection for `url`, asking for the bytes from `from` on when that's past 0,
      * and only if it changed from `etag` when there's one (a 304 answers otherwise).
+     * [direct]: for the project's own address, whose redirects aren't followed. It gives up on
+     * connecting sooner, as GitHub has the same.
      */
-    fun connect(url: String, from: Long = 0, etag: String? = null): HttpURLConnection
+    fun connect(url: String, from: Long = 0, etag: String? = null, direct: Boolean = false): HttpURLConnection
 
     /** The feed inside a signed one, or null when its signatures don't hold. */
     fun openFeed(signed: ByteArray): String?
@@ -79,13 +85,13 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
     override fun now(): Long = System.currentTimeMillis()
     override suspend fun pause(ms: Long) = delay(ms)
 
-    override fun connect(url: String, from: Long, etag: String?): HttpURLConnection {
+    override fun connect(url: String, from: Long, etag: String?, direct: Boolean): HttpURLConnection {
         if (!url.startsWith("https://")) throw IOException("only https")
         return (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
+            connectTimeout = if (direct) 8_000 else 15_000
             // A stalled connection fails soon, so the download resumes on a fresh one.
             readTimeout = 20_000
-            instanceFollowRedirects = true
+            instanceFollowRedirects = !direct
             setRequestProperty("User-Agent", "Nectarlink/${BuildConfig.VERSION_NAME} (Android)")
             setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream")
             if (from > 0) setRequestProperty("Range", "bytes=$from-")
@@ -105,7 +111,8 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return UpdateNetwork.None
         val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return UpdateNetwork.None
         return when {
-            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> UpdateNetwork.None
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> UpdateNetwork.None
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> UpdateNetwork.Unchecked
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) -> UpdateNetwork.Unmetered
             else -> UpdateNetwork.Metered
         }
@@ -114,6 +121,8 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
     override fun inUse(): Boolean {
         if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return true
         if (MirrorService.session.value.active || AppWindows.anyOpen() || MicService.streaming.value != null) return true
+        // Another phone or tablet sees this one's screen: after an update somebody would have to allow it again.
+        if (PhoneScreenShare.state.value.shown != null) return true
         if (WebcamService.session.value.let { it.active || it.connecting }) return true
         if (RecorderService.session.value.active || CallAudioService.isCarrying()) return true
         // Not `core.busy`: that also counts what waits for a PC that's off, which can be days.

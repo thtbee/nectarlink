@@ -28,7 +28,7 @@ mod fake {
         installed,
         open::{OPEN_ARG, UPDATED_ARG},
         result::{self, Outcome},
-        shared, swap, tasks, test_feed, watch,
+        service, shared, swap, tasks, test_feed, watch,
         win::update_off,
     };
 
@@ -46,6 +46,8 @@ mod fake {
         std::fs::read_to_string(dir().join("version.txt")).unwrap_or_default().trim().to_owned()
     }
 
+    // The updater goes on after this ended, as after the app.
+    #[allow(clippy::zombie_processes)]
     pub fn main() -> ExitCode {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -56,8 +58,14 @@ mod fake {
             }
             ["--trial", "--data-dir", data] => trial(Path::new(data)),
             ["--can-use-data"] => ExitCode::from(behaviour("data").parse().unwrap_or(0)),
-            // `--update-service`: what the task of a version without the updater runs.
-            ["--uninstall" | "--quit" | "--update-service", ..] => ExitCode::SUCCESS,
+            ["--uninstall" | "--quit", ..] => ExitCode::SUCCESS,
+            // What the task of a version without the updater runs: a newer app starts the updater.
+            ["--update-service"] => {
+                if let Some(updater) = installed::in_use(&dir()) {
+                    Command::new(updater).arg(service::SERVICE_ARG).spawn().unwrap();
+                }
+                ExitCode::SUCCESS
+            }
             [update_off::SET_UP_ARG] => set_up_choices(),
             ["--update"] => update(),
             _ => run(&args),

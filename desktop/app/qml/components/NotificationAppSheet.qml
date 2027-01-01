@@ -11,6 +11,10 @@ Sheet {
     property string rule: "show"
     // The app has a version for this PC, so "Not when open on PC" is offered.
     property bool onPc: false
+    // Its pop-ups are NectarLink's own (OwnPopups).
+    readonly property bool ownPopups: {
+        try { return JSON.parse(NotificationList.apps).some(a => a.app === appSheet.app && a.ownPopups === true) } catch (e) { return false }
+    }
     property string noteTitle: ""
     property string noteText: ""
     cardWidth: 420
@@ -116,9 +120,22 @@ Sheet {
                     ? qsTr("Shown in feed without pop-ups.")
                   : appSheet.rule === "notWhenOpen"
                     ? qsTr("No pop-ups while %1 is open on this PC.").arg(appSheet.appName)
+                    : appSheet.ownPopups && OwnPopups.whyNot.length === 0
+                      ? qsTr("Shown in feed and as NectarLink's own pop-ups.")
                     : Qt.platform.os === "windows"
                       ? qsTr("Shown in feed and as Windows pop-ups.")
                       : qsTr("Shown in feed and as desktop pop-ups.")
+        }
+        ListRow {
+            width: parent.width
+            visible: OwnPopups.whyNot.length === 0 && appSheet.rule !== "hidden" && appSheet.rule !== "quiet"
+            title: qsTranslate("SettingsPage", "Pop-ups that stay")
+            Toggle {
+                objectName: "ownPopupsToggle"
+                label: qsTranslate("SettingsPage", "Pop-ups that stay")
+                checked: appSheet.ownPopups
+                onToggled: (on) => NotificationList.setOwnPopups(appSheet.app, on)
+            }
         }
         Row {
             anchors.right: parent.right

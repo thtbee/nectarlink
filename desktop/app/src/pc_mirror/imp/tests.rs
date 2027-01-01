@@ -22,6 +22,7 @@ fn screen_request() -> MirrorStart {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     }
 }
 
@@ -1089,6 +1090,45 @@ fn wayland_capture_can_return_to_pipewire_without_looping() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn gamescopes_screen_is_never_read_through_opengl() {
+    let mut tried = vec![WaylandCaptureMode::PipeWire];
+    while let Some(next) = tried.last().unwrap().gamescope_fallback() {
+        tried.push(next);
+    }
+    assert_eq!(tried, [WaylandCaptureMode::PipeWire, WaylandCaptureMode::RetryPipeWire]);
+}
+
+/// Gamescope's capture is asked to end first (#1890): one that doesn't is still gone in the end.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_capture_is_asked_to_end_before_it_is_killed() {
+    use std::io::Read;
+    // Up once it has written a byte: its `trap` is in place then.
+    let start = |script: &str| {
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdout.as_mut().unwrap().read_exact(&mut [0; 1]).unwrap();
+        child
+    };
+    let mut willing = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Asked);
+    assert!(willing.wait().unwrap().success(), "it ended by itself");
+    assert_eq!(end_pipeline(&mut willing, true), PipelineEnd::Already);
+
+    let mut stuck = start("trap '' INT; echo; exec sleep 30");
+    assert_eq!(end_pipeline(&mut stuck, true), PipelineEnd::Killed);
+    assert!(stuck.try_wait().unwrap().is_some());
+
+    let mut elsewhere = start("trap 'exit 0' INT; echo; while :; do sleep 0.01; done");
+    assert_eq!(end_pipeline(&mut elsewhere, false), PipelineEnd::Killed, "a portal's, as before");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn the_drawn_pointer_shows_while_it_moves() {
     let mut pointer = DrawnPointer::default();
     let start = Instant::now();
@@ -1105,6 +1145,29 @@ fn the_drawn_pointer_shows_while_it_moves() {
     let still = start + DrawnPointer::HIDE_AFTER;
     assert_eq!(pointer.place(Some(((640, 400), screen)), dst, still), None);
     assert_eq!(pointer.place(Some(((1279, 799), screen)), dst, still), Some((639, 399)));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_drawn_pointer_is_large_enough_for_a_phone() {
+    assert_eq!([(2560, 1440), (1920, 1080), (1280, 720), (854, 480)].map(pointer_scale), [4, 3, 2, 1]);
+    assert_eq!(pointer_scale((320, 200)), 1);
+    // The pixels drawn, as a box from the tip.
+    let drawn = |scale| {
+        let mut frame = vec![7u8; 100 * 80 * 4];
+        draw_cursor_pointer(&mut frame, 100, 80, (5, 6), scale);
+        let changed: Vec<_> =
+            (0..100 * 80).filter(|i| frame[i * 4] != 7).map(|i| (i % 100, i / 100)).collect();
+        let far = |side: fn(&(usize, usize)) -> usize| changed.iter().map(side).max().unwrap() + 1;
+        assert!(changed.contains(&(5, 6)), "the tip is where the pointer is");
+        (far(|p| p.0) - 5, far(|p| p.1) - 6)
+    };
+    assert_eq!(drawn(1), (10, 14));
+    assert_eq!(drawn(4), (40, 56));
+    // Half out of the picture: cut off, not wrapped or out of bounds.
+    let mut frame = vec![0u8; 100 * 80 * 4];
+    draw_cursor_pointer(&mut frame, 100, 80, (95, 75), 4);
+    draw_cursor_pointer(&mut frame, 100, 80, (-10, -10), 4);
 }
 
 #[cfg(target_os = "linux")]
@@ -1764,6 +1827,16 @@ fn says_why_a_phones_input_is_not_applied() {
     assert_eq!(input_refusal(Some(&session(|s| s.window = Some("w".into()))), &viewer), Some("window"));
     assert_eq!(input_refusal(Some(&session(|s| s.camera = true)), &viewer), Some("camera"));
     assert_eq!(input_refusal(Some(&session(|s| s.video_ready = false)), &viewer), Some("video_not_ready"));
+    #[cfg(target_os = "linux")]
+    {
+        let shared = |s: &mut ActiveSession| s.wayland = Some(WaylandSelection::default());
+        assert_eq!(input_refusal(Some(&session(shared)), &viewer), None);
+        // One window, or a viewer's monitor, from the portal: taps, keys and the pen.
+        let window = |s: &mut ActiveSession| {
+            s.wayland = Some(WaylandSelection { view_only: true, ..WaylandSelection::default() });
+        };
+        assert_eq!(input_refusal(Some(&session(window)), &viewer), Some("view_only"));
+    }
 }
 
 /// The laptop asks again every few seconds, and the phone turns meanwhile.

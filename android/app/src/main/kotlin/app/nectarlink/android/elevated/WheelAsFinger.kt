@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Whether a PC's wheel and touchpad scroll this phone's apps as a finger does ([WheelFinger]). On by default. */
+/**
+ * Whether a PC's wheel and touchpad scroll this phone's apps as a finger does ([WheelFinger]).
+ * Off by default: Android's own wheel is smoother in apps (#1857).
+ */
 internal object WheelAsFinger {
     const val PREFS = "wheel_as_finger"
     const val ENABLED = "enabled"
@@ -19,7 +22,7 @@ internal object WheelAsFinger {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun flow(context: Context): MutableStateFlow<Boolean> = current ?: synchronized(this) {
-        current ?: MutableStateFlow(prefs(context).getBoolean(ENABLED, true)).also { current = it }
+        current ?: MutableStateFlow(prefs(context).getBoolean(ENABLED, false)).also { current = it }
     }
 
     fun enabled(context: Context): StateFlow<Boolean> = flow(context).asStateFlow()

@@ -157,7 +157,9 @@ and `pair.ring` (the other device's battery, and ringing it),
 `pair.clipboard`, `pair.files` and `pair.links` (sending it the clipboard,
 files and links), and `pair.control` (this device as the other one's
 touchpad and keyboard: it offers `input.inject`, with Elevated there, and
-lets this one in with its `remote_input` toggle). Their requirements name the other device (`Peer`) and
+lets this one in with its `remote_input` toggle), and `pair.screen` (the
+other one's screen here: it offers `mirror.capture.phone` and this device
+`mirror.view.phone`; its user answers each time). Their requirements name the other device (`Peer`) and
 this one (`Here`) rather than a role. Every other pair has them
 Unsupported, as two Android devices have the PC features.
 
@@ -182,11 +184,11 @@ a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 
-`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 29 per-device
-policy toggles — 18 on by default (`notifications`, `messages`, `calls`,
+`DEVICE_TOGGLES` (`core/nectarlink-core/src/features/mod.rs`) defines 30 per-device
+policy toggles — 19 on by default (`notifications`, `messages`, `calls`,
 `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`,
 `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`,
-`webcam`, `mic`, `wifi_share`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
+`phone_screen`, `webcam`, `mic`, `wifi_share`) and 11 off by default (`storage`, `pc_mirror`, `pc_camera`, `pc_screen`,
 `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup`,
 `contacts_backup`). Toggles are this device's
 local policy settings for a peer (distinct from wire capabilities in

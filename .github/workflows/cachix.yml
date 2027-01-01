@@ -34,10 +34,13 @@ concurrency:
 jobs:
   push:
     name: Build and push to Cachix
-    # After a Release or Nightly run that passed; by hand for a given ref.
+    # After a Release or Nightly run that passed; by hand for a given ref. A Nightly
+    # can also fail after it's published (the second place): then its tag is there, and
+    # without one the steps below push nothing.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.event.workflow_run.conclusion == 'success' ||
+      (github.event.workflow_run.name == 'Nightly' && github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

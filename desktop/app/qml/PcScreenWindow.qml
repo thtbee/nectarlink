@@ -48,10 +48,12 @@ Window {
         onTriggered: win.localNotice = ""
     }
 
+    Component.onCompleted: placement.opensAt(width, height)
     visible: true
     title: [deviceName.length > 0 ? qsTranslate("MirrorWindow", "%1 · NectarLink").arg(deviceName) : "NectarLink",
             info.recording === true ? qsTranslate("MirrorWindow", "Recording") : ""].filter(t => t.length > 0).join(" · ")
-    color: "black"
+    // Beside a picture in a window whose size isn't ours, the theme shows; a full screen is black.
+    color: Qt.platform.os === "linux" && placement.given && !fullscreen && showing ? Theme.surface : "black"
     minimumWidth: 480
     minimumHeight: 300 + strip
     width: 1120
@@ -212,7 +214,13 @@ Window {
     property bool settingSize: false
     property real lastWidth: 0
     property real lastHeight: 0
-    WindowPlacement { id: placement }
+    WindowPlacement {
+        id: placement
+        window: win
+        view: video
+        // Out of its tile, it takes the picture's shape again.
+        onReleasedChanged: if (released && win.sized) shapeTimer.restart()
+    }
     function placeOnScreen(px, py, w, h) {
         const spot = placement.spot(px, py, w, h, Qt.application.screens, Screen)
         x = spot.x
@@ -228,20 +236,25 @@ Window {
         const least = Math.max(minimumWidth, (minimumHeight - strip) * shape)
         const picture = Math.min(Math.max(wanted, least), roomW, roomH * shape)
         settingSize = true
-        width = Math.max(minimumWidth, Math.round(picture))
-        height = Math.max(minimumHeight, Math.round(picture / shape) + strip)
+        placement.resize(Math.max(minimumWidth, Math.round(picture)),
+                         Math.max(minimumHeight, Math.round(picture / shape) + strip))
         lastWidth = width
         lastHeight = height
         Qt.callLater(() => { win.settingSize = false })
     }
     function rememberGeometry() {
-        if (visibility !== Window.Maximized && visibility !== Window.Minimized)
+        if (!placement.isGiven() && visibility !== Window.Minimized)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
     }
     onFrameChanged: {
         if (frame.width <= 0 || frame.height <= 0)
             return
-        if (!sized) {
+        if (!sized && placement.keepsSize()) {
+            // Tiled or maximized since it opened: it stays as it is.
+            lastWidth = width
+            lastHeight = height
+            sized = true
+        } else if (!sized) {
             const saved = info.savedWidth || 0
             const room = Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
             // Never wider than the picture is, which would only blur it.
@@ -250,7 +263,7 @@ Window {
                     && info.savedY !== null && info.savedY !== undefined)
                 placeOnScreen(info.savedX, info.savedY, width, height)
             sized = true
-        } else if (visibility !== Window.Maximized && !fullscreenGeometry) {
+        } else if (!placement.keepsSize() && !fullscreenGeometry) {
             // Another of its screens, in another shape: as large as the one before,
             // so a wide one after an upright one isn't tiny.
             const shape = frame.width / frame.height
@@ -267,11 +280,20 @@ Window {
         id: shapeTimer
         interval: 250
         onTriggered: {
-            if (win.visibility === Window.Maximized || win.fullscreenGeometry || win.frame.height <= 0)
+            if (win.fullscreenGeometry || win.frame.height <= 0)
                 return
+            if (placement.keepsSize()) {
+                win.lastWidth = win.width
+                win.lastHeight = win.height
+                return
+            }
             const byWidth = Math.abs(win.width - win.lastWidth) / Math.max(1, win.lastWidth)
                 >= Math.abs(win.height - win.lastHeight) / Math.max(1, win.lastHeight)
-            win.fitPicture(byWidth ? win.width : (win.height - win.strip) * win.frame.width / win.frame.height)
+            const shape = win.frame.width / win.frame.height
+            const released = placement.released
+            placement.released = false
+            win.fitPicture(released ? Math.sqrt(win.width * (win.height - win.strip) * shape)
+                                    : byWidth ? win.width : (win.height - win.strip) * shape)
             win.rememberGeometry()
         }
     }
@@ -363,22 +385,42 @@ Window {
         floating: true
         z: 21
         x: (parent.width - width) / 2
-        y: win.barDown ? 0 : -height
+        y: barPlace.value
+        // One picture on its way; the video under it stays as it is.
+        layer.enabled: barPlace.running
+        layer.smooth: true
         width: implicitWidth
         height: implicitHeight
         visible: win.fullscreen && win.showing && y > -height
         win: win
         onMenuRequested: (from, byKeyboard) => menu.open(from, byKeyboard)
-        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
+    }
+    MotionSpring {
+        id: barPlace
+        target: win.barDown ? 0 : -floatingBar.height
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
     }
     // The same one notice, clear of the other PC's taskbar.
     Rectangle {
+        id: fullscreenNoticePill
         objectName: "pcScreenFullscreenNotice"
         z: 16
-        visible: win.fullscreen && win.notice.length > 0
+        readonly property bool wanted: win.fullscreen && win.notice.length > 0
+        // What it says as it goes.
+        property string said: ""
+        Connections {
+            target: win
+            function onNoticeChanged() { if (win.notice.length > 0) fullscreenNoticePill.said = win.notice }
+        }
+        visible: wanted || opacity > 0
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 72 + (copyHint.visible ? copyHint.height + 12 : 0)
+        anchors.bottomMargin: 72 + (copyHint.wanted ? copyHint.height + 12 : 0)
         width: Math.min(parent.width - 48, fullscreenNotice.implicitWidth + 32)
         height: 34
         radius: Theme.pill(height)
@@ -391,7 +433,7 @@ Window {
             width: Math.min(implicitWidth, parent.width - 32)
             role: "body"
             color: "white"
-            text: win.notice
+            text: win.notice || fullscreenNoticePill.said
         }
     }
 
@@ -421,7 +463,11 @@ Window {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 72
-        visible: win.pc.copyHint === true && win.showing && !win.dark
+        readonly property bool wanted: win.pc.copyHint === true && win.showing && !win.dark
+        visible: wanted || opacity > 0
+        enabled: wanted
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { enabled: !Theme.reduceMotion && !win.dark; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         win: win
     }
 

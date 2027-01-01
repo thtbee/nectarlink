@@ -13,6 +13,7 @@ import androidx.annotation.StringRes
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +91,8 @@ class PowerTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        // NectarLink's own switches are for whoever holds the phone, as its screens are.
+        if (PcInput.answeredByPc(this)) return
         when (PowerTile.tap(on = isOn())) {
             PowerTile.Tap.QUIT -> whenUnlocked { app.quitApp() }
             PowerTile.Tap.START -> start()

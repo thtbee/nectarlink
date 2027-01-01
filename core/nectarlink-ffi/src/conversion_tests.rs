@@ -37,6 +37,7 @@ fn unexpected() -> uniffi::UnexpectedUniFFICallbackError {
 fn enums_round_trip_every_variant() {
     use MediaAction as M;
     assert_round_trips::<_, core::MediaAction>([M::Play, M::Pause, M::Next, M::Previous, M::Seek]);
+    assert_round_trips::<_, core::LockScreen>([LockScreen::Shown, LockScreen::Private, LockScreen::Secret]);
     use ProximityLevel as P;
     assert_round_trips::<_, core::ProximityLevel>([P::Room, P::Network, P::Desk]);
     use TimelineKind as T;
@@ -158,6 +159,7 @@ fn mirror_input_round_trips_every_kind() {
         MirrorInputEvent::Key { key: "back".into() },
         MirrorInputEvent::Text { text: "héllo".into() },
         MirrorInputEvent::Gamepad { buttons: 0b101, lx: -100, ly: 100, rx: 0, ry: -32768, lt: 0, rt: 255 },
+        MirrorInputEvent::Mouse { x: 0.25, y: 0.75, buttons: 2, dx: 0.0, dy: 1.5, away: false },
     ]);
 }
 
@@ -323,6 +325,7 @@ fn notifications_round_trip_with_live_items_and_conversations() {
             ],
             silent: false,
             sounded: true,
+            lock_screen: Some(LockScreen::Private),
             icon: Some(vec![1, 2]),
             image: Some(vec![3, 4]),
             live: Some(live),
@@ -340,6 +343,7 @@ fn notifications_round_trip_with_live_items_and_conversations() {
             actions: vec![],
             silent: true,
             sounded: false,
+            lock_screen: Some(LockScreen::Shown),
             icon: None,
             image: None,
             live: None,
@@ -413,7 +417,9 @@ fn core_enums_map_to_their_namesakes() {
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Text), ClipboardItemKind::Text);
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Image), ClipboardItemKind::Image);
     use nectarlink_core::unlock::PcUnlockRefusal as R;
-    for reason in [R::Off, R::Away, R::NotLocked, R::PasswordFirst, R::NotEnrolled, R::NotReady, R::Busy] {
+    for reason in
+        [R::Off, R::Away, R::NotLocked, R::PasswordFirst, R::NotEnrolled, R::NotReady, R::Busy, R::TooOften]
+    {
         assert_eq!(format!("{:?}", PcUnlockRefusal::from(reason)), format!("{reason:?}"));
     }
     use MirrorEndReason as E;

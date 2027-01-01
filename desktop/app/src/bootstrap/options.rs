@@ -55,8 +55,22 @@ pub(crate) struct Options {
     pub(crate) widget_provider: bool,
     /// What the update task ran up to 0.1.7 (`--update-service`, see `updater`).
     pub(crate) update_service: bool,
+    /// Phone control of admin prompts (Windows): the SYSTEM broker and helper,
+    /// and the elevated setup steps (device ID, and the setup step's pipe name).
+    #[cfg(windows)]
+    pub(crate) secure_desktop_broker: bool,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_helper: bool,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_enroll: Option<(String, String)>,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_disable: Option<String>,
+    #[cfg(windows)]
+    pub(crate) secure_desktop_repair_task: bool,
     /// The installer's window (`--setup --installer <setup.exe>`, see `setup`).
     pub(crate) setup: Option<PathBuf>,
+    /// `--everyone` with it: it was opened to install for everyone on this PC.
+    pub(crate) setup_everyone: bool,
     /// The uninstaller's window (`--remove [--installed <folder>]`).
     pub(crate) remove: bool,
     pub(crate) installed: Option<PathBuf>,
@@ -191,6 +205,10 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
                 in_share = false;
                 options.setup = args.next().map(PathBuf::from);
             }
+            Some(setup::EVERYONE_ARG) => {
+                in_share = false;
+                options.setup_everyone = true;
+            }
             Some(setup::REMOVE_ARG) => {
                 in_share = false;
                 options.remove = true;
@@ -202,6 +220,34 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
             Some(updater::SERVICE_ARG) => {
                 in_share = false;
                 options.update_service = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::BROKER_ARG) => {
+                in_share = false;
+                options.secure_desktop_broker = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::HELPER_ARG) => {
+                in_share = false;
+                options.secure_desktop_helper = true;
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::ENROLL_ARG) => {
+                in_share = false;
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                let pipe = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_enroll = Some((dev, pipe));
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::DISABLE_ARG) => {
+                in_share = false;
+                let dev = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+                options.secure_desktop_disable = Some(dev);
+            }
+            #[cfg(windows)]
+            Some(platform::secure_desktop_service::REPAIR_TASK_ARG) => {
+                in_share = false;
+                options.secure_desktop_repair_task = true;
             }
             Some(core_stop::REOPENED_ARG) => {
                 in_share = false;

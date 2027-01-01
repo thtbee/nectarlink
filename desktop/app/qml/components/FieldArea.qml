@@ -20,6 +20,9 @@ TextEdit {
     font.variableAxes: Theme.fieldAxes
     font.pixelSize: Theme.textPx(14)
     renderType: Theme.textRenderType
+    // In a right-to-left language at the right, where the hint is (Qt mirrors "left").
+    // Left to itself it follows the text, and while there's none the keyboard's language.
+    horizontalAlignment: LayoutMirroring.enabled ? TextEdit.AlignLeft : undefined
     Accessible.name: hint
 
     Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)

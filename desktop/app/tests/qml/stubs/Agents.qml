@@ -25,7 +25,7 @@ QtObject {
     function prompt(label) { return "" }
     function remove(id) {}
     function setAccess(id, scope, level) { called(["setAccess", id, scope, level]) }
-    function setPaused(id, paused) {}
+    function setPaused(id, paused) { called(["setPaused", id, paused]) }
     function snippet(label, channel) { return "" }
     function showPage(shown) { called(["showPage", shown]) }
     function showActivity(id, count) { called(["showActivity", id, count]) }

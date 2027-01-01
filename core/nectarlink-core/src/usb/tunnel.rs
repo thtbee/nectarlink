@@ -331,7 +331,7 @@ pub(crate) async fn connect_usb_tunnel(
     let _ = stream.set_nodelay(true);
 
     let local_name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-    let PeerHello { id: phone_id, name: phone_name, .. } =
+    let PeerHello { id: phone_id, name: phone_name, usb_only, .. } =
         exchange_hello(&mut stream, &shared.id, &local_name, nonce).await?;
     if phone_id == shared.id {
         return Err(Error::Protocol("cannot connect USB tunnel to self".into()));
@@ -343,6 +343,7 @@ pub(crate) async fn connect_usb_tunnel(
     let bridge_port = bridge_addr.port();
 
     let tunnel_cancel = shared.cancel.child_token();
+    shared.note_usb_only_there(phone_id, usb_only);
     shared.register_usb_bridge_port(bridge_port, phone_id);
 
     let node = shared.clone();
@@ -478,6 +479,7 @@ pub(super) async fn run_forwarded_session(
     });
 
     let tunnel_cancel = cancel.child_token();
+    shared.note_usb_only_there(phone_id, phone_usb_only);
     shared.register_usb_bridge_port(bridge_port, phone_id);
     shared.on_usb_tunnel_connected(
         phone_id,
@@ -534,12 +536,13 @@ pub(super) async fn relay_until_silent(
     stream: TcpStream,
     udp: UdpSocket,
     default_target: SocketAddr,
-    known: impl Fn(SocketAddr) -> bool + Send,
+    known: impl Fn(SocketAddr) -> bool + Send + Sync,
     ignored: Option<tokio::sync::watch::Receiver<u64>>,
     cancel: CancellationToken,
     silence_limit: Duration,
 ) {
     let (tcp_read, mut tcp_write) = stream.into_split();
+    let known = &known;
     let udp_recv = Arc::new(udp);
     let udp_send = udp_recv.clone();
     let udp_again = udp_recv.clone();
@@ -651,7 +654,12 @@ pub(super) async fn relay_until_silent(
             }
             owed_on_recv.sent();
             tcp_read.read_exact(&mut buf[..len]).await?;
-            let dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            let mut dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            // The last sender is gone, as the tunnel's check is once it's done: what comes
+            // now is for this node, which may not have sent anything here yet.
+            if dest != default_target && !known(dest) {
+                dest = default_target;
+            }
             greetings_on_recv.came(&buf[..len]);
             let _ = udp_send.send_to(&buf[..len], dest).await;
         }

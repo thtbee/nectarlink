@@ -564,6 +564,8 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     // Only now: the attempt before this one may just have saved it all.
     if shared.store.is_transfer_finished(&peer, &offer.id).unwrap_or(false) {
         tracing::debug!(peer = %peer.short(), id = %offer.id, "a transfer that's saved was offered again");
+        #[cfg(feature = "test-support")]
+        shared.holds.pass("files.saved_before").await;
         return confirm_finished(&offer, &mut send, &mut recv).await;
     }
     shared.wait_for_pending_photo_target(peer, &offer.id).await;

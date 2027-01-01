@@ -420,3 +420,72 @@ async fn a_silenced_ring_reaches_capable_pcs_and_one_that_connects_later() {
     })
     .await;
 }
+
+/// Measured first, so the pace (`session/intake.rs`) has room: a phone that shows as many
+/// notifications as it may, changes each twice, takes them all away and plays through a
+/// list of songs, all with no pause between. In real use that's spread over minutes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_busy_connection_stays_far_below_the_pace() {
+    /// A quarter of what a connection takes at once.
+    const ROOM: u64 = 500;
+    const NOTES: usize = 90;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    let key = |n: usize| format!("n{n}");
+    phone
+        .node
+        .notifications_reset((0..NOTES).map(|n| note(&key(n), "com.chat", "Sam", false)).collect())
+        .await;
+    for round in 0..2 {
+        for n in 0..NOTES {
+            let changed = format!("Sam {round}");
+            phone.node.notification_posted(note(&key(n), "com.chat", &changed, false)).await;
+        }
+    }
+    for song in 0..60 {
+        phone.node.media_changed(vec![player("music", &format!("Song {song}"), None)]).await;
+    }
+    for n in 0..NOTES {
+        phone.node.notification_removed(key(n)).await;
+    }
+    let last = key(NOTES - 1);
+    wait_for(&mut pc, "the last one gone", |e| match e {
+        NodeEvent::NotificationRemoved { device, key } if *device == phone_id && *key == last => Some(()),
+        _ => None,
+    })
+    .await;
+    let taken = pc.node.link_traffic(&phone_id);
+    let messages: u64 =
+        taken.iter().filter(|k| !matches!(k.kind.as_str(), "stream" | "datagram")).map(|k| k.received).sum();
+    println!("{messages} messages: {taken:?}");
+    assert!(messages > ROOM / 4, "it was busy: {messages}");
+    assert!(messages < ROOM, "{messages}");
+}
+
+/// What comes faster than that waits for its turn, and all of it is answered.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_flood_of_messages_is_slowed_down_and_none_is_lost() {
+    const MESSAGES: u32 = 3500;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let started = std::time::Instant::now();
+    let mut asked = tokio::task::JoinSet::new();
+    for _ in 0..MESSAGES {
+        let node = phone.node.clone();
+        asked.spawn(async move {
+            let unknown = nectarlink_protocol::Envelope::empty("not.a.message");
+            node.request_for_test(pc_id, unknown).await
+        });
+    }
+    while let Some(answer) = asked.join_next().await {
+        let answer = answer.unwrap();
+        assert!(matches!(answer, Err(Error::Unsupported)), "{answer:?}");
+    }
+    // 2,000 at once, then 500 a second.
+    assert!(started.elapsed() >= Duration::from_millis(2500), "{:?}", started.elapsed());
+}

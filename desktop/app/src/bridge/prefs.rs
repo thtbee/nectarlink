@@ -56,6 +56,8 @@ pub mod qobject {
         #[qproperty(bool, comb_motion)]
         /// Animations step at the screen's own refresh rate.
         #[qproperty(bool, smooth_motion)]
+        /// The desktop draws the main window's title bar on Linux.
+        #[qproperty(bool, system_title_bar)]
         /// What setup turned off for the first phone that pairs, with commas between.
         #[qproperty(QString, first_phone_off, cxx_name = "firstPhoneOff")]
         #[qproperty(bool, close_to_tray)]
@@ -84,6 +86,8 @@ pub mod qobject {
         #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
         /// What hovering over the media tray icon does: "flyout" or "off" (#1241).
         #[qproperty(QString, media_tray_hover, cxx_name = "mediaTrayHover")]
+        /// What scrolling over the media tray icon does: "none" or "skip" (#1854).
+        #[qproperty(QString, media_tray_wheel, cxx_name = "mediaTrayWheel")]
         /// What left-clicking the media tray icon does (a `TrayClickAction` key, #1100).
         #[qproperty(QString, media_tray_left_click, cxx_name = "mediaTrayLeftClick")]
         /// What double-clicking the media tray icon does (a `TrayClickAction` key).
@@ -136,6 +140,7 @@ pub mod qobject {
         #[qproperty(bool, boost_phone_speaker, cxx_name = "boostPhoneSpeaker")]
         #[qproperty(i32, pc_screen_resolution)]
         #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
+        #[qproperty(bool, extra_monitor_follows, cxx_name = "extraMonitorFollows")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -168,6 +173,8 @@ pub mod qobject {
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(QString, notification_media, cxx_name = "notificationMedia")]
+        /// How long NectarLink's own pop-ups stay: 15 or 60 seconds, or 0 until closed.
+        #[qproperty(i32, own_popup_seconds, cxx_name = "ownPopupSeconds")]
         #[qproperty(bool, sync_dnd)]
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
@@ -177,6 +184,11 @@ pub mod qobject {
         #[qproperty(bool, enter_sends_asked)]
         /// In mirroring and app windows, right-click is a long press instead of Back.
         #[qproperty(bool, right_click_long_press)]
+        /// In mirroring and app windows, the mouse is a mouse to the phone's
+        /// apps instead of a finger, where the phone takes one (#1856).
+        #[qproperty(bool, mirror_mouse)]
+        /// Apps offers the desktop of a phone that shows it in a window.
+        #[qproperty(bool, phone_desktop)]
         /// No floating toolbar in mirroring and app windows.
         #[qproperty(bool, hide_mirror_toolbar)]
         /// Where that toolbar sits: dragged to a corner of the window.
@@ -265,6 +277,14 @@ pub mod qobject {
         /// The folder chosen for received files can't take files, so they
         /// go to `Downloads\Nectarlink` for now.
         #[qproperty(bool, received_folder_unavailable)]
+        /// The folder the phones' folders are mounted in (Linux; empty elsewhere).
+        #[qproperty(QString, phones_folder)]
+        /// Whether that's `~/Nectarlink`, with no other chosen.
+        #[qproperty(bool, phones_folder_is_default)]
+        /// The folder chosen for them can't be used, so they're in `~/Nectarlink` for now.
+        #[qproperty(bool, phones_folder_unavailable)]
+        /// What's missing on this PC for a phone to show there, if something is.
+        #[qproperty(QString, phones_folder_needs)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Chat notes on this PC are deleted after this many days (`0`: off,
@@ -294,7 +314,14 @@ pub mod qobject {
         #[qproperty(QString, beside_left_hotkey, cxx_name = "besideLeftHotkey")]
         #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
         #[qproperty(QString, beside_top_hotkey, cxx_name = "besideTopHotkey")]
+        #[qproperty(QString, mouse_stays_hotkey, cxx_name = "mouseStaysHotkey")]
         #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
+        /// The keys for the phone's own buttons in a mirroring or app window
+        /// that has the keyboard (#1857), empty until set. Never global.
+        #[qproperty(QString, mirror_back_hotkey, cxx_name = "mirrorBackHotkey")]
+        #[qproperty(QString, mirror_home_hotkey, cxx_name = "mirrorHomeHotkey")]
+        #[qproperty(QString, mirror_recents_hotkey, cxx_name = "mirrorRecentsHotkey")]
+        #[qproperty(QString, mirror_notifications_hotkey, cxx_name = "mirrorNotificationsHotkey")]
         /// The global shortcuts Windows refused because another app has
         /// them, one a line. Not a setting.
         #[qproperty(QString, taken_hotkeys)]
@@ -382,6 +409,8 @@ pub mod qobject {
         #[qproperty(QString, beside_places, cxx_name = "besidePlaces")]
         /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
         #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
+        /// The mouse goes over to no device beside this PC.
+        #[qproperty(bool, mouse_stays_here, cxx_name = "mouseStaysHere")]
         /// Per-device options for Beside this PC (#1462), as JSON object keyed by device ID.
         #[qproperty(QString, beside_options, cxx_name = "besideOptions")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
@@ -569,6 +598,12 @@ pub mod qobject {
         /// Saves received files in `Downloads\Nectarlink` again.
         #[qinvokable]
         fn reset_received_folder(self: Pin<&mut Preferences>);
+        /// Sets the folder the phones' folders are mounted in (Linux).
+        #[qinvokable]
+        fn choose_phones_folder(self: Pin<&mut Preferences>, url: &QString);
+        /// Mounts them in `~/Nectarlink` again.
+        #[qinvokable]
+        fn reset_phones_folder(self: Pin<&mut Preferences>);
         /// Adds a folder sync rule between a phone folder and a PC folder.
         #[qinvokable]
         fn add_folder_sync_rule(
@@ -730,6 +765,25 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setHidesAppsEverywhere"]
         fn set_hides_apps_everywhere(self: Pin<&mut Preferences>, on: bool);
+        /// Every phone's groups of apps that open together (#1085), as JSON:
+        /// `[{ id, device, name, apps: [app keys] }]`. `pinsRevision` follows them.
+        #[qinvokable]
+        #[cxx_name = "appGroups"]
+        fn app_groups(self: &Preferences) -> QString;
+        /// Saves a group on a phone: a new one with `id` empty. `apps` is a
+        /// JSON list of app keys. Returns its ID, or nothing if it can't be kept.
+        #[qinvokable]
+        #[cxx_name = "saveAppGroup"]
+        fn save_app_group(
+            self: Pin<&mut Preferences>,
+            id: &QString,
+            device_id: &QString,
+            name: &QString,
+            apps: &QString,
+        ) -> QString;
+        #[qinvokable]
+        #[cxx_name = "removeAppGroup"]
+        fn remove_app_group(self: Pin<&mut Preferences>, id: &QString);
         /// Whether a phone's Apps page leaves out turned-off apps (#1606).
         #[qinvokable]
         #[cxx_name = "hideOffApps"]
@@ -927,6 +981,7 @@ pub struct PreferencesRust {
     fluent_backdrop: QString,
     comb_motion: bool,
     smooth_motion: bool,
+    system_title_bar: bool,
     first_phone_off: QString,
     close_to_tray: bool,
     close_choice_made: bool,
@@ -941,6 +996,7 @@ pub struct PreferencesRust {
     media_tray: bool,
     media_tray_keep: bool,
     media_tray_hover: QString,
+    media_tray_wheel: QString,
     media_tray_left_click: QString,
     media_tray_double_click: QString,
     media_tray_middle_click: QString,
@@ -968,6 +1024,7 @@ pub struct PreferencesRust {
     boost_phone_speaker: bool,
     pc_screen_resolution: i32,
     pc_screen_fps: i32,
+    extra_monitor_follows: bool,
     own_name: QString,
     language: QString,
     layout_direction: QString,
@@ -985,9 +1042,12 @@ pub struct PreferencesRust {
     settings_layout_offer_done: bool,
     sync_dnd: bool,
     notification_media: QString,
+    own_popup_seconds: i32,
     enter_sends: bool,
     enter_sends_asked: bool,
     right_click_long_press: bool,
+    mirror_mouse: bool,
+    phone_desktop: bool,
     hide_mirror_toolbar: bool,
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
@@ -1040,6 +1100,11 @@ pub struct PreferencesRust {
     recordings_pick: u64,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
+    phones_folder: QString,
+    phones_pick: u64,
+    phones_folder_is_default: bool,
+    phones_folder_unavailable: bool,
+    phones_folder_needs: QString,
     timeline_retention_days: i32,
     chat_retention_days: i32,
     start_empty: QString,
@@ -1055,7 +1120,12 @@ pub struct PreferencesRust {
     beside_left_hotkey: QString,
     beside_right_hotkey: QString,
     beside_top_hotkey: QString,
+    mouse_stays_hotkey: QString,
     lock_phone_hotkey: QString,
+    mirror_back_hotkey: QString,
+    mirror_home_hotkey: QString,
+    mirror_recents_hotkey: QString,
+    mirror_notifications_hotkey: QString,
     taken_hotkeys: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
@@ -1101,6 +1171,7 @@ pub struct PreferencesRust {
     forward_pc_notifications_to_phone: bool,
     beside_places: QString,
     hide_cursor_on_phone: bool,
+    mouse_stays_here: bool,
     beside_options: QString,
     away_mode: bool,
     network_interface: QString,
@@ -1186,14 +1257,14 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().rust_mut().saved_base = Some(started);
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         self.as_mut().refresh_local_api_state();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             *PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.qt_thread());
         }
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
         nectarlink_core::threads::spawn("update-channel-shared", move || {
-            let shared = crate::updater::task_installs();
+            let shared = !crate::updater::only_me() && crate::updater::task_installs();
             let _ = qt.queue(move |p| p.set_update_channel_shared(shared));
         });
     }
@@ -1213,8 +1284,8 @@ fn sync_clash(
     clash.is_some()
 }
 
-/// The Settings object's thread, for a shortcut that changes a setting.
-#[cfg(windows)]
+/// The Settings object's thread, for what changes a setting from elsewhere.
+#[cfg(any(windows, target_os = "macos"))]
 static PREFERENCES: std::sync::Mutex<Option<cxx_qt::CxxQtThread<qobject::Preferences>>> =
     std::sync::Mutex::new(None);
 
@@ -1225,6 +1296,20 @@ pub fn toggle_beside(side: &'static str) {
     let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(qt) = qt {
         let _ = qt.queue(move |p| p.toggle_beside_on(side));
+    }
+}
+
+/// Keeps the mouse on this PC, or lets it go over again, and says which, from any thread.
+#[cfg(windows)]
+pub fn toggle_mouse_stays() {
+    let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(qt) = qt {
+        let _ = qt.queue(|p| {
+            let stays = !*p.mouse_stays_here();
+            // Its handler does and saves it.
+            p.set_mouse_stays_here(stays);
+            crate::beside_shortcuts::tell_whether_it_stays(stays);
+        });
     }
 }
 
@@ -1252,13 +1337,13 @@ impl Reads {
     }
 }
 
-/// Only Windows says when a monitor changes. The page listens for it everywhere.
-#[cfg(not(windows))]
+/// Linux doesn't say when a monitor changes. The page listens for it everywhere.
+#[cfg(not(any(windows, target_os = "macos")))]
 const _: fn(Pin<&mut qobject::Preferences>, QString) = qobject::Preferences::beside_layout_read;
 
 /// Hands **Around your monitors** the monitors as they are now. Not for the window's thread:
 /// Windows can take seconds to say.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub(crate) fn read_beside_layout() {
     let number = LAYOUTS.next();
     let of = || (crate::settings::beside_places(), crate::settings::beside_left_out());
@@ -1353,6 +1438,7 @@ impl qobject::Preferences {
         self.as_mut().refresh_local_api_state();
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
+        self.as_mut().show_phones_folder();
         self.as_mut().refresh_desktop_shortcuts();
         let taken = QString::from(&crate::hotkey_keys::taken().join("\n"));
         if *self.taken_hotkeys() != taken {
@@ -1671,6 +1757,48 @@ impl qobject::Preferences {
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
+    }
+
+    pub fn app_groups(&self) -> QString {
+        let groups = crate::settings::app_groups_all();
+        QString::from(&serde_json::to_string(&groups).unwrap_or_else(|_| "[]".into()))
+    }
+
+    pub fn save_app_group(
+        mut self: Pin<&mut Self>,
+        id: &QString,
+        device_id: &QString,
+        name: &QString,
+        apps: &QString,
+    ) -> QString {
+        let mut id = String::from(id);
+        if id.is_empty() {
+            id = nectarlink_core::beacon::uuid_string(&rand::random());
+        }
+        let group = crate::settings::AppGroup {
+            id: id.clone(),
+            device: String::from(device_id),
+            name: String::from(name),
+            apps: serde_json::from_str(&String::from(apps)).unwrap_or_default(),
+        };
+        if !crate::settings::save_app_group(group) {
+            return QString::default();
+        }
+        self.as_mut().app_groups_changed();
+        QString::from(&id)
+    }
+
+    pub fn remove_app_group(self: Pin<&mut Self>, id: &QString) {
+        crate::settings::remove_app_group(&String::from(id));
+        self.app_groups_changed();
+    }
+
+    /// Saves the groups; the Apps page and the Deck, which names them, show them.
+    fn app_groups_changed(mut self: Pin<&mut Self>) {
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+        core_host::host().hub.changed(crate::state::Changes::DECK);
     }
 
     pub fn hide_off_apps(&self, device_id: &QString) -> bool {
@@ -2017,6 +2145,59 @@ impl qobject::Preferences {
         self.as_mut().set_received_folder(QString::from(&dir.to_string_lossy().into_owned()));
         self.as_mut().set_received_folder_is_default(crate::settings::received_folder().is_none());
         self.as_mut().set_received_folder_unavailable(core_host::downloads_dir_passed_over());
+    }
+
+    pub fn choose_phones_folder(mut self: Pin<&mut Self>, url: &QString) {
+        let pick = self.phones_pick.wrapping_add(1);
+        self.as_mut().rust_mut().phones_pick = pick;
+        let Some(path) = local_folder(url, "phones' folders") else {
+            return;
+        };
+        let qt = self.qt_thread();
+        // The folder's drive may take a moment to answer.
+        nectarlink_core::threads::spawn("phones-folder", move || {
+            // As the system lists what's mounted there.
+            let dir = std::fs::canonicalize(&path).ok().filter(|dir| takes_phones(dir));
+            let _ = qt.queue(move |p| {
+                if p.phones_pick != pick {
+                    return;
+                }
+                match dir {
+                    Some(dir) => p.use_phones_folder(Some(dir)),
+                    None => folder_unwritable("phones' folders"),
+                }
+            });
+        });
+    }
+
+    pub fn reset_phones_folder(mut self: Pin<&mut Self>) {
+        let pick = self.phones_pick.wrapping_add(1);
+        self.as_mut().rust_mut().phones_pick = pick;
+        self.use_phones_folder(None);
+    }
+
+    fn use_phones_folder(mut self: Pin<&mut Self>, folder: Option<PathBuf>) {
+        crate::settings::set_phones_folder(folder);
+        #[cfg(target_os = "linux")]
+        crate::platform::storage::phones_folder_chosen();
+        self.as_mut().show_phones_folder();
+        self.save();
+    }
+
+    /// Shows where the phones' folders are now.
+    fn show_phones_folder(mut self: Pin<&mut Self>) {
+        #[cfg(target_os = "linux")]
+        let (dir, unavailable, needs) = (
+            crate::platform::storage::phones_folder().unwrap_or_default(),
+            crate::platform::storage::phones_folder_passed_over(),
+            crate::platform::storage::needs_fuse().unwrap_or_default(),
+        );
+        #[cfg(not(target_os = "linux"))]
+        let (dir, unavailable, needs) = (PathBuf::new(), false, String::new());
+        self.as_mut().set_phones_folder(QString::from(&dir.to_string_lossy().into_owned()));
+        self.as_mut().set_phones_folder_is_default(crate::settings::phones_folder().is_none());
+        self.as_mut().set_phones_folder_unavailable(unavailable);
+        self.as_mut().set_phones_folder_needs(QString::from(&needs));
     }
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
@@ -2442,6 +2623,7 @@ impl qobject::Preferences {
             fluent_backdrop: crate::settings::normalize_fluent_backdrop(&String::from(&p.fluent_backdrop)),
             comb_motion: p.comb_motion,
             smooth_motion: p.smooth_motion,
+            system_title_bar: p.system_title_bar,
             first_phone_off: String::from(&p.first_phone_off),
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,
@@ -2464,6 +2646,7 @@ impl qobject::Preferences {
             media_tray: p.media_tray,
             media_tray_keep: p.media_tray_keep,
             media_tray_hover: crate::settings::normalize_media_tray_hover(&String::from(&p.media_tray_hover)),
+            media_tray_wheel: crate::settings::normalize_media_tray_wheel(&String::from(&p.media_tray_wheel)),
             media_tray_left_click: crate::settings::normalize_media_tray_left_click(&String::from(
                 &p.media_tray_left_click,
             )),
@@ -2507,6 +2690,7 @@ impl qobject::Preferences {
             boost_phone_speaker: p.boost_phone_speaker,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
+            extra_monitor_follows: p.extra_monitor_follows,
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             layout_direction: String::from(&p.layout_direction),
@@ -2534,9 +2718,12 @@ impl qobject::Preferences {
             notification_media: crate::settings::normalize_notification_media(&String::from(
                 &p.notification_media,
             )),
+            own_popup_seconds: crate::settings::normalize_own_popup_seconds(p.own_popup_seconds),
             enter_sends: p.enter_sends,
             enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
+            mirror_mouse: p.mirror_mouse,
+            phone_desktop: p.phone_desktop,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
@@ -2579,6 +2766,7 @@ impl qobject::Preferences {
             shared_pinned_apps: crate::settings::shared_pinned_apps(),
             hidden_apps: crate::settings::hidden_apps_all(),
             shared_hidden_apps: crate::settings::shared_hidden_apps(),
+            app_groups: crate::settings::app_groups_all(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),
             incognito_until: crate::settings::incognito_until(),
             home_layouts: crate::settings::home_layouts_all(),
@@ -2601,6 +2789,7 @@ impl qobject::Preferences {
             webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
             phone_mic_gain: crate::phone_mic::gain(),
+            phone_mic_auto_start: crate::phone_mic::auto_start(),
             call_mic: crate::call_audio::chosen_mic(),
             call_speaker: crate::call_output::chosen_id(),
             timeline_retention_days: p.timeline_retention_days.max(0) as u32,
@@ -2616,7 +2805,12 @@ impl qobject::Preferences {
             beside_left_hotkey: String::from(&p.beside_left_hotkey),
             beside_right_hotkey: String::from(&p.beside_right_hotkey),
             beside_top_hotkey: String::from(&p.beside_top_hotkey),
+            mouse_stays_hotkey: String::from(&p.mouse_stays_hotkey),
             lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
+            mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
+            mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
+            mirror_recents_hotkey: String::from(&p.mirror_recents_hotkey),
+            mirror_notifications_hotkey: String::from(&p.mirror_notifications_hotkey),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,
             local_api_enabled: p.local_api_enabled,
@@ -2628,6 +2822,7 @@ impl qobject::Preferences {
             clipboard_auto_copy_received_files: p.clipboard_auto_copy_received_files,
             open_shared_files: p.open_shared_files,
             received_folder: crate::settings::received_folder(),
+            phones_folder: crate::settings::phones_folder(),
             screen_edge_drop: p.screen_edge_drop,
             screen_edge_drop_side: match String::from(&p.screen_edge_drop_side).as_str() {
                 side if side.eq_ignore_ascii_case("left") => "left".to_owned(),
@@ -2685,6 +2880,7 @@ impl qobject::Preferences {
             phone_beside_side,
             phone_beside_last: crate::settings::phone_beside_last(),
             hide_cursor_on_phone: p.hide_cursor_on_phone,
+            mouse_stays_here: p.mouse_stays_here,
             beside_options: crate::settings::beside_options_all(),
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),

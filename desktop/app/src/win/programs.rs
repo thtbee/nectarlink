@@ -6,15 +6,22 @@
 
 use std::collections::HashSet;
 
-use windows::Win32::{
-    Foundation::CloseHandle,
-    System::{
-        Diagnostics::ToolHelp::{
-            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+use windows::{
+    Win32::{
+        Foundation::CloseHandle,
+        System::{
+            Diagnostics::ToolHelp::{
+                CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+                TH32CS_SNAPPROCESS,
+            },
+            RemoteDesktop::{
+                ProcessIdToSessionId, WTS_CONNECTSTATE_CLASS, WTSActive, WTSConnectState, WTSFreeMemory,
+                WTSQuerySessionInformationW,
+            },
+            Threading::GetCurrentProcessId,
         },
-        RemoteDesktop::ProcessIdToSessionId,
-        Threading::GetCurrentProcessId,
     },
+    core::PWSTR,
 };
 
 fn session_of(pid: u32) -> Option<u32> {
@@ -38,13 +45,34 @@ pub fn running() -> HashSet<String> {
 }
 
 /// Whether `name` (`nectarlink-desktop.exe`, in lower case) runs in a session
-/// other than this one: another signed-in user's, or SYSTEM's. One Windows
-/// doesn't say the session of is somebody else's.
-pub fn runs_in_another_session(name: &str) -> bool {
+/// other than this one that somebody uses now, at the screen or from afar:
+/// another signed-in user's, or SYSTEM's. With two accounts signed in, the one
+/// that isn't on screen is only disconnected, and doesn't count. One Windows
+/// says nothing about does.
+pub fn used_in_another_session(name: &str) -> bool {
     let Some(own) = own_session() else { return false };
-    let mut found = false;
-    each(|session, running| found |= session != Some(own) && running == name);
-    found
+    let mut used = false;
+    each(|session, running| {
+        used |= session != Some(own) && running == name && session.is_none_or(is_active);
+    });
+    used
+}
+
+/// Whether somebody uses `session`. The services' own is never disconnected.
+fn is_active(session: u32) -> bool {
+    let mut state = PWSTR::null();
+    let mut len = 0u32;
+    // SAFETY: out pointers that live across the call; the buffer is freed below.
+    let asked = unsafe { WTSQuerySessionInformationW(None, session, WTSConnectState, &mut state, &mut len) };
+    if asked.is_err() || state.is_null() {
+        return true;
+    }
+    // SAFETY: for `WTSConnectState` the buffer holds one of these, when it's that long.
+    let known = (len as usize >= size_of::<WTS_CONNECTSTATE_CLASS>())
+        .then(|| unsafe { state.0.cast::<WTS_CONNECTSTATE_CLASS>().read_unaligned() });
+    // SAFETY: allocated by the call above.
+    unsafe { WTSFreeMemory(state.0.cast()) };
+    session == 0 || known.is_none_or(|state| state == WTSActive)
 }
 
 fn own_session() -> Option<u32> {
@@ -81,8 +109,10 @@ mod tests {
         let own = std::env::current_exe().unwrap();
         let own = own.file_name().unwrap().to_string_lossy().to_lowercase();
         assert!(super::running().contains(&own), "{own}");
-        assert!(!super::runs_in_another_session(&own), "{own}");
         // Windows' own, in the session of the services.
-        assert!(super::runs_in_another_session("services.exe"));
+        assert!(super::used_in_another_session("services.exe"));
+        assert!(!super::used_in_another_session(&own), "{own}");
+        // No session has this number: one Windows says nothing about counts.
+        assert!(super::is_active(u32::MAX - 1));
     }
 }

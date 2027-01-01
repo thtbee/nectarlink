@@ -14,7 +14,7 @@ on:
         description: One part of the test, or all
         type: choice
         default: all
-        options: [all, trial, return, refused, cut-off, held, updaters, blocked, without, runtime]
+        options: [all, trial, return, refused, cut-off, held, updaters, blocked, without, only-me, runtime]
 
 permissions:
   contents: read
@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.part && inputs.part != 'all' && format('["{0}"]', inputs.part) || '["trial","return","refused","cut-off","held","updaters","blocked","without","runtime"]') }}
+        part: ${{ fromJSON(inputs.part && inputs.part != 'all' && format('["{0}"]', inputs.part) || '["trial","return","refused","cut-off","held","updaters","blocked","without","only-me","runtime"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

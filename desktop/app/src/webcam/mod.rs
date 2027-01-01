@@ -17,7 +17,7 @@
 use std::{
     path::PathBuf,
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
         mpsc::{Receiver, SyncSender, TrySendError, sync_channel},
     },
@@ -41,7 +41,7 @@ use crate::{
     core_host,
     i18n::tr,
     platform::{
-        h264::{Decoder, to_bgrx},
+        h264::to_bgrx,
         vcam::{self, VirtualCameraHandle},
     },
     second_phone,
@@ -200,7 +200,7 @@ pub fn addon_busy() -> bool {
 pub fn addon_needs_program_files() -> bool {
     #[cfg(windows)]
     {
-        !vcam::installed_in_program_files()
+        !vcam::installed_in_safe_folder()
     }
     #[cfg(not(windows))]
     {
@@ -248,7 +248,7 @@ fn previous_camera_file(name: &str) -> bool {
 
 #[cfg(windows)]
 fn camera_was_updated() -> bool {
-    static UPDATED: OnceLock<bool> = OnceLock::new();
+    static UPDATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *UPDATED.get_or_init(|| {
         std::env::current_exe().ok().and_then(|exe| std::fs::read_dir(exe.parent()?).ok()).is_some_and(
             |entries| entries.flatten().any(|e| previous_camera_file(&e.file_name().to_string_lossy())),

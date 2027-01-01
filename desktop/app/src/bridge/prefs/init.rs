@@ -36,6 +36,7 @@ impl qobject::Preferences {
         self.as_mut().set_fluent_backdrop(QString::from(&settings.fluent_backdrop));
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_smooth_motion(settings.smooth_motion);
+        self.as_mut().set_system_title_bar(settings.system_title_bar);
         self.as_mut().set_first_phone_off(QString::from(&settings.first_phone_off));
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
@@ -50,6 +51,7 @@ impl qobject::Preferences {
         self.as_mut().set_media_tray(settings.media_tray);
         self.as_mut().set_media_tray_keep(settings.media_tray_keep);
         self.as_mut().set_media_tray_hover(QString::from(&settings.media_tray_hover));
+        self.as_mut().set_media_tray_wheel(QString::from(&settings.media_tray_wheel));
         self.as_mut().set_media_tray_left_click(QString::from(&settings.media_tray_left_click));
         self.as_mut().set_media_tray_double_click(QString::from(&settings.media_tray_double_click));
         self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
@@ -96,6 +98,7 @@ impl qobject::Preferences {
             settings.pc_screen_resolution,
         ));
         self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
+        self.as_mut().set_extra_monitor_follows(settings.extra_monitor_follows);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         self.as_mut().set_layout_direction(QString::from(&settings.layout_direction));
@@ -124,12 +127,15 @@ impl qobject::Preferences {
         crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_notification_media(QString::from(&settings.notification_media));
+        self.as_mut().set_own_popup_seconds(settings.own_popup_seconds);
         crate::media_interruptions::set_notification_media(&settings.notification_media);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
         // On already (0.1.7): chosen by hand, so there's nothing to ask.
         self.as_mut().set_enter_sends_asked(settings.enter_sends_asked || settings.enter_sends);
         self.as_mut().set_right_click_long_press(settings.right_click_long_press);
+        self.as_mut().set_mirror_mouse(settings.mirror_mouse);
+        self.as_mut().set_phone_desktop(settings.phone_desktop);
         self.as_mut().set_hide_mirror_toolbar(settings.hide_mirror_toolbar);
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
@@ -179,6 +185,7 @@ impl qobject::Preferences {
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
         self.as_mut().show_ring_sound(settings.ring_sound.clone());
         self.as_mut().show_received_folder();
+        self.as_mut().show_phones_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
         self.as_mut()
@@ -200,7 +207,12 @@ impl qobject::Preferences {
         self.as_mut().set_beside_left_hotkey(QString::from(&settings.beside_left_hotkey));
         self.as_mut().set_beside_right_hotkey(QString::from(&settings.beside_right_hotkey));
         self.as_mut().set_beside_top_hotkey(QString::from(&settings.beside_top_hotkey));
+        self.as_mut().set_mouse_stays_hotkey(QString::from(&settings.mouse_stays_hotkey));
         self.as_mut().set_lock_phone_hotkey(QString::from(&settings.lock_phone_hotkey));
+        self.as_mut().set_mirror_back_hotkey(QString::from(&settings.mirror_back_hotkey));
+        self.as_mut().set_mirror_home_hotkey(QString::from(&settings.mirror_home_hotkey));
+        self.as_mut().set_mirror_recents_hotkey(QString::from(&settings.mirror_recents_hotkey));
+        self.as_mut().set_mirror_notifications_hotkey(QString::from(&settings.mirror_notifications_hotkey));
         self.as_mut().set_taken_hotkeys(QString::from(&crate::hotkey_keys::taken().join("\n")));
         crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
         self.as_mut().set_agent_access_enabled(settings.agent_access_enabled);
@@ -255,6 +267,7 @@ impl qobject::Preferences {
             &serde_json::to_string(&settings.beside_places).unwrap_or_else(|_| "[]".into()),
         ));
         self.as_mut().set_hide_cursor_on_phone(settings.hide_cursor_on_phone);
+        self.as_mut().set_mouse_stays_here(settings.mouse_stays_here);
         self.as_mut().set_beside_options(QString::from(
             &serde_json::to_string(&settings.beside_options).unwrap_or_else(|_| "{}".into()),
         ));
@@ -325,6 +338,7 @@ impl qobject::Preferences {
                 p.save();
             })
             .release();
+        self.as_mut().on_system_title_bar_changed(|p| p.save()).release();
         self.as_mut().on_first_phone_off_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
@@ -405,6 +419,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_media_tray_hover_changed(|p| {
                 crate::settings::set_media_tray_hover(&String::from(&p.media_tray_hover));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_wheel_changed(|p| {
+                crate::settings::set_media_tray_wheel(&String::from(&p.media_tray_wheel));
                 p.save();
             })
             .release();
@@ -609,6 +629,12 @@ impl qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_extra_monitor_follows_changed(|p| {
+                crate::settings::set_extra_monitor_follows(p.extra_monitor_follows);
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_exclusive_playback_changed(|p| {
                 crate::media::set_exclusive_playback(p.exclusive_playback);
                 p.save();
@@ -673,6 +699,8 @@ impl qobject::Preferences {
             .release();
         self.as_mut().on_enter_sends_asked_changed(|p| p.save()).release();
         self.as_mut().on_right_click_long_press_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_mouse_changed(|p| p.save()).release();
+        self.as_mut().on_phone_desktop_changed(|p| p.save()).release();
         self.as_mut().on_hide_mirror_toolbar_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
@@ -688,6 +716,7 @@ impl qobject::Preferences {
                 p.save();
             })
             .release();
+        self.as_mut().on_own_popup_seconds_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -887,7 +916,9 @@ impl qobject::Preferences {
             left: String::from(&self.beside_left_hotkey),
             right: String::from(&self.beside_right_hotkey),
             top: String::from(&self.beside_top_hotkey),
+            stay: String::from(&self.mouse_stays_hotkey),
         });
+        crate::settings::set_mouse_stays_keys(&String::from(&self.mouse_stays_hotkey));
         self.save();
     }
 
@@ -897,7 +928,13 @@ impl qobject::Preferences {
         self.as_mut().on_beside_left_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_right_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_beside_top_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_mouse_stays_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut().on_lock_phone_hotkey_changed(Self::beside_hotkeys_changed).release();
+        // Their windows look at these themselves: nothing to register.
+        self.as_mut().on_mirror_back_hotkey_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_home_hotkey_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_recents_hotkey_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_notifications_hotkey_changed(|p| p.save()).release();
         self.as_mut()
             .on_continuity_photo_hotkey_changed(|p| {
                 crate::platform::tray::update_hotkeys(
@@ -1181,6 +1218,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_hide_cursor_on_phone_changed(|p| {
                 crate::settings::set_hide_cursor_on_phone(p.hide_cursor_on_phone);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_mouse_stays_here_changed(|p| {
+                crate::settings::set_mouse_stays_here(p.mouse_stays_here);
                 p.save();
             })
             .release();

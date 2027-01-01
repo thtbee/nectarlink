@@ -106,7 +106,9 @@ internal class PickedFolderSwap(
     /**
      * Clears up what the app's end left of earlier saves in a folder with these [children]
      * (ID to name): unfinished copies go, and an old file that was moved aside gets its
-     * name back when nothing has it. Whether anything changed.
+     * name back. When something has that, it gets a number: nobody can say whether that's
+     * the new file or another one, and this may be the only copy of the old. A long name
+     * comes back as much of it as was kept. Whether anything changed.
      */
     fun tidy(children: List<Pair<String, String>>): Boolean {
         val taken = children.mapTo(HashSet()) { (_, name) -> PhoneStorage.nameKey(name) }
@@ -118,9 +120,9 @@ internal class PickedFolderSwap(
             if (kind == "part") {
                 deleteQuietly(Doc(id))
                 changed = true
-            } else if (end.length < SHORTENED_TO - 1 && taken.add(PhoneStorage.nameKey(end))) {
-                // A longer name may have been cut, so nobody knows the whole of it.
-                changed = renamed(Doc(id), end, exact = false) || changed
+            } else {
+                val free = freeName(end, taken) ?: continue
+                changed = renamed(Doc(id), free, exact = false) || changed
             }
         }
         return changed
@@ -224,6 +226,15 @@ internal class PickedFolderSwap(
 
         private val LEFTOVER = Regex("""\.nectarlink-(part|old)-([0-9a-f-]{36})-(.+)""", RegexOption.DOT_MATCHES_ALL)
         private const val SHORTENED_TO = 60
+
+        /** [end], or with a number when that's [taken], where it's added. */
+        private fun freeName(end: String, taken: MutableSet<String>): String? {
+            // Where a long name was cut, a dot would hide the file.
+            val name = if (end.length < SHORTENED_TO - 1) end else end.trimStart('.', ' ').ifEmpty { return null }
+            val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+            val names = sequenceOf(name) + (1..99).asSequence().map { "${name.take(dot)} ($it)${name.drop(dot)}" }
+            return names.firstOrNull { taken.add(PhoneStorage.nameKey(it)) }
+        }
 
         /** The end of a name, short enough to fit behind a prefix and an ID in 255 bytes. */
         private fun shortened(name: String): String {

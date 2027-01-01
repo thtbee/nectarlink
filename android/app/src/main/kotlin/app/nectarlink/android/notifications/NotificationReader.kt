@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.NotificationListenerService.RankingMap
@@ -26,11 +27,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
+import app.nectarlink.android.core.whole
 import app.nectarlink.android.files.OutgoingFiles
 import java.io.ByteArrayOutputStream
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.core.LivePoint
 import app.nectarlink.core.LiveSegment
+import app.nectarlink.core.LockScreen
 import app.nectarlink.core.Notification as Mirrored
 import app.nectarlink.core.NotificationAction as MirroredAction
 import app.nectarlink.core.NotificationChatMessage
@@ -82,11 +85,12 @@ internal class NotificationReader(private val context: Context) {
             sounded = livePost && !silent && sounded(sbn, rank),
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
+            lockScreen = onLockScreen(n.visibility, rank?.let(::chosenVisibility), hidesSensitive()),
             icon = icon(sbn.packageName),
             image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
             conversation = conversation,
-        )
+        ).whole()
     }
 
     private fun shouldMirror(sbn: StatusBarNotification, live: NotificationLive?): Boolean {
@@ -173,6 +177,10 @@ internal class NotificationReader(private val context: Context) {
         )
     }
 
+    /** What the user picked for the lock screen. Before Android 12 only the channel says it, which is where Android took it from. */
+    private fun chosenVisibility(rank: Ranking): Int? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rank.lockscreenVisibilityOverride else rank.channel?.lockscreenVisibility
+
     private fun sounded(sbn: StatusBarNotification, rank: Ranking?): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || rank == null ||
             !rank.matchesInterruptionFilter()
@@ -189,6 +197,11 @@ internal class NotificationReader(private val context: Context) {
             !audio.isStreamMute(AudioManager.STREAM_NOTIFICATION) &&
             audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
     }
+
+    /** Android's "Show sensitive content" for the lock screen is off. When it can't be read, it counts as on. */
+    private fun hidesSensitive(): Boolean = runCatching {
+        Settings.Secure.getInt(context.contentResolver, "lock_screen_allow_private_notifications", 1) == 0
+    }.getOrDefault(false)
 
     private data class Content(val title: String?, val text: String?, val sub: String?)
 
@@ -756,3 +769,34 @@ internal class NotificationReader(private val context: Context) {
         private const val WHEN_SLACK_MS = 60_000L
     }
 }
+
+/**
+ * What the lock screen shows of a notification, as Android's own works it out: [visibility] is what
+ * its app asked for, [chosen] what the user picked for its channel (`VISIBILITY_NO_OVERRIDE` for
+ * nothing), and [hidesSensitive] whether they hide sensitive content of all apps.
+ */
+internal fun onLockScreen(visibility: Int, chosen: Int?, hidesSensitive: Boolean): LockScreen = when {
+    chosen == Notification.VISIBILITY_SECRET || visibility == Notification.VISIBILITY_SECRET -> LockScreen.SECRET
+    chosen == Notification.VISIBILITY_PRIVATE -> LockScreen.PRIVATE
+    hidesSensitive && visibility == Notification.VISIBILITY_PRIVATE -> LockScreen.PRIVATE
+    else -> LockScreen.SHOWN
+}
+
+/** All its text [whole]: one notification with half an emoji would keep the whole list from PCs. */
+private fun Mirrored.whole(): Mirrored = copy(
+    key = key.whole(),
+    app = app.whole(),
+    appName = appName.whole(),
+    title = title?.whole(),
+    text = text?.whole(),
+    sub = sub?.whole(),
+    actions = actions.map { it.copy(id = it.id.whole(), title = it.title.whole()) },
+    live = live?.let { it.copy(chip = it.chip?.whole()) },
+    conversation = conversation?.let { chat ->
+        chat.copy(
+            title = chat.title.whole(),
+            id = chat.id?.whole(),
+            messages = chat.messages.map { it.copy(sender = it.sender?.whole(), text = it.text.whole()) },
+        )
+    },
+)

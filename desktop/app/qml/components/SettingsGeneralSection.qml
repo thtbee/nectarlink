@@ -26,6 +26,7 @@ SettingsSection {
             Column {
                 width: parent.width
 
+                Glides {}
                 // Language: the system's, English, or another one the app
                 // speaks, picked from a list (each named in its own language).
                 ListRow {
@@ -278,6 +279,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.island
@@ -299,6 +301,7 @@ SettingsSection {
                     width: parent.width
                     spacing: 0
 
+                    Glides {}
                     Divider { width: parent.width; visible: islandStyleRow.visible }
 
                     // On a Mac: on the menu bar icon, as macOS shows its Live

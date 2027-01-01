@@ -111,6 +111,7 @@ Item {
         id: headerCol
         visible: TimelineModel.hasAny
         spacing: 12
+        Glides {}
 
         // Search bar + Clear all button
         Item {
@@ -272,21 +273,46 @@ Item {
         }
 
         // What to show, on a second line where a language needs one.
-        Flow {
-            objectName: "timelineKinds"
+        Item {
             width: parent.width
-            spacing: 6
+            height: kinds.height
 
-            Repeater {
-                model: page.kindOptions
-                delegate: Chip {
-                    required property var modelData
-                    interactive: true
-                    text: modelData.label
-                    iconPath: modelData.icon
-                    raised: true
-                    selected: TimelineModel.kindFilter === modelData.key
-                    onClicked: TimelineModel.kindFilter = modelData.key
+            // The chips' own fills, under the mark of the one that's picked.
+            Item { id: under }
+            Marker {
+                readonly property Chip chosen: {
+                    for (let i = 0; i < kindChips.count; i++) {
+                        const chip = kindChips.itemAt(i)
+                        if (chip && chip.selected)
+                            return chip
+                    }
+                    return null
+                }
+                at: chosen ? { key: chosen.modelData.key, x: chosen.x, y: chosen.y, width: chosen.width, height: chosen.height } : null
+                radius: chosen ? chosen.radius : 0
+                color: chosen ? chosen.selectedFill : "transparent"
+                border.width: Theme.glass ? 0 : 1
+                border.color: chosen ? chosen.selectedEdge : "transparent"
+            }
+            Flow {
+                id: kinds
+                objectName: "timelineKinds"
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    id: kindChips
+                    model: page.kindOptions
+                    delegate: Chip {
+                        required property var modelData
+                        interactive: true
+                        text: modelData.label
+                        iconPath: modelData.icon
+                        raised: true
+                        plates: under
+                        selected: TimelineModel.kindFilter === modelData.key
+                        onClicked: TimelineModel.kindFilter = modelData.key
+                    }
                 }
             }
         }
@@ -361,6 +387,24 @@ Item {
 
     // Paged timeline list
     ScrollRail { flick: listView }
+    ListGlides { id: glides; view: listView }
+    // Another search or filter, and older entries read at the end: those rows
+    // are just there. They're looked up first, so it's said again as they come.
+    property bool asked: false
+    Connections {
+        target: TimelineModel
+        function onSearchQueryChanged() { page.asked = true }
+        function onKindFilterChanged() { page.asked = true }
+        function onDeviceFilterChanged() { page.asked = true }
+        function onRowsAboutToBeInserted(parent, first, last) { page.fill(first >= TimelineModel.count) }
+        function onRowsAboutToBeRemoved() { page.fill(false) }
+    }
+    function fill(atEnd) {
+        if (!asked && !atEnd)
+            return
+        glides.refill()
+        Qt.callLater(() => { page.asked = false })
+    }
     ListView {
         id: listView
         anchors.top: headerCol.bottom
@@ -375,6 +419,7 @@ Item {
         spacing: 8
         model: TimelineModel
         visible: TimelineModel.count > 0
+        remove: RowLeaves { on: !glides.fresh }
 
         onContentYChanged: {
             if (TimelineModel.hasMore && contentHeight > height && contentY + height >= contentHeight - 260)
@@ -408,6 +453,23 @@ Item {
             // A clip whose title shows only part of its text opens up to show all of it (#442).
             property bool expanded: false
             onEntryIdChanged: expanded = false
+            // Closing, it's still seen until the card's edge is there.
+            property bool textSeen: false
+            function look() { textSeen = expanded || edge.running }
+            onExpandedChanged: {
+                if (expanded)
+                    textSeen = true
+                else
+                    Qt.callLater(rowRoot.look)
+            }
+            readonly property Glide glide: Glide { item: rowRoot; moves: !glides.fresh }
+            ListView.onAdd: if (!glides.fresh) glide.come(0, Theme.rowTravel)
+            ListView.onPooled: glide.aside(index < 0)
+            // Another entry's row now: what it was isn't where it comes from.
+            ListView.onReused: {
+                edge.shown()
+                glide.anew()
+            }
 
             width: listView.width
             spacing: 6
@@ -421,14 +483,27 @@ Item {
                 text: rowRoot.showDay ? Format.day(rowRoot.timestamp * 1000) : ""
             }
 
-            Rectangle {
+            Item {
                 id: itemCard
                 width: parent.width
-                height: head.height + (fullTextView.visible ? fullTextView.height + 14 : 0)
-                radius: Theme.radiusMd
-                color: Theme.cardColor
-                border.width: Theme.graphite ? 1 : 0
-                border.color: Theme.cardBorder
+                height: head.height + (rowRoot.expanded && rowRoot.fullText.length > 0 ? fullTextView.height + 14 : 0)
+                onHeightChanged: edge.follow()
+                onVisibleChanged: edge.shown()
+
+                // Its lower edge moves down over the whole text, and back up.
+                HeightEdge {
+                    id: edge
+                    item: itemCard
+                    onRunningChanged: if (!running) Qt.callLater(rowRoot.look)
+                }
+                Rectangle {
+                    width: parent.width
+                    height: edge.value
+                    radius: Theme.radiusMd
+                    color: Theme.cardColor
+                    border.width: Theme.graphite ? 1 : 0
+                    border.color: Theme.cardBorder
+                }
 
                 // The row itself; a clip's whole text opens up below it.
                 Item {
@@ -571,27 +646,32 @@ Item {
                 }
 
                 // The clip's whole text, selectable so part of it can be copied.
-                TextEdit {
-                    id: fullTextView
-                    visible: rowRoot.expanded && rowRoot.fullText.length > 0
+                Item {
                     anchors.top: head.bottom
-                    anchors.left: parent.left
-                    anchors.leftMargin: 66
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    text: visible ? rowRoot.fullText : ""
-                    readOnly: true
-                    selectByMouse: true
-                    wrapMode: TextEdit.Wrap
-                    textFormat: TextEdit.PlainText
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(13)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primary
-                    selectedTextColor: Theme.primaryContent
-                    HoverHandler { cursorShape: Qt.IBeamCursor }
+                    width: parent.width
+                    height: Math.max(0, edge.value - head.height)
+                    clip: edge.running
+                    TextEdit {
+                        id: fullTextView
+                        visible: rowRoot.textSeen && rowRoot.fullText.length > 0
+                        anchors.left: parent.left
+                        anchors.leftMargin: 66
+                        anchors.right: parent.right
+                        anchors.rightMargin: 16
+                        text: visible ? rowRoot.fullText : ""
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        textFormat: TextEdit.PlainText
+                        font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(13)
+                        renderType: Theme.textRenderType
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primary
+                        selectedTextColor: Theme.primaryContent
+                        HoverHandler { cursorShape: Qt.IBeamCursor }
+                    }
                 }
             }
         }

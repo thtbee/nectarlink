@@ -416,6 +416,7 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.

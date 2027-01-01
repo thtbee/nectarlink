@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.ReportAnswer
 import app.nectarlink.core.ReportNotice
@@ -114,6 +115,7 @@ object ReportNotices {
             .setContentIntent(openReports(context, rid))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setGroup(ownGroup(TAG, rid))
             .build()
         runCatching { manager.notify(TAG, rid.hashCode(), notification) }
     }

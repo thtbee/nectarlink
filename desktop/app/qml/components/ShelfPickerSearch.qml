@@ -16,6 +16,8 @@ Row {
     height: 36
     spacing: 12
 
+    Glide {}
+
     ShelfDevicePicker {
         id: devicePicker
         width: Math.min(implicitWidth, pickerAndSearch.width * 0.37)
@@ -56,11 +58,15 @@ Row {
             anchors.leftMargin: 8
             anchors.right: parent.right
             anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
+            // As high as its box: Arabic letters are taller than the line.
+            height: parent.height
+            verticalAlignment: TextInput.AlignVCenter
             font.pixelSize: Theme.textPx(13)
             Accessible.name: qsTranslate("ShelfWindow", "Search Shelf")
 
             Txt {
+                objectName: "shelfSearchHint"
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 role: "bodySmall"
                 muted: true

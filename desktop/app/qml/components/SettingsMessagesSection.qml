@@ -74,6 +74,7 @@ SettingsSection {
             visible: page.textsBackupPhoneIds.length > 0
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.history
@@ -86,11 +87,11 @@ SettingsSection {
                 Repeater {
                     // By id: the status changes as the backup reads, and rebuilding
                     // the rows would drop a click on a button.
-                    model: page.textsBackupPhoneIds ? page.textsBackupPhoneIds.split(",") : []
+                    model: SyncModel { rows: page.textsBackupPhoneIds.split(",") }
                     delegate: Column {
                         id: textsDelegate
-                        required property string modelData
-                        readonly property var phone: page.textsBackupPhones.find((p) => p.id === modelData) || ({})
+                        required property string rid
+                        readonly property var phone: page.textsBackupPhones.find((p) => p.id === rid) || ({})
                         readonly property string lastText: phone.lastBackup > 0
                             ? qsTranslate("SettingsPage", "Last backup %1").arg(new Date(phone.lastBackup).toLocaleString(Qt.locale(), Locale.ShortFormat))
                             : ""
@@ -166,6 +167,7 @@ SettingsSection {
             visible: page.contactsBackupPhoneIds.length > 0
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.person
@@ -175,18 +177,18 @@ SettingsSection {
                 }
                 Repeater {
                     // By id, like the texts and calls backup's rows.
-                    model: page.contactsBackupPhoneIds ? page.contactsBackupPhoneIds.split(",") : []
+                    model: SyncModel { rows: page.contactsBackupPhoneIds.split(",") }
                     delegate: Column {
                         id: contactsDelegate
-                        required property string modelData
-                        readonly property var phone: page.contactsBackupPhones.find((p) => p.id === modelData) || ({})
+                        required property string rid
+                        readonly property var phone: page.contactsBackupPhones.find((p) => p.id === rid) || ({})
                         readonly property string lastText: phone.lastBackup > 0
                             ? qsTranslate("SettingsPage", "Last backup %1").arg(new Date(phone.lastBackup).toLocaleString(Qt.locale(), Locale.ShortFormat))
                             : ""
                         width: parent.width
                         Divider { width: parent.width }
                         ListRow {
-                            objectName: "contactsBackup:" + contactsDelegate.modelData
+                            objectName: "contactsBackup:" + contactsDelegate.rid
                             width: parent.width
                             iconPath: StrokeIcons.phone
                             title: contactsDelegate.phone.name
@@ -195,7 +197,7 @@ SettingsSection {
                             Row {
                                 spacing: 8
                                 Button {
-                                    objectName: "contactsBackupNow:" + contactsDelegate.modelData
+                                    objectName: "contactsBackupNow:" + contactsDelegate.rid
                                     anchors.verticalCenter: parent.verticalCenter
                                     variant: "text"
                                     size: "sm"
@@ -206,7 +208,7 @@ SettingsSection {
                                     onClicked: ContactsBackup.backUpNow(contactsDelegate.phone.id)
                                 }
                                 Button {
-                                    objectName: "contactsBackupShow:" + contactsDelegate.modelData
+                                    objectName: "contactsBackupShow:" + contactsDelegate.rid
                                     anchors.verticalCenter: parent.verticalCenter
                                     variant: "tonal"
                                     size: "sm"

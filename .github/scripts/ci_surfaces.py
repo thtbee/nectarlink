@@ -60,7 +60,7 @@ CORE = re.compile(
     r"|android/app/src/test/kotlin/app/nectarlink/android/core/CapabilityListPinTest\.kt$)"
 )
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
+    r"^(desktop/(?!packaging/|plasma/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp|feed-signature)/)"
 )
@@ -81,9 +81,10 @@ PLAY = re.compile(
     r"^android/(app/src/(play|storeUpdates)/|app/src/main/AndroidManifest\.xml$|scripts/|gradle/"
     r"|(app/)?[^/]+\.(kts|properties|pro)$)"
 )
-# build-translations.sh reads the offered languages from i18n.rs.
+# build-translations.sh reads the offered languages from i18n.rs. The packages carry the
+# widget for KDE Plasma as it is; nothing compiles it.
 LINUX_PACKAGES = re.compile(
-    r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
+    r"^(desktop/packaging/linux/|desktop/plasma/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
 )
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
 # The guide's PowerToys example is its own crate, outside the workspace.

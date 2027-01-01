@@ -112,6 +112,7 @@ install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${PKG_ROOT}/usr/share/applic
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${PKG_ROOT}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${PKG_ROOT}/usr/share/icons/hicolor"
+bash "${SCRIPT_DIR}/install-plasma-widget.sh" "${PKG_ROOT}/usr/share"
 
 QT_DEPENDS=""
 # The Qt install a private copy came from and where it went, for the notices.
@@ -170,7 +171,7 @@ Priority: optional
 Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Depends: ${BASE_DEPENDS}${QT_DEPENDS}
-Recommends: fuse3, curl | wget, libavcodec63 | libavcodec62 | libavcodec61 | libavcodec60, libopenh264-8 | libopenh264-7 | libopenh264-6, gstreamer1.0-tools, gstreamer1.0-pipewire, gstreamer1.0-plugins-base, pulseaudio-utils, pipewire-bin, libxtst6, libxrandr2, libxss1, wl-clipboard, xclip, xdg-utils, bluez, pkexec | policykit-1
+Recommends: fuse3, curl | wget, libavcodec63 | libavcodec62 | libavcodec61 | libavcodec60, libopenh264-8 | libopenh264-7 | libopenh264-6, gstreamer1.0-tools, gstreamer1.0-pipewire, gstreamer1.0-plugins-base, pulseaudio-utils, pipewire-bin, libxtst6, libxi6, libxrandr2, libxss1, wl-clipboard, xclip, xdg-utils, bluez, pkexec | policykit-1
 Suggests: v4l2loopback-dkms, ffmpeg, network-manager
 Maintainer: thtbee <302257494+thtbee@users.noreply.github.com>
 Homepage: https://github.com/thtbee/nectarlink

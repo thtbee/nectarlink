@@ -274,7 +274,7 @@ Item {
             root.syncSource = true
             mouseClick(toggle)
             tryVerify(() => !toggle.pending && Math.abs(toggle.pos - 1) < 0.002 && root.maxPos > 1, 2000)
-            verify(root.maxPos < 1.04, "about 2.5% over, not a bounce: " + root.maxPos)
+            verify(root.maxPos < 1.06, "about 5% over, half a pixel, not a bounce: " + root.maxPos)
         }
 
         function test_it_settles_without_overshoot_in_fluent() {

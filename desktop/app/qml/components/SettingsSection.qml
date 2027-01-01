@@ -95,27 +95,34 @@ Column {
         onToggled: section.toggled()
     }
 
-    Item {
-        visible: section.onePage && section.shown
-        width: 1
-        height: 10
-    }
-
-    // Shown, or asked for through load(), it builds in this frame; in the
-    // background it builds between frames. Turning synchronous part way
-    // through a background build finishes that build at once.
-    Loader {
-        id: bodyLoader
-        visible: section.shown
+    // On one page it opens under its header; the sections below make room.
+    Grow {
+        id: opening
         width: parent.width
-        active: false
-        asynchronous: true
-        sourceComponent: section.body
-    }
-
-    Item {
-        visible: section.onePage && section.shown
-        width: 1
-        height: 18
+        open: section.shown
+        moves: section.onePage
+        Column {
+            width: parent.width
+            Item {
+                visible: section.onePage
+                width: 1
+                height: 10
+            }
+            // Shown, or asked for through load(), it builds in this frame; in the
+            // background it builds between frames. Turning synchronous part way
+            // through a background build finishes that build at once.
+            Loader {
+                id: bodyLoader
+                width: parent.width
+                active: false
+                asynchronous: true
+                sourceComponent: section.body
+            }
+            Item {
+                visible: section.onePage
+                width: 1
+                height: 18
+            }
+        }
     }
 }

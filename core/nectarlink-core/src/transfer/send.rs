@@ -773,6 +773,7 @@ pub(crate) async fn deliver_queued_files(
     shared: &Arc<Shared>,
     item: &crate::QueueItem,
     payload: &crate::QueuePayload,
+    turn: &mut crate::node::LaneTurn,
 ) {
     let (mut specs, recording, markers, open_on_arrival) = match payload {
         crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
@@ -786,6 +787,11 @@ pub(crate) async fn deliver_queued_files(
     };
     let share_on_arrival = payload.share_on_arrival();
     let _sending = shared.open_sources.sending(&item.id);
+    if item.started
+        && let Ok(times) = shared.store.begun_anew(&item.id)
+    {
+        shared.note_begun_anew(&item.id, times);
+    }
 
     let peer = item.peer;
     let prelim_entries: Vec<FileEntry> = specs
@@ -809,7 +815,7 @@ pub(crate) async fn deliver_queued_files(
         reading: None,
         state: TransferState::Waiting,
         recording,
-        markers: markers.clone(),
+        markers,
         open_on_arrival,
         share_on_arrival,
     };
@@ -844,6 +850,7 @@ pub(crate) async fn deliver_queued_files(
                 t.state = TransferState::Paused;
                 shared.emit(NodeEvent::Transfer(t));
             }
+            turn.give(shared, &item.id);
             if shared.open_sources.has(&item.id) {
                 let _ = copy_open_sources(shared, &item.id, &specs, &cancel, changed(&mut pause_rx)).await;
                 if !*pause_rx.borrow() {
@@ -875,6 +882,13 @@ pub(crate) async fn deliver_queued_files(
         if pre_wait_paused {
             pre_wait_paused = false;
             shared.emit(NodeEvent::Transfer(transfer.clone()));
+        }
+        if !turn.wait(shared, &cancel, &mut pause_rx).await {
+            if shared.cancel.is_cancelled() {
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            continue;
         }
         if !shared.has_network_session(&peer)
             && let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
@@ -999,6 +1013,31 @@ pub(crate) async fn deliver_queued_files(
     }
     // Part of it may be over there already, under this ID: what changed since needs another.
     let begins_again = item.started;
+    // Or all of it, and only the answer got lost. Sent once more, each file would be there twice.
+    if begins_again && verified.as_ref().is_ok_and(|changed| !changed.is_empty()) {
+        match all_there(shared, &transfer, &specs, &cancel, &mut pause_rx).await {
+            AllThere::No => {}
+            AllThere::Yes => {
+                transfer.done = transfer.total;
+                transfer.state = TransferState::Done { saved: Vec::new() };
+                let detail = timeline_detail(&transfer, &offered(&specs));
+                note_delivered(shared, item, &transfer, detail, targets_of(&specs)).await;
+                shared.emit(NodeEvent::Transfer(transfer));
+                shared.unregister_transfer(&item.id);
+                return;
+            }
+            // It goes on waiting, and is asked about again: by the lane's worker, or once the
+            // device is back. A pause or a cancel meanwhile is seen to then, too.
+            AllThere::Unknown => {
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            AllThere::Refused(failure) => {
+                fail_waiting(shared, transfer, failure);
+                return;
+            }
+        }
+    }
     let verified = verified.and_then(|changed| match changed.first() {
         // Copies and files another app opened are kept by the ID too.
         Some((_, file))
@@ -1031,19 +1070,14 @@ pub(crate) async fn deliver_queued_files(
                 *spec = file;
             }
         }
-        let fresh_id = begins_again.then(|| {
-            let prefix = if is_from_app(&item.id) { FROM_APP } else { "" };
-            format!("{prefix}{}", new_id())
-        });
-        let noted = shared.store.note_changed_files(&item.id, now, fresh_id.as_deref());
-        if fresh_id.is_some() || !matches!(noted, Ok(true)) {
+        let noted = shared.store.note_changed_files(&item.id, now, begins_again);
+        if begins_again || !matches!(noted, Ok(true)) {
             if matches!(noted, Ok(true)) {
+                let old = shared.id_over_there(&item.id);
+                shared.note_begun_anew(&item.id, shared.store.begun_anew(&item.id).unwrap_or(1));
                 // The other device lets go of the part it has.
-                shared.notify_transfer_cancelled(peer, item.id.clone());
+                shared.drop_over_there(peer, old);
                 shared.emit(NodeEvent::QueueChanged);
-                let mut t = transfer;
-                t.state = TransferState::Cancelled;
-                shared.emit(NodeEvent::Transfer(t));
             }
             // The lane's worker reads it again.
             shared.unregister_transfer(&item.id);
@@ -1088,17 +1122,7 @@ pub(crate) async fn deliver_queued_files(
     // instead of staying silent while hashing a large file.
     shared.emit(NodeEvent::Transfer(transfer.clone()));
 
-    let mut source_targets: Vec<String> = Vec::new();
-    for spec in specs.iter().filter(|spec| !spec.staged) {
-        let target = if let Some(ref uri) = spec.uri {
-            if spec.folder.is_none() { uri.clone() } else { String::new() }
-        } else {
-            outgoing_target_path(&spec.path, spec.folder.as_deref())
-        };
-        if !target.is_empty() && !source_targets.contains(&target) {
-            source_targets.push(target);
-        }
-    }
+    let tl_target = targets_of(&specs);
     // Every digest goes in the offer, so it's all read before the first byte
     // moves: several files at once, and a large one on several threads.
     let shutdown = shared.cancel.clone();
@@ -1190,13 +1214,7 @@ pub(crate) async fn deliver_queued_files(
     }
 
     let entries: Vec<FileEntry> = opened.iter().map(|(e, _)| e.clone()).collect();
-    let tl_detail = if open_on_arrival {
-        "Handoff document".into()
-    } else {
-        transfer_timeline_detail(&entries, recording, &markers)
-    };
-    let tl_target = source_targets.join("\n");
-    let tl_kind = if recording { crate::TimelineKind::Recording } else { crate::TimelineKind::File };
+    let tl_detail = timeline_detail(&transfer, &entries);
 
     let mut reporter = Reporter::with_queue(shared.clone(), transfer, &file_sizes);
     let mut attempts = item.attempts;
@@ -1238,6 +1256,7 @@ pub(crate) async fn deliver_queued_files(
             if reporter.transfer.state != TransferState::Paused {
                 reporter.pause();
             }
+            turn.give(shared, &item.id);
             if shared.open_sources.has(&item.id) {
                 if matches!(
                     copy_open_sources(shared, &item.id, &specs, &cancel, changed(&mut pause_rx)).await,
@@ -1264,6 +1283,16 @@ pub(crate) async fn deliver_queued_files(
         }
         if shutdown.is_cancelled() {
             break TransferState::Failed(TransferFailure::Interrupted);
+        }
+        if !turn.take(shared) {
+            // Goes on after the one that's being sent.
+            if reporter.transfer.state == TransferState::Paused {
+                reporter.take_received();
+                reporter.set(TransferState::Waiting);
+            }
+            if !turn.wait(shared, &cancel, &mut pause_rx).await {
+                continue;
+            }
         }
 
         let Some(session) = shared.session(&peer) else {
@@ -1456,26 +1485,7 @@ pub(crate) async fn deliver_queued_files(
 
     match &state {
         TransferState::Done { .. } => {
-            let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
-                kind: tl_kind,
-                device_id: peer,
-                device_name: shared.peer_name(&peer),
-                incoming: false,
-                // Where the chat showed it while it waited, so it stays in its place.
-                timestamp: (item.created_at / 1000).min(crate::now_unix()),
-                title: transfer_timeline_title(&reporter.transfer.names),
-                detail: tl_detail,
-                target: tl_target,
-                size_bytes: reporter.transfer.total,
-                duration_secs: 0,
-                ref_id: Some(item.id.clone()),
-            });
-            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "complete_file", || {
-                shared.store.complete_queue_item(&item.id)
-            })
-            .await;
-            cleanup_staging_id(shared, &item.id);
-            shared.emit(NodeEvent::QueueChanged);
+            note_delivered(shared, item, &reporter.transfer, tl_detail, tl_target).await;
             reporter.set(state);
         }
         TransferState::Cancelled => {
@@ -1507,6 +1517,174 @@ pub(crate) async fn deliver_queued_files(
         }
     }
     shared.unregister_transfer(&item.id);
+}
+
+/// Where the files of a send are on this device, for the timeline.
+fn targets_of(specs: &[crate::QueuedFileSpec]) -> String {
+    let mut targets: Vec<String> = Vec::new();
+    for spec in specs.iter().filter(|spec| !spec.staged) {
+        let target = if let Some(ref uri) = spec.uri {
+            if spec.folder.is_none() { uri.clone() } else { String::new() }
+        } else {
+            outgoing_target_path(&spec.path, spec.folder.as_deref())
+        };
+        if !target.is_empty() && !targets.contains(&target) {
+            targets.push(target);
+        }
+    }
+    targets.join("\n")
+}
+
+fn timeline_detail(transfer: &Transfer, entries: &[FileEntry]) -> String {
+    if transfer.open_on_arrival {
+        "Handoff document".into()
+    } else {
+        transfer_timeline_detail(entries, transfer.recording, &transfer.markers)
+    }
+}
+
+/// All of `item` is on the other device: into the timeline and out of the queue.
+async fn note_delivered(
+    shared: &Arc<Shared>,
+    item: &crate::QueueItem,
+    transfer: &Transfer,
+    detail: String,
+    target: String,
+) {
+    let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
+        kind: if transfer.recording { crate::TimelineKind::Recording } else { crate::TimelineKind::File },
+        device_id: item.peer,
+        device_name: shared.peer_name(&item.peer),
+        incoming: false,
+        // Where the chat showed it while it waited, so it stays in its place.
+        timestamp: (item.created_at / 1000).min(crate::now_unix()),
+        title: transfer_timeline_title(&transfer.names),
+        detail,
+        target,
+        size_bytes: transfer.total,
+        duration_secs: 0,
+        ref_id: Some(item.id.clone()),
+    });
+    let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "complete_file", || {
+        shared.store.complete_queue_item(&item.id)
+    })
+    .await;
+    cleanup_staging_id(shared, &item.id);
+    shared.emit(NodeEvent::QueueChanged);
+}
+
+/// The files of a send as they were offered.
+fn offered(specs: &[crate::QueuedFileSpec]) -> Vec<FileEntry> {
+    let entry = |spec: &crate::QueuedFileSpec| FileEntry {
+        name: safe_file_name(&spec.name),
+        size: spec.size,
+        folder: spec.folder.clone(),
+        blake3: spec.blake3.clone(),
+    };
+    specs.iter().map(entry).collect()
+}
+
+/// What the other device says of a send that had begun ([`all_there`]).
+enum AllThere {
+    /// All of it is saved there.
+    Yes,
+    /// Some of it is missing there.
+    No,
+    /// It didn't say: the connection dropped, or a pause or a cancel came in between.
+    Unknown,
+    /// It doesn't take the send at all.
+    Refused(TransferFailure),
+}
+
+/// Whether the other device has all of a send that had begun, with its files as they were then
+/// (`specs`). It's offered them once more: one that saved them says at once that nothing is
+/// missing. Only its own word counts as [`AllThere::No`], as the files are sent anew after that.
+async fn all_there(
+    shared: &Arc<Shared>,
+    transfer: &Transfer,
+    specs: &[crate::QueuedFileSpec],
+    cancel: &CancellationToken,
+    pause_rx: &mut tokio::sync::watch::Receiver<bool>,
+) -> AllThere {
+    // Of empty files nothing is ever missing.
+    if transfer.total == 0 {
+        return AllThere::No;
+    }
+    let Some(session) = shared.session(&transfer.device).filter(|s| !s.on_bluetooth()) else {
+        return AllThere::Unknown;
+    };
+    let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
+    let offer = FilesOffer {
+        id: shared.id_over_there(&transfer.id),
+        files: offered(specs),
+        recording: transfer.recording,
+        markers: transfer.markers.clone(),
+        open_on_arrival: transfer.open_on_arrival,
+        share_on_arrival: transfer.share_on_arrival,
+    };
+    let (Ok(header), Ok(offer)) =
+        (Envelope::new(types::STREAM, &header), Envelope::new(files::OFFER, &offer))
+    else {
+        return AllThere::Refused(TransferFailure::Other("can't encode the offer".into()));
+    };
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return AllThere::Unknown };
+    if write_frame(&mut send, &header.to_cbor()).await.is_err()
+        || write_frame(&mut send, &offer.to_cbor()).await.is_err()
+    {
+        return AllThere::Unknown;
+    }
+    let have = match read_reply(&mut recv, &session, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
+            Ok(accept) if accept.have.len() == specs.len() => accept.have,
+            _ => return AllThere::Refused(TransferFailure::Other("bad answer to the offer".into())),
+        },
+        reply => return no_answer(shared, transfer, reply, &mut send, &mut recv, cancel),
+    };
+    if !have.iter().eq(specs.iter().map(|spec| &spec.size)) {
+        // Not as cancelled: it's told to let go of that part once the send has its new ID
+        // ([`Shared::drop_over_there`]). Before, it would take this one for cancelled if it's
+        // asked once more.
+        let _ = send.reset(VarInt::from_u32(0));
+        return AllThere::No;
+    }
+    if send.finish().is_err() {
+        return AllThere::Unknown;
+    }
+    match read_reply(&mut recv, &session, cancel, pause_rx).await {
+        Reply::Envelope(env) if env.t == files::DONE => AllThere::Yes,
+        reply => no_answer(shared, transfer, reply, &mut send, &mut recv, cancel),
+    }
+}
+
+/// What a `reply` to [`all_there`]'s question means that isn't the answer.
+fn no_answer(
+    shared: &Shared,
+    transfer: &Transfer,
+    reply: Reply,
+    send: &mut SendStream,
+    recv: &mut RecvStream,
+    cancel: &CancellationToken,
+) -> AllThere {
+    match reply {
+        Reply::Envelope(env) => match refusal(&env) {
+            // One that has it all saved needs no room for it, and says so first.
+            TransferFailure::NoSpace => AllThere::No,
+            failure => AllThere::Refused(failure),
+        },
+        // Here or over there: the send ends as cancelled when it's looked at next.
+        Reply::Cancelled => {
+            let _ = send.reset(VarInt::from_u32(files::CANCELLED));
+            cancel.cancel();
+            AllThere::Unknown
+        }
+        Reply::Paused => {
+            let _ = send.reset(VarInt::from_u32(files::PAUSED));
+            let _ = recv.stop(VarInt::from_u32(files::PAUSED));
+            let _ = shared.transfer_paused_by_attempt(&transfer.id);
+            AllThere::Unknown
+        }
+        Reply::Failed => AllThere::Unknown,
+    }
 }
 
 /// Copies the files of transfer `id` that are read from what another app opened,
@@ -2045,7 +2223,7 @@ async fn attempt(
     let Ok((mut send, mut recv)) = session.open_bi().await else { return Attempt::Retry };
     let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
     let offer = FilesOffer {
-        id: reporter.transfer.id.clone(),
+        id: reporter.shared.id_over_there(&reporter.transfer.id),
         files: files.iter().map(|(entry, _)| entry.clone()).collect(),
         recording: reporter.transfer.recording,
         markers: reporter.transfer.markers.clone(),
@@ -2291,7 +2469,9 @@ pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &E
             if !ctrl.is_valid() {
                 return Err(Error::Protocol("invalid files.resume".into()));
             }
-            shared.resume_transfer_from_peer(&ctrl.id, peer);
+            if let Some(id) = shared.id_here(&ctrl.id) {
+                shared.resume_transfer_from_peer(id, peer);
+            }
             Ok(true)
         }
         types::FILES_PAUSED => {
@@ -2299,7 +2479,9 @@ pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &E
             if !paused.is_valid() {
                 return Err(Error::Protocol("invalid files.paused".into()));
             }
-            shared.received_when_paused(&paused.id, peer, paused.have);
+            if let Some(id) = shared.id_here(&paused.id) {
+                shared.received_when_paused(id, peer, paused.have);
+            }
             Ok(true)
         }
         types::FILES_CANCEL => {
@@ -2307,7 +2489,9 @@ pub(crate) async fn handle_control(shared: &Arc<Shared>, peer: DeviceId, env: &E
             if !ctrl.is_valid() {
                 return Err(Error::Protocol("invalid files.cancel".into()));
             }
-            shared.cancel_transfer_from_peer(&ctrl.id, peer).await;
+            if let Some(id) = shared.id_here(&ctrl.id) {
+                shared.cancel_transfer_from_peer(id, peer).await;
+            }
             Ok(true)
         }
         _ => Ok(false),

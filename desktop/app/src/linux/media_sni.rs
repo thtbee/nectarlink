@@ -27,7 +27,7 @@ use std::{
 use zbus::{ObjectPath, OwnedVariant, Type, Variant, object_server::SignalEmitter};
 
 use super::dbus::{Connection, Waiting};
-use crate::media_tray::{Glyph, Item, Menu, glyph};
+use crate::media_tray::{Glyph, Item, Menu, NOTCH, glyph, wheel_notches};
 
 /// What tells this item from NectarLink's own icon, which Qt gives the app's name.
 const ITEM_ID: &str = "nectarlink-media";
@@ -183,6 +183,22 @@ fn argb(rgba: &[u8]) -> Vec<u8> {
     rgba.as_chunks::<4>().0.iter().flat_map(|&[r, g, b, a]| [a, r, g, b]).collect()
 }
 
+/// The most notches one report counts for.
+const MAX_NOTCHES: u32 = 10;
+
+/// Whether the panel of `desktop` (`XDG_CURRENT_DESKTOP`) is made with Qt.
+fn qt_panel(desktop: &str) -> bool {
+    desktop.split(':').any(|name| ["KDE", "LXQt"].iter().any(|qt| name.eq_ignore_ascii_case(qt)))
+}
+
+/// How far the wheel turned, in Qt's units: [`NOTCH`] a notch, up above zero.
+/// The protocol doesn't say what `delta` counts. Panels made with Qt (Plasma,
+/// LXQt) send that; the others (Waybar, GNOME's AppIndicator) send one a notch,
+/// and down above zero.
+fn turned(delta: i32, qt_panel: bool) -> i32 {
+    if qt_panel || delta.unsigned_abs() >= 15 { delta } else { -delta * NOTCH }
+}
+
 /// Which signals tell the panel about a change from `before` to `after`.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Changes {
@@ -199,7 +215,7 @@ fn changes(before: &Content, after: &Content) -> Changes {
             || before.icon_theme_path != after.icon_theme_path
             || before.glyph != after.glyph,
         title: before.title != after.title,
-        tooltip: before.tooltip != after.tooltip || before.title != after.title,
+        tooltip: before.tooltip != after.tooltip,
         direction: before.right_to_left != after.right_to_left,
         menu: before.menu != after.menu,
     }
@@ -208,6 +224,8 @@ fn changes(before: &Content, after: &Content) -> Changes {
 struct Shared {
     content: Mutex<Content>,
     revision: Mutex<u32>,
+    /// What's left of the wheel's last notch.
+    wheel: Mutex<i32>,
     action: Action,
 }
 
@@ -286,8 +304,8 @@ impl ItemInterface {
     }
     #[zbus(property)]
     fn tool_tip(&self) -> (String, Pixmaps, String, String) {
-        let content = self.0.content();
-        (String::new(), Vec::new(), content.title.clone(), content.tooltip.clone())
+        // As its title, which panels show as it is; the text below it may be markup to them.
+        (String::new(), Vec::new(), self.0.content().tooltip.clone(), String::new())
     }
     #[zbus(property)]
     fn item_is_menu(&self) -> bool {
@@ -308,7 +326,20 @@ impl ItemInterface {
         (self.0.action)("MIDDLE_CLICK");
     }
 
-    fn scroll(&self, _delta: i32, _orientation: &str) {}
+    fn scroll(&self, delta: i32, orientation: &str) {
+        if !orientation.eq_ignore_ascii_case("vertical") {
+            return;
+        }
+        let notches = {
+            let mut left = self.0.wheel.lock().unwrap_or_else(|e| e.into_inner());
+            let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+            wheel_notches(&mut left, turned(delta, qt_panel(&desktop)))
+        };
+        let action = if notches > 0 { "WHEEL_UP" } else { "WHEEL_DOWN" };
+        for _ in 0..notches.unsigned_abs().min(MAX_NOTCHES) {
+            (self.0.action)(action);
+        }
+    }
 
     #[zbus(signal)]
     async fn new_title(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
@@ -527,7 +558,12 @@ impl MediaItem {
             std::process::id(),
             STARTS.fetch_add(1, Ordering::Relaxed)
         );
-        let shared = Arc::new(Shared { content: Mutex::new(content), revision: Mutex::new(1), action });
+        let shared = Arc::new(Shared {
+            content: Mutex::new(content),
+            revision: Mutex::new(1),
+            wheel: Mutex::new(0),
+            action,
+        });
         let connection = bus.connection.clone();
         let served = zbus::block_on(async {
             let server = connection.inner().object_server();
@@ -723,6 +759,20 @@ mod tests {
     }
 
     #[test]
+    fn up_is_up_whatever_the_panel_counts() {
+        // Plasma and LXQt: 120 a notch, and less from a touchpad.
+        assert_eq!(turned(120, true), 120);
+        assert_eq!(turned(-8, true), -8);
+        // Another panel made with Qt.
+        assert_eq!(turned(-120, false), -120);
+        // Waybar and GNOME's AppIndicator: -1 is one notch up.
+        assert_eq!(turned(-1, false), 120);
+        assert_eq!(turned(2, false), -240);
+        assert!(qt_panel("KDE") && qt_panel("LXQt") && qt_panel("X-Test:kde"));
+        assert!(!qt_panel("ubuntu:GNOME") && !qt_panel("Hyprland") && !qt_panel(""));
+    }
+
+    #[test]
     fn enabled_follows_the_player() {
         let props = properties(&menu(), PREVIOUS).unwrap();
         assert!(!bool::try_from(props["enabled"].try_clone().unwrap()).unwrap());
@@ -791,12 +841,8 @@ mod tests {
         assert_eq!(changes(&before, &after), Changes { icon: true, ..Changes::default() });
         let after = Content { tooltip: "Other song".into(), ..content() };
         assert_eq!(changes(&before, &after), Changes { tooltip: true, ..Changes::default() });
-        // The title is in the tooltip too.
         let after = Content { title: "وسائط NectarLink".into(), right_to_left: true, ..content() };
-        assert_eq!(
-            changes(&before, &after),
-            Changes { title: true, tooltip: true, direction: true, ..Changes::default() }
-        );
+        assert_eq!(changes(&before, &after), Changes { title: true, direction: true, ..Changes::default() });
         let mut after = content();
         after.menu.previous.enabled = true;
         assert_eq!(changes(&before, &after), Changes { menu: true, ..Changes::default() });

@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
+use nectarlink_protocol::{
+    Envelope,
+    messages::{PairAccept, PairConfirmed, PairRequest, types},
+};
+
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -633,11 +638,17 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
 /// A PC's app in the account `account` (`None`: a version that doesn't say), with its
 /// data in `dir`. Every account has the PC's one install ID.
 async fn pc_account(dir: tempfile::TempDir, account: Option<&str>) -> TestDevice {
+    pc_at(dir, account, None).await
+}
+
+/// [`pc_account`] on the PC whose hardware says it's `computer`.
+async fn pc_at(dir: tempfile::TempDir, account: Option<&str>, computer: Option<&str>) -> TestDevice {
     init_logging();
     let mut pc_info = info("pc", DeviceKind::Desktop);
     pc_info.install_id = Some("0123456789abcdef0123456789abcdef".into());
     let mut config = NodeConfig::new(dir.path(), pc_info, "0.0.1-test");
     config.account = account.map(str::to_owned);
+    config.computer = computer.map(str::to_owned);
     config.lan_discovery = false;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
@@ -702,6 +713,206 @@ async fn two_accounts_on_one_pc_stay_paired_and_a_reinstalled_one_is_replaced() 
 
     again.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// Two PCs with a copy of one Windows: the same install ID and the same account. The first
+/// was paired by a version that didn't say which PC it is, and says so once it's updated.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_with_a_copy_of_one_windows_stay_paired_and_a_reinstalled_one_is_replaced() {
+    const ACCOUNT: Option<&str> = Some("S-1-5-21-1-1001");
+    let new_dir = || tempfile::tempdir().unwrap();
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    let mut first = pc_at(new_dir(), ACCOUNT, None).await;
+    let first_id = first.node.device_id();
+    pair_qr(&mut first, &mut phone).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    let mut first = pc_at(first.dir, ACCOUNT, Some("one")).await;
+    first.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    wait_online(&mut first, phone_id).await;
+    wait_online(&mut phone, first_id).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    // The other PC shows the code: it says which it is in `pair.accept`.
+    let mut second = pc_at(new_dir(), ACCOUNT, Some("two")).await;
+    let second_id = second.node.device_id();
+    pair_qr(&mut second, &mut phone).await;
+    let sorted = |mut ids: Vec<nectarlink_core::DeviceId>| {
+        ids.sort_by_key(|id| id.0);
+        ids
+    };
+    assert_eq!(sorted(paired_with(&phone)), sorted(vec![first_id, second_id]), "both PCs stay paired");
+    second.node.shutdown().await;
+    wait_offline(&mut phone, second_id).await;
+
+    // The first PC's app reinstalled, and paired from there: it says so in `pair.done`.
+    let mut again = pc_at(new_dir(), ACCOUNT, Some("one")).await;
+    let again_id = again.node.device_id();
+    pair_nearby_from(&mut again, &mut phone).await;
+    assert_eq!(sorted(paired_with(&phone)), sorted(vec![again_id, second_id]), "only its own old entry goes");
+
+    again.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A device's end of the pairing connection without an app behind it, to say what an app
+/// wouldn't, or what an older one does.
+async fn bare_end() -> iroh::Endpoint {
+    iroh::Endpoint::builder(iroh::endpoint::presets::Minimal)
+        .crypto_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
+        .relay_mode(iroh::RelayMode::Disabled)
+        .alpns(vec![nectarlink_protocol::ALPN_PAIR.to_vec()])
+        .clear_ip_transports()
+        .bind_addr(SocketAddr::from(([127, 0, 0, 1], 0)))
+        .unwrap()
+        .bind()
+        .await
+        .unwrap()
+}
+
+fn bare_id(end: &iroh::Endpoint) -> DeviceId {
+    DeviceId(*end.id().as_bytes())
+}
+
+async fn say(send: &mut iroh::endpoint::SendStream, env: Envelope) {
+    nectarlink_protocol::write_frame(send, &env.to_cbor()).await.unwrap();
+}
+
+/// The next message, or `None` when the stream or the connection ended.
+async fn hear(recv: &mut iroh::endpoint::RecvStream) -> Option<Envelope> {
+    let frame = nectarlink_protocol::read_frame(recv).await.ok()??;
+    Some(Envelope::from_cbor(&frame).unwrap())
+}
+
+/// The code a connection was closed with by the other end.
+async fn closed_with(conn: &iroh::endpoint::Connection) -> Option<u64> {
+    match conn.closed().await {
+        iroh::endpoint::ConnectionError::ApplicationClosed(close) => Some(close.error_code.into_inner()),
+        _ => None,
+    }
+}
+
+/// How a host's last word goes out in [`join_bare_host`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum LastWord {
+    /// `pair.stored`, and no close: as when that gets lost.
+    Message,
+    /// Only the close, as before 0.1.9.
+    Close(u32),
+}
+
+/// Pairs a phone by QR code with a host that ends with `last`. What the phone says of it,
+/// whether it has the host, and what it closed with, if it did.
+async fn join_bare_host(last: LastWord) -> (nectarlink_core::Result<()>, bool, Option<u64>) {
+    let host = bare_end().await;
+    let host_id = bare_id(&host);
+    let uri =
+        PairingUri { id: host_id, secret: [7; 16], name: "Desktop".into(), addrs: host.bound_sockets() };
+    let hosting = tokio::spawn(async move {
+        let conn = host.accept().await.unwrap().await.unwrap();
+        let (mut send, mut recv) = conn.accept_bi().await.unwrap();
+        hear(&mut recv).await.unwrap().expect(types::PAIR_REQUEST).unwrap();
+        let accept =
+            PairAccept { device: info("Desktop", DeviceKind::Desktop), account: None, computer: None };
+        say(&mut send, Envelope::new(types::PAIR_ACCEPT, &accept).unwrap()).await;
+        let done = hear(&mut recv).await.unwrap();
+        done.expect(types::PAIR_DONE).unwrap();
+        assert!(PairConfirmed::from_envelope(&done).reads_stored);
+        match last {
+            LastWord::Message => {
+                say(&mut send, Envelope::empty(types::PAIR_STORED)).await;
+                closed_with(&conn).await
+            }
+            LastWord::Close(code) => {
+                conn.close(code.into(), b"");
+                // Lets the close go out before the endpoint goes.
+                host.close().await;
+                None
+            }
+        }
+    });
+    let phone = device("Pixel", DeviceKind::Phone).await;
+    let joined = with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await;
+    let has_it = paired_with(&phone).contains(&host_id);
+    let closed = with_timeout("the host's end", hosting).await.unwrap();
+    phone.node.shutdown().await;
+    (joined, has_it, closed)
+}
+
+/// The host stored the pairing, and its closing of the connection never arrives. The phone
+/// used to say the pairing failed, while the PC had it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pairing_the_host_stored_counts_without_its_close() {
+    let (joined, has_it, closed) = join_bare_host(LastWord::Message).await;
+    joined.expect("the host said it stored the pairing");
+    assert!(has_it);
+    assert_eq!(closed, Some(0), "the phone closes, so the host knows it heard");
+}
+
+/// A host before 0.1.9 only closes the connection, and its code says how it went.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_hosts_close_ends_the_pairing() {
+    let (joined, has_it, _) = join_bare_host(LastWord::Close(0)).await;
+    joined.expect("stored there");
+    assert!(has_it);
+    let (joined, has_it, _) = join_bare_host(LastWord::Close(1)).await;
+    assert!(joined.is_err(), "not stored there");
+    assert!(!has_it);
+}
+
+/// Pairs a phone without an app with `pc`, by QR code, up to its `pair.done`.
+async fn join_bare_phone(
+    pc: &TestDevice,
+    phone: &iroh::Endpoint,
+    reads_stored: bool,
+) -> (iroh::endpoint::Connection, iroh::endpoint::RecvStream) {
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    let mut addr = iroh::EndpointAddr::new(iroh::PublicKey::from_bytes(uri.id.as_bytes()).unwrap());
+    for at in &uri.addrs {
+        addr = addr.with_ip_addr(*at);
+    }
+    let conn = with_timeout("connect", phone.connect(addr, nectarlink_protocol::ALPN_PAIR)).await.unwrap();
+    let (mut send, mut recv) = conn.open_bi().await.unwrap();
+    let request = PairRequest {
+        device: info("Pixel", DeviceKind::Phone),
+        proof: nectarlink_protocol::pairing::pair_proof(&uri.secret, &bare_id(phone), &uri.id).to_vec(),
+    };
+    say(&mut send, Envelope::new(types::PAIR_REQUEST, &request).unwrap()).await;
+    with_timeout("the PC's answer", hear(&mut recv)).await.unwrap().expect(types::PAIR_ACCEPT).unwrap();
+    let done = PairConfirmed { reads_stored, ..Default::default() };
+    say(&mut send, Envelope::new(types::PAIR_DONE, &done).unwrap()).await;
+    send.finish().unwrap();
+    (conn, recv)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_says_it_stored_the_pairing_and_waits_for_the_phone_to_close() {
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    let phone = bare_end().await;
+    let (conn, mut recv) = join_bare_phone(&pc, &phone, true).await;
+    let last = with_timeout("the PC's last word", hear(&mut recv)).await.expect("a message");
+    last.expect(types::PAIR_STORED).unwrap();
+    assert!(paired_with(&pc).contains(&bare_id(&phone)), "it's stored by then");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(conn.close_reason().is_none(), "the phone closes");
+    conn.close(0u32.into(), b"paired");
+    pc.node.shutdown().await;
+}
+
+/// A phone before 0.1.9 knows only the close, which it gets at once and with nothing before it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_closes_at_once_for_an_older_phone() {
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    let phone = bare_end().await;
+    let (conn, mut recv) = join_bare_phone(&pc, &phone, false).await;
+    let closed = tokio::time::timeout(Duration::from_secs(5), closed_with(&conn)).await;
+    assert_eq!(closed.expect("without waiting for the phone"), Some(0));
+    assert_eq!(hear(&mut recv).await.map(|env| env.t), None);
+    assert!(paired_with(&pc).contains(&bare_id(&phone)));
+    pc.node.shutdown().await;
 }
 
 /// The install ID a PC keeps for a phone.

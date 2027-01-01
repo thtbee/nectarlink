@@ -15,6 +15,8 @@ pub struct View {
     pub messages: Value,
     pub more: bool,
     pub loading_older: bool,
+    /// The open conversation couldn't be read, so having no messages here means nothing.
+    pub read_failed: bool,
     pub sending: bool,
     /// Someone to start a new message with, for the page to take.
     pub compose_to: Option<String>,
@@ -193,6 +195,7 @@ pub fn view() -> View {
             messages,
             more: if current_is_chat { false } else { s.more },
             loading_older: if current_is_chat { false } else { s.loading_older },
+            read_failed: !current_is_chat && s.read_failed,
             sending: s.sending,
             compose_to: s.compose_to.clone(),
             arrived: s.arrived.as_ref().map_or(0, |a| a.id),

@@ -44,6 +44,18 @@ Item {
             compare(chip.label, data.label)
         }
 
+        function test_what_another_pc_lacks_is_explained_here() {
+            AppController.highlightTarget = ""
+            chip.feature = { state: "locked", action: "enableAddon", target: "pc_screen" }
+            compare(chip.label, "Not set up there")
+            waitForRendering(chip, 500)
+            mouseClick(chip)
+            compare(AppController.highlightTarget, "", "no page of this PC adds it")
+            verify(chip.helpShown)
+            verify(chip.helpText.indexOf("Connection Doctor") > 0)
+            chip.hideHelp()
+        }
+
         function test_the_keyboard_opens_the_page_too() {
             AppController.highlightTarget = ""
             chip.feature = { state: "locked", action: "enableAddon", target: "x" }

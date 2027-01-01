@@ -26,6 +26,24 @@ class HelperOffersTest {
         assertFalse(HelperOffers.appProfiles(gone))
     }
 
+    /** Going on with what an app has open needs the helper, and an Android that lets it move and read tasks. */
+    @Test
+    fun continuing_an_app_needs_the_helper_and_android_12() {
+        assertTrue(HelperOffers.appContinue(connected = true, sdk = 31))
+        assertFalse(HelperOffers.appContinue(connected = true, sdk = 30))
+        assertFalse(HelperOffers.appContinue(connected = false, sdk = 36))
+    }
+
+    /** An older helper only ever gets the line it knows, unless there's something new to say. */
+    @Test
+    fun an_app_windows_line_says_how_only_where_it_must() {
+        val line = "V 1080 1920 420 8000000 60 com.example h264"
+        assertEquals(line, HelperOffers.windowLine(line, 0, continues = false, unlessInFront = false))
+        assertEquals("$line 10", HelperOffers.windowLine(line, 10, continues = false, unlessInFront = false))
+        assertEquals("$line 0 continue", HelperOffers.windowLine(line, 0, continues = true, unlessInFront = false))
+        assertEquals("$line 10 continue unless-in-front", HelperOffers.windowLine(line, 10, continues = true, unlessInFront = true))
+    }
+
     /** #1424: touching the phone lights its screen, dark for a PC, where the helper can tell. */
     @Test
     fun screen_pickup_is_offered_by_a_connected_helper_that_reads_the_touchscreen_outside_the_play_build() {

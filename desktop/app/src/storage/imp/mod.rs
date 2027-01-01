@@ -7,8 +7,15 @@ use std::path::{Path, PathBuf};
 
 use nectarlink_core::{DeviceId, NodeEvent};
 
+#[cfg(windows)]
+use super::moving;
 use crate::{core_host, platform};
 
+mod deleting;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) use deleting::remove_folder;
+#[cfg(windows)]
+use deleting::*;
 mod saving;
 pub(crate) use saving::*;
 #[cfg(windows)]
@@ -75,7 +82,6 @@ pub fn name_key(name: &str) -> String {
 /// The entry in a listed folder that `name` means on the phone: the one by
 /// exactly that name, else one the phone takes for the same. Without this,
 /// saving `Readme.txt` would replace `readme.txt` with no question asked.
-#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
 pub fn find_named<'a>(
     entries: &'a [nectarlink_core::StorageEntry],
     name: &str,
@@ -85,6 +91,12 @@ pub fn find_named<'a>(
         let key = name_key(name);
         entries.iter().find(|e| name_key(shown(e)) == key)
     })
+}
+
+/// The folder `rel` is in, on the phone.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parent_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
 /// Which version of a file the phone has: its size and date there.
@@ -125,6 +137,48 @@ fn version_in(identity: &[u8]) -> Option<PhoneVersion> {
     Some(PhoneVersion { size: size.parse().ok()?, modified: modified.parse().ok()? })
 }
 
+/// [`identity_of`], with how long the file is here while it's just what the phone has. That's put
+/// before the version, where versions that don't know it skip it. No path starts like that.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn identity_with_size(version: Option<PhoneVersion>, size: u64) -> Vec<u8> {
+    let mut identity = format!(":{size}").into_bytes();
+    identity.extend(identity_of(version));
+    identity
+}
+
+/// The size in what [`identity_with_size`] made.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn size_in(identity: &[u8]) -> Option<u64> {
+    let text = std::str::from_utf8(identity).ok()?;
+    text.split_once('\0')?.0.strip_prefix(':')?.parse().ok()
+}
+
+/// Whether something was appended to a downloaded file that Windows calls in sync: the one change
+/// it takes no notice of, when a program opened the file only to append. Every other write clears
+/// the mark.
+///
+/// Only the size tells, as an append always makes the file longer. A date can differ with nothing
+/// changed: the phone rounds it, a memory card shifts it with the time zone, or a program puts
+/// back an old one. A file nobody touched may never count as changed, as it would be sent.
+///
+/// `noted`: its size when it was fetched or sent. Versions before 0.1.9 noted only the phone's
+/// `version`, and then it also has to be newer than that by more than rounding. For files shown by
+/// 0.1.7 there's neither, and Windows' word counts.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn was_appended_to(noted: Option<u64>, version: Option<PhoneVersion>, here: PhoneVersion) -> bool {
+    match (noted, version) {
+        (Some(size), _) => here.size != size,
+        (None, Some(version)) => {
+            here.size > version.size && here.modified > version.modified.saturating_add(CLOCK_SLACK_MS)
+        }
+        (None, None) => false,
+    }
+}
+
+/// How much later a date has to be to count as later.
+#[cfg_attr(not(windows), allow(dead_code))]
+const CLOCK_SLACK_MS: i64 = 2_000;
+
 /// What to do with a file the PC shows, in sync, when the phone is listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -148,7 +202,6 @@ fn compare_shown(
     listed: PhoneVersion,
     downloaded: bool,
 ) -> Shown {
-    const CLOCK_SLACK_MS: i64 = 2_000;
     match base {
         Some(base) if base == listed => Shown::Current,
         Some(_) => Shown::Outdated,
@@ -370,16 +423,21 @@ impl Uploads {
 /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
 pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
     #[cfg(windows)]
-    if let Some(active) = get_active_root(&device) {
-        return Some(active.root_path.clone());
+    {
+        // Never by its name alone: that can be another phone's.
+        own_folder(device)
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(path) = platform::storage::mounted_path_for(&device) {
         return Some(path);
     }
-    let mut folders =
-        core_host::host().hub.read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
-    Some(base_sync_dir()?.join(folders.remove(&device)?))
+    #[cfg(not(windows))]
+    {
+        let mut folders = core_host::host()
+            .hub
+            .read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
+        Some(base_sync_dir()?.join(folders.remove(&device)?))
+    }
 }
 
 /// Each phone's folder under `Nectarlink`: its name, or its name and
@@ -419,9 +477,17 @@ pub fn open_in_explorer(device: DeviceId) -> Result<(), String> {
     }
 }
 
+fn not_there() -> String {
+    crate::i18n::tr!("Storage", "The phone's folder isn't available")
+}
+
 fn open_folder(device: DeviceId) -> Result<(), String> {
-    let path = sync_root_path_for(device)
-        .ok_or_else(|| crate::i18n::tr!("Storage", "The phone's folder isn't available"))?;
+    // An empty folder says nothing about why the phone isn't in it.
+    #[cfg(target_os = "linux")]
+    if !platform::storage::mount_again(device) {
+        return Err(platform::storage::needs_fuse().unwrap_or_else(not_there));
+    }
+    let path = sync_root_path_for(device).ok_or_else(not_there)?;
     if !path.exists() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     }
@@ -435,6 +501,14 @@ fn open_folder(device: DeviceId) -> Result<(), String> {
     }
 }
 
+/// The folder the phones' folders are in.
+#[cfg(target_os = "linux")]
+pub(crate) fn base_sync_dir() -> Option<PathBuf> {
+    platform::storage::phones_folder()
+}
+
+/// The folder the phones' folders are in.
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn base_sync_dir() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join("Nectarlink"))
 }
@@ -467,6 +541,28 @@ pub fn sanitize_folder_name(device_name: &str) -> String {
 #[cfg_attr(not(windows), allow(dead_code))]
 fn windows_can_store(name: &str) -> bool {
     nectarlink_core::storable_name(name) == name
+}
+
+/// Whether a listed file is in the phone's trash: Android keeps it in its folder, called
+/// `.trashed-<when it goes>-<its name>`. The phone's own trash shows it, and a program that
+/// deleted it here would delete it for good.
+pub(crate) fn in_trash(entry: &nectarlink_core::StorageEntry) -> bool {
+    !entry.is_dir && is_trash_name(&entry.name)
+}
+
+/// Whether a file of this name is in the phone's trash ([`in_trash`]).
+pub(crate) fn is_trash_name(name: &str) -> bool {
+    const PREFIX: &str = ".trashed-";
+    name.get(..PREFIX.len()).is_some_and(|start| start.eq_ignore_ascii_case(PREFIX))
+        && name[PREFIX.len()..].split_once('-').is_some_and(|(when, name)| {
+            !name.is_empty() && !when.is_empty() && when.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
+/// Whether File Explorer shows a listed file or folder.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn shows_here(entry: &nectarlink_core::StorageEntry) -> bool {
+    windows_can_store(&entry.name) && !in_trash(entry)
 }
 
 /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
@@ -508,6 +604,49 @@ pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<St
         return None;
     }
     Some(parts.join("/"))
+}
+
+/// How long a program waits for a folder of a phone that let the last one
+/// time out.
+#[cfg_attr(not(windows), allow(dead_code))]
+const SILENT_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Runs `listing`, a folder of the phone's that a program on this PC waits for,
+/// once it's its `turn`: only a few are read from a phone at once.
+/// `silent` says whether the phone let the last one time out: many programs
+/// ask on their window's thread, for one folder after the other, and with the
+/// full wait each time they froze until NectarLink was closed (#1850). So the
+/// next ones wait [`SILENT_WAIT`] only. A listing the phone was asked for by then
+/// goes on, and any answer, however late, brings the full wait back. One whose
+/// turn hasn't come is dropped: nobody waits for it, and the next would have to.
+#[cfg_attr(not(windows), allow(dead_code))]
+async fn list_for_program<T: Send + 'static, P: Send + 'static>(
+    silent: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    turn: impl Future<Output = P> + Send + 'static,
+    listing: impl Future<Output = nectarlink_core::Result<T>> + Send + 'static,
+) -> nectarlink_core::Result<T> {
+    use std::sync::atomic::Ordering;
+    let wait = silent.load(Ordering::Relaxed).then_some(SILENT_WAIT);
+    let mut listing = tokio::spawn(async move {
+        // Held until the phone has answered.
+        let _turn = match wait {
+            Some(wait) => {
+                tokio::time::timeout(wait, turn).await.map_err(|_| nectarlink_core::Error::Timeout)?
+            }
+            None => turn.await,
+        };
+        let listed = listing.await;
+        silent.store(matches!(listed, Err(nectarlink_core::Error::Timeout)), Ordering::Relaxed);
+        listed
+    });
+    let listed = match wait {
+        Some(wait) => match tokio::time::timeout(wait, &mut listing).await {
+            Ok(listed) => listed,
+            Err(_) => return Err(nectarlink_core::Error::Timeout),
+        },
+        None => listing.await,
+    };
+    listed.unwrap_or_else(|e| Err(nectarlink_core::Error::Internal(e.to_string())))
 }
 
 /// When to try registering a phone's folder again after it failed: a

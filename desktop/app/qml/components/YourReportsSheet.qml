@@ -74,6 +74,7 @@ Sheet {
         width: parent.width
         spacing: 14
 
+        Glides {}
         Item {
             width: parent.width
             height: Math.max(heading.height, refresh.height)
@@ -138,6 +139,7 @@ Sheet {
                     width: parent.width - 28
                     spacing: 10
 
+                    Glides {}
                     Item {
                         width: parent.width
                         height: Math.max(convTitle.height, onGithub.height)
@@ -190,10 +192,11 @@ Sheet {
                     }
 
                     Repeater {
-                        model: conv.report.answers
+                        model: SyncModel { rows: (conv.report.answers || []).map((a, i) => Object.assign({ id: String(i) }, a)) }
                         delegate: Rectangle {
                             id: bubble
-                            required property var modelData
+                            required property string json
+                            readonly property var modelData: JSON.parse(json)
                             readonly property bool mine: modelData.who === "you"
                             width: parent.width
                             height: bubbleCol.implicitHeight + 20

@@ -16,6 +16,7 @@ mod mirror_bodies;
 mod notify_bodies;
 mod photos_bodies;
 mod power_bodies;
+mod secure_desktop_bodies;
 mod sms_bodies;
 mod storage_bodies;
 mod tasks_bodies;

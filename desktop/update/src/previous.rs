@@ -14,9 +14,9 @@ pub const KEPT_FOR: u64 = 14 * 86_400;
 
 /// Whether to keep `version` when it's replaced: only one this updater `put` there itself. One
 /// that came without it, older or newer, can't put its copy of the data back, nor say whether it
-/// can use what's there.
-pub fn worth_keeping(version: &str, put: Option<&str>) -> bool {
-    put == Some(version)
+/// can use what's there. Nor one below `oldest_ok`, which it wouldn't go back to.
+pub fn worth_keeping(version: &str, put: Option<&str>, oldest_ok: Option<&str>) -> bool {
+    put == Some(version) && !oldest_ok.is_some_and(|oldest| is_newer(oldest, version))
 }
 
 /// The version before, and what's known about the one that replaced it.
@@ -183,10 +183,14 @@ mod tests {
 
     #[test]
     fn only_a_version_that_came_with_the_updater_is_kept() {
-        assert!(worth_keeping("0.1.8-nightly.10", Some("0.1.8-nightly.10")));
+        let keep = |version, put| worth_keeping(version, put, Some("0.1.9-nightly.1"));
+        assert!(keep("0.1.9-nightly.1", Some("0.1.9-nightly.1")));
         // From before it, or a later one it was taken out of.
-        assert!(!worth_keeping("0.1.8-nightly.9", None));
-        assert!(!worth_keeping("0.1.8", Some("0.1.8-nightly.10")));
+        assert!(!keep("0.1.8", None));
+        assert!(!keep("0.1.10", Some("0.1.9")));
+        // It had an updater, and is older than any that may run.
+        assert!(!keep("0.1.8-nightly.10", Some("0.1.8-nightly.10")));
+        assert!(worth_keeping("0.1.9", Some("0.1.9"), None));
     }
 
     #[test]
@@ -216,14 +220,14 @@ mod tests {
 
     #[test]
     fn nightlies_of_one_version_go_back_to_each_other() {
-        let previous = Previous { version: "0.1.8-nightly.10".into(), ..kept(true) };
-        let ask = |oldest| may_go_back("0.1.8-nightly.10", Why::Asked, Some(&previous), NOW, Some(oldest));
+        let previous = Previous { version: "0.1.9-nightly.1".into(), ..kept(true) };
+        let ask = |oldest| may_go_back("0.1.9-nightly.1", Why::Asked, Some(&previous), NOW, Some(oldest));
         // What goes into every feed and setup from the first version that can go back.
         let first = include_str!("../../../.github/scripts/oldest-ok.txt").trim();
-        assert!(is_newer(first, "0.1.8-nightly.9"), "the last one without the updater");
-        assert_eq!(ask("0.1.8-nightly.10"), Ok(()));
-        assert!(ask("0.1.8-nightly.11").is_err());
-        assert!(ask("0.1.8").is_err(), "a release is newer than its nightlies");
+        assert!(is_newer(first, "0.1.8"), "the last one without the updater");
+        assert_eq!(ask("0.1.9-nightly.1"), Ok(()));
+        assert!(ask("0.1.9-nightly.2").is_err());
+        assert!(ask("0.1.9").is_err(), "a release is newer than its nightlies");
     }
 
     #[test]

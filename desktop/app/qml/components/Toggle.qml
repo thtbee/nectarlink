@@ -116,11 +116,12 @@ FocusScope {
         id: spring
         target: toggle.shownOn ? 1 : 0
         enabled: !Theme.reduceMotion && !toggle._bezier
-        // The snappy token spring, a little less damped: about 2.5% over,
-        // 90% of the way in 100 ms. Fluent's settles flat (critically damped,
-        // 2 * sqrt(900)), a little stiffer so it isn't slower to arrive.
-        stiffness: Theme.fluent ? 900 : 620
-        damping: Theme.fluent ? 60 : 38
+        // It answers in the frame after the click, 90% of the way in 100 ms.
+        // Fluent's settles flat (critically damped, 2 * sqrt(900)), a little
+        // stiffer so it isn't slower to arrive.
+        prompt: true
+        stiffness: Theme.fluent ? 900 : Theme.springSmall.stiffness
+        damping: Theme.fluent ? 60 : Theme.springSmall.damping
     }
 
     function _mix(a, b, t) {

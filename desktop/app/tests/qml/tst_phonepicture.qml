@@ -39,6 +39,7 @@ Item {
         when: windowShown
 
         function init() {
+            Theme.opening = false
             front.animate = false
             front.picture = ""
             Appearance.reduceMotion = true
@@ -67,6 +68,20 @@ Item {
             verify(!front.showsPicture)
             verify(!front.wallpaper.visible)
             compare(front.scrim.opacity, 0)
+        }
+
+        // The main window comes on screen with the picture there, not fading in.
+        function test_in_a_window_being_opened_it_doesnt_fade_in() {
+            Appearance.reduceMotion = false
+            front.animate = true
+            Theme.opening = true
+            front.picture = root.light
+            tryVerify(() => front.showsPicture)
+            compare(front.wallpaper.coverage, 1, "whole as soon as it's there")
+            verify(!front.pictureLoading)
+            verify(front.wallpaper.front.sourceSize.width > 0, "read at the size it's shown at")
+            Theme.opening = false
+            verify(front.wallpaper.fades, "later ones fade as before")
         }
 
         function test_hive_keeps_its_comb_until_a_picture_covers_it() {

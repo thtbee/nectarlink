@@ -10,7 +10,7 @@ ModalLayer {
     id: panel
     anchors.fill: parent
     z: 120
-    visible: opened || fade.running
+    visible: pop.shown
     modalActive: opened && visible
     initialFocus: card
     closesWhenCovered: true
@@ -19,6 +19,8 @@ ModalLayer {
     property Item anchorItem
     property bool opened: false
     property var rows: []
+    // The same rows for the list, which keeps the ones that stay.
+    SyncModel { id: listed }
     property int waitingCount: 0
     property bool hasFailedOrExpired: false
     signal syncRequested
@@ -126,6 +128,10 @@ ModalLayer {
         waitingCount = active
         hasFailedOrExpired = failedOrExpired
         rows = flat
+        listed.sync(flat.map(row => Object.assign({}, row, {
+            id: row.kind === "head" ? "head:" + (row.deviceId || row.deviceName) : "item:" + row.id,
+            itemId: row.id || ""
+        })))
     }
 
     function open() {
@@ -168,27 +174,42 @@ ModalLayer {
         onWheel: (wheel) => wheel.accepted = true
     }
 
-    Rectangle {
+    PopOut {
+        id: pop
+        open: panel.opened
+        origin: Qt.point(card.anchorPos.x - x, 0)
+        width: Math.min(380, panel.width - 16)
+        height: Math.min(header.height + card.bodyHeight + (card.showFooter ? footer.height : 0) + 4, 480, panel.height - y - 12)
+        x: Math.max(8, Math.min(card.rtl ? card.anchorPos.x : card.anchorPos.x - width, panel.width - width - 8))
+        y: Math.max(card.anchorPos.y + 6, Theme.topBarHeight)
+    }
+    Item {
         id: card
         objectName: "pendingQueueCard"
+        parent: pop.place
+        anchors.fill: parent
         readonly property bool rtl: LayoutMirroring.enabled
         readonly property point anchorPos: panel.anchorItem
             ? panel.anchorItem.mapToItem(panel, rtl ? 0 : panel.anchorItem.width, panel.anchorItem.height)
             : Qt.point(rtl ? 8 : panel.width - 8, Theme.topBarHeight)
         readonly property int bodyHeight: panel.rows.length === 0 ? 52 : Math.max(52, list.contentHeight + 8)
         readonly property bool showFooter: panel.waitingCount > 0 || panel.hasFailedOrExpired
-        width: Math.min(380, panel.width - 16)
-        height: Math.min(header.height + bodyHeight + (showFooter ? footer.height : 0) + 4, 480, panel.height - y - 12)
-        x: Math.max(8, Math.min(rtl ? anchorPos.x : anchorPos.x - width, panel.width - width - 8))
-        y: Math.max(anchorPos.y + 6, Theme.topBarHeight) + (panel.opened || Theme.reduceMotion ? 0 : -4)
-        radius: Theme.radiusLg
-        color: Theme.surfaceContainerHigh
-        border.width: 1
-        border.color: Theme.outlineVariant
-        opacity: panel.opened ? 1 : 0
         activeFocusOnTab: true
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        // Its lower edge follows the rows as they come and go.
+        onHeightChanged: edge.follow()
+        onVisibleChanged: edge.shown()
+        HeightEdge {
+            id: edge
+            item: card
+        }
+        Rectangle {
+            width: parent.width
+            height: edge.value
+            radius: Theme.radiusLg
+            color: Theme.surfaceContainerHigh
+            border.width: 1
+            border.color: Theme.outlineVariant
+        }
 
         Accessible.role: Accessible.Dialog
         Accessible.name: qsTr("Waiting to send")
@@ -266,14 +287,18 @@ ModalLayer {
             anchors.leftMargin: 12
             anchors.rightMargin: 12
             clip: true
-            model: panel.rows
+            model: listed
+            remove: RowLeaves {}
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
             cacheBuffer: 2000
 
             delegate: Item {
                 id: row
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
+                Glide { id: glide }
+                ListView.onAdd: if (panel.opened) glide.come(0, Theme.rowTravel)
                 readonly property bool isHead: modelData.kind === "head"
                 readonly property bool isFailedOrExpired: !isHead && (modelData.status === "failed" || modelData.status === "expired")
                 width: ListView.view.width
@@ -370,21 +395,21 @@ ModalLayer {
                         spacing: 2
 
                         IconButton {
-                            objectName: !row.isHead ? ("pendingRetry_" + row.modelData.id) : ""
+                            objectName: !row.isHead ? ("pendingRetry_" + row.modelData.itemId) : ""
                             visible: row.isFailedOrExpired
                             compact: true
                             iconPath: Icons.refresh
                             iconSize: 16
                             label: qsTr("Retry")
-                            onClicked: TransferList.retryQueueItem(row.modelData.id)
+                            onClicked: TransferList.retryQueueItem(row.modelData.itemId)
                         }
                         IconButton {
-                            objectName: !row.isHead ? ("pendingCancel_" + row.modelData.id) : ""
+                            objectName: !row.isHead ? ("pendingCancel_" + row.modelData.itemId) : ""
                             compact: true
                             iconPath: Icons.close
                             iconSize: 16
                             label: row.isFailedOrExpired ? qsTr("Dismiss") : qsTr("Cancel")
-                            onClicked: TransferList.cancelQueueItem(row.modelData.id)
+                            onClicked: TransferList.cancelQueueItem(row.modelData.itemId)
                         }
                     }
                 }
@@ -411,6 +436,7 @@ ModalLayer {
             width: parent.width
             height: card.showFooter ? 42 : 0
             visible: card.showFooter
+            Glide {}
             Divider { width: parent.width; anchors.top: parent.top }
 
             Row {

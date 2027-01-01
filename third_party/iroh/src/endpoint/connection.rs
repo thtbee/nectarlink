@@ -1195,6 +1195,49 @@ impl Connection<HandshakeCompleted> {
         self.data.paths.set_rest(&self.inner, rest);
     }
 
+    /// NectarLink patch: waits until the other side has the connection up too (noq's
+    /// `handshake_confirmed`).
+    pub async fn handshake_confirmed(&self) -> Result<(), ConnectionError> {
+        self.inner.handshake_confirmed().await
+    }
+
+    /// NectarLink patch: while on, iroh looks for no other paths for this connection by itself
+    /// (hole punching). Only the side that dialed does that at all.
+    pub fn set_stays(&self, stays: bool) {
+        self.data.paths.set_stays(stays);
+    }
+
+    /// NectarLink patch: opens a path to `remote` beside the ones the connection has, and
+    /// says whether it opened. The path selector then decides whether it's used, as for any
+    /// other path. Only the side that dialed can open one: `false` on the other.
+    pub async fn open_path(&self, remote: std::net::SocketAddr) -> bool {
+        self.inner
+            .open_path_ensure(remote, noq::PathStatus::Backup)
+            .await
+            .is_ok()
+    }
+
+    /// NectarLink patch: closes the path to `remote`, unless it's the only one, so the path
+    /// selector chooses among the others at once. Only for the side that dialed, as iroh
+    /// closes paths. One that's still opening doesn't count as another: noq would take it for
+    /// one and give up the last that the other side can be told on.
+    pub fn close_path(&self, remote: std::net::SocketAddr) {
+        let is_it = |addr: &iroh_base::TransportAddr| match addr {
+            iroh_base::TransportAddr::Ip(addr) => {
+                addr.port() == remote.port() && addr.ip().to_canonical() == remote.ip().to_canonical()
+            }
+            _ => false,
+        };
+        if self.paths().iter().all(|path| is_it(path.remote_addr())) {
+            return;
+        }
+        for path in self.paths().iter().filter(|path| is_it(path.remote_addr())) {
+            if let Some(path) = self.inner.path(path.id()) {
+                let _ = path.close();
+            }
+        }
+    }
+
     /// Returns a stream of [`PathList`] snapshots for this connection.
     ///
     /// Yields the current snapshot on the first poll, and a fresh

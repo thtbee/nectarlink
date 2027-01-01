@@ -299,6 +299,13 @@ fn local_names_are_ones_windows_takes() {
     assert_eq!(local_name("Makefile"), "Makefile", "no extension is added");
 }
 
+/// An automatic update would end it halfway.
+#[test]
+fn a_save_or_send_on_the_files_page_counts_as_a_copy() {
+    super::jobs::advance(0, 0, 64);
+    assert!(moving::FOLDER.is_moving(None, Instant::now()));
+}
+
 #[test]
 fn one_job_at_a_time_with_its_progress() {
     let mut s = State::default();

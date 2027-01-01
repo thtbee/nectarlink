@@ -44,7 +44,7 @@ use crate::{
     messages::Status,
     phone_picker::{crumbs, join},
     state::Changes,
-    storage::name_key,
+    storage::{moving, name_key},
     storage_thumbs::{self, ThumbKey},
 };
 

@@ -68,6 +68,10 @@ pub mod deck_kinds {
     /// Opens a small touchpad for the PC over the Deck, on the phone (#1704).
     /// The phone never presses it: the pointer moves with `remote.*` messages.
     pub const TOUCHPAD: &str = "touchpad";
+    /// Opens a group of a phone's apps in windows on the PC (#1085). Only in the
+    /// PC's own Deck: phones get such a tile as [`LAUNCH_APP`], which every
+    /// version knows and which it is to them.
+    pub const APP_GROUP: &str = "app_group";
 
     /// Kinds a phone asks about before pressing: they end what's running on the PC.
     pub fn needs_confirmation(kind: &str) -> bool {
@@ -120,7 +124,7 @@ pub mod deck_kinds {
             SHORTCUT => SHORTCUT,
             OPEN_URL => GLOBE,
             TYPE_TEXT => TEXT,
-            LAUNCH_APP => APP,
+            LAUNCH_APP | APP_GROUP => APP,
             RUN_COMMAND => TERMINAL,
             RESTART_PC => RESTART,
             SHUT_DOWN_PC => POWER,
@@ -148,7 +152,7 @@ pub mod deck_kinds {
             SHORTCUT => AMBER,
             OPEN_URL => BLUE,
             TYPE_TEXT => GREEN,
-            LAUNCH_APP => TEAL,
+            LAUNCH_APP | APP_GROUP => TEAL,
             RUN_COMMAND => CORAL,
             RESTART_PC => AMBER,
             SHUT_DOWN_PC => RED,
@@ -179,6 +183,7 @@ pub mod deck_kinds {
             OPEN_URL => "Open website",
             TYPE_TEXT => "Type text",
             LAUNCH_APP => "Launch app",
+            APP_GROUP => "App group",
             RUN_COMMAND => "Run command",
             RESTART_PC => "Restart",
             SHUT_DOWN_PC => "Shut down",

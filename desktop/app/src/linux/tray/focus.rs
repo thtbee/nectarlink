@@ -92,6 +92,82 @@ unsafe fn x11_window_pid(x11: &X11Lib, dpy: *mut libc::c_void, win: libc::c_ulon
     }
 }
 
+/// The values of a window's property that holds 32-bit ones (a window, atoms), at most `most`.
+///
+/// # Safety
+/// `dpy` is an open display of `x11`.
+unsafe fn x11_values(
+    x11: &X11Lib,
+    dpy: *mut libc::c_void,
+    win: libc::c_ulong,
+    property: &std::ffi::CStr,
+    most: libc::c_long,
+) -> Vec<libc::c_ulong> {
+    unsafe {
+        let atom = (x11.x_intern_atom)(dpy, property.as_ptr(), 0);
+        if atom == 0 {
+            return Vec::new();
+        }
+        let mut actual_type: libc::c_ulong = 0;
+        let mut actual_format: libc::c_int = 0;
+        let mut nitems: libc::c_ulong = 0;
+        let mut bytes_after: libc::c_ulong = 0;
+        let mut prop: *mut libc::c_uchar = std::ptr::null_mut();
+        let status = (x11.x_get_window_property)(
+            dpy,
+            win,
+            atom,
+            0,
+            most,
+            0,
+            0, // AnyPropertyType
+            &mut actual_type,
+            &mut actual_format,
+            &mut nitems,
+            &mut bytes_after,
+            &mut prop,
+        );
+        if status != 0 || prop.is_null() {
+            return Vec::new();
+        }
+        // Xlib hands out 32-bit values as longs.
+        let values = if actual_format == 32 && nitems > 0 {
+            std::slice::from_raw_parts(prop as *const libc::c_ulong, nitems as usize).to_vec()
+        } else {
+            Vec::new()
+        };
+        let _ = (x11.x_free)(prop.cast());
+        values
+    }
+}
+
+/// Whether the window in front on X11 is full screen, one of ours too.
+pub fn front_window_is_full_screen() -> bool {
+    if !has_x11_display() {
+        return false;
+    }
+    let Some(x11) = x11_lib() else {
+        return false;
+    };
+    // SAFETY: Xlib's functions by their signatures, on a display opened here and closed after.
+    unsafe {
+        let dpy = (x11.x_open_display)(std::ptr::null());
+        if dpy.is_null() {
+            return false;
+        }
+        let root = (x11.x_default_root_window)(dpy);
+        let full_screen = (x11.x_intern_atom)(dpy, c"_NET_WM_STATE_FULLSCREEN".as_ptr(), 0);
+        let (found, had_err) = with_x11_error_guard(x11.x_set_error_handler, x11.x_sync, dpy, || {
+            let front = x11_values(x11, dpy, root, c"_NET_ACTIVE_WINDOW", 1).first().copied().unwrap_or(0);
+            front != 0
+                && full_screen != 0
+                && x11_values(x11, dpy, front, c"_NET_WM_STATE", 32).contains(&full_screen)
+        });
+        let _ = (x11.x_close_display)(dpy);
+        found && !had_err
+    }
+}
+
 fn x11_query_active_window() -> Option<(isize, String)> {
     let x11 = x11_lib()?;
     unsafe {

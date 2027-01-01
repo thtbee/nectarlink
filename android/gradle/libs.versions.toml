@@ -5,11 +5,12 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 compose-bom = "2026.12.00"
 activity-compose = "1.13.0"
+navigationevent = "1.2.0"
 lifecycle = "2.11.0"
 core-ktx = "1.20.0"
 coroutines = "1.11.0"
 camerax = "1.7.0"
-zxing = "3.5.4"
+zxing = "3.6.0"
 jna = "5.19.1"
 shizuku = "13.1.5"
 junit = "4.13.2"
@@ -27,6 +28,7 @@ shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizu
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+androidx-navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 androidx-lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "lifecycle" }

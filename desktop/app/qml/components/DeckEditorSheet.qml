@@ -116,6 +116,44 @@ Sheet {
             setSteps(macroSteps.length === 2 ? macroSteps : [null, null])
     }
 
+    // The groups of phone apps to pick one from, for a tile or a step (#1085).
+    component GroupPicker: Column {
+        id: groupPicker
+        required property var groups
+        property string chosen: ""
+        signal picked(var group)
+        spacing: 6
+        Flow {
+            width: parent.width
+            spacing: 6
+            visible: groupPicker.groups.length > 0
+            Repeater {
+                model: groupPicker.groups
+                delegate: Chip {
+                    required property var modelData
+                    objectName: "deckAppGroup_" + modelData.id
+                    interactive: true
+                    selected: groupPicker.chosen === modelData.id
+                    verbatim: true
+                    text: modelData.name
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: selected
+                    onClicked: groupPicker.picked(modelData)
+                }
+            }
+        }
+        Txt {
+            objectName: "deckNoGroups"
+            width: parent.width
+            visible: groupPicker.groups.length === 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            role: "bodySmall"
+            muted: true
+            text: qsTranslate("DeckPage", "No app groups yet. Make one on the Apps page: More › New app group.")
+        }
+    }
+
     Column {
         width: parent.width
         spacing: 10
@@ -299,6 +337,8 @@ Sheet {
                     id: fieldsColumn
                     width: fieldsFlick.width - 10
                     spacing: 14
+                    // Another action has other fields: the ones below move along.
+                    Glides {}
 
                     // Parameter inputs for parameterized actions
                     Column {
@@ -347,7 +387,7 @@ Sheet {
                             text: editorSheet.actionKind === "open_url" ? qsTranslate("DeckPage", "Website address (https://…):")
                                 : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text to type:")
                                 : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTranslate("DeckPage", "Launch app") : Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTranslate("DeckPage", "Application or shortcut path (.exe or .lnk):"))
-                                : qsTranslate("DeckPage", "Shell command to run on this PC:")
+                                : page.onMac ? qsTranslate("DeckPage", "Shell command to run on this Mac:") : qsTranslate("DeckPage", "Shell command to run on this PC:")
                         }
 
                         DeckKeyField {
@@ -425,6 +465,20 @@ Sheet {
                             role: "bodySmall"
                             color: Theme.warning
                             text: qsTranslate("DeckPage", "Phones can run this only if Run Deck shell commands is on in Settings › Control.")
+                        }
+                    }
+
+                    GroupPicker {
+                        objectName: "deckGroupPicker"
+                        groups: editorSheet.page.appGroups
+                        width: parent.width
+                        visible: editorSheet.actionKind === "app_group"
+                        chosen: editorSheet.paramValue
+                        onPicked: (group) => {
+                            editorSheet.paramValue = group.id
+                            // Named after the group, unless it has a name of its own.
+                            if (!editorSheet.labelCustomized)
+                                editorSheet.tileLabel = group.name
                         }
                     }
 
@@ -549,6 +603,14 @@ Sheet {
                                             text: Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Super") : qsTranslate("DeckPage", "Win")
                                             onClicked: editorSheet.changeStep(stepRow.index, "win", !stepRow.modelData.win)
                                         }
+                                    }
+
+                                    GroupPicker {
+                                        groups: editorSheet.page.appGroups
+                                        width: parent.width
+                                        visible: stepRow.kind === "app_group"
+                                        chosen: stepRow.chosen ? (stepRow.modelData.param || "") : ""
+                                        onPicked: (group) => editorSheet.changeStep(stepRow.index, "param", group.id)
                                     }
 
                                     Row {

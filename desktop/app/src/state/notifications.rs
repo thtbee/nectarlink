@@ -35,11 +35,7 @@ impl AppState {
     ) -> Changes {
         notification.icon = None;
         notification.image = None;
-        let mut changes = Changes::NONE;
-        if self.app_names.get(&notification.app) != Some(&notification.app_name) {
-            self.app_names.insert(notification.app.clone(), notification.app_name.clone());
-            changes |= Changes::APPS;
-        }
+        let changes = self.note_app(device, &notification);
         if notification.live.is_some()
             && let Some(existing) = self.notifications.iter_mut().find(|n| {
                 n.device == device && n.notification.key == notification.key && n.notification.live.is_some()
@@ -61,11 +57,7 @@ impl AppState {
         // Icons and pictures live on disk (see crate::notifications).
         notification.icon = None;
         notification.image = None;
-        let mut changes = Changes::NONE;
-        if self.app_names.get(&notification.app) != Some(&notification.app_name) {
-            self.app_names.insert(notification.app.clone(), notification.app_name.clone());
-            changes |= Changes::APPS;
-        }
+        let changes = self.note_app(device, &notification);
         let is_live = notification.live.is_some();
         let at = self.notifications.partition_point(|n| {
             let existing_live = n.notification.live.is_some();
@@ -78,6 +70,136 @@ impl AppState {
         self.notifications.insert(at, NotificationView { device, notification });
         self.notifications.truncate(MAX_NOTIFICATIONS);
         changes
+    }
+
+    /// Keeps the name of an app that sent a notification, and which device it came from.
+    fn note_app(&mut self, device: DeviceId, n: &Notification) -> Changes {
+        let mut changes = Changes::NONE;
+        if self.app_names.get(&n.app) != Some(&n.app_name) {
+            self.app_names.insert(n.app.clone(), n.app_name.clone());
+            changes |= Changes::APPS;
+        }
+        if self.app_senders.entry(n.app.clone()).or_default().insert(device) {
+            changes |= Changes::APPS;
+        }
+        changes
+    }
+
+    /// The history says who sent the apps on the list too, also those from before
+    /// that was kept with them.
+    pub fn note_senders_from_history(&mut self) {
+        for h in &self.history {
+            let app = &h.notification.app;
+            if self.app_names.contains_key(app) {
+                self.app_senders.entry(app.clone()).or_default().insert(h.device);
+            }
+        }
+    }
+
+    /// `device` sent its whole list: what's on it, cleared here or not, is an app it uses.
+    pub(super) fn note_list(&mut self, device: DeviceId, items: &[Notification]) -> Changes {
+        if self.device(&device).is_none() {
+            return Changes::NONE;
+        }
+        self.listed_devices.insert(device);
+        let mut changes = Changes::NONE;
+        for n in items.iter().filter(|n| self.app_names.contains_key(&n.app)) {
+            if self.app_senders.entry(n.app.clone()).or_default().insert(device) {
+                changes |= Changes::APPS;
+            }
+        }
+        changes | self.forget_old_apps()
+    }
+
+    /// Whether the user chose how the app's notifications show.
+    fn has_chosen_rule(&self, app: &str) -> bool {
+        self.app_rule(app) != AppRule::Show
+            || self.newer_app_rules.contains_key(app)
+            || self.own_popup_apps.contains(app)
+    }
+
+    /// Takes `apps` off the list, but for those with a rule the user chose.
+    fn forget_unruled(&mut self, apps: Vec<String>) -> Changes {
+        let mut changes = Changes::NONE;
+        for app in apps {
+            if !self.has_chosen_rule(&app) {
+                changes |= self.forget_app(&app);
+            }
+        }
+        changes
+    }
+
+    /// `device` was unpaired: apps only it sent leave the list.
+    pub(super) fn forget_apps_of(&mut self, device: DeviceId) -> Changes {
+        self.listed_devices.remove(&device);
+        let mut changes = Changes::NONE;
+        let mut gone = Vec::new();
+        for (app, senders) in &mut self.app_senders {
+            if senders.remove(&device) {
+                changes |= Changes::APPS;
+                if senders.is_empty() {
+                    gone.push(app.clone());
+                }
+            }
+        }
+        changes | self.forget_unruled(gone) | self.forget_old_apps()
+    }
+
+    /// Lets go of apps whose devices were all unpaired while nothing here heard of it.
+    /// `paired`: the devices there are.
+    pub fn keep_apps_of(&mut self, paired: &[DeviceId]) -> Changes {
+        let before = self.app_senders.clone();
+        let mut gone = Vec::new();
+        for (app, senders) in &mut self.app_senders {
+            senders.retain(|device| paired.contains(device));
+            if senders.is_empty() {
+                gone.push(app.clone());
+            }
+        }
+        let changes = if self.app_senders == before { Changes::NONE } else { Changes::APPS };
+        let mut changes = changes | self.forget_unruled(gone);
+        if paired.iter().all(|id| self.device(id).is_some()) {
+            changes |= self.forget_old_apps();
+        }
+        changes
+    }
+
+    /// A phone paired again as a new device: the apps it sent are the new one's.
+    pub fn move_app_senders(&mut self, old: DeviceId, new: DeviceId) -> Changes {
+        let mut changes = Changes::NONE;
+        for senders in self.app_senders.values_mut() {
+            if senders.remove(&old) {
+                senders.insert(new);
+                changes = Changes::APPS;
+            }
+        }
+        changes
+    }
+
+    /// Apps from before their senders were kept leave the list when a device that's paired
+    /// now can't have been the first to send them: their icon was saved before any of these
+    /// was paired. One of these may still send such an app too, so that's looked at first:
+    /// not before each phone has sent its whole list, and only with the history there to say
+    /// what went away. Whatever can't be told stays.
+    pub(super) fn forget_old_apps(&mut self) -> Changes {
+        let oldest = self.devices.iter().map(|d| d.paired_at).min();
+        if oldest.is_some() {
+            let phones_listed =
+                self.devices.iter().filter(|d| !d.is_pc()).all(|d| self.listed_devices.contains(&d.id));
+            if !phones_listed || !self.history_enabled || !self.history_whole || self.history.is_empty() {
+                return Changes::NONE;
+            }
+        }
+        let gone = self
+            .app_names
+            .keys()
+            .filter(|app| !self.app_senders.contains_key(*app))
+            .filter(|app| {
+                oldest.is_none_or(|paired| self.old_app_icons.get(*app).is_some_and(|at| *at < paired))
+            })
+            .cloned()
+            .collect();
+        self.forget_unruled(gone)
     }
 
     /// The rule for an app's notifications.
@@ -137,17 +259,26 @@ impl AppState {
         }
     }
 
+    /// Whether an app's notifications pop up as NectarLink's own (#1732).
+    pub fn set_own_popups(&mut self, app: &str, on: bool) -> Changes {
+        let changed =
+            if on { self.own_popup_apps.insert(app.to_owned()) } else { self.own_popup_apps.remove(app) };
+        if changed { Changes::APPS } else { Changes::NONE }
+    }
+
     /// Takes an app off the Settings list (#1063), with what was kept for it:
     /// its name, its rule and whether its group was open. Its icon file stays,
     /// shared with Apps and history. Its next notification brings it back as
     /// a new app, shown normally.
     pub fn forget_app(&mut self, app: &str) -> Changes {
         self.newer_app_rules.remove(app);
+        self.app_senders.remove(app);
         let named = self.app_names.remove(app).is_some();
         let rule = self.app_rules.remove(app);
         let expanded = self.expanded_apps.remove(app);
+        let own_popups = self.own_popup_apps.remove(app);
         let mut changes = Changes::NONE;
-        if named || rule.is_some() || expanded {
+        if named || rule.is_some() || expanded || own_popups {
             changes |= Changes::APPS;
         }
         if rule.is_some() {
@@ -210,6 +341,36 @@ impl AppState {
             Some(c) if c.download => self.cleared.remove(&id).is_some(),
             _ => false,
         }
+    }
+
+    /// What Clear all takes: the notifications of `device`, or of every phone, that
+    /// the phone lets go, but for apps hidden here.
+    pub fn dismissible(&self, device: Option<DeviceId>) -> impl Iterator<Item = &NotificationView> {
+        self.notifications.iter().filter(move |n| {
+            device.is_none_or(|id| n.device == id)
+                && !n.notification.ongoing
+                && self.app_rule(&n.notification.app) != AppRule::Hidden
+        })
+    }
+
+    /// Keeps which notifications made a sound or popped up on the phone ([`Self::alerted`]).
+    pub(super) fn note_alerted(&mut self, event: &NodeEvent) {
+        match event {
+            NodeEvent::NotificationPosted { device, notification } if !notification.silent => {
+                self.alerted.insert((*device, notification.key.clone()));
+            }
+            NodeEvent::NotificationsReset { device, items } => {
+                self.alerted.extend(items.iter().filter(|n| !n.silent).map(|n| (*device, n.key.clone())));
+            }
+            _ => {}
+        }
+        let there = &self.notifications;
+        self.alerted.retain(|(d, key)| there.iter().any(|n| n.device == *d && n.notification.key == *key));
+    }
+
+    /// Whether `n` made a sound or popped up on the phone, if not with its last update.
+    pub fn has_alerted(&self, n: &NotificationView) -> bool {
+        !n.notification.silent || self.alerted.contains(&(n.device, n.notification.key.clone()))
     }
 
     /// Records a user-initiated dismissal so the feed can offer Undo.

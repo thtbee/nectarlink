@@ -637,6 +637,21 @@ class HomeLayoutTest {
         )
     }
 
+    /** See screen comes to a phone's card its owner arranged, once: taken off again, it stays off. */
+    @Test
+    fun seeScreenComesToAnArrangedPhoneCardOnce() {
+        val saved = HomeLayout(v = 4, cards = listOf(HomeCardEntry(HomeCardIds.PEER, items = listOf("chat", "ring"))))
+        val (now, _) = HomeLayoutRules.normalizeLoaded(saved, HomeDeviceKind.PEER)
+        assertEquals(listOf("seeScreen", "chat", "ring"), now.cards.first { it.id == HomeCardIds.PEER }.items)
+        val without = HomeLayoutRules.setItems(now, HomeCardIds.PEER, listOf("chat", "ring"), HomeDeviceKind.PEER)
+        val (later, _) = HomeLayoutRules.normalizeLoaded(without, HomeDeviceKind.PEER)
+        assertEquals(listOf("chat", "ring"), later.cards.first { it.id == HomeCardIds.PEER }.items)
+        assertEquals(
+            listOf("seeScreen", "control", "sendFiles", "sendClipboard", "ring", "chat"),
+            HomeLayoutRules.specFor(HomeDeviceKind.PEER, HomeCardIds.PEER)?.defaultItems,
+        )
+    }
+
     /** A version 2 PC layout as 0.1.7 saved it, with [change] made by its owner. */
     private fun savedByVersionTwo(change: (HomeCardEntry) -> HomeCardEntry = { it }): HomeLayout {
         val items = mapOf(

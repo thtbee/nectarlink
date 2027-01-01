@@ -226,6 +226,26 @@ fn only_what_is_here_leaves_unless_a_folder_goes_to_the_recycle_bin() {
 
 #[cfg(windows)]
 #[test]
+fn a_renamed_file_is_remembered_by_its_new_place() {
+    let content = |id| Content { id, size: 3, written: 5, changed: 0 };
+    let mut renamed = HashMap::new();
+    note_renamed(&mut renamed, "Docs/a.txt", "Docs/B.txt", Some(content(1)));
+    assert_eq!(renamed.get("docs/b.txt"), Some(&content(1)));
+    // Its folder is renamed before anybody looked at it.
+    note_renamed(&mut renamed, "Docs", "Old/Docs", None);
+    assert_eq!(renamed.get("old/docs/b.txt"), Some(&content(1)));
+    assert_eq!(renamed.len(), 1);
+    // One that was changed takes its name: nothing speaks for that one.
+    note_renamed(&mut renamed, "Old/Docs/changed.txt", "Old/Docs/b.txt", None);
+    assert!(renamed.is_empty());
+    // Another letter case is the same place.
+    note_renamed(&mut renamed, "a.txt", "A.txt", Some(content(2)));
+    note_renamed(&mut renamed, "A.txt", "a.TXT", Some(content(2)));
+    assert_eq!(renamed.get("a.txt"), Some(&content(2)));
+}
+
+#[cfg(windows)]
+#[test]
 fn a_removed_folder_covers_what_is_inside_it() {
     assert!(is_within("DCIM", "DCIM"));
     assert!(is_within("DCIM/Camera/a.jpg", "DCIM"));
@@ -245,6 +265,83 @@ fn maps_the_phone_s_answer_to_a_delete() {
     assert_eq!(delete_status(Err(Error::TooLarge)), STATUS_CLOUD_UNSUCCESSFUL);
 }
 
+#[cfg(windows)]
+#[test]
+fn only_hidden_files_the_phone_had_go_back_to_it() {
+    let shown = Some(PhoneVersion { size: 1, modified: 1 });
+    let file = |rel: &str, shown| Item { rel: rel.into(), kind: Kind::File(shown) };
+    let folder = |rel: &str| Item { rel: rel.into(), kind: Kind::Folder { listed: true } };
+    let items = [
+        folder("Notes"),
+        file("Notes/a.md", shown),
+        file("Notes/.nomedia", shown),
+        file("Notes/.made-here", None),
+        file("Notes/.trashed-1700000000-old.jpg", shown),
+        folder("Notes/.vault"),
+        folder("Notes/.vault/plugins"),
+        file("Notes/.vault/plugins/x.json", shown),
+        file("Notes/.vault/made-here.json", None),
+        folder("Notes/.git"),
+        file("Notes/.git/HEAD", None),
+    ];
+    let mut found: Vec<String> = hidden_from_phone(&items).into_iter().collect();
+    found.sort();
+    assert_eq!(
+        found,
+        ["Notes/.nomedia", "Notes/.vault", "Notes/.vault/plugins", "Notes/.vault/plugins/x.json"]
+    );
+}
+
+/// "Always keep" is only undone by a delete that's certain.
+#[cfg(windows)]
+#[test]
+fn a_kept_file_goes_only_when_it_was_surely_deleted_on_the_phone() {
+    let listed = |same, nothing, several| Listed { same, internal: true, nothing, several };
+    let (same, other, unknown) = (Some(true), Some(false), None);
+    assert!(goes(true, false, listed(same, false, false)));
+    for doubt in [
+        listed(other, false, false),
+        listed(unknown, false, false),
+        listed(same, true, false),
+        listed(same, true, true),
+    ] {
+        assert!(!goes(true, false, doubt), "{doubt:?}");
+    }
+    // A card that's failing can list a part of its files.
+    let card = Listed { internal: false, ..listed(same, false, false) };
+    assert!(!goes(true, false, card) && goes(false, false, card));
+    // Any other download, as before 0.1.9, but for another card and an emptied folder.
+    assert!(
+        goes(false, false, listed(same, false, false)) && goes(false, false, listed(unknown, false, false))
+    );
+    assert!(goes(false, false, listed(same, true, false)), "the last one in its folder");
+    assert!(
+        !goes(false, false, listed(other, false, false)) && !goes(false, false, listed(same, true, true))
+    );
+    // What stayed once stays, however the folder looks later.
+    assert!(!goes(true, true, listed(same, false, false)) && !goes(false, true, listed(same, false, false)));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_thats_gone_isnt_taken_for_the_same_when_its_back() {
+    let on = |folder: &str, id: &str| (folder.to_owned(), id.to_owned());
+    let mut storages = HashMap::from([
+        on("", "internal"),
+        on("DCIM", "internal"),
+        on("DCIM/Trip", "internal"),
+        on("SD card", "1A2B-3C4D"),
+        on("SD card/DCIM", "1A2B-3C4D"),
+        on("SD cards", "internal"),
+    ]);
+    folder_gone(&mut storages, "SD card");
+    folder_gone(&mut storages, "DCIM");
+    let mut left: Vec<&str> = storages.keys().map(String::as_str).collect();
+    left.sort_unstable();
+    // The phone's own at the top is still known not to be a card.
+    assert_eq!(left, ["", "DCIM", "SD cards"]);
+}
+
 /// Plain files and folders (no placeholders) are all here: a folder
 /// made on the PC that hasn't reached the phone yet can leave.
 #[cfg(windows)]
@@ -255,10 +352,11 @@ fn plain_files_and_folders_are_all_here() {
     std::fs::create_dir_all(folder.join("Day 1")).unwrap();
     std::fs::write(folder.join("Day 1").join("a.jpg"), b"jpg").unwrap();
     assert!(all_here(&folder, true));
+    assert!(!never_opened(&folder) && !never_opened(&folder.join("missing")));
     assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
     assert!(!all_here(&folder.join("missing.jpg"), false));
     // Nothing to drop, and turning plain files "back" leaves them be.
-    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true, false).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::read(folder.join("Day 1").join("a.jpg")).unwrap(), b"jpg");
@@ -340,7 +438,7 @@ fn a_sparse_file_made_here_is_kept() {
     assert_eq!(file_data_at(&path), FileData::Here);
     assert!(all_here(&path, false));
     assert!(all_here(&folder, true));
-    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true, false).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::metadata(&path).unwrap().len(), 1 << 20);
@@ -404,4 +502,54 @@ fn only_a_corrupt_copy_with_nothing_of_its_own_is_made_again() {
     std::fs::write(&path, b"mine").unwrap();
     assert!(!is_corrupt(&path));
     assert!(!is_corrupt(&dir.path().join("missing")));
+}
+
+/// What leaves is compared with the phone by the versions that were shown here.
+#[cfg(windows)]
+#[test]
+fn what_leaves_is_noted_with_the_versions_shown_here() {
+    let dir = tempfile::tempdir().unwrap();
+    let trip = dir.path().join("Trip");
+    std::fs::create_dir_all(trip.join("Day 1")).unwrap();
+    std::fs::write(trip.join("Day 1").join("a.jpg"), b"jpg").unwrap();
+    std::fs::write(trip.join("mine.txt"), b"never sent").unwrap();
+    let version = PhoneVersion { size: 3, modified: 1_700_000_000_000 };
+    let known = Mutex::new(KnownHere::default());
+    lock(&known).note("Trip/Day 1/a.jpg", version);
+
+    let items = items_at(&known, &trip, "Trip", true).unwrap();
+    let at = |rel: &str| items.iter().position(|item| item.rel == rel).unwrap();
+    assert_eq!(items.len(), 4);
+    assert_eq!(items[0], Item { rel: "Trip".into(), kind: Kind::Folder { listed: true } });
+    assert!(at("Trip/Day 1") < at("Trip/Day 1/a.jpg"), "a folder comes before what it holds");
+    assert_eq!(items[at("Trip/Day 1/a.jpg")].kind, Kind::File(Some(version)));
+    assert_eq!(items[at("Trip/mine.txt")].kind, Kind::File(None), "it's of no version the phone has");
+    assert!(items_at(&known, &dir.path().join("gone.txt"), "gone.txt", false).is_err());
+}
+
+/// A program that replaces a file moves the old one away and puts a new one there at once.
+#[cfg(windows)]
+#[test]
+fn a_file_put_in_the_place_of_one_that_left_isnt_taken_for_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.txt");
+    std::fs::write(&path, b"old").unwrap();
+    let was = MadePlain { path: path.clone(), id: file_id(&path), stamp: file_stamp(&path) };
+    assert!(was.id.is_some() && file_id(dir.path()).is_some(), "files and folders have one");
+    std::fs::rename(&path, dir.path().join("b.txt")).unwrap();
+    assert_eq!(file_id(&dir.path().join("b.txt")), was.id, "it stays the same one");
+    std::fs::write(&path, b"new").unwrap();
+    assert_ne!(file_id(&path), was.id);
+    restore_placeholders(&[was]);
+    assert_eq!(local_state(&path), LocalState::NeedsUpload);
+    assert_eq!(std::fs::read(&path).unwrap(), b"new");
+}
+
+#[cfg(windows)]
+#[test]
+fn tells_file_explorer_from_other_programs() {
+    assert!(is_explorer(r"\Device\HarddiskVolume3\Windows\explorer.exe"));
+    assert!(is_explorer(r"C:\WINDOWS\Explorer.EXE"));
+    assert!(!is_explorer(r"C:\Program Files\explorer.exe\cleaner.exe"));
+    assert!(!is_explorer(r"C:\Tools\myexplorer.exe") && !is_explorer(""));
 }

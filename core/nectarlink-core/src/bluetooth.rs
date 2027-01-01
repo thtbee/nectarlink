@@ -63,6 +63,8 @@ const HEAVY_FAMILIES: &[&str] = &[
     // A backup reads the whole of a phone's messages and call history.
     "backup.",
     "wallpaper.",
+    // Pictures of an administrator prompt, and taps that are no good late.
+    "sd.",
 ];
 
 /// Whether a message of type `t` may go over Bluetooth. Replies always may.
@@ -287,6 +289,9 @@ mod tests {
             types::AUDIO_PCM,
             types::WALLPAPER_WATCH,
             types::WALLPAPER_IMAGE,
+            types::SD_HELLO,
+            types::SD_PACKET,
+            types::SD_ENROLL_START,
         ] {
             assert!(!allows(t), "{t} shouldn't pass");
         }

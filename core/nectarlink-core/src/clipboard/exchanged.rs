@@ -195,7 +195,9 @@ impl Memory {
                 None => self.changed.remove(&peer),
             };
         }
-        if let Some(known) = self.pictures.iter_mut().find(|known| known.id == id) {
+        if let Some(known) = self.pictures.iter_mut().find(|known| known.id == id)
+            && known.sent.iter().any(|sent| sent.peer == peer && sent.order == order)
+        {
             known.sent.retain(|sent| sent.peer != peer);
             known.sent.extend(sent_before);
         }

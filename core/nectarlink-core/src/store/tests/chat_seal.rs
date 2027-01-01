@@ -52,6 +52,7 @@ fn note(title: &str, id: Option<&str>, messages: Vec<NotificationChatMessage>) -
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: Some(vec![0x89, b'P', b'N', b'G']),
         image: None,
         live: None,

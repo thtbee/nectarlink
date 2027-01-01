@@ -485,6 +485,11 @@ class PhysicalGamepadTest {
         override fun putInt(key: String, value: Int) {
             values[key] = value
         }
+
+        override fun getString(key: String, default: String): String = values[key] as? String ?: default
+        override fun putString(key: String, value: String) {
+            values[key] = value
+        }
     }
 
     @Test
@@ -492,12 +497,23 @@ class PhysicalGamepadTest {
         val values = HashMap<String, Any>()
         val store = store(values)
         assertEquals(GamepadOptions(size = 100, vibration = true, partway = false, introSeen = false), GamepadPrefs.loadOptions(store))
-        val mine = GamepadOptions(size = 110, vibration = false, partway = true, introSeen = true)
+        val mine = GamepadOptions(
+            size = 110, vibration = false, partway = true, rumble = false, visibility = 82, introSeen = true,
+            arrangement = PadArrangement.USUAL.with(PadPart.LT, PadTweak(PadPlace(PadEdge.LEFT, 80.5f, 300f), size = 120)),
+            arrangementOverPicture = PadArrangement.USUAL.with(PadPart.GUIDE, PadTweak(hidden = true)),
+        )
         GamepadPrefs.saveOptions(store, mine)
         assertEquals(mine, GamepadPrefs.loadOptions(store))
+        // From before there was rumble: it follows the vibration somebody turned off.
+        values.remove(GamepadPrefs.RUMBLE)
+        assertEquals(false, GamepadPrefs.loadOptions(store).rumble)
         assertEquals(listOf(90, 100, 110), GamepadOptions.SIZES)
         values[GamepadPrefs.SIZE] = 300
         assertEquals(100, GamepadPrefs.loadOptions(store).size)
+        values[GamepadPrefs.ARRANGEMENT] = "{"
+        assertEquals("one that can't be read is the usual pad", PadArrangement.USUAL, GamepadPrefs.loadOptions(store).arrangement)
+        values[GamepadPrefs.VISIBILITY] = 5
+        assertEquals("medium", 66, GamepadPrefs.loadOptions(store).visibility)
     }
 
     @Test

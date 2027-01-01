@@ -7,6 +7,9 @@
 //! the client's permissions, read-only, the device and its own permission,
 //! the rate limit and the user's confirmation; then it runs the action and
 //! logs it. See `docs/agents/README.md`.
+//!
+//! Tools that use the local automation API (docs/api.md) pass the same
+//! questions and the same log ([`Gateway::api`]); the app itself then acts.
 
 mod ask;
 mod check;
@@ -32,7 +35,7 @@ pub use def::{Access, ActionDef, ConfirmRule, Grant, Risk, Scope, Toolset};
 /// The name NectarLink goes by in an agent's MCP settings.
 pub const SERVER: &str = "nectarlink";
 pub use error::{ActionError, Code};
-pub use gateway::{Caller, Ctx, Gateway, Switches};
+pub use gateway::{Caller, Ctx, Gateway, Permit, Switches};
 pub use handlers::transfer_json;
 pub use host::{ActionHost, ConfirmRequest, Decision};
 pub use store::{Activity, Client, Store};

@@ -7,7 +7,8 @@
 //! ([`RAN_WELL_FILE`]), and that it was still there [`STAYS`] later. Ending badly before that,
 //! never getting there, or not starting at all, [`MOST_STARTS`] times, means going back. Quitting,
 //! signing out and shutting down count for nothing. Nor does an app that's there and says that its
-//! core can't start: this PC's key or data can't be opened, which isn't up to the version. After a sign-in a task goes on with it (`tasks::WATCH`).
+//! core can't start: this PC's key or data can't be opened, which isn't up to the version. After a
+//! sign-in a task goes on with it (`tasks::WATCH`), and ends at once when there's nothing to watch.
 
 use std::time::Duration;
 
@@ -257,6 +258,16 @@ mod windows_side {
         })
     }
 
+    /// What setup has Windows run once at the next sign-in, where there are no tasks: an update that
+    /// was cut off is finished, and a new version is watched.
+    pub const SIGN_IN_ARG: &str = "--sign-in";
+
+    pub fn sign_in() -> ExitCode {
+        // However it ended, the installed version is looked at next.
+        let _ = installed::finish_here();
+        run_at_sign_in()
+    }
+
     /// At sign-in: the app starts by itself, or not at all.
     pub fn run_at_sign_in() -> ExitCode {
         let (Some(dir), Some(data)) = (installed::own_folder(), data_dir()) else { return ExitCode::FAILURE };
@@ -401,7 +412,7 @@ mod windows_side {
     pub fn ask_to_go_back(dir: &Path, version: &str, why: Why) -> bool {
         let ask = Ask::GoBack(version.to_owned(), why);
         // Windows says it started the task even when its program is gone.
-        if tasks::exists(tasks::UPDATE) && installed::registered_updater().is_some() {
+        if tasks::exists(tasks::UPDATE) && installed::in_use(dir).is_some() {
             return shared::ask_the_task(&ask);
         }
         let Some(updater) = installed::updater(dir) else { return false };

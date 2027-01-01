@@ -109,6 +109,66 @@ fn finds_a_mount_left_by_an_earlier_run() {
     assert!(!is_listed_mount(mounts, Path::new("/run/user/1000/doc")), "only NectarLink's own mounts");
 }
 
+#[test]
+fn a_chosen_folder_is_used_while_it_can_be() {
+    let (chosen, usual) = (PathBuf::from("/mnt/phones"), PathBuf::from("/home/bee/Nectarlink"));
+    let pick = |chosen: Option<&PathBuf>, there: bool| pick_base(chosen.cloned(), usual.clone(), |_| there);
+    assert_eq!(pick(None, true), (usual.clone(), false));
+    assert_eq!(pick(Some(&chosen), true), (chosen.clone(), false));
+    assert_eq!(pick(Some(&chosen), false), (usual.clone(), true), "its drive isn't in");
+
+    let dir = tempfile::tempdir().unwrap();
+    assert!(takes_phones(dir.path()));
+    assert!(!takes_phones(&dir.path().join("missing")));
+    assert!(!takes_phones(Path::new("relative")));
+    let phone = dir.path().join("Pixel");
+    fs::create_dir(&phone).unwrap();
+    note_mounted_at(&phone);
+    assert!(!takes_phones(&phone), "never inside a phone");
+    assert!(in_a_phones_folder(&phone.join("DCIM")) && !in_a_phones_folder(dir.path()));
+}
+
+/// Somebody may have a folder of their own called like the phone.
+#[test]
+fn a_phone_is_never_mounted_over_the_users_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")));
+    fs::create_dir(base.join("Pixel")).unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel")), "empty, as the app leaves it");
+    fs::write(base.join("Pixel").join("backup.zip"), b"mine").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (2)")));
+    fs::write(base.join("Pixel (2)"), b"a file").unwrap();
+    assert_eq!(free_place(base, "Pixel", None), Some(base.join("Pixel (3)")));
+    // Where it's mounted, the phone's own files are in it.
+    let current = base.join("Pixel");
+    assert_eq!(free_place(base, "Pixel", Some(&current)), Some(current));
+    let renamed = base.join("Old name");
+    assert_eq!(free_place(base, "Pixel", Some(&renamed)), Some(base.join("Pixel (3)")));
+}
+
+#[test]
+fn search_tools_are_kept_only_from_a_folder_with_nothing_but_phones() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("phones");
+    let phone = base.join("Pixel");
+    fs::create_dir_all(&phone).unwrap();
+    fs::write(base.join("notes.txt"), b"mine").unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(!base.join(".trackerignore").exists(), "the user's files stay in their search");
+    leave_base(&base);
+    assert!(base.join("notes.txt").exists() && phone.exists());
+
+    fs::remove_file(base.join("notes.txt")).unwrap();
+    keep_from_search(&base, std::slice::from_ref(&phone));
+    assert!(base.join(".trackerignore").exists());
+    leave_base(&base);
+    assert!(phone.exists(), "a phone's folder is still in it");
+    leave_place(&phone);
+    assert!(!phone.exists() && !base.join(".trackerignore").exists());
+    assert!(base.exists(), "the folder is the user's");
+}
+
 fn test_spool_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nl-spool-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -834,6 +894,35 @@ mod fuse_requests {
     }
 
     #[test]
+    fn free_space_is_that_of_the_storage_asked_about() {
+        let mut k = Kernel::new("space");
+        let space = |free: u64, total: u64| Some(StorageSpace { free: free << 30, total: total << 30 });
+        {
+            let mut state = lock(&k.state);
+            state.note_space("", space(200, 256));
+            state.note_space("DCIM/Camera", space(200, 256));
+            state.note_space("SD card/Films", space(2, 64));
+            let folder = || InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+            assert_eq!(state.intern_path("SD card", folder()), 4);
+            assert_eq!(state.intern_path("Music", folder()), 5);
+        }
+        let mut gigabytes = |ino: u64| {
+            let statfs: FuseKStatfs = k.call(FUSE_STATFS, ino, &[]).read();
+            assert_eq!(statfs.bfree, statfs.bavail);
+            let bytes = |blocks: u64| (blocks * u64::from(statfs.bsize)) >> 30;
+            (bytes(statfs.bfree), bytes(statfs.blocks))
+        };
+        assert_eq!(gigabytes(FUSE_ROOT_ID), (200, 256));
+        assert_eq!(gigabytes(3), (200, 256), "a file in a folder that was listed");
+        assert_eq!(gigabytes(4), (2, 64), "the card");
+        assert_eq!(gigabytes(5), (1 << 20, 1 << 20), "one nobody opened yet");
+        // The phone can't say any more.
+        lock(&k.state).note_space("DCIM", None);
+        let statfs: FuseKStatfs = k.call(FUSE_STATFS, 2, &[]).read();
+        assert_eq!(statfs.bfree, 1 << 38);
+    }
+
+    #[test]
     fn init_statfs_and_the_requests_answered_at_once() {
         let mut k = Kernel::new("session");
         let init = FuseInitIn { major: 7, minor: 31, max_readahead: 4096, flags: 0xffff_ffff };
@@ -850,7 +939,8 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_INIT, 0, &[0; 4]), Reply::err(libc::EINVAL));
 
         let statfs: FuseKStatfs = k.call(FUSE_STATFS, FUSE_ROOT_ID, &[]).read();
-        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (16 << 20, 8 << 20, 8 << 20));
+        // Nothing known yet: nothing is refused that would fit.
+        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (1 << 38, 1 << 38, 1 << 38));
         assert_eq!((statfs.files, statfs.ffree), (1_000_000, 900_000));
         assert_eq!((statfs.bsize, statfs.namelen, statfs.frsize), (4096, 255, 4096));
 
@@ -1146,6 +1236,53 @@ mod fuse_requests {
     }
 
     /// Everything about one file is answered in order, on whichever thread.
+    /// `rm -r` on a folder of thousands of photos: the other folders answer meanwhile.
+    #[test]
+    fn removing_a_folder_leaves_the_loop() {
+        let k = Kernel::new("rmdir");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let trip = lock(&k.state).intern_path("DCIM/Trip", folder);
+        let header = |opcode, unique, nodeid| FuseInHeader {
+            len: 0,
+            opcode,
+            unique,
+            nodeid,
+            uid: 0,
+            gid: 0,
+            pid: 0,
+            padding: 0,
+        };
+        let removed = |opcode, name: &[u8]| removes_a_folder(&lock(&k.state), &header(opcode, 1, 2), name);
+        assert_eq!(removed(FUSE_RMDIR, b"Trip\0"), Some(trip));
+        assert_eq!(removed(FUSE_RMDIR, b"Unknown\0"), None);
+        assert_eq!(removed(FUSE_UNLINK, b"Trip\0"), None, "a file goes at once");
+    }
+
+    /// A phone from before 0.1.8 deletes the folder with what was saved in it just before.
+    #[test]
+    fn a_save_waits_until_the_folder_its_in_is_removed() {
+        let k = Kernel::new("rmdir-save");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let (trip, inside, beside) = {
+            let mut state = lock(&k.state);
+            (
+                state.intern_path("DCIM/Trip", folder),
+                state.intern_path("DCIM/Trip/new.txt", file_meta()),
+                state.intern_path("DCIM/Trip 2.txt", file_meta()),
+            )
+        };
+        let mount = FuseMount::new(OwnedFd::from(k.ours.try_clone().unwrap()), k.state.clone());
+        mount.pretend_busy(trip);
+        let waits = |opcode, nodeid| {
+            let hdr = FuseInHeader { len: 0, opcode, unique: 1, nodeid, uid: 0, gid: 0, pid: 0, padding: 0 };
+            mount.waits_for(&hdr, as_bytes(&flush_in(5)), None)
+        };
+        for opcode in [FUSE_FLUSH, FUSE_FSYNC, FUSE_RELEASE] {
+            assert_eq!(waits(opcode, inside), Some(trip), "{opcode}");
+            assert_eq!(waits(opcode, beside), None, "{opcode}");
+        }
+    }
+
     #[test]
     fn a_files_requests_keep_their_order() {
         let mut k = Kernel::new("order");

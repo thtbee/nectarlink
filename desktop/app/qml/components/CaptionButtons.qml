@@ -14,7 +14,8 @@ Row {
     required property NativeWindow window
     readonly property bool maximized: window.visibility === Window.Maximized
 
-    visible: Qt.platform.os !== "osx"
+    // With the system's own title bar, its buttons are there (#1847).
+    visible: Qt.platform.os !== "osx" && !window.systemTitleBar
     width: visible ? implicitWidth : 0
 
     // As tall as the top bar, like Windows 11's tall title bars, so the glyphs

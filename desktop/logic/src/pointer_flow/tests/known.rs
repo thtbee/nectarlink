@@ -27,7 +27,7 @@ fn a_monitor_keeps_its_id_while_windows_doesnt_say_it() {
     let (said, all) = known.complete(vec![seen("D1", "main", 0), seen("D2", "right", 1920)]);
     assert!(all && edges(&said) == 1);
     let (locked, all) = known.complete(vec![seen("D1", "", 0), seen("D2", "", 1920)]);
-    assert!(all, "nothing to look for again");
+    assert!(!all, "it only seems so: Windows has to say it again");
     assert_eq!(locked, said, "with their names and numbers");
     assert_eq!(edges(&locked), 1);
 
@@ -49,4 +49,16 @@ fn a_monitor_nobody_knows_is_looked_for_again() {
     assert!(!all && first[0].id == "D1");
     let (said, all) = known.complete(vec![seen("D1", "main", 0)]);
     assert!(all && said[0].id == "main");
+}
+
+/// During Windows' question for permission another monitor was plugged in where
+/// one had been: what the first had is looked at again, and then it's that one's no more.
+#[test]
+fn a_monitor_that_took_a_known_ones_place_is_found_out() {
+    let mut known = KnownMonitors::new();
+    known.complete(vec![seen("D1", "main", 0), seen("D2", "right", 1920)]);
+    let (asking, all) = known.complete(vec![seen("D1", "", 0), seen("D2", "", 1920)]);
+    assert!(asking[1].id == "right" && !all);
+    let (said, all) = known.complete(vec![seen("D1", "main", 0), seen("D2", "another", 1920)]);
+    assert!(said[1].id == "another" && all);
 }

@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# Copies what a channel's feed names now to the second place, downloads.nectarlink.org
+# (second-place.py): for when that failed after a nightly or a release, or to fill it for
+# the first time. Started by hand. The nightly and channels workflows do it by themselves.
+#
+# It takes the signed feed from the `channels` branch as it is. Files are checked against
+# that, and the apps check the feed's signatures, so nothing is signed here.
+name: Second place
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "The channel whose newest build to copy"
+        type: choice
+        options: [stable, nightly]
+        required: true
+
+# Each job asks for what it needs; nothing by default.
+permissions: {}
+
+# Not while a channel is being published: both would clear out old versions.
+concurrency:
+  group: ${{ inputs.channel == 'nightly' && 'nightly' || 'channels' }}
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    name: Copy the ${{ inputs.channel }} build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Holds the second place's keys, for main and release tags only.
+    environment: feed-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Copy it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.channel }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/$CHANNEL.sig.json?ref=channels" \
+            -H "Accept: application/vnd.github.raw+json" > feed.sig.json
+          python3 .github/scripts/second-place.py feed.sig.json
+          # Without its keys nothing was copied.
+          [ -z "$R2_ENDPOINT" ] || python3 .github/scripts/check-published.py feed.sig.json --second

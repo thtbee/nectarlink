@@ -3,6 +3,7 @@
 package app.nectarlink.android.chat
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -17,6 +18,7 @@ import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.PhoneClipboard
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +47,10 @@ object ChatNotifications {
     @Volatile
     var onScreen: String? = null
 
-    private val pending = HashMap<String, ArrayDeque<Pair<String, Long>>>()
+    /** A note a notification shows, and when it came. */
+    private data class Note(val id: String, val text: String, val at: Long)
+
+    private val pending = HashMap<String, ArrayDeque<Note>>()
 
     private val _open = MutableStateFlow<String?>(null)
 
@@ -60,27 +65,48 @@ object ChatNotifications {
         _open.value = null
     }
 
-    /** Shows [text] from [deviceId], unless its chat is on screen. */
-    fun show(context: Context, deviceId: String, deviceName: String, text: String) {
-        if (onScreen == deviceId) return
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        createChannel(context)
-        val name = deviceName.ifBlank { context.getString(R.string.your_pc) }
+    /** Shows the note [noteId] with [text] from [deviceId], unless its chat is on screen. */
+    fun show(context: Context, deviceId: String, deviceName: String, noteId: String, text: String) {
+        if (onScreen == deviceId || !mayNotify(context)) return
         val notes = synchronized(pending) {
             val queue = pending.getOrPut(deviceId) { ArrayDeque() }
-            queue.addLast(text to System.currentTimeMillis())
+            queue.addLast(Note(noteId, text, System.currentTimeMillis()))
             while (queue.size > SHOWN_NOTES) queue.removeFirst()
             queue.toList()
         }
+        post(context, deviceId, deviceName, notes, quiet = false)
+    }
+
+    /**
+     * The device changed a note to [text], or deleted it (null). A notification that shows it
+     * follows without a sound, and goes with its last note.
+     */
+    fun changed(context: Context, deviceId: String, deviceName: String, noteId: String, text: String?) {
+        val notes = synchronized(pending) {
+            val queue = pending[deviceId] ?: return
+            val at = queue.indexOfFirst { it.id == noteId }
+            if (at < 0) return
+            if (text == null) queue.removeAt(at) else queue[at] = queue[at].copy(text = text)
+            queue.toList()
+        }
+        if (notes.isEmpty()) cancel(context, deviceId) else post(context, deviceId, deviceName, notes, quiet = true)
+    }
+
+    private fun mayNotify(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    // Checked first, in mayNotify.
+    @SuppressLint("MissingPermission")
+    private fun post(context: Context, deviceId: String, deviceName: String, notes: List<Note>, quiet: Boolean) {
+        if (!mayNotify(context)) return
+        createChannel(context)
+        val name = deviceName.ifBlank { context.getString(R.string.your_pc) }
+        val text = notes.last().text
         val device = Person.Builder().setName(name).setKey(deviceId).build()
         val style = NotificationCompat.MessagingStyle(
             Person.Builder().setName(context.getString(R.string.chat_you)).build(),
         )
-        notes.forEach { (note, at) -> style.addMessage(note, at, device) }
+        notes.forEach { style.addMessage(it.text, it.at, device) }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(name)
@@ -91,6 +117,8 @@ object ChatNotifications {
             .setDeleteIntent(cleared(context, deviceId))
             .addAction(R.drawable.ic_copy, context.getString(R.string.chat_action_copy), copy(context, deviceId, text))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(quiet)
+            .setGroup(ownGroup(TAG, deviceId))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, deviceId.hashCode(), notification) }
     }

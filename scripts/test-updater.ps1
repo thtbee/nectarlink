@@ -21,11 +21,14 @@
   blocked   an app that's gone or can't be started once it's installed
   without   a later version that doesn't have this updater, by itself, by hand and with winget, and
             one after that which has it again. Needs -OldInstaller
+  only-me   a copy for one account beside one for everyone: installed, updated, taken back, cut off
+            and removed without the other one noticing; and by an account without administrator
+            rights
   runtime   a PC without the Visual C++ runtime. It's taken out of Windows and not put back
 #>
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('trial', 'return', 'refused', 'cut-off', 'held', 'updaters', 'blocked', 'without', 'runtime')]
+    [ValidateSet('trial', 'return', 'refused', 'cut-off', 'held', 'updaters', 'blocked', 'without', 'only-me', 'runtime')]
     [string]$Part,
     # nectarlink-updater.exe and fake_app.exe, built with the feature test-feed.
     [Parameter(Mandatory)][string]$Updater,
@@ -120,6 +123,10 @@ function EndSetup($setup) {
     WaitUntil 'setup is gone' 20 { -not (Get-Process updater -ErrorAction SilentlyContinue) -and $setup.HasExited }
 }
 function Running { @(Get-Process nectarlink-desktop -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) }
+# Only the copy that's looked at.
+function StopMine {
+    WaitUntil 'the app ends' 30 { $left = Running; $left | Stop-Process -Force -ErrorAction SilentlyContinue; $left.Count -eq 0 }
+}
 function StopApps {
     WaitUntil 'the app and the updater end' 30 {
         $left = @(Get-Process nectarlink-desktop, nectarlink-updater* -ErrorAction SilentlyContinue)
@@ -138,15 +145,32 @@ foreach ($letter in 'a', 'b') {
     $file.WriteByte([byte][char]$letter)
     $file.Dispose()
 }
+# A new one beside the one in use, until it takes over.
 function UpdaterPath([string]$letter) { Join-Path $dir "updater\nectarlink-updater-$letter.exe" }
+# The one in use, whichever it is: the app and the tasks run this file.
+function InUse { Join-Path $dir 'updater\nectarlink-updater.exe' }
 function IsWhole([string]$letter) {
     (Test-Path (UpdaterPath $letter)) -and (Get-FileHash (UpdaterPath $letter)).Hash -eq (Get-FileHash $updaters[$letter]).Hash
 }
-# That's the updater in use, for the app and for the task.
+# That's the updater in use.
 function UsesUpdater([string]$letter) {
-    $task = Task 'Nectarlink Update'
-    (Value 'Updater') -eq (UpdaterPath $letter) -and $task -and
-        $task.Definition.Actions.Item(1).Path.Trim('"') -eq (UpdaterPath $letter)
+    (Test-Path (InUse)) -and (Get-FileHash (InUse)).Hash -eq (Get-FileHash $updaters[$letter]).Hash
+}
+# The three tasks, as setup registers them: all of them run the one in use.
+function HasTasks {
+    @('Nectarlink Update', 'Nectarlink Finish Update', 'Nectarlink Watch Update' | Where-Object {
+        $task = Task $_
+        $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq (InUse)
+    }).Count -eq 3
+}
+# What the task runs at a sign-in ends at once when there's nothing to watch.
+function NothingToWatch { (Start-Process (InUse) -ArgumentList '--watch' -PassThru).WaitForExit(8000) }
+# A shutdown ends the task that finishes updates too, until the next start.
+function HoldFinish { Set-Content (Join-Path $feedDir 'hold-finish') '' }
+function NextStart {
+    WaitForTask 'Nectarlink Finish Update'
+    Remove-Item (Join-Path $feedDir 'hold-finish')
+    (Task 'Nectarlink Finish Update').Run($null) | Out-Null
 }
 function Truncate([string]$path) { [IO.File]::WriteAllBytes($path, [IO.File]::ReadAllBytes($updaters['b'])[0..4095]) }
 
@@ -269,12 +293,12 @@ function CheckWhole([string]$version) {
     WaitFor 'nothing is left over' 15 {
         $left = @('new', 'new.version', 'undone', 'update.busy' | Where-Object { Test-Path (Join-Path $dir $_) })
         if ($left) { throw $left -join ', ' }
-        -not (HasTask 'Nectarlink Finish Update') -and $null -eq (Value 'Updating')
+        $null -eq (Value 'Updating') -and -not (IsBusy 'Nectarlink Finish Update')
     }
 }
 # What makes the next update possible, and the way back.
 function CheckRegistered {
-    WaitFor 'its updater is registered' 15 { (Test-Path (Value 'Updater')) -and (HasTask 'Nectarlink Update') }
+    WaitFor 'its updater is there and the tasks run it' 15 { (Test-Path (InUse)) -and (HasTasks) }
 }
 function CheckOldStays([string]$what) {
     Check "${what}: $old is still installed" ((Installed) -eq $old)
@@ -333,7 +357,7 @@ switch ($Part) {
             $starts = Starts '0.1.10 *'
             Check "after three starts ($($starts.Count))" ($starts.Count -eq 3)
             AskTask ''
-            Check 'nothing watches any more' (-not (HasTask 'Nectarlink Watch Update'))
+            Check 'nothing is watched any more' (NothingToWatch)
             Check "the bad version isn't installed again" ((Result).outcome -eq 'refused' -and (Installed) -eq $old)
         }
         Write-Host '== and the next one is'
@@ -341,7 +365,8 @@ switch ($Part) {
         Update
         Check '0.1.11 is installed' ((Installed) -eq '0.1.11' -and (Result).outcome -eq 'worked')
         CheckWhole '0.1.11'
-        WaitFor 'it runs well, and nothing watches it any more' 60 { (Value 'RanWell') -eq 1 -and -not (HasTask 'Nectarlink Watch Update') }
+        WaitFor 'it runs well' 60 { (Value 'RanWell') -eq 1 }
+        Check 'nothing is watched any more' (NothingToWatch)
         Check "$old is kept" ((Value 'Previous') -eq $old -and (Get-Content (Join-Path $dir 'previous\version.txt')) -eq $old)
 
         Write-Host '== Go back'
@@ -440,7 +465,9 @@ switch ($Part) {
         Fresh
         StopApps
         Start-Process (Setup '0.1.10' -oldest '0.1.10') -ArgumentList '/S' -Wait
-        Check "0.1.10 is installed and $old is kept" ((Installed) -eq '0.1.10' -and (Value 'Previous') -eq $old)
+        # Setup says that 0.1.9 has a hole, so it isn't even kept.
+        Check "0.1.10 is installed, and knows the oldest version allowed" ((Installed) -eq '0.1.10' -and (Value 'OldestOk') -eq '0.1.10')
+        Check "$old is not kept" ($null -eq (Value 'Previous') -and -not (Test-Path (Join-Path $dir 'previous')))
         Remove-Item (Join-Path $feedDir '*.sig.json') -ErrorAction SilentlyContinue
         AskTask "back $old"
         Refused 'the version with the hole'
@@ -452,24 +479,26 @@ switch ($Part) {
                 Fresh *> $null
                 & $before
                 Set-Content (Join-Path $feedDir 'stop-after') $step
+                HoldFinish
                 & $start
                 $stopped = -not (Test-Path (Join-Path $feedDir 'stop-after'))
                 Remove-Item (Join-Path $feedDir 'stop-after') -ErrorAction SilentlyContinue
                 if ($stopped) {
                     Check "$what cut off at step ${step}: the task that finishes it is there" (HasTask 'Nectarlink Finish Update')
                     StopApps
-                    (Task 'Nectarlink Finish Update').Run($null) | Out-Null
-                    WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') -and -not (HasTask 'Nectarlink Finish Update') }
+                    NextStart
+                    WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') }
                 }
                 Check "$then is recorded" ((Installed) -eq $then)
                 CheckWhole $then
-                CheckRegistered
+                if ($stopped) { & $registered } else { CheckRegistered }
                 if (-not $stopped) { Write-Host "$what has $step steps"; return }
             }
             if ($steps.Count -eq 40) { throw 'it never came to the end' }
         }
         $new = Setup '0.1.10'
         $before = {}
+        $registered = { CheckRegistered }
         CutOff 'the swap' { StopApps; Start-Process $new -ArgumentList '/S' -Wait } '0.1.10'
         $before = {
             StopApps
@@ -481,32 +510,77 @@ switch ($Part) {
         Write-Host '== from a PC that has no updater yet, as 0.1.7 and Nightly 9 leave it'
         $before = {
             StopApps
-            Remove-ItemProperty $key Updater, UpdaterLevel, PutInPlace
+            Remove-ItemProperty $key UpdaterLevel, PutInPlace, TasksFor
             WaitForTask
-            $scheduler.GetFolder('\').DeleteTask('Nectarlink Update', 0)
+            'Nectarlink Finish Update', 'Nectarlink Watch Update' | ForEach-Object { $scheduler.GetFolder('\').DeleteTask($_, 0) }
+            $xml = (Task 'Nectarlink Update').Xml -replace '<Command>.*</Command>', "<Command>`"$exe`"</Command>" `
+                -replace '<Arguments>.*</Arguments>', '<Arguments>--update-service</Arguments>'
+            $theirs = Join-Path $work 'theirs.xml'
+            [IO.File]::WriteAllText($theirs, $xml, [Text.Encoding]::Unicode)
+            schtasks.exe /Create /TN 'Nectarlink Update' /XML $theirs /F | Out-Host
             Remove-Item -Recurse -Force (Join-Path $dir 'updater'), (Join-Path $dir 'files.txt')
             # With no list of its files, this one would stay.
             Remove-Item (Join-Path $dir "only-in-$old.dll")
             Set-ItemProperty $uninstallKey DisplayVersion '0.1.7'
         }
+        # Setup never got to its tasks. The one from before runs the app, which starts the updater, and
+        # the next setup registers them.
+        $registered = {
+            Remove-Item (Join-Path $dir 'update-result.json') -ErrorAction SilentlyContinue
+            RunTask
+            WaitFor 'the PC still updates by itself' 30 { $null -ne (Result) -and (Result).outcome -ne 'unpacking' }
+            WaitUntil 'the updater is done' 30 { -not (Get-Process nectarlink-updater* -ErrorAction SilentlyContinue) }
+            Start-Process $new -ArgumentList '/S' -Wait
+            CheckRegistered
+        }
         CutOff 'the first swap' { StopApps; Start-Process $new -ArgumentList '/S' -Wait } '0.1.10' (0, 4, 9)
         Check '0.1.7 is not kept' ($null -eq (Value 'Previous'))
+
+        Write-Host '== only setup is ended, and the PC goes on'
+        Fresh
+        StopApps
+        Set-Content (Join-Path $feedDir 'stop-after') 4
+        Start-Process $new -ArgumentList '/S' -Wait
+        WaitFor 'the task finishes it without a restart' 60 { $null -eq (Value 'Updating') -and (Installed) -eq '0.1.10' }
+        CheckWhole '0.1.10'
+        # Setup didn't get to the others, which the version before has registered already.
+        CheckRegistered
+
+        Write-Host '== cut off, and a virus scanner takes a file of the new version before the next start'
+        foreach ($taken in 'nectarlink-desktop.exe', 'Qt6Core.dll') {
+            Fresh
+            StopApps
+            Set-Content (Join-Path $feedDir 'stop-after') 4
+            HoldFinish
+            Start-Process $new -ArgumentList '/S' -Wait
+            Check 'it is cut off' ((Value 'Updating') -eq 1)
+            # Wherever it is by then.
+            Remove-Item ((Join-Path $dir "new\$taken"), (Join-Path $dir $taken) | Where-Object { Test-Path $_ } | Select-Object -First 1)
+            NextStart
+            WaitFor "without $taken the old version comes back" 60 { $null -eq (Value 'Updating') }
+            Check "$old is the one recorded" ((Installed) -eq $old)
+            CheckWhole $old
+            Start-Process $new -ArgumentList '/S' -Wait
+            Check 'and the next update goes in' ((Installed) -eq '0.1.10')
+            CheckWhole '0.1.10'
+        }
 
         Write-Host '== cut off, and then a file is held'
         Fresh
         StopApps
         Set-Content (Join-Path $feedDir 'stop-after') 4
+        HoldFinish
         Start-Process $new -ArgumentList '/S' -Wait
         Check 'it is cut off, and no file was in use' ((Value 'Updating') -eq 1 -and (Result).outcome -eq 'other')
         $held = [IO.File]::Open((Join-Path $dir 'version.txt'), 'Open', 'Read', 'Read')
         try {
-            # It gives up for now.
-            RunTask 'Nectarlink Finish Update'
+            NextStart
+            # Longer than it waits for the file the first time.
+            Start-Sleep 30
+            Check 'it is still to be finished' ((Value 'Updating') -eq 1 -and (IsBusy 'Nectarlink Finish Update') -and
+                (Test-Path (Join-Path $dir 'new\nectarlink-desktop.exe')) -and (Installed) -eq $old)
         } finally { $held.Dispose() }
-        Check 'it is still to be finished' ((Value 'Updating') -eq 1 -and (HasTask 'Nectarlink Finish Update') -and
-            (Test-Path (Join-Path $dir 'new\nectarlink-desktop.exe')) -and (Installed) -eq $old)
-        (Task 'Nectarlink Finish Update').Run($null) | Out-Null
-        WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') -and -not (HasTask 'Nectarlink Finish Update') }
+        WaitFor 'it is finished once the file is free' 90 { $null -eq (Value 'Updating') }
         WaitFor '0.1.10 is recorded' 15 { (Installed) -eq '0.1.10' -and (Result).outcome -eq 'worked' }
         CheckWhole '0.1.10'
         CheckRegistered
@@ -521,14 +595,13 @@ switch ($Part) {
         Check "Windows' list names 0.1.10 already" ((Installed) -eq '0.1.10')
         EndSetup $run
         Remove-Item $hold
-        (Task 'Nectarlink Finish Update').Run($null) | Out-Null
-        WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') -and -not (HasTask 'Nectarlink Finish Update') }
+        WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') }
         CheckWhole '0.1.10'
         CheckRegistered
-        Check "$old is kept and the new version watched" ((Value 'Previous') -eq $old -and (HasTask 'Nectarlink Watch Update'))
+        Check "$old is kept, for as long as the new version is watched" ((Value 'Previous') -eq $old -and $null -eq (Value 'RanWell'))
         # What that task runs at the next sign-in.
         Start-Process $exe
-        Start-Process (Value 'Updater') -ArgumentList '--watch'
+        Start-Process (InUse) -ArgumentList '--watch'
         WaitFor 'it runs well' 60 { (Value 'RanWell') -eq 1 }
         # Long enough for it to be ended and gone back from.
         Start-Sleep 20
@@ -579,17 +652,25 @@ switch ($Part) {
         Write-Host '== and the version before goes after its time, when somebody updates'
         Check '0.1.10 is kept' ((Value 'Previous') -eq '0.1.10' -and (Test-Path "$dir\previous"))
         Set-ItemProperty $key PreviousUntil ([string]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1))
-        Start-Process (Value 'Updater') -ArgumentList '--elevated', 'stable' -Wait
+        Start-Process (InUse) -ArgumentList '--elevated', 'stable' -Wait
         Check 'it is gone' ($null -eq (Value 'Previous') -and -not (Test-Path "$dir\previous"))
     }
     'updaters' {
         Write-Host '== an old updater hands over to a new one'
         Fresh
         Check "$old has its own" (UsesUpdater 'a')
+        CheckRegistered
+        # Setup registers them once. A mark in one shows whether anything did again.
+        $marked = Join-Path $work 'marked.xml'
+        $xml = (Task 'Nectarlink Update').Xml -replace '<Description>.*</Description>', '<Description>marked</Description>'
+        [IO.File]::WriteAllText($marked, $xml, [Text.Encoding]::Unicode)
+        schtasks.exe /Create /TN 'Nectarlink Update' /XML $marked /F | Out-Host
+        function IsMarked { (Task 'Nectarlink Update').Xml -match '<Description>marked</Description>' }
+        Check 'one is marked' (IsMarked)
         Offer (Setup '0.1.10')
         Update
         WaitFor '0.1.10 runs well, and its updater is in use' 60 { (Value 'RanWell') -eq 1 -and (UsesUpdater 'b') }
-        Check 'it is whole' (IsWhole 'b')
+        Check 'and nothing registered the tasks again' ((IsMarked) -and (HasTasks))
         Write-Host '== and the new one goes back'
         AskTask "back $old"
         Check "$old is back" ((Result).outcome -eq 'taken_back' -and (Installed) -eq $old)
@@ -602,7 +683,14 @@ switch ($Part) {
         Offer (Setup '0.1.11')
         Update
         WaitFor '0.1.11 runs well' 60 { (Installed) -eq '0.1.11' -and (Value 'RanWell') -eq 1 -and (UsesUpdater 'b') }
-        WaitFor 'the old updater is gone' 30 { -not (Test-Path (UpdaterPath 'a')) }
+        # The one that handed over did it itself, so it's still there, set aside.
+        $left = @(Get-ChildItem (Join-Path $dir 'updater') | ForEach-Object Name)
+        Check "at most the last one is left beside it ($($left -join ', '))" ($left.Count -le 2 -and
+            @($left | Where-Object { $_ -like '*.exe' }).Count -eq 1)
+        WaitUntil 'the updaters end' 60 { -not (Get-Process nectarlink-updater* -ErrorAction SilentlyContinue) }
+        # As at the next start or sign-in.
+        RunTask 'Nectarlink Finish Update'
+        WaitFor 'no other is left after the next start' 30 { @(Get-ChildItem (Join-Path $dir 'updater')).Count -eq 1 }
         CheckWhole '0.1.11'
 
         # The app is there without its core, so it's neither good nor bad and the old updater stays.
@@ -615,15 +703,14 @@ switch ($Part) {
             WaitFor 'nobody watches it any more' 60 { -not (Get-Process nectarlink-updater* -ErrorAction SilentlyContinue) }
             $starts = Starts '0.1.10 *'
             Check 'an app without its core was neither ended nor taken for a good one' ((Running).Count -eq 1 -and
-                $starts.Count -eq 1 -and $null -eq (Value 'RanWell') -and (HasTask 'Nectarlink Watch Update'))
+                $starts.Count -eq 1 -and $null -eq (Value 'RanWell') -and (Value 'Previous') -eq $old)
             Check 'the old updater stays in use' (UsesUpdater 'a')
             if ($how -eq 'gone') { Remove-Item (UpdaterPath 'b') } else { Truncate (UpdaterPath 'b') }
             AskTask 'ran-well 0.1.10'
-            Check 'also after 0.1.10 ran well' ((Value 'RanWell') -eq 1 -and (UsesUpdater 'a') -and (IsWhole 'a'))
+            Check 'also after 0.1.10 ran well' ((Value 'RanWell') -eq 1 -and (UsesUpdater 'a'))
             Offer (Setup '0.1.11')
             Update
             WaitFor 'the next update brings a whole one' 60 { (Installed) -eq '0.1.11' -and (Value 'RanWell') -eq 1 -and (UsesUpdater 'b') }
-            Check 'it is whole' (IsWhole 'b')
         }
 
         Write-Host '== setup ended while it wrote the updater'
@@ -641,9 +728,18 @@ switch ($Part) {
         Write-Host '== the updater in use is gone'
         Fresh
         StopApps
-        Remove-Item (UpdaterPath 'a')
+        Remove-Item (InUse)
         Start-Process (Setup '0.1.10') -ArgumentList '/S' -Wait
         Check 'setup puts another in its place' ((Installed) -eq '0.1.10' -and (UsesUpdater 'b'))
+
+        Write-Host '== cut off while a new one took its place'
+        Fresh
+        StopApps
+        Rename-Item (InUse) 'nectarlink-updater.old'
+        Copy-Item $updaters['b'] (UpdaterPath 'b')
+        # What the administrator prompt runs then.
+        Start-Process (UpdaterPath 'b') -ArgumentList '--elevated', 'stable' -Wait
+        Check 'the tasks find one again' ((UsesUpdater 'b') -and (HasTasks))
     }
     'blocked' {
         $break = Join-Path $feedDir 'break-app'
@@ -670,7 +766,7 @@ switch ($Part) {
             Start-Process (Setup '0.1.10') -ArgumentList '/S' -Wait
             Check '0.1.10 is installed' ((Installed) -eq '0.1.10')
             # What the task runs then.
-            Start-Process (Value 'Updater') -ArgumentList '--watch'
+            Start-Process (InUse) -ArgumentList '--watch'
             IsBack 'an app Windows cannot start'
         }
 
@@ -693,7 +789,7 @@ switch ($Part) {
         # As the app does when setup asks it to make way, winget's too.
         function LeaveOpener {
             $app = (Running)[0]
-            $opener = Start-Process (Value 'Updater') -ArgumentList '--open', $app.Id -WorkingDirectory $env:TEMP -PassThru
+            $opener = Start-Process (InUse) -ArgumentList '--open', $app.Id -WorkingDirectory $env:TEMP -PassThru
             # It notes the last result and the log first. After that it uses no time to speak of.
             WaitUntil 'the opener waits' 30 { $opener.Refresh(); (Get-Date) - $opener.StartTime -gt [TimeSpan]::FromSeconds(3) }
             Check 'the opener waits' (-not $opener.HasExited)
@@ -721,7 +817,7 @@ switch ($Part) {
         Check 'the result says so' ((Result).outcome -eq 'worked' -and (Result).to -eq '0.1.10')
         CheckWithout '0.1.10'
         $left = @('previous', 'previous.added', 'files.txt', 'new.version' | Where-Object { Test-Path (Join-Path $dir $_) })
-        Check "nothing of the updater is in the way ($($left -join ', '))" ($left.Count -eq 0 -and $null -eq (Value 'Updater') -and
+        Check "nothing of the updater is in the way ($($left -join ', '))" ($left.Count -eq 0 -and $null -eq (Value 'TasksFor') -and
             $null -eq (Value 'Previous') -and $null -eq (Value 'PutInPlace') -and -not (HasTask 'Nectarlink Watch Update'))
 
         Write-Host '== by itself, and something that setup waits for hangs'
@@ -741,11 +837,11 @@ switch ($Part) {
         StopApps
         Start-Process (Setup '0.1.10' -run 'without-core') -ArgumentList '/S' -Wait
         Check "0.1.10 is installed, $old is kept and it's watched" ((Installed) -eq '0.1.10' -and (Value 'Previous') -eq $old -and
-            (HasTask 'Nectarlink Watch Update'))
+            $null -eq (Value 'RanWell'))
         Start-Process $exe
         WaitFor 'it runs' 20 { (Running).Count -eq 1 }
         LeaveOpener
-        $updater = Value 'Updater'
+        $updater = InUse
         Start-Process (Setup '0.1.11' -run 'hang' -Without) -ArgumentList '/S' -Wait
         # What is left of the watching, at the next sign-in.
         $watch = Start-Process $updater -ArgumentList '--watch' -PassThru
@@ -756,6 +852,7 @@ switch ($Part) {
         Fresh
         StopApps
         Set-Content (Join-Path $feedDir 'stop-after') 4
+        HoldFinish
         Start-Process (Setup '0.1.10') -ArgumentList '/S' -Wait
         Check 'it is cut off' ((Value 'Updating') -eq 1)
         Start-Process (Setup '0.1.11' -run 'hang' -Without) -ArgumentList '/S' -Wait
@@ -774,6 +871,141 @@ switch ($Part) {
         Offer (Setup '0.1.13')
         Update
         WaitFor 'and updates as ever' 60 { (Installed) -eq '0.1.13' -and (Value 'RanWell') -eq 1 -and (Value 'Previous') -eq '0.1.12' }
+    }
+    'only-me' {
+        $setupOld = Setup $old
+        Fresh
+        $everyones = @{ dir = $dir; exe = $exe; shared = $shared; key = $key; uninstallKey = $uninstallKey }
+        $mine = @{
+            dir = Join-Path $env:LOCALAPPDATA 'Programs\Nectarlink'
+            shared = Join-Path $data 'update'
+            key = 'HKCU:\Software\Nectarlink\Installed'
+            uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink'
+        }
+        $mine.exe = Join-Path $mine.dir 'nectarlink-desktop.exe'
+        $runOnce = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+        # Every file of the copy for everyone, what's noted about it, and the process that runs.
+        function Theirs {
+            $files = Get-ChildItem $everyones.dir -Recurse -File | Sort-Object FullName |
+                ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash) $((Get-Acl $_.FullName).Sddl)" }
+            $noted = reg.exe query 'HKLM\Software\Nectarlink' /s /reg:64
+            $listed = reg.exe query 'HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink' /s /reg:64
+            $tasks = 'Nectarlink Update', 'Nectarlink Finish Update', 'Nectarlink Watch Update' | ForEach-Object { (Task $_).Xml }
+            $shares = Get-ChildItem $everyones.shared -Recurse | ForEach-Object FullName
+            $runs = Get-Process nectarlink-desktop | Where-Object Path -eq $everyones.exe | ForEach-Object Id
+            ($files + $noted + $listed + $tasks + $shares + $runs) -join "`n"
+        }
+        function CheckTheirs([string]$when) { Check "${when}: the copy for everyone is as it was, and still runs" ((Theirs) -ceq $theirs) }
+        $theirs = Theirs
+
+        # From here on, everything above looks at the account's own copy.
+        foreach ($name in $mine.Keys) { Set-Variable $name $mine[$name] }
+        function MyUpdater { @(Get-CimInstance Win32_Process -Filter "Name='nectarlink-updater.exe'" | Where-Object { $_.ExecutablePath -eq (InUse) -and $_.CommandLine -like '*--service*' }) }
+        function WaitForTask([string]$name) { WaitUntil 'the updater is done' 200 { (MyUpdater).Count -eq 0 } }
+        function RunTask([string]$name) { WaitForTask; Start-Process (InUse) -ArgumentList '--service' -Wait }
+
+        Write-Host '== installed beside it'
+        $run = Start-Process $setupOld -ArgumentList '/S', '/ONLYME' -Wait -PassThru
+        Check "$old is installed for this account" ($run.ExitCode -eq 0 -and (Installed) -eq $old)
+        CheckWhole $old
+        Check 'with an uninstaller and its updater' ((Test-Path (Join-Path $dir 'uninstall.exe')) -and (UsesUpdater 'a'))
+        Check 'in its own Start menu' (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\NectarLink.lnk'))
+        Check 'the next sign-in goes on with an update that is cut off' ((Value 'NectarLink Update' $runOnce) -eq "`"$(InUse)`" --sign-in")
+        CheckTheirs 'installed'
+
+        Write-Host '== updates without a task'
+        New-Item -ItemType Directory -Force (Join-Path $shared 'updates') | Out-Null
+        Set-Content (Join-Path $shared 'update-channel') 'stable'
+        Start-Process $exe
+        WaitFor 'it runs' 20 { (Running).Count -eq 1 }
+        Offer (Setup '0.1.10')
+        Update
+        WaitFor '0.1.10 runs well' 60 { (Installed) -eq '0.1.10' -and (Result).outcome -eq 'worked' -and (Value 'RanWell') -eq 1 }
+        CheckWhole '0.1.10'
+        WaitFor "its updater took over" 30 { UsesUpdater 'b' }
+        Check "$old is kept" ((Value 'Previous') -eq $old)
+        Check 'its download is gone' (-not (Get-ChildItem $shared -Directory -Filter 'nectarlink-update-*'))
+        CheckTheirs 'updated'
+
+        Write-Host '== Go back'
+        AskTask "back $old"
+        Check "$old is back" ((Result).outcome -eq 'taken_back' -and (Installed) -eq $old)
+        CheckWhole $old
+        CheckTheirs 'taken back'
+
+        Write-Host "== a version that doesn't run"
+        StopMine
+        Start-Process $exe
+        WaitFor 'it runs' 20 { (Running).Count -eq 1 }
+        Offer (Setup '0.1.11' -run 'crash')
+        Update
+        WaitFor "$old comes back by itself" 180 { (Result).outcome -eq 'went_back' -and (Installed) -eq $old }
+        CheckWhole $old
+        CheckTheirs 'gone back'
+
+        Write-Host '== cut off in the middle'
+        StopMine
+        foreach ($step in 0, 3, 8) {
+            Set-Content (Join-Path $feedDir 'stop-after') $step
+            Start-Process (Setup '0.1.12') -ArgumentList '/S', '/ONLYME' -Wait
+            Check "it was cut off at step $step" ((Value 'Updating') -eq 1)
+            # What Windows runs at the next sign-in. It then watches the new version, if that's started.
+            Start-Process (InUse) -ArgumentList '--sign-in'
+            WaitFor 'it is finished' 60 { $null -eq (Value 'Updating') -and (Installed) -eq '0.1.12' }
+            CheckWhole '0.1.12'
+            Get-Process nectarlink-updater | Where-Object Path -eq (InUse) | Stop-Process -Force
+            $run = Start-Process $setupOld -ArgumentList '/S', '/ONLYME' -Wait -PassThru
+            Check "$old again" ($run.ExitCode -eq 0 -and (Installed) -eq $old)
+        }
+        CheckTheirs 'cut off'
+
+        Write-Host '== the one for everyone updates'
+        Start-Process $exe
+        WaitFor 'my own runs' 20 { (Running).Count -eq 1 }
+        $own = (Running)[0].Id
+        $run = Start-Process (Setup '0.1.10') -ArgumentList '/S' -Wait -PassThru
+        Check 'it is updated' ($run.ExitCode -eq 0 -and (Value 'DisplayVersion' $everyones.uninstallKey) -eq '0.1.10')
+        Check 'its own copy made way' (-not (Get-Process nectarlink-desktop | Where-Object Path -eq $everyones.exe))
+        Check 'and mine was left alone' ((Running)[0].Id -eq $own -and (Installed) -eq $old)
+        CheckWhole $old
+        Start-Process $everyones.exe
+        WaitFor 'both run' 20 { (Get-Process nectarlink-desktop).Count -eq 2 }
+        $theirs = Theirs
+
+        Write-Host '== uninstalled'
+        Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+        WaitFor 'nothing of it is left' 90 { -not (Test-Path $dir) -and -not (Test-Path $key) -and -not (Test-Path $uninstallKey) -and
+            -not (Test-Path $shared) -and $null -eq (Value 'NectarLink Update' $runOnce) }
+        Check 'the data stays' ((Get-Content (Join-Path $data 'data.txt')) -eq 'mine')
+        CheckTheirs 'uninstalled'
+
+        Write-Host '== an account without administrator rights'
+        $password = "Nl-$([Guid]::NewGuid())"
+        New-LocalUser 'nlonly' -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+        Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'nlonly' -ErrorAction SilentlyContinue
+        $other = [pscredential]::new('nlonly', (ConvertTo-SecureString $password -AsPlainText -Force))
+        # Somewhere that account may read.
+        $forThem = 'C:\nectarlink-test-setup'
+        New-Item -ItemType Directory -Force $forThem | Out-Null
+        Copy-Item $setupOld (Join-Path $forThem 'setup.exe')
+        # A program started this way gets this account's variables, its temporary folder among them,
+        # which the other one can't write to. Signed in for real, it has its own.
+        Set-Content (Join-Path $forThem 'setup.cmd') @'
+@echo off
+set "USERNAME=nlonly"
+set "USERPROFILE=C:\Users\nlonly"
+set "APPDATA=%USERPROFILE%\AppData\Roaming"
+set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+set "TEMP=%LOCALAPPDATA%\Temp"
+set "TMP=%TEMP%"
+if not exist "%TEMP%" mkdir "%TEMP%"
+start "" /wait "%~dp0setup.exe" /S /ONLYME
+>"%TEMP%\setup-said.txt" echo %ERRORLEVEL%
+'@
+        Start-Process "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d', '/c', (Join-Path $forThem 'setup.cmd') -Credential $other -LoadUserProfile -WorkingDirectory 'C:\' -Wait
+        $said = Get-Content 'C:\Users\nlonly\AppData\Local\Temp\setup-said.txt' -ErrorAction SilentlyContinue
+        Check "it installs too (setup said: $said)" ((Test-Path 'C:\Users\nlonly\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe') -and $said -eq '0')
+        CheckTheirs 'installed by another account'
     }
     'runtime' {
         # Before it goes: NSIS may need it. Windows' own (_clr0400) stays.

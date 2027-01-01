@@ -14,6 +14,7 @@ pub mod messages;
 pub mod pairing;
 pub mod pen;
 pub mod pointer;
+pub mod typed_late;
 mod video;
 mod weight;
 #[cfg(test)]

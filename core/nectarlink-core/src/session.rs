@@ -58,6 +58,9 @@ const STUCK_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a newly selected path stays in place before `LinkChanged` is
 /// emitted, so brief flapping during a network switch doesn't spam the UI.
 const PATH_CHANGE_DEBOUNCE: Duration = Duration::from_millis(150);
+/// How long a cable that went in, or a session that began beside one, is shown as on the cable
+/// before it's looked at what really carries the data: moving there takes a moment.
+const CABLE_SETTLES_WITHIN: Duration = Duration::from_secs(3);
 const OUTBOX_CAPACITY: usize = 256;
 /// How long a full outbox may stand still, with the other side taking nothing at all, until
 /// the session counts as stuck. Longer than the heartbeat takes to find a peer that's gone,
@@ -75,12 +78,15 @@ pub(crate) const CLOSE_NORMAL: u32 = 0;
 
 mod dispatch;
 mod handshake;
+mod intake;
 mod paths;
 mod rest;
 mod streams;
 
 use dispatch::*;
 pub(crate) use handshake::*;
+pub(crate) use intake::MessageMemory;
+use intake::{Pace, is_live};
 pub use paths::*;
 pub(crate) use rest::*;
 pub(crate) use streams::*;
@@ -130,6 +136,14 @@ pub(crate) struct Session {
     pub(crate) epoch: u64,
     /// It took over from one that still worked ([`crate::Node::session_carried_on`]).
     pub(crate) carries_on: AtomicBool,
+    /// See [`Session::note_goes_along`].
+    goes_along: AtomicBool,
+    /// See [`Session::network_addr`].
+    network_addr: Mutex<Option<std::net::SocketAddr>>,
+    /// Within [`CABLE_SETTLES_WITHIN`] of its start, or of a cable going in.
+    settling: AtomicBool,
+    /// A cable went in: it settles anew.
+    cable_went_in: tokio::sync::Notify,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
@@ -174,6 +188,8 @@ pub(crate) struct Session {
     /// This PC's mouse on that device, and that PC's on this one.
     pub(crate) pointer_out: crate::pointer::Outgoing,
     pub(crate) pointer_in: Mutex<Option<Arc<crate::pointer::Incoming>>>,
+    /// How late what that device types gets here ([`crate::typed_late`]).
+    pub(crate) typed: Mutex<nectarlink_protocol::typed_late::Arrivals>,
     /// What the control stream carried, by message type ([`crate::traffic`]).
     pub(crate) traffic: crate::traffic::Traffic,
     /// Lets the session's task run ([`Session::start`]).
@@ -280,6 +296,10 @@ impl Session {
             clip_no_history,
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             carries_on: AtomicBool::new(false),
+            goes_along: AtomicBool::new(false),
+            network_addr: Mutex::new(None),
+            settling: AtomicBool::new(true),
+            cable_went_in: Default::default(),
             dialer,
             conn,
             ring_command: Default::default(),
@@ -305,6 +325,7 @@ impl Session {
             proximity_held: Default::default(),
             pointer_out: Default::default(),
             pointer_in: Default::default(),
+            typed: Default::default(),
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
@@ -375,6 +396,13 @@ impl Session {
         self.last_rx_ms.load(Ordering::Relaxed) > since_ms
     }
 
+    /// How long since a control message was last received on this session.
+    pub(crate) fn quiet_for(&self) -> Duration {
+        let now_ms = self.started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
+        let last = self.last_rx_ms.load(Ordering::Relaxed);
+        Duration::from_millis(now_ms.saturating_sub(last))
+    }
+
     fn is_tunnel_addr(&self, addr: &std::net::SocketAddr) -> bool {
         addr.ip().to_canonical().is_loopback()
             && self.usb_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).get(&addr.port())
@@ -441,6 +469,57 @@ impl Session {
         paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
+    /// Opens a path to `addr` beside the ones the session has. Only the side that dialed
+    /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
+    pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
+        self.conn.side().is_client()
+            && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+    }
+
+    /// The peer said on this session that it takes it along when a cable goes in or out
+    /// (`hello.update.usb_only`). Returns whether that's news.
+    pub(crate) fn note_goes_along(&self) -> bool {
+        !self.goes_along.swap(true, Ordering::AcqRel)
+    }
+
+    pub(crate) fn goes_along(&self) -> bool {
+        self.goes_along.load(Ordering::Acquire)
+    }
+
+    /// With USB only on and a cable's tunnel in use, looks for no other way: the one that
+    /// dialed would open it for the other device too, which may use it as the cable dies.
+    pub(crate) fn settle_ways(&self, shared: &Shared) {
+        let on_cable = self.selected_ip_path().is_some_and(|(_, on_cable)| on_cable);
+        self.conn.set_stays(shared.usb_only() && on_cable);
+    }
+
+    /// Remembers the network address in use, to go back to once a cable is pulled.
+    fn note_network_addr(&self) {
+        let paths = self.conn.paths();
+        let used = paths.iter().find(|p| p.is_selected()).and_then(|p| direct_ip_addr(p.remote_addr()));
+        if let Some(addr) = used.filter(|addr| !self.is_tunnel_addr(addr)) {
+            *self.network_addr.lock().unwrap_or_else(|e| e.into_inner()) = Some(addr);
+        }
+    }
+
+    /// The last network address in use, `None` when it's been on a cable all along.
+    pub(crate) fn network_addr(&self) -> Option<std::net::SocketAddr> {
+        *self.network_addr.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether a path over a relay is open, in use or not.
+    pub(crate) fn relay_open(&self) -> bool {
+        self.conn.paths().iter().any(|p| p.is_relay())
+    }
+
+    /// Closes the path through the tunnel at `tunnel`, if there's another. Only the side
+    /// that dialed does.
+    pub(crate) fn close_path(&self, tunnel: std::net::SocketAddr) {
+        if self.conn.side().is_client() {
+            self.conn.close_path(tunnel);
+        }
+    }
+
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
         if self.has_usb_tunnel() {
             return None;
@@ -460,10 +539,41 @@ impl Session {
         self.classify(false) == ConnectionPath::Bluetooth
     }
 
-    /// The path the connection currently uses. With the USB tunnel up it's
-    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
+    /// The way the two are connected, for what goes by how near the other device is and for
+    /// what may run. With a cable's tunnel up it's USB, also while the data goes another way
+    /// ([`Session::carried_by`]), unless QUIC picked the phone's USB tethering over it (#726).
     pub fn path(&self) -> ConnectionPath {
         self.classify(true)
+    }
+
+    /// What this device's data really goes through now. An older app on the other side leaves
+    /// a session on Wi-Fi with the cable in (#1876). [`Session::path`] while iroh picks a path.
+    pub(crate) fn carried_by(&self) -> ConnectionPath {
+        let used = self.conn.paths().iter().find(|p| p.is_selected()).map(|p| p.remote_addr().clone());
+        match used {
+            None => self.path(),
+            Some(iroh::TransportAddr::Relay(_)) => ConnectionPath::Relay,
+            Some(iroh::TransportAddr::Ip(addr)) if self.is_bt_addr(&addr) => ConnectionPath::Bluetooth,
+            Some(iroh::TransportAddr::Ip(addr)) if self.is_usb_addr(&addr) => ConnectionPath::Usb,
+            Some(addr) if self.on_usb_network(&addr) => ConnectionPath::UsbNetwork,
+            Some(_) => ConnectionPath::Lan,
+        }
+    }
+
+    /// The path to show: [`Session::carried_by`], but a cable that just went in has a moment
+    /// to take over. The apps also go by it to do what a cable allows (the phone has the PC
+    /// start Elevated), so it's said each time one goes in.
+    pub(crate) fn shown_path(&self) -> ConnectionPath {
+        if self.settling.load(Ordering::Acquire) && self.path() == ConnectionPath::Usb {
+            return ConnectionPath::Usb;
+        }
+        self.carried_by()
+    }
+
+    /// A cable to the peer went in ([`Session::shown_path`]).
+    pub(crate) fn note_cable_in(&self) {
+        self.settling.store(true, Ordering::Release);
+        self.cable_went_in.notify_one();
     }
 
     /// Whether `addr`, a path's remote address, is reached over one of this

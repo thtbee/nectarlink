@@ -58,6 +58,19 @@ fn write_service_channel(channel: Channel) {
 #[cfg(not(windows))]
 fn write_service_channel(_channel: Channel) {}
 
+/// Whether this copy is installed only for this account: it updates with the account's own rights,
+/// and some of what needs an administrator isn't there (`nectarlink_update::win::scope`).
+pub fn only_me() -> bool {
+    #[cfg(windows)]
+    {
+        crate::platform::scope::only_me()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 /// Whether the update task would install now.
 pub(super) fn task_may_install() -> bool {
     machine_auto().task_installs()
@@ -104,7 +117,9 @@ fn write_machine_auto(on: bool, chosen: bool) {
 fn write_machine_auto(_on: bool, _chosen: bool) {}
 
 pub fn set_auto(on: bool) {
-    AUTO.store(on, Ordering::Relaxed);
+    if !AUTO.swap(on, Ordering::Relaxed) && on {
+        check_soon();
+    }
 }
 
 /// Whether a newer release installs by itself at a quiet moment.

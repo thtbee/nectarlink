@@ -93,6 +93,9 @@ object PhoneSoundPause {
             return shouldDelayUnmute
         }
 
+        /** The sound goes on after a pause for its wait ([CableReturn]): its next end pauses again. */
+        fun playsAgain() = state.set(IDLE)
+
         private companion object {
             const val IDLE = 0
             const val RUNNING = 1

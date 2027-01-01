@@ -133,6 +133,7 @@ fn screen_view(audio: bool) -> MirrorStart {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     }
 }
 
@@ -166,6 +167,19 @@ fn a_notification_goes_with_its_app_only_to_a_phone_that_opens_it() {
     let older = without_unoffered_notification(app.clone(), false);
     assert_eq!(older.notification_key, None);
     assert_eq!(MirrorStart { notification_key: app.notification_key.clone(), ..older }, app);
+}
+
+#[test]
+fn what_an_app_has_open_is_taken_over_only_by_a_phone_that_gives_it_back() {
+    let app = MirrorStart {
+        app: Some("com.example.chat".into()),
+        session: 3,
+        continue_open: true,
+        ..screen_view(false)
+    };
+    assert_eq!(without_unoffered_continue(app.clone(), true), app);
+    let older = without_unoffered_continue(app.clone(), false);
+    assert_eq!(older, MirrorStart { continue_open: false, ..app });
 }
 
 #[test]

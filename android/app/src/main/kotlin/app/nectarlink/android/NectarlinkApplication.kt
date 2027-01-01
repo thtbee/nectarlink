@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.service.notification.NotificationListenerService
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -46,6 +48,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     private var pendingStopJob: Job? = null
 
+    /** Since this process started, the user opened NectarLink or tapped one of its tiles or widgets. */
+    @Volatile private var openedHere = false
+
     private val prefListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == Preferences.BACKGROUND_SERVICE_ENABLED) {
@@ -70,7 +75,10 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // Before anything reads a setting: Android restored them from another phone, or before a reset.
         Preferences.forgetOldPhone(this)
         // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
-        app.nectarlink.android.service.AndroidStop.noteAtStart(this)
+        val lastExit = app.nectarlink.android.service.AndroidStop.noteAtStart(this)
+        lastConfig = Configuration(resources.configuration)
+        // The widgets already on the home screen keep their look (#1442).
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.WidgetConfigs.rememberPlaced(this@NectarlinkApplication) }
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before anything reads a setting: an import of another phone's, if the app stopped during it.
@@ -128,6 +136,13 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
             TaskReminders.check(this@NectarlinkApplication, TaskReminderRules.Trigger.Check)
         }
 
+        // Android may note its Stop button only once this process is there already.
+        scope.launch {
+            if (app.nectarlink.android.service.AndroidStop.notedLater(this@NectarlinkApplication, lastExit) { openedHere }) {
+                quit()
+            }
+        }
+
         // USB-only starts through UsbWakeReceiver or a visible activity, not a widget redraw.
         fun startInBackground() {
             if (Preferences.canReconnectInBackground(this)) core.start()
@@ -141,6 +156,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
                 startInBackground()
             }
         }
+    }
+
+    private var lastConfig: Configuration? = null
+
+    /** Widgets show the phone's language and text size, and before Android 12 its night mode is drawn into them. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super<Application>.onConfigurationChanged(newConfig)
+        val changed = lastConfig?.diff(newConfig) ?: 0
+        lastConfig = Configuration(newConfig)
+        if (changed and WIDGET_CONFIG == 0) return
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.Widgets.redraw(this@NectarlinkApplication) }
     }
 
     override fun onStart(owner: LifecycleOwner) {
@@ -166,6 +192,12 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        return quit()
+    }
+
+    /** Ends everything that runs, once NectarLink is noted as quit. */
+    private fun quit(): Job {
+        app.nectarlink.android.service.ComeBack.cancel(this)
         Elevated.disarmWatchdog()
         app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
@@ -175,6 +207,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         ConnectionService.stop(this)
         listOf(
             app.nectarlink.android.mirror.MirrorService::class.java,
+            app.nectarlink.android.mirror.PhoneScreenService::class.java,
             app.nectarlink.android.recorder.RecorderService::class.java,
             app.nectarlink.android.mic.MicService::class.java,
             app.nectarlink.android.webcam.WebcamService::class.java,
@@ -184,11 +217,12 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         return scope.launch {
             stopped.join()
             Elevated.stop()
-            getSystemService(NotificationManager::class.java).cancelAll()
+            app.nectarlink.android.mirror.PhoneScreenShare.clearOthers(getSystemService(NotificationManager::class.java))
         }
     }
 
     fun resumeAfterQuit() {
+        openedHere = true
         if (!Preferences.isAppQuit(this)) return
         Preferences.setAppQuit(this, false)
         if (NotificationListener.hasAccess(this)) {
@@ -202,6 +236,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
      * After Quit in the app it doesn't. Whether it did. Android allows a foreground service here.
      */
     fun resumeAfterAndroidStop(): Boolean {
+        openedHere = true
         if (!Preferences.isStoppedByAndroid(this)) return false
         resumeAfterQuit()
         ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)
@@ -244,6 +279,14 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     companion object {
         const val STOP_DELAY_MS = 5_000L
         private const val REMINDERS_DELAY_MS = 5_000L
+
+        /** Android's CONFIG_ASSETS_PATHS, which its SDK keeps to itself: new Material You colours come with it. */
+        private const val CONFIG_ASSETS_PATHS = Int.MIN_VALUE
+
+        /** What of the phone's configuration the widgets are drawn from, not how it's turned. */
+        private const val WIDGET_CONFIG = ActivityInfo.CONFIG_UI_MODE or ActivityInfo.CONFIG_LOCALE or
+            ActivityInfo.CONFIG_LAYOUT_DIRECTION or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_DENSITY or
+            CONFIG_ASSETS_PATHS
         const val STOP_IDLE_DEBOUNCE_MS = 2_000L
     }
 }

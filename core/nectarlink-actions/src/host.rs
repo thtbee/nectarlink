@@ -30,6 +30,8 @@ pub struct ConfirmRequest {
     pub target: Vec<(String, String)>,
     /// Everything else, as label and value pairs, shown in full.
     pub details: Vec<(String, String)>,
+    /// It comes from a tool that uses the local automation API, not from an agent.
+    pub api: bool,
     /// Whether "Always allow for this agent" may be offered; with `outside`,
     /// "Always from this folder", the one named in `target`.
     pub can_remember: bool,
@@ -56,6 +58,11 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// Shows the request in NectarLink's own window and resolves with the
     /// user's answer, or `Expired` after `expires_s`.
     fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision>;
+
+    /// Whether the local automation API is on. Asked again once the user has answered.
+    fn api_on(&self) -> bool {
+        false
+    }
 
     /// The notifications currently on each paired device, as the app shows them.
     fn notifications(&self) -> Vec<(DeviceId, Notification)>;

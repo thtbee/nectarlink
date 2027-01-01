@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "video_view.h"
+#include "app_helpers.h"
+#include "window_tiling.h"
 
 #include <QtCore/QHash>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QMetaMethod>
 #include <QtCore/QMetaObject>
-#include <QtCore/QSet>
 #include <QtCore/QUrl>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
@@ -93,7 +94,27 @@ std::vector<VideoView *> &views = *new std::vector<VideoView *>;
 quint64 nextSerial = 1;
 #ifdef _WIN32
 bool g_gpuUnsupported = false;
-QSet<QString> &failedGpuStreams = *new QSet<QString>;
+// The shared texture (its epoch) each stream's view couldn't show. Another one
+// is tried: it can come from another graphics card.
+QHash<QString, quint64> &failedGpuStreams = *new QHash<QString, quint64>;
+
+// The LUID of the graphics card `window` is drawn on, as DXGI numbers them; 0
+// when it isn't Direct3D that draws it. On the render thread.
+quint64 cardOf(QQuickWindow *window)
+{
+    QSGRendererInterface *ri = window->rendererInterface();
+    if (!ri || ri->graphicsApi() != QSGRendererInterface::Direct3D11)
+        return 0;
+    auto *device = static_cast<ID3D11Device *>(ri->getResource(window, QSGRendererInterface::DeviceResource));
+    ComPtr<IDXGIDevice> dxgi;
+    ComPtr<IDXGIAdapter> adapter;
+    DXGI_ADAPTER_DESC desc {};
+    if (!device || FAILED(device->QueryInterface(IID_PPV_ARGS(&dxgi))) || FAILED(dxgi->GetAdapter(&adapter))
+        || FAILED(adapter->GetDesc(&desc)))
+        return 0;
+    return (quint64(quint32(desc.AdapterLuid.HighPart)) << 32) | desc.AdapterLuid.LowPart;
+}
+
 
 qint64 steadyMs()
 {
@@ -586,6 +607,11 @@ void VideoView::setWindowFullscreen(bool enabled)
     }
 }
 
+bool VideoView::windowTiled() const
+{
+    return windowIsTiled(window());
+}
+
 bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result)
 {
 #ifdef _WIN32
@@ -884,6 +910,8 @@ void VideoView::frameArrived()
     if (m_frosted && !m_frozen && !isVisible())
         return;
     if (!m_frozen || !m_holding.load(std::memory_order_relaxed)) {
+        if (isVisible())
+            note_movement();
         update();
 #ifdef _WIN32
     } else if (m_watchChanges && !m_changedSinceFrozen && picture.isGpu()) {
@@ -901,6 +929,12 @@ void VideoView::frameArrived()
 
 QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
 {
+#ifdef _WIN32
+    // Also without a picture: the decoder wants to know before its first one.
+    // Qt can go over to another card later, when the first is taken away.
+    if (window())
+        m_card.store(cardOf(window()), std::memory_order_relaxed);
+#endif
     Latest picture;
     {
         std::lock_guard guard(lock);
@@ -932,7 +966,7 @@ QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
                         if (nonD3d11)
                             g_gpuUnsupported = true;
                         else
-                            failedGpuStreams.insert(m_stream);
+                            failedGpuStreams.insert(m_stream, picture.gpuEpoch);
                     }
                     delete node;
                     m_shown = 0;
@@ -987,7 +1021,7 @@ QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
                     if (nonD3d11)
                         g_gpuUnsupported = true;
                     else
-                        failedGpuStreams.insert(m_stream);
+                        failedGpuStreams.insert(m_stream, picture.gpuEpoch);
                 }
                 delete node;
                 m_shown = 0;
@@ -998,7 +1032,7 @@ QSGNode *VideoView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
                 if (status == VideoNode::GpuStatus::Fatal) {
                     {
                         std::lock_guard guard(lock);
-                        failedGpuStreams.insert(m_stream);
+                        failedGpuStreams.insert(m_stream, picture.gpuEpoch);
                     }
                     delete node;
                     m_shown = 0;
@@ -1080,7 +1114,7 @@ bool video_gpu_frame(rust::Str stream, uint32_t width, uint32_t height, uint64_t
     const QString key = QString::fromUtf8(stream.data(), qsizetype(stream.size()));
     {
         std::lock_guard guard(lock);
-        if (g_gpuUnsupported || failedGpuStreams.contains(key))
+        if (g_gpuUnsupported || failedGpuStreams.value(key) == epoch)
             return false;
         auto it = latest.find(key);
         if (it != latest.end() && it->gpuEpoch == epoch && it->gpuHandle) {
@@ -1104,7 +1138,7 @@ bool video_gpu_frame(rust::Str stream, uint32_t width, uint32_t height, uint64_t
     });
 
     std::lock_guard guard(lock);
-    if (g_gpuUnsupported || failedGpuStreams.contains(key))
+    if (g_gpuUnsupported || failedGpuStreams.value(key) == epoch)
         return false;
     Latest entry;
     entry.serial = nextSerial++;
@@ -1115,6 +1149,21 @@ bool video_gpu_frame(rust::Str stream, uint32_t width, uint32_t height, uint64_t
     wakeViews(key);
     return true;
 #endif
+}
+
+uint64_t video_card(rust::Str stream)
+{
+    const QString key = QString::fromUtf8(stream.data(), qsizetype(stream.size()));
+    std::lock_guard guard(lock);
+    quint64 any = 0;
+    for (const VideoView *view : views) {
+        const quint64 card = view->card();
+        if (card != 0 && view->stream() == key)
+            return card;
+        if (any == 0)
+            any = card;
+    }
+    return any;
 }
 
 void video_clear(rust::Str stream)

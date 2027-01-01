@@ -10,7 +10,7 @@ Rectangle {
     id: noticePill
     required property Window win
     required property Item video
-    required property Item hintBanner
+    required property MirrorHintBanner hintBanner
     required property DropArea mirrorDropArea
 
     objectName: "mirrorNoticePill"
@@ -24,8 +24,8 @@ Rectangle {
         text: noticePill.pillText
     }
     anchors.horizontalCenter: video.horizontalCenter
-    anchors.bottom: hintBanner.visible ? hintBanner.top : parent.bottom
-    anchors.bottomMargin: hintBanner.visible ? 8 : 16
+    anchors.bottom: hintBanner.wanted ? hintBanner.top : parent.bottom
+    anchors.bottomMargin: hintBanner.wanted ? 8 : 16
     width: Math.min(maxWidth, Math.ceil(Math.max(noticeMetrics.width, noticeMetrics.advanceWidth)) + 28)
     height: noticeTxt.implicitHeight + 12
     radius: noticeTxt.lineCount > 1 ? Theme.radiusMd : height / 2

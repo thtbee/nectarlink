@@ -46,6 +46,9 @@ pub struct AppState {
     /// The `(device, key)` of the most recent notification that bumped
     /// `notification_alert_revision`, while it is still in `notifications`.
     pub last_alert_notification: Option<(DeviceId, String)>,
+    /// Notifications in `notifications` that made a sound or popped up on the phone at some
+    /// time: many apps post theirs again quietly, which doesn't make it a quiet one.
+    pub alerted: HashSet<(DeviceId, String)>,
     /// App icon files by package name.
     pub app_icons: HashMap<String, PathBuf>,
     /// Picture files of notifications that have one, by device and key.
@@ -59,8 +62,18 @@ pub struct AppState {
     /// Apps that sent notifications (package → name), and the user's rules
     /// for those that aren't shown normally.
     pub app_names: BTreeMap<String, String>,
+    /// Which devices sent them. An app without an entry is from before this was kept.
+    pub app_senders: BTreeMap<String, BTreeSet<DeviceId>>,
+    /// When the icon of an app without an entry there was saved (Unix seconds).
+    pub old_app_icons: BTreeMap<String, i64>,
+    /// The devices that sent their whole notification list since the app started.
+    pub listed_devices: BTreeSet<DeviceId>,
+    /// `history` has all that was kept before the app started.
+    pub history_whole: bool,
     pub app_rules: BTreeMap<String, AppRule>,
     pub newer_app_rules: BTreeMap<String, serde_json::Value>,
+    /// Apps whose notifications pop up as NectarLink's own (`crate::own_popups`).
+    pub own_popup_apps: BTreeSet<String>,
     /// Of the apps with [`AppRule::NotWhenOpen`], those whose version for
     /// this PC was open when their last notification came.
     pub open_here: BTreeSet<String>,
@@ -262,7 +275,9 @@ impl AppState {
         kind: AskKind,
         options: Option<nectarlink_core::MirrorStart>,
     ) -> Changes {
-        if self.asks.add(device, kind, options, Instant::now()) { Changes::REMOTE } else { Changes::NONE }
+        let changed = self.asks.add(device, kind, options, Instant::now());
+        // `Prompts` tells the core of one that isn't shown.
+        if changed || self.asks.has_unanswered_control() { Changes::REMOTE } else { Changes::NONE }
     }
 
     /// Takes away what a device asked about `kind`.
@@ -302,8 +317,14 @@ impl AppState {
         if self.pairing == next {
             return Changes::NONE;
         }
-        // It goes with the QR code it was shown beside.
-        if !matches!(next, PairingView::Starting | PairingView::Hosting { .. }) {
+        // It goes with the QR code it was shown beside, but not when that one only runs out:
+        // `Pairing` puts a new one there, and the device still waits for an answer.
+        if !matches!(
+            next,
+            PairingView::Starting
+                | PairingView::Hosting { .. }
+                | PairingView::Failed(PairingFailure::Expired)
+        ) {
             self.pairing_ask = None;
         }
         self.pairing = next;

@@ -27,7 +27,8 @@ pub(super) fn refresh_before_install(
 pub(super) fn prepare_install() -> Option<(u64, Update)> {
     let started = *revision();
     let remembered = available()?;
-    let refreshed = refresh_before_install(remembered, latest);
+    // Both places: one that's behind would look as if the build had been withdrawn.
+    let refreshed = refresh_before_install(remembered, || latest(true));
     let current = revision();
     let Some((update, refreshed)) = refreshed else {
         // After a channel switch meanwhile, that answer was the old channel's.
@@ -44,7 +45,6 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
         *found() = Some(update.clone());
         mark_checked();
     }
-    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     Some((started, update))
 }
 
@@ -55,7 +55,17 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
 /// words for the user. On success the app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let no_update = || tr!("Updater", "There's no update to install.");
+    // An automatic one may be with the task right now. Its attempt is noted already, and only
+    // counts as failed once it's over.
+    drop(hand_over_turn(true));
+    if crate::bridge::app::is_quit_requested() {
+        return Ok(());
+    }
+    if let Some(outcome) = stopped_for_a_click() {
+        return Err(stopped_text(result::stopped(outcome)));
+    }
     let (started, update) = prepare_install().ok_or_else(no_update)?;
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     let staged = match stage(&update, progress) {
         Ok(staged) => staged,
         // The task and the elevated update download it for themselves then.
@@ -76,8 +86,9 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     }
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
-    // So does one the task was asked for before and didn't install.
-    let failed = attempt::task_failed(&core_host::host().data_dir, &update.version);
+    // So does this version when the task was asked for it before and didn't install it.
+    // Not in a copy that's only this account's: an administrator could do nothing more there.
+    let failed = !only_me() && attempt::task_failed(&core_host::host().data_dir, &update.version);
     if hand_to_task(failed, || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
@@ -94,19 +105,6 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     install_with_prompt(&update, &staged)
 }
 
-/// Why the update handed to the task isn't being installed, while this app goes on.
-#[derive(Debug)]
-pub(super) enum NotInstalled {
-    /// The task doesn't work here.
-    Task(String),
-    /// The task works, but the update didn't get as far as replacing this app.
-    #[cfg_attr(not(windows), allow(dead_code))]
-    Update(Outcome),
-    /// Somebody uses the PC again.
-    #[cfg_attr(not(windows), allow(dead_code))]
-    NotNow,
-}
-
 /// Whether "Update" goes through the task: not after it `failed` with this
 /// version, whatever the reason, or every click would only close and reopen the app.
 pub(super) fn hand_to_task(failed: bool, task_ready: impl FnOnce() -> bool) -> bool {
@@ -121,6 +119,16 @@ pub enum StageError {
     Disk(String),
     /// The folder downloads go in can't be used (on Windows, all accounts share it).
     Folder(String),
+}
+
+impl From<own_place::Failed> for StageError {
+    fn from(failed: own_place::Failed) -> StageError {
+        match failed {
+            own_place::Failed::Network(e) => StageError::Network(e),
+            own_place::Failed::Damaged => StageError::Damaged,
+            own_place::Failed::Disk(e) => StageError::Disk(e),
+        }
+    }
 }
 
 impl StageError {
@@ -218,7 +226,7 @@ pub(super) enum Stopped {
 }
 
 /// The updater opened this version again because the update didn't
-/// install. Said once for each version.
+/// install, or it couldn't be started by itself. Said once for each version.
 pub fn announce_update_failed(shown: bool) {
     tracing::warn!("the update didn't install");
     if tell_if_back(&core_host::host().data_dir, shown) {

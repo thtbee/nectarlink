@@ -308,6 +308,7 @@ internal enum class SettingRow(
     HOME_CARD_COLOR("app.homecard", sec(SettingsSection.APPEARANCE), R.string.settings_home_card_color),
     NOW_PLAYING("app.nowplaying", sec(SettingsSection.APPEARANCE), R.string.settings_show_now_playing),
     RESET_HOME("app.reset", sec(SettingsSection.APPEARANCE), R.string.settings_reset_home_all, R.string.settings_reset_home_all_hint),
+    WIDGETS("app.widgets", sec(SettingsSection.APPEARANCE), R.string.widget_settings_title, R.string.widget_settings_hint),
 
     // Storage and privacy
     NOTIFICATION_HISTORY("storage.notif", sec(SettingsSection.STORAGE), R.string.data_notifications_title, R.string.data_notifications_subtitle),
@@ -352,6 +353,7 @@ internal enum class SettingRow(
     DEV_USE_MEDIA("dev.use.media", dev(DeviceKinds.PC), R.string.device_use_media, R.string.device_use_media_hint),
     DEV_STORAGE("dev.storage", dev(DeviceKinds.ANY), R.string.storage_pc_toggle, R.string.storage_pc_toggle_hint, "File Explorer"),
     DEV_CONTROL("dev.control", dev(DeviceKinds.PEER), R.string.device_control_toggle),
+    DEV_SCREEN_ASKS("dev.screenAsks", dev(DeviceKinds.PEER), R.string.phone_screen_toggle, R.string.phone_screen_toggle_hint),
     DEV_MIRROR_ASK("dev.mirrorAsk", dev(DeviceKinds.PC), R.string.mirror_ask_toggle, R.string.mirror_ask_hint),
     DEV_MANAGE_APPS("dev.manage", dev(DeviceKinds.PC), R.string.manage_apps_toggle, R.string.manage_apps_hint, gate = RowGate.NOT_PLAY, also = listOf(R.string.elevated_title)),
     DEV_MIC("dev.mic", dev(DeviceKinds.PC), R.string.mic_pc_toggle, R.string.mic_pc_toggle_hint),

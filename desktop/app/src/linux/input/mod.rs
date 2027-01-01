@@ -7,8 +7,8 @@
 //! Input backends are tried in order of lowest overhead and broadest display-server
 //! support:
 //! 1. In-process `/dev/uinput` virtual input device (works on both X11 and Wayland).
-//!    In Gamescope's session (Steam's Game Mode) a second one, with absolute
-//!    axes, also takes moves and taps to a point on the screen.
+//!    In Gamescope's session (Steam's Game Mode) it also takes moves and taps to
+//!    a point on the screen.
 //! 2. On Wayland: in-process `org.freedesktop.portal.RemoteDesktop` D-Bus session.
 //! 3. On X11 / XWayland: in-process `libX11.so.6` + `libXtst.so.6` (`XTest`).
 //! 4. Subprocess fallbacks (`ydotool`, `wtype`, `xdotool`), piping text via stdin
@@ -59,7 +59,6 @@ pub(super) const UI_ABS_SETUP: c_ulong = 0x401c_5504;
 pub(super) const EV_ABS: u16 = 0x03;
 pub(super) const ABS_X: u16 = 0x00;
 pub(super) const ABS_Y: u16 = 0x01;
-const BUS_VIRTUAL: u16 = 0x06;
 
 #[repr(C)]
 pub(super) struct AbsInfo {
@@ -125,9 +124,11 @@ mod portal;
 mod positions;
 mod randr;
 mod uinput;
+mod xwayland;
 
 use super::{
-    dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses, screen_portal,
+    dbus_name_has_owner, gamescope, gamescope_pointer, keymap, non_tokio, portal_response, portal_responses,
+    screen_portal,
 };
 pub use held::*;
 pub use idle::*;
@@ -138,6 +139,7 @@ pub use positions::*;
 use randr::x11_screens;
 pub use uinput::prepare;
 pub(crate) use uinput::*;
+pub use xwayland::{pointer_refused, with_its_buttons};
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
 pub(crate) fn char_to_x11_keysym(ch: char) -> u32 {

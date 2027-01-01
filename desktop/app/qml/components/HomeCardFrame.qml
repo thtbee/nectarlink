@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Window
 import QtQuick.Shapes
 import app.nectarlink
 
@@ -31,6 +32,8 @@ FocusScope {
     // What the faded card says in edit mode while it's not showing.
     property string restingNote: ""
     property int padding: 16
+    // A video plays in it: it's never drawn into a picture on its way.
+    property bool video: false
     property alias headerActions: actionRow.data
     default property alias content: body.data
 
@@ -59,7 +62,11 @@ FocusScope {
     property bool dragging: false
 
     onRestingChanged: if (controller) controller.setIdle(cardId, resting)
-    Component.onCompleted: if (controller) controller.setIdle(cardId, resting)
+    Component.onCompleted: {
+        if (controller)
+            controller.setIdle(cardId, resting)
+        Qt.callLater(_place)
+    }
 
     // The "…" menu at a point in the card.
     function openMenu(x, y, fromKeyboard) {
@@ -68,34 +75,105 @@ FocusScope {
     }
 
     visible: shown
+    // One that comes up (a call, a transfer, one that's added) is in its place
+    // and rises into it: it hasn't been anywhere it could glide from.
+    property bool placed: false
+    property bool arriving: false
+    property real arrived: 1
+    function _place() {
+        if (!visible || placed)
+            return
+        placed = true
+        if (!glides)
+            return
+        arriving = true
+        arrived = 0
+        arrival.start()
+        if (!Theme.reduceMotion) {
+            glideY.value += Theme.rowTravel
+            glideY.kick()
+        }
+    }
+    NumberAnimation {
+        id: arrival
+        target: frame
+        property: "arrived"
+        to: 1
+        duration: Theme.reduceMotion ? Theme.fadeFast : Theme.fadeNormal
+        // Late: the others have mostly made room, and in some themes they're
+        // see-through.
+        easing.type: Easing.InQuad
+        onStopped: frame.arriving = false
+    }
     // In your hand it follows the pointer; otherwise the grid places it, and
-    // it glides there on the standard spring.
+    // it glides there as everything large does.
     MotionSpring {
         id: glideX
         target: frame.lifted ? frame.homeGrid.heldPos.x : (frame.slot ? frame.slot.x : 0)
-        stiffness: Theme.springStandard.stiffness
-        damping: Theme.springStandard.damping
+        feel: Theme.springMove
         restDistance: 0.25
         restSpeed: 5
-        enabled: frame.glides
+        enabled: frame.glides && frame.placed
     }
     MotionSpring {
         id: glideY
         target: frame.lifted ? frame.homeGrid.heldPos.y
             : (frame.parent && frame.parent.tops && frame.parent.tops[frame.cardId] !== undefined ? frame.parent.tops[frame.cardId] : 0)
-        stiffness: Theme.springStandard.stiffness
-        damping: Theme.springStandard.damping
+        feel: Theme.springMove
         restDistance: 0.25
         restSpeed: 5
-        enabled: frame.glides
+        enabled: frame.glides && frame.placed
     }
     x: glideX.value
     y: glideY.value
+    // One picture on its way: its text would tick from pixel to pixel. Not
+    // while arranging, with handles and an outline around it.
+    layer.enabled: (glideX.running || glideY.running || arriving) && !Theme.reduceMotion && !editing && !activeFocus && !video
+    layer.smooth: true
+    layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
+    // Its lower edge goes along with the cards below that make room.
+    onHeightChanged: edge.follow()
+    onVisibleChanged: {
+        edge.shown()
+        if (!visible) {
+            placed = false
+            arrival.stop()
+            arrived = 1
+        } else {
+            // Once the grid has said where.
+            Qt.callLater(_place)
+        }
+    }
+    HeightEdge {
+        id: edge
+        item: frame
+        moves: frame.glides
+    }
+    // Its edge is as good as there: what stands at it, and the sizes that the
+    // content goes down for, show then.
+    readonly property bool opened: Math.abs(edge.value - height) < padding
+    property real fitted: 1
+    onOpenedChanged: {
+        fit.stop()
+        if (opened)
+            fit.start()
+        else
+            fitted = 0
+    }
+    NumberAnimation {
+        id: fit
+        target: frame
+        property: "fitted"
+        to: 1
+        duration: Theme.fadeFast
+    }
     width: slot ? slot.w : (parent ? parent.width : 0)
     implicitHeight: surface.implicitHeight
     height: implicitHeight
-    z: picked || held ? 3 : (activeFocus ? 2 : 1)
-    opacity: editing && resting ? 0.6 : 1
+    // One that arrives is under the ones that make room for it, which aren't
+    // out of its place yet.
+    z: picked || held ? 3 : (activeFocus ? 2 : (arriving ? 0 : 1))
+    opacity: (editing && resting ? 0.6 : 1) * arrived
     scale: (picked || lifted) && !Theme.reduceMotion ? 1.02 : 1
     // An item with the focus can't leave the Tab order: it does once that's gone.
     activeFocusOnTab: (editing && shown) || activeFocus
@@ -139,12 +217,10 @@ FocusScope {
             homeGrid.moveHeld(scene)
     }
     Behavior on opacity {
-        NumberAnimation { duration: Theme.reduceMotion ? 120 : Theme.fadeFast; easing.type: Easing.OutCubic }
+        enabled: !frame.arriving
+        NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
     }
-    Behavior on scale {
-        enabled: !Theme.reduceMotion
-        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-    }
+    Lively on scale {}
 
     Accessible.role: Accessible.Grouping
     Accessible.name: controller ? controller.accessibleName(cardId) : title
@@ -189,7 +265,7 @@ FocusScope {
         id: surface
         width: parent.width
         implicitHeight: column.implicitHeight + frame.padding * 2
-        height: parent.height
+        height: edge.value
         radius: frame.hero ? Theme.radiusXl : Theme.radiusLg
         color: frame.hero ? Theme.heroColor : Theme.homeCardColor
         border.width: frame.hero
@@ -211,6 +287,7 @@ FocusScope {
     Shape {
         anchors.fill: parent
         visible: frame.editing && !frame.picked
+        opacity: frame.fitted
         layer.enabled: Theme.shapeLayers && visible
         layer.smooth: true
         ShapePath {
@@ -266,171 +343,179 @@ FocusScope {
         visible: frame.picked || (frame.editing && Theme.focusVisible(frame))
     }
 
-    Column {
-        id: column
-        x: frame.padding
-        y: frame.padding
-        width: parent.width - frame.padding * 2
-        spacing: 10
+    Item {
+        width: frame.width
+        height: edge.value
+        clip: edge.running
+        Column {
+            id: column
+            x: frame.padding
+            y: frame.padding
+            width: frame.width - frame.padding * 2
+            spacing: 10
+            // Arranging puts the sizes over what's in it, which goes down for them.
+            Glides { moves: !frame.video }
 
-        Item {
-            id: header
-            objectName: "cardHeader"
-            width: parent.width
-            // The device card shows the phone itself: its name in a header above
-            // would say it twice and leave a strip of space. Arranging names it.
-            visible: !(frame.hero || frame.ownHeader) || frame.editing
-            // The card's own buttons drop to a line under the title when they
-            // don't fit beside it (a narrow window, a long language, Graphite's
-            // capitals), instead of running over the title and off the card.
-            readonly property real lineHeight: 32
-            // The "…" only takes room while arranging; otherwise the card's own
-            // buttons sit at its right edge.
-            readonly property real moreRoom: moreButton.visible ? moreButton.width + 4 : 0
-            readonly property bool stacked: actionRow.visible
-                && actionRow.implicitWidth + moreRoom + 12 + Math.min(cardTitle.implicitWidth, 140) > width
-            height: stacked ? lineHeight + 4 + actionRow.height : lineHeight
+            Item {
+                id: header
+                objectName: "cardHeader"
+                width: parent.width
+                // The device card shows the phone itself: its name in a header above
+                // would say it twice and leave a strip of space. Arranging names it.
+                visible: !(frame.hero || frame.ownHeader) || frame.editing
+                // The card's own buttons drop to a line under the title when they
+                // don't fit beside it (a narrow window, a long language, Graphite's
+                // capitals), instead of running over the title and off the card.
+                readonly property real lineHeight: 32
+                // The "…" only takes room while arranging; otherwise the card's own
+                // buttons sit at its right edge.
+                readonly property real moreRoom: moreButton.visible ? moreButton.width + 4 : 0
+                readonly property bool stacked: actionRow.visible
+                    && actionRow.implicitWidth + moreRoom + 12 + Math.min(cardTitle.implicitWidth, 140) > width
+                height: stacked ? lineHeight + 4 + actionRow.height : lineHeight
 
-            Row {
-                id: titleRow
-                anchors.left: parent.left
-                y: Math.round((header.lineHeight - height) / 2)
-                // The room the title has, not the Row's own width: the Row's
-                // width comes from the title's, so tying the title to it made
-                // a loop that settled at nothing and every title vanished.
-                readonly property real room: Math.max(0, parent.width - (header.stacked ? 0 : actionRow.width) - header.moreRoom - 12)
-                spacing: 8
-                Txt {
-                    id: cardTitle
-                    objectName: "cardTitle"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
-                    role: "label"
-                    muted: !frame.hero
-                    color: frame.hero ? frame.ink : Theme.surfaceContentVariant
-                    opacity: frame.hero ? 0.8 : 1
-                    elide: Text.ElideRight
-                    text: frame.title
+                Row {
+                    id: titleRow
+                    anchors.left: parent.left
+                    y: Math.round((header.lineHeight - height) / 2)
+                    // The room the title has, not the Row's own width: the Row's
+                    // width comes from the title's, so tying the title to it made
+                    // a loop that settled at nothing and every title vanished.
+                    readonly property real room: Math.max(0, parent.width - (header.stacked ? 0 : actionRow.width) - header.moreRoom - 12)
+                    spacing: 8
+                    Txt {
+                        id: cardTitle
+                        objectName: "cardTitle"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
+                        role: "label"
+                        muted: !frame.hero
+                        color: frame.hero ? frame.ink : Theme.surfaceContentVariant
+                        opacity: frame.hero ? 0.8 : 1
+                        elide: Text.ElideRight
+                        text: frame.title
+                    }
+                    NewPill {
+                        id: newPill
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: frame.fresh
+                    }
+                    // A card with nothing to show, while arranging: what it's for,
+                    // on the title's line, so it takes one line and not three.
+                    Txt {
+                        id: restingLine
+                        objectName: "cardRestingNote"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: frame.editing && frame.resting && text.length > 0
+                        width: Math.max(0, Math.min(implicitWidth, titleRow.room - cardTitle.width - titleRow.spacing
+                                                    - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
+                        role: "caption"
+                        weight: 600
+                        // The ink: the accent is too faint on a dimmed card.
+                        color: Theme.surfaceContent
+                        elide: Text.ElideRight
+                        text: frame.restingNote
+                    }
                 }
-                NewPill {
-                    id: newPill
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: frame.fresh
+                Row {
+                    id: actionRow
+                    objectName: "cardActions"
+                    // Placed by x and y, not by anchors that switch: a right
+                    // anchor a binding turned off could stay on. Mirrored in a
+                    // right-to-left language.
+                    x: LayoutMirroring.enabled
+                        ? (header.stacked ? header.width - width : header.moreRoom)
+                        : (header.stacked ? 0 : header.width - header.moreRoom - width)
+                    y: header.stacked ? header.lineHeight + 4 : Math.round((header.lineHeight - height) / 2)
+                    spacing: 6
+                    visible: !frame.editing
+                    width: visible ? (header.stacked ? Math.min(implicitWidth, header.width) : implicitWidth) : 0
+                    // Only when even a line of their own is too narrow.
+                    clip: width < implicitWidth
                 }
-                // A card with nothing to show, while arranging: what it's for,
-                // on the title's line, so it takes one line and not three.
-                Txt {
-                    id: restingLine
-                    objectName: "cardRestingNote"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: frame.editing && frame.resting && text.length > 0
-                    width: Math.max(0, Math.min(implicitWidth, titleRow.room - cardTitle.width - titleRow.spacing
-                                                - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
-                    role: "caption"
-                    weight: 600
-                    // The ink: the accent is too faint on a dimmed card.
-                    color: Theme.surfaceContent
-                    elide: Text.ElideRight
-                    text: frame.restingNote
+                IconButton {
+                    id: moreButton
+                    objectName: "cardMenuButton"
+                    anchors.right: parent.right
+                    anchors.rightMargin: -6
+                    y: Math.round((header.lineHeight - height) / 2)
+                    iconPath: Icons.more
+                    iconColor: frame.hero ? frame.ink : Theme.surfaceContentVariant
+                    label: qsTr("%1 options").arg(frame.title)
+                    // Only while arranging (Customize); right-click, the Menu key
+                    // and Shift+F10 open the card's menu at any time.
+                    visible: frame.editing
+                    onClicked: {
+                        const at = moreButton.mapToItem(frame, 0, moreButton.height)
+                        frame.openMenu(at.x, at.y, false)
+                    }
+                }
+                // Touch PCs: a long press on the header opens the menu. In
+                // Customize the header is where a drag starts, so it's off.
+                TapHandler {
+                    enabled: !frame.editing
+                    onLongPressed: {
+                        const at = header.mapToItem(frame, point.position.x, point.position.y)
+                        frame.openMenu(at.x, at.y, false)
+                    }
                 }
             }
-            Row {
-                id: actionRow
-                objectName: "cardActions"
-                // Placed by x and y, not by anchors that switch: a right
-                // anchor a binding turned off could stay on. Mirrored in a
-                // right-to-left language.
-                x: LayoutMirroring.enabled
-                    ? (header.stacked ? header.width - width : header.moreRoom)
-                    : (header.stacked ? 0 : header.width - header.moreRoom - width)
-                y: header.stacked ? header.lineHeight + 4 : Math.round((header.lineHeight - height) / 2)
-                spacing: 6
-                visible: !frame.editing
-                width: visible ? (header.stacked ? Math.min(implicitWidth, header.width) : implicitWidth) : 0
-                // Only when even a line of their own is too narrow.
-                clip: width < implicitWidth
-            }
-            IconButton {
-                id: moreButton
-                objectName: "cardMenuButton"
-                anchors.right: parent.right
-                anchors.rightMargin: -6
-                y: Math.round((header.lineHeight - height) / 2)
-                iconPath: Icons.more
-                iconColor: frame.hero ? frame.ink : Theme.surfaceContentVariant
-                label: qsTr("%1 options").arg(frame.title)
-                // Only while arranging (Customize); right-click, the Menu key
-                // and Shift+F10 open the card's menu at any time.
-                visible: frame.editing
-                onClicked: {
-                    const at = moreButton.mapToItem(frame, 0, moreButton.height)
-                    frame.openMenu(at.x, at.y, false)
-                }
-            }
-            // Touch PCs: a long press on the header opens the menu. In
-            // Customize the header is where a drag starts, so it's off.
-            TapHandler {
-                enabled: !frame.editing
-                onLongPressed: {
-                    const at = header.mapToItem(frame, point.position.x, point.position.y)
-                    frame.openMenu(at.x, at.y, false)
-                }
-            }
-        }
 
-        // Edit mode: the card's sizes and Hide (none for a card with one size
-        // that can't be hidden, such as the call).
-        Item {
-            id: editRow
-            width: parent.width
-            // Room under the sizes: the phone's picture reaches past its own
-            // row. On every card, so cards side by side still line up.
-            readonly property real below: 8
-            height: visible ? Math.max(sizes.height, hideButton.height) + below : 0
-            // Not on a card with nothing to show: its sizes are in its menu,
-            // and it stays one line while arranging.
-            visible: frame.editing && !frame.resting
-                     && ((frame.spec.sizes !== undefined && frame.spec.sizes.length > 1) || frame.spec.hideable === true)
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -editRow.below / 2
-                spacing: 8
-                Segmented {
-                    id: sizes
-                    objectName: "cardSizes"
+            // Edit mode: the card's sizes and Hide (none for a card with one size
+            // that can't be hidden, such as the call).
+            Item {
+                id: editRow
+                width: parent.width
+                // Room under the sizes: the phone's picture reaches past its own
+                // row. On every card, so cards side by side still line up.
+                readonly property real below: 8
+                height: visible ? Math.max(sizes.height, hideButton.height) + below : 0
+                // Not on a card with nothing to show: its sizes are in its menu,
+                // and it stays one line while arranging.
+                visible: frame.editing && !frame.resting
+                         && ((frame.spec.sizes !== undefined && frame.spec.sizes.length > 1) || frame.spec.hideable === true)
+                Row {
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
-                    options: (frame.spec.sizes || []).map(s => ({
-                        value: s,
-                        label: s === "s" ? qsTr("S", "card size") : s === "l" ? qsTr("L", "card size") : qsTr("M", "card size")
-                    }))
-                    value: frame.size
-                    onPicked: (v) => frame.controller.setSize(frame.cardId, v)
-                    Accessible.name: qsTr("Size")
+                    anchors.verticalCenterOffset: -editRow.below / 2
+                    spacing: 8
+                    opacity: frame.fitted
+                    Segmented {
+                        id: sizes
+                        objectName: "cardSizes"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
+                        options: (frame.spec.sizes || []).map(s => ({
+                            value: s,
+                            label: s === "s" ? qsTr("S", "card size") : s === "l" ? qsTr("L", "card size") : qsTr("M", "card size")
+                        }))
+                        value: frame.size
+                        onPicked: (v) => frame.controller.setSize(frame.cardId, v)
+                        Accessible.name: qsTr("Size")
+                    }
+                }
+                Button {
+                    id: hideButton
+                    objectName: "cardHide"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -editRow.below / 2
+                    visible: frame.spec.hideable === true
+                    variant: "text"
+                    size: "sm"
+                    iconPath: Icons.eyeOff
+                    text: qsTr("Hide")
+                    Accessible.name: qsTr("Hide %1").arg(frame.title)
+                    onClicked: frame.controller.hide(frame.cardId)
                 }
             }
-            Button {
-                id: hideButton
-                objectName: "cardHide"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -editRow.below / 2
-                visible: frame.spec.hideable === true
-                variant: "text"
-                size: "sm"
-                iconPath: Icons.eyeOff
-                text: qsTr("Hide")
-                Accessible.name: qsTr("Hide %1").arg(frame.title)
-                onClicked: frame.controller.hide(frame.cardId)
-            }
-        }
 
-        Item {
-            id: body
-            objectName: "cardBody"
-            width: parent.width
-            height: childrenRect.height
+            Item {
+                id: body
+                objectName: "cardBody"
+                width: parent.width
+                height: childrenRect.height
+            }
         }
     }
 
@@ -484,6 +569,7 @@ FocusScope {
         anchors.fill: parent
         z: 7
         visible: frame.editing && frame.homeGrid !== null && !frame.picked
+        opacity: frame.fitted
         readonly property bool sides: frame.homeGrid !== null && !frame.homeGrid.stacked
         readonly property bool sized: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
 
