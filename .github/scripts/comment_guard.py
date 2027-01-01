@@ -46,13 +46,14 @@ WARNING = (
 # Invisible characters that can split a word so a simple search misses it.
 _INVISIBLE = dict.fromkeys(map(ord, "​‌‍⁠﻿­"), None)
 
-# Installers people quote in honest reports, by their exact address.
+# Installers people quote in honest reports, by their exact address. Ours has two: the
+# repository was thtbee's before it was offhive's, and the old one still works.
 _KNOWN = re.compile(
     r"(?<![\w-])(?:irm|iwr|invoke-restmethod|invoke-webrequest|curl|wget)(?:\s+-[-\w]+)*\s+[\"'(]*(?:https?://)?"
     r"(?:get\.scoop\.sh|sh\.rustup\.rs|nixos\.org/nix/install|get\.docker\.com"
     r"|raw\.githubusercontent\.com/homebrew/install/head/install\.sh"
-    r"|raw\.githubusercontent\.com/thtbee/nectarlink/main/desktop/packaging/linux/install\.sh"
-    r"|github\.com/thtbee/nectarlink/releases/latest/download/install\.sh"
+    r"|raw\.githubusercontent\.com/(?:thtbee|offhive)/nectarlink/main/desktop/packaging/linux/install\.sh"
+    r"|github\.com/(?:thtbee|offhive)/nectarlink/releases/latest/download/install\.sh"
     r"|downloads\.nectarlink\.org/(?:v[0-9.]+(?:-nightly\.[0-9]+)?/)?install\.sh)(?=[\s\"'`)|;]|$)(?![^\n|;]*https?:)",
     re.I,
 )
