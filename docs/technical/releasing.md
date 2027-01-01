@@ -211,6 +211,10 @@ follows. That ends when somebody takes the old name. After that the apps take th
 the second place. Those from before nightly.11 can't, and need the old address, so leave `thtbee/nectarlink`
 free.
 
+The proof that a release's sums came from the release workflow doesn't move along: GitHub finds it only under
+the repository's name at the time. `channels.yml` asks under the name of now, and for 0.1.7 and 0.1.8 it then
+checks the copies in `.github/attestations` (`check-sums.sh`), so the stable feed can still be pointed at them.
+
 ### Canary
 
 `canary.yml` builds `main` as it is, for people who want to try what landed
