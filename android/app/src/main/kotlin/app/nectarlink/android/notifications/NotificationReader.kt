@@ -68,11 +68,16 @@ internal class NotificationReader(private val context: Context) {
             NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         }.getOrNull()
         val content = content(n, messaging) ?: return null
+        // What the user wrote, added by the messaging app to the conversation: no news (#1917).
+        val ownMessage = messaging != null && messaging.messages.lastOrNull()?.let { isOwn(it, messaging) } == true
         val rank = Ranking().takeIf { ranking?.getRanking(sbn.key, it) == true }
-        val silent = (rank != null && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) ||
+        val silent = ownMessage || (rank != null && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
         val whenMs = notificationWhenMs(n.`when`, sbn.postTime, chronometer = live?.chronometer == true)
         val conversation = extractConversation(sbn, n, content.title, messaging)
+        // Nor does one come up just for that. An app's chat goes on, for Messages on the PC,
+        // which sees whose message it is; a text is there already.
+        if (ownMessage && livePost && !update && conversation == null) return null
         return Mirrored(
             key = sbn.key,
             app = sbn.packageName,
@@ -197,6 +202,18 @@ internal class NotificationReader(private val context: Context) {
         return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
             !audio.isStreamMute(AudioManager.STREAM_NOTIFICATION) &&
             audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
+    }
+
+    /** Whether the user wrote [message]: by Android's rule one without a person, or with [style]'s own. */
+    private fun isOwn(
+        message: NotificationCompat.MessagingStyle.Message,
+        style: NotificationCompat.MessagingStyle,
+    ): Boolean {
+        val person = message.person ?: return true
+        val userKey = style.user.key
+        val userName = style.user.name?.toString()?.trim()
+        return (userKey != null && person.key == userKey) ||
+            (!userName.isNullOrEmpty() && person.name?.toString()?.trim() == userName)
     }
 
     private data class Content(val title: String?, val text: String?, val sub: String?)
@@ -452,17 +469,13 @@ internal class NotificationReader(private val context: Context) {
     ): NotificationConversation? = runCatching {
         val style = messaging ?: return null
         val isGroup = style.isGroupConversation
-        val userName = style.user.name?.toString()?.trim()
-        val userKey = style.user.key
         val personAvatars = HashMap<String, ByteArray?>()
 
         val rawMessages = style.messages.mapNotNull { m ->
             val text = m.text?.toString()?.trim().orEmpty()
             if (text.isEmpty()) return@mapNotNull null
             val person = m.person
-            val selfSent = person == null ||
-                (userKey != null && person.key == userKey) ||
-                (!userName.isNullOrEmpty() && person.name?.toString()?.trim() == userName)
+            val selfSent = person == null || isOwn(m, style)
             val sender = if (selfSent) {
                 null
             } else {

@@ -13,6 +13,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -138,6 +139,65 @@ class NotificationReaderTest {
             .build()
         val conversation = reader.read(sbn(chat), ranking = null, update = false)!!.conversation!!
         assertEquals(group.dropLast(2) + "\uFFFD", conversation.title)
+    }
+
+    private fun chat(vararg messages: NotificationCompat.MessagingStyle.Message): StatusBarNotification {
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Me").build())
+        messages.forEach { style.addMessage(it) }
+        return sbn(
+            NotificationCompat.Builder(RuntimeEnvironment.getApplication(), "chats")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(style)
+                .build(),
+        )
+    }
+
+    private fun message(text: String, from: String?) = NotificationCompat.MessagingStyle.Message(
+        text,
+        1_700_000_000_000L,
+        from?.let { Person.Builder().setName(it).build() },
+    )
+
+    @Test
+    fun `the user's own message is silent, the other side's isn't`() {
+        val reader = NotificationReader(RuntimeEnvironment.getApplication())
+        fun read(vararg messages: NotificationCompat.MessagingStyle.Message) =
+            reader.read(chat(*messages), ranking = null, update = true, livePost = true)!!
+
+        assertFalse(read(message("Lunch?", "Sam")).silent)
+        val answered = read(message("Lunch?", "Sam"), message("Sure", null))
+        assertTrue(answered.silent)
+        assertTrue(answered.conversation!!.messages.last().selfSent)
+        assertTrue("named as the user", read(message("Lunch?", "Sam"), message("Sure", "Me")).silent)
+        assertFalse(read(message("Sure", null), message("At one?", "Sam")).silent)
+    }
+
+    @Test
+    fun `a notification doesn't come up just for the user's own message`() {
+        val reader = NotificationReader(RuntimeEnvironment.getApplication())
+        // A picture without words: nothing of it goes to Messages on the PC.
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Me").build())
+            .setConversationTitle("Team")
+            .setGroupConversation(true)
+            .addMessage(message(" ", null))
+        val own = sbn(
+            NotificationCompat.Builder(RuntimeEnvironment.getApplication(), "chats")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(style)
+                .build(),
+        )
+        assertNull(reader.read(own, ranking = null, update = false, livePost = true))
+        assertTrue("one that's there follows", reader.read(own, ranking = null, update = true, livePost = true)!!.silent)
+        assertNotNull("in the list of what's there", reader.read(own, ranking = null, update = false))
+        // A chat goes on, silent: Messages on the PC gets what was written.
+        val answered = reader.read(
+            chat(message("Lunch?", "Sam"), message("Sure", null)),
+            ranking = null,
+            update = false,
+            livePost = true,
+        )!!
+        assertTrue(answered.silent)
+        assertEquals("Sure", answered.conversation!!.messages.last().text)
     }
 
     @Test

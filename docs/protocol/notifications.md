@@ -180,7 +180,9 @@ t = "notify.removed"    b = { key: text }
   The PC **MUST NOT** alert for snapshot items.
 - **`notify.posted`** adds a notification, or replaces the one with the same
   `key` (an update, such as a new message in the same conversation). The PC
-  alerts unless `silent` is set.
+  alerts unless `silent` is set or the conversation's last message is
+  `self_sent`: that's the user's own, added by the messaging app. A phone sets
+  `silent` for those too.
 - **`notify.posted.same_pictures`** is a `notify.posted` whose `image`,
   conversation `avatar` and message `avatar`s are left out because they're
   the same, message for message, as in the last `notify.posted` or

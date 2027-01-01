@@ -252,7 +252,8 @@ impl AppState {
                     return Changes::NONE;
                 }
                 self.cleared.remove(&(*device, notification.key.clone()));
-                let alertable = self.is_alertable_notification(notification);
+                // The user's own message: it's no news, and whatever alerted before it is answered.
+                let alertable = self.is_alertable_notification(notification) && !is_own_message(notification);
                 let existing_present = self
                     .notifications
                     .iter()

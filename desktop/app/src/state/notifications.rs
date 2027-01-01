@@ -25,6 +25,12 @@ fn is_download(n: &Notification) -> bool {
     })
 }
 
+/// Whether the newest message `n` shows is the phone user's own: a messaging app adds what
+/// you answer to the conversation's notification, from the phone or from here.
+pub fn is_own_message(n: &Notification) -> bool {
+    n.conversation.as_ref().and_then(|c| c.messages.last()).is_some_and(|m| m.self_sent)
+}
+
 impl AppState {
     /// Updates an existing live notification in place (so `ListView.add` animations
     /// don't re-run on progress updates) or inserts at its sorted position.

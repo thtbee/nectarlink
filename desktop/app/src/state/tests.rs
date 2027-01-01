@@ -1195,6 +1195,55 @@ fn a_list_sent_anew_keeps_the_alert_only_while_its_notification_is_there() {
 }
 
 #[test]
+fn the_users_own_message_does_not_alert() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState::default();
+    let message = |text: &str, self_sent: bool| nectarlink_core::NotificationChatMessage {
+        sender: (!self_sent).then(|| "Sam".to_owned()),
+        text: text.into(),
+        time: 1,
+        self_sent,
+        avatar: None,
+    };
+    let chat = |when: i64, messages: Vec<nectarlink_core::NotificationChatMessage>| {
+        let mut n = note("chat", when);
+        n.text = messages.last().map(|m| m.text.clone());
+        n.conversation = Some(nectarlink_core::NotificationConversation {
+            v: 1,
+            id: None,
+            unnamed: false,
+            title: "Sam".into(),
+            group: false,
+            avatar: None,
+            messages,
+        });
+        n
+    };
+    let post = |s: &mut AppState, notification: Notification| {
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification });
+    };
+    post(&mut s, chat(10, vec![message("Lunch?", false)]));
+    assert_eq!(s.notification_alert_revision, 1);
+
+    let answered = chat(20, vec![message("Lunch?", false), message("Sure", true)]);
+    assert!(is_own_message(&answered));
+    post(&mut s, answered);
+    assert_eq!(s.notification_alert_revision, 1);
+    assert_eq!(s.last_alert_notification, None, "it's answered");
+    assert_eq!(s.notifications[0].notification.text.as_deref(), Some("Sure"), "the list still follows");
+
+    // The next one from the other side alerts again.
+    post(&mut s, chat(30, vec![message("Sure", true), message("At one?", false)]));
+    assert_eq!(s.notification_alert_revision, 2);
+    assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+    // Also with nothing of the conversation in the list yet.
+    s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "chat".into() });
+    post(&mut s, chat(40, vec![message("On my way", true)]));
+    assert_eq!(s.notification_alert_revision, 2);
+}
+
+#[test]
 fn not_when_open_is_quiet_only_while_the_app_is_open_here() {
     let phone = DeviceId([1; 32]);
     let mut s = AppState { history_enabled: true, ..AppState::default() };

@@ -897,7 +897,8 @@ fn show(device: DeviceId, n: &Notification) {
     }
     // The user chose no pop-ups (or nothing at all) for this app, or the phone
     // is in Do Not Disturb while DND quieting is turned on.
-    if !pops_up || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) {
+    // Nor does the user's own message pop up, when its app adds it to the conversation (#1917).
+    if !pops_up || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) || crate::state::is_own_message(n) {
         return;
     }
     // One of our own that's up takes every change where it is, and only it does.
