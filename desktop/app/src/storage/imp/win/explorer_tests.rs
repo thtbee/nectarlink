@@ -397,9 +397,7 @@ impl Pc {
                 || !lock(&root.uploads).active.is_empty()
                 || lock(&root.tending).is_running()
                 // Catching up with a phone that's back reads every folder once.
-                || lock(&root.refreshing).0
-                // One that changed twice is read once more, after a pause.
-                || !lock(&REREADS).0.is_empty();
+                || lock(&root.refreshing).0;
             if busy {
                 quiet = Instant::now();
             }
@@ -419,6 +417,9 @@ impl Pc {
 
     /// Once all is done, nothing of this case is read or sent again.
     fn stays_quiet(&mut self) {
+        self.settle(Duration::from_secs(1));
+        // A folder that changed twice is read once more, after a pause.
+        once("none", || if lock(&REREADS).0.is_empty() { "none" } else { "folders to read" }.to_owned());
         self.settle(Duration::from_secs(1));
         let before = lock(&TOLD).len();
         std::thread::sleep(Duration::from_secs(5));
