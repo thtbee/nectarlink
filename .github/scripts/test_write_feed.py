@@ -48,7 +48,7 @@ class WriteFeed(unittest.TestCase):
 
     def test_the_addresses_stay_the_ones_the_apps_take(self):
         expected = "https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk"
-        for repository in ("thtbee/nectarlink", "some-organisation/nectarlink"):
+        for repository in ("thtbee/nectarlink", "offhive/nectarlink"):
             self.assertEqual([file["url"] for file in self.files(repository)], [expected], repository)
             notes = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.8"
             self.assertEqual(self.feed(repository)["notes"], notes, repository)
