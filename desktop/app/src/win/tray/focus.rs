@@ -5,8 +5,10 @@ use super::*;
 
 fn window_title(hwnd: HWND) -> String {
     let mut buf = [0u16; 256];
+    // Not `GetWindowTextW`: for a window of this app on another thread, that waits
+    // until the thread answers, however long it's busy (#1923).
     // SAFETY: `buf` is a live stack UTF-16 buffer.
-    let len = unsafe { GetWindowTextW(hwnd, &mut buf) };
+    let len = unsafe { InternalGetWindowText(hwnd, &mut buf) };
     if len <= 0 {
         return String::new();
     }
