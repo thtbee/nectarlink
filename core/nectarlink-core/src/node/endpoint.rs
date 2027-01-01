@@ -241,8 +241,8 @@ pub(super) fn watch_relay_scope(shared: &Arc<Shared>) {
 
 /// Brings relays and internet lookups in line with Away mode, while running.
 /// Off, nothing is published or looked up and no relay is picked or used. iroh
-/// keeps its idle connection to the current home relay until the endpoint
-/// closes (`handle_net_report_report` holds on to it), which needs a restart.
+/// gives up its home relay with the last one in the map, and closes the idle
+/// connection to it a minute later (`RELAY_INACTIVE_CLEANUP_TIME`).
 pub(super) async fn apply_internet_services(shared: &Arc<Shared>) {
     let _one_at_a_time = shared.away_switch.lock().await;
     let on = shared.internet_on();

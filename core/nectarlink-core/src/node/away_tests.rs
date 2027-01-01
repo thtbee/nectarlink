@@ -538,6 +538,16 @@ async fn away_switch_reaches_a_real_relay_while_running() {
         }
     }
     assert!(connected, "turning it on while running reaches a relay");
+
+    node.set_away_mode(false);
+    settled(&node).await;
+    for _ in 0..20 {
+        if relays(&node) == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    assert_eq!(relays(&node), 0, "turning it off gives up the home relay");
     node.shutdown().await;
 }
 
