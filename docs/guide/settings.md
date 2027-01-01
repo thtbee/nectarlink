@@ -447,6 +447,7 @@ Assistants that use your devices. See [AI agents](ai-agents.md).
 | **Let AI agents use NectarLink** | **Off** | AI assistants on this PC can read and act through NectarLink, each with the permissions you give it. |
 | **Read-only for every agent** | **Off** | Agents can look, but can't send, change or delete anything. |
 | **Folders agents can send files from** | Empty | Agents can send what's in these folders without asking. For any other file, NectarLink asks you first ([which files agents can send](ai-agents.md#which-files-agents-can-send)). |
+| **Programs in Nectar Island** *(shown once a program has asked)* | Empty | The programs on this PC you were asked about, each with a switch for showing [its status in Nectar Island](desktop-surfaces.md#other-programs-in-the-island). |
 
 ---
 

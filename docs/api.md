@@ -16,7 +16,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
 | 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
-| 4 | 0.1.9 | For a desktop widget: whether a phone has notifications to clear (`clearable`), and clearing them; the phones' notifications (`?notifications=1`), dismissing them and opening one to answer it; a device's `kind`. What a tool does goes by [the same questions as for AI agents](#questions-and-the-activity-log). |
+| 4 | 0.1.9 | For a desktop widget: whether a phone has notifications to clear (`clearable`), and clearing them; the phones' notifications (`?notifications=1`), dismissing them and opening one to answer it; a device's `kind`. [A program's status in Nectar Island](#post-v1island). What a tool does goes by [the same questions as for AI agents](#questions-and-the-activity-log). |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -62,9 +62,10 @@ What a tool does passes the same gateway as what an [AI agent](agents/README.md)
 | Every time | Sending a text, replying in a chat, placing a call. A Deck tile that runs a command, types text or shuts the PC down |
 | Until you pick **Always from this folder** | Sending files. The folders are under **Settings › AI agents › Folders agents can send files from**, one list for agents and tools. A file in one goes without a question |
 | Until you pick **Always allow for tools** | Opening a link on a device, answering, declining or silencing a call, copying a photo to the PC, opening the phone's screen or an app in a window, changing a phone's switch, typing on the phone. Any other Deck tile, each by itself |
+| Once for each program | Showing a status in Nectar Island. Your answer is kept; change it under **Settings › AI agents › Programs in Nectar Island** |
 | Never | Everything else: ringing, the clipboard, `notify`, Play on phone, the camera, a widget's buttons, reading |
 
-Files and folders that hold keys or logins are refused, wherever they are. **Settings › AI agents** lists what you always allow, with **Ask again**, and what tools did, under **Activity**. Reading isn't listed. Agent access can stay off for all of this.
+Files and folders that hold keys or logins are refused, wherever they are. **Settings › AI agents** lists what you always allow, with **Ask again**, and what tools did, under **Activity**. Reading isn't listed, nor is each status in Nectar Island, only the question about it. Agent access can stay off for all of this.
 
 The request waits for your answer, up to 45 seconds for each question (`/v1/send` can have two, for its files and its link), so give it that long. Nothing happens unless the answer is `"ok": true`:
 
@@ -322,6 +323,61 @@ Triggers Continuity Camera on the paired phone (`"photo"` or `"scan"`).
 ```
 
 It opens on that phone only, waiting for it while it's offline. `409` with `no_device` when no phone is paired or `device` names none, and `camera_unavailable` when the app can't ask it now.
+
+---
+
+### `POST /v1/island`
+
+Shows a program's status in Nectar Island: a name, an icon, a short text, and if you like a value, a time and a few lines for the opened Island (new in 0.1.9, [#1506](https://github.com/thtbee/nectarlink/issues/1506)). There are [example scripts](guide/examples/island-status/README.md) for Windows, Linux and macOS.
+
+**Request Body**:
+```json
+{
+  "program": "My quota",
+  "icon": "sparkle",
+  "text": "62% of the session left",
+  "value": 62,
+  "resetsAt": 1798812300,
+  "lines": [
+    { "label": "Session", "value": "62%" },
+    { "label": "Week", "value": "80%" }
+  ],
+  "seconds": 600
+}
+```
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true }
+```
+
+- `program` (needed) is the name you're asked about, always shown with the status: 2 to 24 characters, without `? ! : ; " < > / \ | @`, hidden characters or NectarLink's own name. Upper and lower case count as the same. All tools share one token, so a program is the name it gives itself: keep to one.
+- `text` (needed) is one line of up to 60 characters.
+- `icon` is one of `alarm`, `apps` (the default), `battery`, `bolt`, `book`, `check`, `code`, `coffee`, `dashboard`, `desktop`, `download`, `file`, `folder`, `gamepad`, `globe`, `heart`, `history`, `home`, `moon`, `person`, `refresh`, `sparkle`, `star` and `terminal`. Pictures of your own aren't taken.
+- `value`, from 0 to 100, is drawn as a ring and a percentage.
+- `resetsAt` or `endsAt` (not both), in Unix seconds and at most a year ahead, shows when in the opened Island. Once it has passed, it's left out.
+- `lines` holds up to three lines for the opened Island, or two with a time: `label` up to 24 characters, `value` up to 32.
+- `seconds`, from 5 to 86400, is how long the status stays without a new one: 600 when left out.
+
+A program has one status. Sending again replaces it and starts its time anew; the same call with `{ "program": "My quota", "remove": true }` takes it away. It's also gone when NectarLink closes, when the API is turned off or **Pause** is used for it, and when you turn the program off.
+
+A longer text is cut, and line breaks, hidden characters and direction marks are left out. Everything is shown as plain text: HTML is shown as it's written, and a link can't be clicked.
+
+Calls, transfers, media and notifications come first, and the status is back after them. With several programs the newest shows, and a button in the opened Island goes to the next. In a Mac's menu bar there's no status, only in the floating pill.
+
+The first status of a program [asks you](#questions-and-the-activity-log), and the request waits for the answer. A no is kept too: the program isn't asked about again until you take it off the list.
+
+| Answer | Meaning |
+| --- | --- |
+| `400` | `invalid_program`, `invalid_text`, `invalid_icon`, `invalid_value`, `invalid_time`, `invalid_lines`, `invalid_seconds` or `invalid_json`. Nobody is asked |
+| `403` `denied_by_user` | You said no just now |
+| `403` `denied` | You turned this program off |
+| `403` `paused` | As [for the rest of the API](#questions-and-the-activity-log) |
+| `409` `island_off` | Nectar Island is off, or in the Mac's menu bar |
+| `409` `waiting_for_user` | No answer yet, or another request of this program waits for it |
+| `429` `too_often` | Less than a second after its last one |
+| `429` `too_many` | Four programs show something already |
+| `429` `rate_limited` | Three questions are waiting already, or 30 programs are on the list |
 
 ---
 

@@ -92,6 +92,10 @@ what would ask you is paused, until you click **Resume**: a widget's buttons go 
 stops everything tools do; they can still read what the API's switches allow. **Let AI agents use NectarLink** can stay
 off for this.
 
+A program can also ask to show its status in [Nectar Island](desktop-surfaces.md#other-programs-in-the-island). You're
+asked once for each program, and your answer is kept. Each one then has a switch under **Programs in Nectar Island**;
+**Remove from list** forgets it, and it asks again.
+
 ## What agents can never do
 
 Pair or unpair devices, change permissions, read keys or passwords, update or

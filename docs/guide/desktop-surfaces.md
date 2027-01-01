@@ -92,12 +92,23 @@ To put the media pill away without pausing playback, hover it and click **×**, 
 
 Clicking **×** on an expanded transfer pill opens a menu to either **Hide from Island** (keeping the transfer running) or **Cancel transfer**.
 
+#### Other programs in the Island
+
+A program or script on your PC can show a small status there, such as a quota or a build: its name, an icon, a short text and a percentage, and when you point at the pill, a few lines and when it ends or resets. Calls, transfers, media and notifications come first, and the status is back after them. With several programs, **›** in the opened pill goes to the next one, and **×** hides one until the program starts it again.
+
+Nothing shows until a program uses the [local automation API](#8-local-http-api), which is off by default, and you allow it. NectarLink asks once for each program. To change your answer, open **Settings › AI agents › Programs in Nectar Island**, or right-click the status and pick **Turn off for** that program. The program's name is always shown, as the text is the program's own and not NectarLink's. On a Mac this needs the floating pill.
+
+To send one from a script of yours, start with the [example](examples/island-status/README.md).
+
+#### The Island's menu
+
 Right-click the pill (or press **`Shift+F10`** or the **`Menu`** key when focused) for quick actions matched to what it's showing, plus **Hide for 1 hour** and **Island settings…**:
 
 - **Media**: **Play** / **Pause**, **Next track**, **Open Now playing**, **Phone sound on this PC** or **Phone as speaker** when available, and **Hide until the next song**.
 - **Calls**: **Answer call**, **Silence**, **Decline call**, **Mute microphone** / **Unmute microphone**, **On PC** / **Back to phone**, **End call** (as applicable), and **Hide during this call**.
 - **Transfers**: **Cancel transfer** and **Hide** while running, or **Open**, **Show in folder**, and **Hide** when an incoming transfer finishes.
 - **Notifications**: **Open** (opens **Notifications**) and **Dismiss**.
+- **A program's status**: **Hide** and **Turn off for** that program.
 - **Idle / Ready** (when set to **Always**): **Open NectarLink** and **Pause** / **Resume phone notifications**.
 
 While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island**, or pick it in the Command Palette, to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
@@ -202,6 +213,7 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/ring`: Trigger Find phone.
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
    - `POST /v1/camera`: Ask the phone for a photo or scan (`"photo"` or `"scan"`).
+   - `POST /v1/island`: Show a program's status in Nectar Island.
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
    - `GET /v1/widget` and `POST /v1/widget`: What a desktop widget shows, and its buttons.
 5. NectarLink asks you before a tool sends a text, places a call, opens a link on a device, presses a Deck tile or sends a file from a folder you haven't chosen. Choose the folders, and see what tools did, in **Settings › AI agents**.
