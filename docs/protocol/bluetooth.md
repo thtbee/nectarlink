@@ -51,6 +51,47 @@ endpoint.
   link doesn't run over a network, and its round trip can be longer than that
   probe's 2 seconds. The heartbeat watches it (#1220).
 
+## Bluetooth only
+
+Two devices can be set to reach each other over this link and no other way (0.1.9): a phone
+and a PC that both announce `link.bluetooth`, which each does while its link is on and its
+Bluetooth can be used. It's one setting for the pair, kept by each device for the other.
+
+While it's on for a device, this one:
+
+- **MUST NOT** dial it, or answer its dials, over a network, a relay or a cable, its USB
+  tethering included. It closes such a connection with application code 0 and the reason
+  `bluetooth only`, before it greets, and a session on another path ends at once. So does a
+  session that gets another path beside the link's.
+- **MUST NOT** look it up (mDNS, DNS, pkarr), hole punch to it, or tell it its own addresses
+  in a connection over the link.
+- leaves a USB tunnel to it unused: it answers the hello, and carries nothing.
+- sends it no Wake-on-LAN packets.
+
+Pairing is left out of all that: it needs a network or a cable, and ends the setting on both
+devices once it's done.
+
+**Agreeing on it.** In `hello.update`, `bluetooth_only` says how it's set on the sender, and
+with `changed` that its user changed it there and the receiver hasn't said yet that it knows.
+A device sends it as a session starts when it's on or changed, when it changes, and in
+answer to one that says `changed`. A receiver that has it set otherwise:
+
+- takes over what was `changed`, unless it has such a change of its own;
+- with none or two of them, takes over `on`;
+- **MUST NOT** take over `on` but in a session over the link, which shows that it works;
+- answers with its own, now the same.
+
+A device whose change comes back the same knows that the other one has it, and stops saying
+`changed`. If that turned it off, it closes the session over the link with the reason
+`bluetooth only is off`, and the next one looks for every path from the start.
+
+Until the two meet over the link, the setting is only on where it was turned on, so turning
+it off there is enough when Bluetooth doesn't work. A device that was turned away with
+`bluetooth only` **SHOULD** dial only through the link while there is one, and may show its
+user why. A device from before 0.1.9 never announces `link.bluetooth`; one that went back to
+such a version is turned away on every other path, and its sessions over the link end as soon
+as it moves them.
+
 ## An iPhone's notifications
 
 An iPhone shows its notifications to no app, but it does to a computer it's
