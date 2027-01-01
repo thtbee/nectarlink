@@ -110,7 +110,7 @@ impl cxx_qt::Initialize for qobject::Appearance {
     fn initialize(mut self: Pin<&mut Self>) {
         let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
         self.as_mut().set_phone_colors(QString::from(&initial_phone_colors));
-        // On Linux, whether notifications show is asked off this thread:
+        // On Linux and Windows, whether notifications show is asked off this thread:
         // until it's answered, they're taken to, so no warning flashes up.
         self.as_mut().set_toasts_enabled(true);
         self.as_mut().set_without_card(crate::graphics::drawing() != crate::graphics::Drawing::Card);
@@ -187,7 +187,17 @@ impl qobject::Appearance {
                 let _ = qt.queue(move |object| object.set_toasts_enabled(enabled));
             });
         }
-        #[cfg(not(target_os = "linux"))]
+        // Another program answers this (Windows' notification service), and the window
+        // mustn't wait for it each time it comes to the front.
+        #[cfg(windows)]
+        {
+            static TOASTS: crate::worker::Latest = crate::worker::Latest::new("toasts-enabled");
+            let qt = self.qt_thread();
+            TOASTS.ask(platform::toast::enabled, move |enabled| {
+                let _ = qt.queue(move |object| object.set_toasts_enabled(enabled));
+            });
+        }
+        #[cfg(target_os = "macos")]
         self.set_toasts_enabled(platform::toast::enabled());
         core_host::spawn(core_host::refresh_wake());
     }
@@ -373,8 +383,17 @@ fn cached_scheme(argb: u32) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bridge::pins::{parse, shape};
+    use crate::bridge::pins::{fn_body, parse, shape, sources};
     use nectarlink_core::DeviceId;
+
+    /// Runs each time the window comes to the front.
+    #[test]
+    fn the_window_doesnt_wait_for_windows_notification_service() {
+        let source = sources(&["src/bridge/appearance.rs"]);
+        let body = fn_body(&source, "impl qobject::Appearance {", "refresh_toasts_enabled");
+        assert!(body.contains("TOASTS.ask(platform::toast::enabled,"), "{body}");
+        assert_eq!(body.matches("platform::toast::enabled()").count(), 1, "only on a Mac:\n{body}");
+    }
 
     #[test]
     fn phone_colors_come_from_the_connected_phone_when_an_old_pairing_shares_its_name() {
