@@ -61,6 +61,7 @@ pub mod qobject {
         #[qproperty(bool, window_owns_stream, cxx_name = "windowOwnsStream")]
         #[qproperty(QString, window_device, cxx_name = "windowDevice")]
         #[qproperty(QString, window_device_name, cxx_name = "windowDeviceName")]
+        #[qproperty(QString, controls)]
         type Webcam = super::WebcamRust;
     }
 
@@ -107,6 +108,26 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setStartWithApps"]
         fn set_start_with_apps(self: &Webcam, on: bool);
+        /// Focus and meter at a point of the picture as shown (0..1 from its
+        /// top left); `hold` keeps the focus there.
+        #[qinvokable]
+        #[cxx_name = "focusAt"]
+        fn focus_at(self: &Webcam, x: f64, y: f64, hold: bool);
+        #[qinvokable]
+        #[cxx_name = "setFocusMode"]
+        fn set_focus_mode(self: &Webcam, mode: &QString);
+        #[qinvokable]
+        #[cxx_name = "setFocusDistance"]
+        fn set_focus_distance(self: &Webcam, distance: i32);
+        #[qinvokable]
+        #[cxx_name = "setExposure"]
+        fn set_exposure(self: &Webcam, compensation: i32);
+        #[qinvokable]
+        #[cxx_name = "setExposureLock"]
+        fn set_exposure_lock(self: &Webcam, on: bool);
+        #[qinvokable]
+        #[cxx_name = "setWhiteBalance"]
+        fn set_white_balance(self: &Webcam, mode: &QString);
         #[qinvokable]
         fn start(self: &Webcam, device: &QString);
         #[qinvokable]
@@ -170,6 +191,7 @@ pub struct WebcamRust {
     window_owns_stream: bool,
     window_device: QString,
     window_device_name: QString,
+    controls: QString,
 }
 
 impl cxx_qt::Initialize for qobject::Webcam {
@@ -280,6 +302,7 @@ impl qobject::Webcam {
         self.as_mut().set_window_owns_stream(camera_window::owns_stream());
         self.as_mut().set_window_device(QString::from(&shown.map(|id| id.to_string()).unwrap_or_default()));
         self.as_mut().set_window_device_name(QString::from(&shown_name));
+        self.as_mut().set_controls(QString::from(&webcam::controls_json()));
     }
 
     pub fn setup_addon(&self) {
@@ -342,6 +365,30 @@ impl qobject::Webcam {
 
     pub fn set_start_with_apps(&self, on: bool) {
         webcam::set_auto_start(on);
+    }
+
+    pub fn focus_at(&self, x: f64, y: f64, hold: bool) {
+        webcam::focus_at(x, y, hold);
+    }
+
+    pub fn set_focus_mode(&self, mode: &QString) {
+        webcam::set_focus_mode(&String::from(mode));
+    }
+
+    pub fn set_focus_distance(&self, distance: i32) {
+        webcam::set_focus_distance(distance.max(0) as u32);
+    }
+
+    pub fn set_exposure(&self, compensation: i32) {
+        webcam::set_exposure(compensation);
+    }
+
+    pub fn set_exposure_lock(&self, on: bool) {
+        webcam::set_exposure_lock(on);
+    }
+
+    pub fn set_white_balance(&self, mode: &QString) {
+        webcam::set_white_balance(&String::from(mode));
     }
 
     pub fn start(&self, device: &QString) {

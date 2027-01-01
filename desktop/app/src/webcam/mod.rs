@@ -147,11 +147,13 @@ pub enum Phase {
 
 #[cfg(windows)]
 mod auto_start;
+mod controls;
 mod decode;
 mod preview;
 mod state;
 mod stream;
 
+pub use controls::*;
 // Only Windows has public decoder items (the HEVC probe).
 #[cfg(windows)]
 pub use decode::*;

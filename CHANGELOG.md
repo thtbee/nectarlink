@@ -30,6 +30,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 
 ### New
 
+- **Focus, expose and balance the phone's camera from your PC.** While the phone is your webcam, click the
+  picture in the camera window to focus there (press and hold to keep it), and find the focus, exposure and white
+  balance of the camera in use under **Settings › Camera**, for what that camera can do. For Android phones; update
+  both.
 - **Play over your PC's picture.** Tap the controller at the top of **Control PC** and pick **Gamepad over the PC's
   screen**: the controller lies over the picture on your phone, see-through. One tap there swaps it for the mouse or
   the keyboard, and the game keeps its controller. **Visibility** sets how solid it is. For Windows and Linux PCs.

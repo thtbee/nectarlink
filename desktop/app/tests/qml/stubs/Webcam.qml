@@ -51,6 +51,21 @@ QtObject {
     property int closeCalls: 0
     property var lastPlace: null
 
+    // The streaming camera's controls, as JSON; empty when it has none.
+    property string controls: ""
+    property var focusTaps: []
+    property var focusModes: []
+    property var focusDistances: []
+    property var exposures: []
+    property var exposureLocks: []
+    property var whiteBalances: []
+    function focusAt(x, y, hold) { focusTaps.push({ x: x, y: y, hold: hold }) }
+    function setFocusMode(mode) { focusModes.push(mode) }
+    function setFocusDistance(distance) { focusDistances.push(distance) }
+    function setExposure(value) { exposures.push(value) }
+    function setExposureLock(on) { exposureLocks.push(on) }
+    function setWhiteBalance(mode) { whiteBalances.push(mode) }
+
     function setCamera(value) { camera = value; cameraSets++ }
     function selectSource(value) { source = value; sourceSelects.push(value) }
     function chooseVideoFile(path) {
@@ -104,6 +119,13 @@ QtObject {
         windowDevice = "phone-1"
         windowDeviceName = "Pixel"
         place = "{}"
+        controls = ""
+        focusTaps = []
+        focusModes = []
+        focusDistances = []
+        exposures = []
+        exposureLocks = []
+        whiteBalances = []
         cameraSets = 0
         sourceSelects = []
         chosenVideoFiles = []

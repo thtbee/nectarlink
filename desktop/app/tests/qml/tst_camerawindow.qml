@@ -154,6 +154,48 @@ Item {
             verify(win.flags & Qt.WindowStaysOnTopHint)
         }
 
+        function controlsJson(tap) {
+            return JSON.stringify({
+                focus: { tap: tap, modes: ["continuous", "locked"], mode: "continuous", distance: 500 },
+                exposure: null,
+                whiteBalance: null
+            })
+        }
+
+        function test_a_tap_focuses_the_camera_where_the_picture_was_tapped() {
+            Webcam.controls = controlsJson(true)
+            verify(win.canTapFocus)
+            const picture = video(win)
+            win.focusAtPoint(Qt.point(picture.width * 0.25, picture.height * 0.5), false)
+            compare(Webcam.focusTaps.length, 1)
+            fuzzyCompare(Webcam.focusTaps[0].x, 0.25, 0.01)
+            fuzzyCompare(Webcam.focusTaps[0].y, 0.5, 0.01)
+            verify(!Webcam.focusTaps[0].hold)
+            // Pressed long, it keeps the focus there.
+            win.focusAtPoint(Qt.point(picture.width * 0.5, picture.height * 0.75), true)
+            compare(Webcam.focusTaps.length, 2)
+            verify(Webcam.focusTaps[1].hold)
+            const ring = find(win.contentItem, (i) => i.objectName === "cameraFocusRing")
+            verify(ring)
+            tryVerify(() => ring.visible)
+            // Off the picture, nothing is asked.
+            win.focusAtPoint(Qt.point(-10, 10), false)
+            compare(Webcam.focusTaps.length, 2)
+        }
+
+        function test_a_tap_only_focuses_a_camera_that_can() {
+            verify(!win.canTapFocus, "nothing said yet")
+            Webcam.controls = controlsJson(false)
+            verify(!win.canTapFocus, "no tap to focus")
+            Webcam.controls = controlsJson(true)
+            verify(win.canTapFocus)
+            Webcam.activeSource = "screen"
+            verify(!win.canTapFocus, "the phone's screen has no camera")
+            Webcam.activeSource = "camera"
+            Webcam.controls = "{\"focus\":null,\"exposure\":null,\"whiteBalance\":null}"
+            verify(!win.canTapFocus, "fixed focus")
+        }
+
         function test_switches_the_phones_camera() {
             button(win, "Use the front camera").clicked()
             compare(Webcam.camera, "front")
