@@ -335,6 +335,8 @@ missing.
   在 Linux 上，手机播放电脑声音时电脑会静音
 - The PC stays quiet while your phone plays its sound
   手机播放电脑声音时，电脑扬声器不再重新出声
+- The PC's log says where the window is stuck
+  窗口停止响应时，日志会记录卡在哪里
 - Nectar Island shows the notification that just came
   Nectar Island 只显示刚收到的通知，不再弹出旧通知
 - Your own message no longer comes back as a notification
