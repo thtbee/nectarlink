@@ -68,6 +68,7 @@ pub struct PhotoBackupRust {
 
 impl cxx_qt::Initialize for qobject::PhotoBackup {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhotoBackup");
         super::subscribe(
             self.qt_thread(),
             Changes::PHOTO_BACKUP | Changes::DEVICES | Changes::STATUS,

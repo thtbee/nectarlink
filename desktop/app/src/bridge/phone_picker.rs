@@ -108,6 +108,7 @@ pub struct PhonePickerRust {
 
 impl cxx_qt::Initialize for qobject::PhonePicker {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhonePicker");
         self.as_mut().set_photos_status(QString::from("idle"));
         self.as_mut().set_files_status(QString::from("idle"));
         self.as_mut().set_photos(QString::from("[]"));

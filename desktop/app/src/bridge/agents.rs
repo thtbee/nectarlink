@@ -240,6 +240,7 @@ fn client_json(c: &nectarlink_actions::Client) -> Value {
 
 impl cxx_qt::Initialize for qobject::Agents {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Agents");
         let qt = self.qt_thread();
         super::attach(&AGENTS, qt.clone(), || ());
         super::subscribe(qt, Changes::AGENTS | Changes::PREFS | Changes::DEVICES, Self::refresh);

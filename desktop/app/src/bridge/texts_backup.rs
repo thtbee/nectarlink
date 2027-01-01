@@ -65,6 +65,7 @@ pub struct TextsBackupRust {
 
 impl cxx_qt::Initialize for qobject::TextsBackup {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("TextsBackup");
         super::subscribe(
             self.qt_thread(),
             Changes::TEXTS_BACKUP | Changes::DEVICES | Changes::CAPABILITIES | Changes::STATUS,

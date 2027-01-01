@@ -191,6 +191,7 @@ private:
     void startHold();
     void endHold(bool forced);
     void dropHold();
+    void nextFrameStep(const char *name);
     void noteOpening();
     void noteShown();
     void framePresented(qint64 ms, bool ready);
@@ -211,6 +212,8 @@ private:
     // The next frame is one framePresented() waits for. Set here, read where
     // frames are presented.
     std::atomic<bool> m_awaitFrame { false };
+    // What the first frame is at, while it's drawn: a name for open_steps.rs.
+    const char *m_frameStep = nullptr;
     // How opening it went, in ms since it was asked for; below zero, not yet.
     struct Opening {
         qint64 built = -1;

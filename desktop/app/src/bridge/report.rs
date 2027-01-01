@@ -183,6 +183,7 @@ pub struct ReportRust {
 
 impl cxx_qt::Initialize for qobject::Report {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Report");
         // For a notification about a report, which opens Your reports.
         *OBJECT.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.qt_thread());
     }

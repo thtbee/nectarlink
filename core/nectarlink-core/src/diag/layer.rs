@@ -57,6 +57,7 @@ pub const SAFE_FIELDS: &[&str] = &[
     "language",
     "layout",
     "location",
+    "parts",
     "path",
     "peer",
     "reason",

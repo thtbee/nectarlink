@@ -294,6 +294,7 @@ fn refresh_in_place() -> Option<*mut qobject::ShelfItems> {
 
 impl cxx_qt::Initialize for qobject::ShelfItems {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("ShelfItems");
         let qt = self.qt_thread();
         *SHELF_ITEMS.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
         // SAFETY: only the address is kept, for refresh_now; the object

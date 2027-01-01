@@ -293,6 +293,7 @@ fn role_value(row: &PlayerView, role: &str) -> QVariant {
 
 impl cxx_qt::Initialize for qobject::MediaList {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("MediaList");
         self.as_mut().set_can_open_app(media::can_open_app());
         super::subscribe(
             self.qt_thread(),

@@ -78,6 +78,7 @@ pub struct WebShareRust {
 
 impl cxx_qt::Initialize for qobject::WebShare {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("WebShare");
         super::subscribe(self.qt_thread(), Changes::WEB_SHARE, Self::refresh);
         self.as_mut().refresh();
     }

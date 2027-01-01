@@ -164,6 +164,7 @@ pub(super) fn sync_localsend() -> (bool, bool, Vec<nectarlink_core::LocalSendPee
 
 impl cxx_qt::Initialize for qobject::HomeDiscovery {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("HomeDiscovery");
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().refresh_localsend_state();
         let qt = self.qt_thread();

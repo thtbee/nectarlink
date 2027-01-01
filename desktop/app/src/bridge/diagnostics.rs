@@ -308,6 +308,7 @@ fn data_retention_json(
 
 impl cxx_qt::Initialize for qobject::Diagnostics {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Diagnostics");
         // What's known now: QML may make this long after startup.
         self.as_mut().refresh();
         let qt = self.qt_thread();

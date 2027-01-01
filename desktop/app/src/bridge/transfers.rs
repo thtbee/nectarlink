@@ -245,6 +245,7 @@ fn saved_path(row: &Row) -> Option<PathBuf> {
 
 impl cxx_qt::Initialize for qobject::TransferList {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("TransferList");
         self.as_mut().set_send_queue(QString::from("[]"));
         super::subscribe(
             self.qt_thread(),

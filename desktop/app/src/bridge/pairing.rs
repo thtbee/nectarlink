@@ -143,6 +143,7 @@ pub struct PairingRust {
 
 impl cxx_qt::Initialize for qobject::Pairing {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Pairing");
         self.as_mut().set_state(QString::from("idle"));
         super::subscribe(
             self.qt_thread(),

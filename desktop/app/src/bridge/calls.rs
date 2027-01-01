@@ -300,6 +300,7 @@ pub struct PhoneCallRust {
 
 impl cxx_qt::Initialize for qobject::PhoneCall {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhoneCall");
         self.as_mut().set_log_status(QString::from("idle"));
         self.as_mut().set_call_log(QString::from("[]"));
         self.as_mut().set_contacts_status(QString::from("idle"));

@@ -153,6 +153,7 @@ pub struct AdbCommandsRust {
 
 impl cxx_qt::Initialize for qobject::AdbCommands {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("AdbCommands");
         super::subscribe(
             self.qt_thread(),
             Changes::ADB_COMMANDS | Changes::DEVICES | Changes::PREFS,

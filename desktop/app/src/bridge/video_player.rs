@@ -89,6 +89,7 @@ pub struct VideoPlayerRust {
 
 impl cxx_qt::Initialize for qobject::VideoPlayer {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("VideoPlayer");
         super::subscribe(self.qt_thread(), Changes::VIDEO, Self::update_view);
         self.update_view();
     }

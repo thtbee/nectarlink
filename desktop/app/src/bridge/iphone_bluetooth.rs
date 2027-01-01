@@ -127,6 +127,7 @@ impl Default for IphoneBluetoothRust {
 
 impl cxx_qt::Initialize for qobject::IphoneBluetooth {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("IphoneBluetooth");
         super::subscribe(self.qt_thread(), Changes::IPHONE_BLUETOOTH, Self::refresh);
         self.as_mut().refresh();
     }

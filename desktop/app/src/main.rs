@@ -107,6 +107,7 @@ pub(crate) use nectarlink_desktop_logic::new_settings;
 mod notification_store;
 mod notifications;
 mod obs;
+mod open_steps;
 mod otp;
 mod own_popups;
 pub(crate) use nectarlink_desktop_logic::palette;
@@ -321,6 +322,7 @@ pub(crate) fn note_main_asked() {
     let first = !OPENED.swap(true, Ordering::Relaxed) && !STARTED_MINIMIZED.load(Ordering::Relaxed);
     let asked = MAIN_STARTED.get().filter(|_| first).copied().unwrap_or_else(std::time::Instant::now);
     *MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()) = Some((asked, first));
+    open_steps::main_window_asked(first);
 }
 
 /// How long ago the main window was asked for, in ms (`cpp/native_window.cpp`).
@@ -336,6 +338,8 @@ pub extern "C" fn nectarlink_main_open_ms() -> i64 {
 /// and still, which is left out when it never was. `main_open_bare_ms` is how
 /// long it was on screen with nothing in it. `forced`: something other than its
 /// first frame put it on screen. Once an opening, in debug and release builds.
+/// A cold one counts from the start of the app. One that took long says in
+/// `parts` which steps took it, in ms, and how many fonts are installed.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn nectarlink_note_main_open(
@@ -347,6 +351,7 @@ pub extern "C" fn nectarlink_note_main_open(
     forced: bool,
 ) {
     let cold = MAIN_ASKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|(_, cold)| cold);
+    let parts = open_steps::of_long_opening(built_ms.max(shown_ms).max(frame_ms).max(visible_ms));
     tracing::info!(
         main_open_built_ms = built_ms,
         main_open_shown_ms = shown_ms,
@@ -356,6 +361,8 @@ pub extern "C" fn nectarlink_note_main_open(
         main_open_still_ms = (still_ms >= 0).then_some(still_ms),
         cold,
         forced,
+        parts = parts.as_deref(),
+        fonts = parts.as_ref().map(|_| open_steps::fonts()),
         "[PERF]"
     );
 }
@@ -421,6 +428,7 @@ fn set_environment_early(data_dir: &Path) {
 
 fn main() -> ExitCode {
     MAIN_STARTED.get_or_init(std::time::Instant::now);
+    let mut at = open_steps::InTurn::begin("starting");
     // First of all, before any other thread: a stack overflow on a thread
     // without thread-local storage must not crash inside std (#1614).
     #[cfg(windows)]
@@ -662,6 +670,7 @@ fn main() -> ExitCode {
     if options.uninstall {
         uninstall();
     }
+    at.next("another copy");
     let share_payload =
         options.share.clone().or_else(|| platform::share_target::take_activated_share(&data_dir));
     let request = if options.quit || options.uninstall {
@@ -732,8 +741,12 @@ fn main() -> ExitCode {
     if options.data_dir.is_none() {
         updater::starting(&data_dir);
     }
+    at.next("the last run");
     // Only the copy that runs marks the run: a second one would overwrite it.
     note_previous_run(&data_dir.join("diag"));
+    // Notes where the start is stuck, and the window after it, should one be.
+    #[cfg(windows)]
+    platform::window_stuck::start();
     // Before any window: toasts and the taskbar both go by this ID.
     platform::toast::set_process_id();
 
@@ -749,6 +762,7 @@ fn main() -> ExitCode {
     // Windows asks for nothing: it says so, and ends the app soon after.
     #[cfg(windows)]
     platform::session_end::watch();
+    at.next("settings and clean-up");
     // Takes a moment and nothing waits for it: the window icon is only
     // needed once Qt is up.
     let icons = nectarlink_core::threads::spawn("app-icons", app_icons);
@@ -797,6 +811,7 @@ fn main() -> ExitCode {
             options.reopened,
         );
     }
+    at.next("core");
     let started = core_stop::start_core(options.reopened.is_some(), options.minimized, || {
         core_host::start(data_dir.clone(), Arc::new(DesktopPlatform))
     });
@@ -848,6 +863,7 @@ fn main() -> ExitCode {
             doorbell::start(&node);
         }
     });
+    at.next("notifications and services");
     notification_store::load(&data_dir);
     // Once the rules are loaded: the apps hidden here stay on the phones (#701).
     // Until then the core sends phones nothing, so they keep what they were told last.
@@ -867,11 +883,13 @@ fn main() -> ExitCode {
     platform::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::saved(&data_dir);
+    at.next("sound");
     // Speakers muted for a phone (#1082) or lowered for a call (#1090) when
     // NectarLink last stopped go back as they were.
     speakers::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
     pc_audio_stream::set_boost(settings.boost_phone_speaker);
+    at.next("features");
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -896,12 +914,15 @@ fn main() -> ExitCode {
     send_to::set_enabled(settings.send_to_menu);
     battery::set_enabled(settings.battery_alerts);
     disconnect_alerts::set_enabled(settings.disconnect_alerts);
+    at.next("phone folders");
     storage::start();
     folder_sync::start_poller();
     photo_backup::start();
     texts_backup::start();
     contacts_backup::start();
+    at.next("webcam");
     webcam::init(&settings);
+    at.next("more features");
     camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
@@ -918,6 +939,7 @@ fn main() -> ExitCode {
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
     adb_commands::register_shortcuts();
+    at.next("updates");
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
@@ -993,6 +1015,7 @@ fn main() -> ExitCode {
             (None, false) => {}
         }
     }
+    at.next("Qt");
     if options.ui_check {
         bridge::native::ffi::prepare_qt_for_ui_check();
     } else {
@@ -1009,6 +1032,7 @@ fn main() -> ExitCode {
     }
     // Before any window: Qt settles how it draws with the first one.
     graphics::choose_drawing(options.reopened == Some(core_stop::Why::CantDraw));
+    at.next("language");
     // Before any QML loads, so every string is right on the first pass.
     let language = i18n::install(&settings.language, &settings.layout_direction);
     // Before any window, so what doesn't follow the setting live still matches it.
@@ -1024,17 +1048,23 @@ fn main() -> ExitCode {
     bridge::native::ffi::mac_install_app_menu(&i18n::tr!("App", "Quit NectarLink"));
     #[cfg(target_os = "macos")]
     platform::watch_system();
+    at.next("fonts");
     // Text falls back to system fonts if these are missing, so it's not fatal.
     let fonts = bridge::native::ffi::load_bundled_fonts();
     if fonts < BUNDLED_FONTS {
         tracing::warn!(loaded = fonts, expected = BUNDLED_FONTS, "some bundled fonts didn't load");
     }
+    // QML asks for the list of fonts first thing. Made here, its time has a name:
+    // it takes long with many fonts, or with Windows' font cache gone.
+    open_steps::set_fonts(bridge::native::ffi::installed_font_count());
+    at.next("icons");
     for (size, rgba) in icons.and_then(|icons| icons.join().ok()).unwrap_or_else(app_icons) {
         bridge::native::ffi::add_app_icon_image(size, &rgba);
     }
     bridge::native::ffi::apply_app_icon();
     bridge::native::ffi::stay_out_of_session_restore();
 
+    at.next("QML");
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
         bridge::native::ffi::register_qml_app_engine(engine.as_mut());
@@ -1042,6 +1072,7 @@ fn main() -> ExitCode {
         dev_qml::install(engine.as_mut(), &data_dir.join("devqml"));
         engine.load(&QUrl::from("qrc:/qt/qml/app/nectarlink/qml/App.qml"));
     }
+    at.next("after the window");
     if options.reopened.is_some() {
         core_stop::interface_up();
     }
@@ -1126,9 +1157,9 @@ fn main() -> ExitCode {
             bridge::app::request_quit();
         });
     }
-    // Notes where the window is stuck, should it stop answering.
+    drop(at);
     #[cfg(windows)]
-    platform::window_stuck::start();
+    platform::window_stuck::window_takes_over();
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     SHUTTING_DOWN.store(true, Ordering::Release);

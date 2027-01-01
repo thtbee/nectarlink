@@ -236,6 +236,7 @@ fn local_path(url: &str) -> Option<PathBuf> {
 
 impl cxx_qt::Initialize for qobject::PhoneFiles {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("PhoneFiles");
         self.as_mut().set_section(QString::from("photos"));
         self.as_mut().set_status(QString::from("idle"));
         self.as_mut().set_crumbs(QString::from("[]"));

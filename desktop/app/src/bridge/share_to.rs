@@ -49,6 +49,7 @@ pub struct ShareToRust {
 
 impl cxx_qt::Initialize for qobject::ShareTo {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("ShareTo");
         super::subscribe(self.qt_thread(), Changes::SHARE_TO | Changes::DEVICES, Self::refresh);
         self.as_mut().refresh();
     }

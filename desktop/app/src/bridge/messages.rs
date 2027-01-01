@@ -340,6 +340,7 @@ pub struct MessagesRust {
 
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("Messages");
         self.as_mut().set_status(QString::from("idle"));
         self.as_mut().set_threads(QString::from("[]"));
         self.as_mut().set_messages(QString::from("[]"));

@@ -696,6 +696,7 @@ fn key_of(row: &Row) -> (DeviceId, String) {
 
 impl cxx_qt::Initialize for qobject::NotificationModel {
     fn initialize(self: Pin<&mut Self>) {
+        let _step = crate::open_steps::step("NotificationModel");
         super::subscribe(
             self.qt_thread(),
             Changes::NOTIFICATIONS | Changes::DEVICES | Changes::APPS | Changes::HISTORY,
