@@ -11,8 +11,9 @@
 //! the sound server (`platform::phone_output`): PulseAudio plays into an output
 //! of NectarLink's own instead. macOS has nothing yet.
 //!
-//! What NectarLink plays here itself (a phone's sound, a call) has to be heard:
-//! the speakers are on while there's any, and for a moment after.
+//! What NectarLink plays here itself (a phone's sound, a call, a video in
+//! Photos on Windows) has to be heard: the speakers are on while there's any,
+//! and for a moment after.
 //!
 //! They're muted only if they weren't already, and unmuted only if this muted
 //! them and they're still muted: someone who unmutes them meanwhile keeps the

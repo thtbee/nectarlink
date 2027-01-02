@@ -150,6 +150,9 @@ struct Speakers(audio_out::Player);
 
 impl Speaker for Speakers {
     fn play(&self, pcm: Vec<u8>) {
+        // With this PC muted for Phone as speaker, the capture leaves out
+        // NectarLink's own sound: the video is heard here instead.
+        crate::pc_mute::playing_here(&pcm);
         self.0.push(pcm);
     }
 }

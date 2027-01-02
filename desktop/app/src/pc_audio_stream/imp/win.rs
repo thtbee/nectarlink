@@ -698,8 +698,9 @@ fn capture_and_stream_once(tries: &mut u32) -> Result<(), String> {
             break 'capture Ok(());
         }
         // NectarLink started or stopped playing a phone's sound here: capture
-        // the other way from now on, unless its own sound is left out anyway.
-        if !stream.is_process_loopback && crate::platform::audio_out::playing() != without_own {
+        // the other way from now on, unless the mute leaves its own sound out
+        // anyway.
+        if !mute && crate::platform::audio_out::playing() != without_own {
             break 'capture Ok(());
         }
         // Mute this PC changed: capture for that from now on.
