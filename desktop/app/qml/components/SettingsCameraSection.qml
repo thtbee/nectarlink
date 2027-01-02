@@ -12,6 +12,32 @@ SettingsSection {
     required property Flickable contentFlickable
 
     // The paired phones and tablets (`[{ id, name }]`): another PC has no camera to lend.
+    // What the streaming phone's camera can do about focus, exposure and
+    // white balance, and where those are (docs/protocol/webcam.md §5); null
+    // while there is nothing to show.
+    readonly property var cameraControls: Webcam.controls.length > 0 ? JSON.parse(Webcam.controls) : null
+    readonly property var cameraFocus: cameraControls !== null ? cameraControls.focus : null
+    readonly property var cameraExposure: cameraControls !== null ? cameraControls.exposure : null
+    readonly property var cameraBalance: cameraControls !== null ? cameraControls.whiteBalance : null
+    readonly property var focusLabels: ({
+        continuous: qsTranslate("SettingsPage", "Auto"),
+        locked: qsTranslate("SettingsPage", "Locked"),
+        manual: qsTranslate("SettingsPage", "Manual")
+    })
+    readonly property var balanceLabels: ({
+        auto: qsTranslate("SettingsPage", "Auto"),
+        locked: qsTranslate("SettingsPage", "Locked"),
+        incandescent: qsTranslate("SettingsPage", "Incandescent"),
+        fluorescent: qsTranslate("SettingsPage", "Fluorescent"),
+        daylight: qsTranslate("SettingsPage", "Daylight"),
+        cloudy: qsTranslate("SettingsPage", "Cloudy")
+    })
+    // Hundredths of a stop as "+0.3 EV".
+    function exposureText(hundredths) {
+        const stops = (hundredths / 100).toFixed(1)
+        return qsTranslate("SettingsPage", "%1 EV").arg(hundredths > 0 ? "+" + stops : stops)
+    }
+
     readonly property var phones: {
         const out = []
         if (DeviceList.revision < 0)
@@ -224,6 +250,95 @@ SettingsSection {
                         ]
                         value: Webcam.camera
                         onPicked: (value) => Webcam.setCamera(value)
+                    }
+                }
+
+                Divider { width: parent.width; visible: webcamFocusRow.visible }
+                ListRow {
+                    id: webcamFocusRow
+                    objectName: "webcamFocusRow"
+                    width: parent.width
+                    visible: Webcam.source === "camera" && section.cameraFocus !== null && section.cameraFocus.modes.length > 0
+                    iconPath: StrokeIcons.camera
+                    title: qsTranslate("SettingsPage", "Focus")
+                    description: section.cameraFocus !== null && section.cameraFocus.tap
+                        ? qsTranslate("SettingsPage", "Tap the picture in the camera window to focus there. Press and hold to keep the focus.")
+                        : ""
+                    Segmented {
+                        objectName: "webcamFocusSegmented"
+                        options: section.cameraFocus === null ? [] : section.cameraFocus.modes.map(
+                            (mode) => ({ value: mode, label: section.focusLabels[mode] }))
+                        value: section.cameraFocus === null ? "" : section.cameraFocus.mode
+                        onPicked: (value) => Webcam.setFocusMode(value)
+                    }
+                }
+                ListRow {
+                    objectName: "webcamFocusDistanceRow"
+                    width: parent.width
+                    visible: webcamFocusRow.visible && section.cameraFocus.mode === "manual"
+                    title: qsTranslate("SettingsPage", "Focus distance")
+                    description: qsTranslate("SettingsPage", "From the nearest the camera focuses to far away.")
+                    ValueSlider {
+                        objectName: "webcamFocusDistanceSlider"
+                        width: 220
+                        from: 0
+                        to: 1000
+                        step: 20
+                        value: section.cameraFocus === null ? 0 : section.cameraFocus.distance
+                        label: qsTranslate("SettingsPage", "Focus distance")
+                        valueText: qsTranslate("SettingsPage", "%1%").arg(Math.round(value / 10))
+                        onMoved: (next) => Webcam.setFocusDistance(next)
+                    }
+                }
+
+                Divider { width: parent.width; visible: webcamExposureRow.visible }
+                ListRow {
+                    id: webcamExposureRow
+                    objectName: "webcamExposureRow"
+                    width: parent.width
+                    visible: Webcam.source === "camera" && section.cameraExposure !== null
+                    iconPath: StrokeIcons.flashlight
+                    title: qsTranslate("SettingsPage", "Exposure")
+                    description: qsTranslate("SettingsPage", "Brighter or darker than the camera's own.")
+                    ValueSlider {
+                        objectName: "webcamExposureSlider"
+                        width: 220
+                        from: section.cameraExposure === null ? 0 : section.cameraExposure.min
+                        to: section.cameraExposure === null ? 0 : section.cameraExposure.max
+                        step: section.cameraExposure === null ? 1 : section.cameraExposure.step
+                        value: section.cameraExposure === null ? 0 : section.cameraExposure.value
+                        label: qsTranslate("SettingsPage", "Exposure")
+                        valueText: section.exposureText(value)
+                        onMoved: (next) => Webcam.setExposure(next)
+                    }
+                }
+                ListRow {
+                    objectName: "webcamExposureLockRow"
+                    width: parent.width
+                    visible: webcamExposureRow.visible && section.cameraExposure.canLock
+                    title: qsTranslate("SettingsPage", "Hold the exposure")
+                    Toggle {
+                        objectName: "webcamExposureLockToggle"
+                        label: qsTranslate("SettingsPage", "Hold the exposure")
+                        checked: section.cameraExposure !== null && section.cameraExposure.locked
+                        onToggled: (on) => Webcam.setExposureLock(on)
+                    }
+                }
+
+                Divider { width: parent.width; visible: webcamBalanceRow.visible }
+                ListRow {
+                    id: webcamBalanceRow
+                    objectName: "webcamBalanceRow"
+                    width: parent.width
+                    visible: Webcam.source === "camera" && section.cameraBalance !== null && section.cameraBalance.modes.length > 0
+                    iconPath: StrokeIcons.palette
+                    title: qsTranslate("SettingsPage", "White balance")
+                    Segmented {
+                        objectName: "webcamBalanceSegmented"
+                        options: section.cameraBalance === null ? [] : section.cameraBalance.modes.map(
+                            (mode) => ({ value: mode, label: section.balanceLabels[mode] }))
+                        value: section.cameraBalance === null ? "" : section.cameraBalance.mode
+                        onPicked: (value) => Webcam.setWhiteBalance(value)
                     }
                 }
 

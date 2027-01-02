@@ -157,3 +157,112 @@ No new wire message or stream type is introduced:
   before the webcam asks for the screen, as it does for a mirror window.
 - A PC without `camera.screen` never asks; a phone without `mirror.capture`
   isn't offered the source.
+
+## 5. Camera controls
+
+Lets a PC change how the phone's camera focuses, exposes and balances white
+while it streams: tap to focus in the PC's preview, a brightness slider, a
+white balance menu. The wire types are in
+`core/nectarlink-protocol/src/messages/camera_bodies.rs`. A phone that takes
+these controls offers `camera.controls` (with `camera.stream`, and only with the
+camera permission); a PC sends `webcam.control` only to one that does. The
+Android app does; a PC app that sends them is still to come.
+
+Every control is optional. A camera that has none (a fixed-focus front
+camera, say) leaves that part out of `webcam.controls`, and the PC shows no
+control for it. Values are whole numbers, so they read the same on every platform.
+
+### `webcam.controls` (phone → PC, notification or reply)
+
+```
+{
+  t: "webcam.controls",
+  re?: uint,                      // the id of the webcam.control it answers
+  b: {
+    focus?: { modes: [tstr] },    // "continuous", "point", "locked", "manual"
+    exposure?: { min: int, max: int, step: uint, lock: bool },
+    white_balance?: { modes: [tstr], kelvin?: [uint, uint] },
+    state: {
+      focus: tstr,                // "continuous", "locked" or "manual"
+      focus_distance?: uint,      // with "manual", 0..=1000
+      exposure_compensation: int, // hundredths of a stop
+      exposure_locked: bool,
+      white_balance: tstr,        // "auto", "locked", a preset or "kelvin"
+      kelvin?: uint
+    }
+  }
+}
+```
+
+What the camera in use can do, and where its controls are now. The phone
+sends it when the stream starts, whenever the camera changes
+(front or back, so what it can do changes), when its user changes a control
+on the phone, and to answer `webcam.control`. It doesn't send it for the
+camera's own autofocus settling. A PC ignores modes it doesn't know, so a
+newer phone can add some. A `webcam.controls` with `min > max`, a `step` of
+`0`, a `kelvin` range the wrong way round or a `focus_distance` over `1000`
+is refused as a whole, like a bad Config.
+
+| Part | Meaning |
+|---|---|
+| `exposure.min`, `max`, `step` | The darkest and brightest compensation and the smallest step between two, in hundredths of a stop (`-300`, `300`, `33` for a camera with ±3 stops in thirds) |
+| `exposure.lock` | It can hold the exposure |
+| `white_balance.kelvin` | The coolest and warmest it takes with the `"kelvin"` mode, when it takes it |
+
+### `webcam.control` → `webcam.controls` (PC → phone, request)
+
+```
+{
+  t: "webcam.control",
+  id: uint,
+  b: {
+    focus?: {
+      mode: "continuous" | "point" | "locked" | "manual",
+      point?: { x: uint, y: uint },  // "point" only, 0..=1000
+      hold?: bool,                   // "point" only
+      distance?: uint                // "manual" only, 0..=1000
+    },
+    exposure?: { compensation?: int, lock?: bool },
+    white_balance?: {
+      mode: "auto" | "locked" | "incandescent" | "fluorescent" | "daylight" | "cloudy" | "kelvin",
+      kelvin?: uint                  // "kelvin" only, 1500..=12000
+    }
+  }
+}
+```
+
+Changes the parts present and leaves the rest as they are. The phone answers
+with `webcam.controls` (`re` = `id`), which has the state as it is after the
+change, or an `error`. It applies all of it or none of it.
+
+- **`focus`**: `continuous` is the camera's own autofocus. `point` focuses
+  once at `point` and meters exposure there too, as a tap on a phone's own
+  camera app does; it then goes back to `continuous` when the phone's timeout
+  (a few seconds) runs out, unless `hold` is set, which keeps it at that focus
+  (`state.focus` is `locked`). `locked` stays where the focus is now.
+  `manual` focuses at `distance`: `0` the nearest the camera focuses and
+  `1000` the farthest.
+- **`point`**: thousandths of the picture's width and height from its top
+  left, in the upright picture the PC sees (with the picture's own size
+  from `WebcamConfig.picture` when it has bars around it, else the frame's).
+  The phone maps it to the camera's sensor, whichever way it is turned.
+- **`exposure`**: `compensation` makes the picture brighter or darker than the
+  camera's own exposure, in hundredths of a stop. The phone rounds it to the
+  step its camera has and keeps it within `min` and `max`. `lock: true` holds the exposure as it is and `false`
+  lets the camera adjust again. A `point` focus also meters there, and
+  lifts the lock.
+- **`white_balance`**: `auto` is the camera's own, `locked` stays at the
+  balance it has now, the presets set one for a kind of light, and `kelvin`
+  sets a colour temperature.
+
+| Error | When |
+|---|---|
+| `denied` | The `webcam` toggle is off for the PC |
+| `busy` | The camera isn't streaming to this PC |
+| `unsupported` | Any part asks for something `webcam.controls` didn't say the camera can do (a mode, a lock, a `kelvin`), or this phone doesn't offer controls |
+| `bad_message` | A part is out of range, has a field that doesn't go with its mode, or there is no part at all |
+
+The controls belong to the stream: when it stops, or the camera changes, they
+go back to the camera's own (`continuous`, no compensation, unlocked, `auto`),
+and the phone sends `webcam.controls` for the camera it has then. A PC that
+wants its settings back sends them again.

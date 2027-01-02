@@ -246,6 +246,8 @@ pub mod types {
     pub const WEBCAM_STOP: &str = "webcam.stop";
     pub const WEBCAM_KEYFRAME: &str = "webcam.keyframe";
     pub const WEBCAM_OK: &str = "webcam.ok";
+    pub const WEBCAM_CONTROL: &str = "webcam.control";
+    pub const WEBCAM_CONTROLS: &str = "webcam.controls";
     pub const CAMERA_CAPTURE_REQUEST: &str = "camera.capture.request";
     pub const CAMERA_CAPTURE_OK: &str = "camera.capture.ok";
     pub const CAMERA_CAPTURE_CANCEL: &str = "camera.capture.cancel";

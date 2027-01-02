@@ -148,6 +148,12 @@ object CapabilityIds {
     const val CAMERA_CONTINUITY = "camera.continuity"
 
     /**
+     * Takes focus, exposure and white balance controls for the camera it streams. Sent by
+     * phone/android.
+     */
+    const val CAMERA_CONTROLS = "camera.controls"
+
+    /**
      * Feeds a phone's screen mirroring stream into the PC's virtual webcam; phones don't offer it.
      * Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
      */
@@ -1087,6 +1093,7 @@ object CapabilityIds {
         CALL_STATE,
         CAMERA_CAPTURE,
         CAMERA_CONTINUITY,
+        CAMERA_CONTROLS,
         CAMERA_SCREEN,
         CAMERA_STREAM,
         CAMERA_VIRTUAL,

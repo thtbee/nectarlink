@@ -102,6 +102,10 @@ public enum CapabilityID {
     /// pc/linux, pc/macos. Needed by camera.continuity: desktop.
     public static let cameraContinuity = "camera.continuity"
 
+    /// Takes focus, exposure and white balance controls for the camera it streams. Sent by
+    /// phone/android.
+    public static let cameraControls = "camera.controls"
+
     /// Feeds a phone's screen mirroring stream into the PC's virtual webcam; phones don't offer it.
     /// Sent by pc/windows, pc/linux, pc/macos. Needed by camera.webcam_screen: desktop.
     public static let cameraScreen = "camera.screen"
@@ -766,6 +770,7 @@ public enum CapabilityID {
         callState,
         cameraCapture,
         cameraContinuity,
+        cameraControls,
         cameraScreen,
         cameraStream,
         cameraVirtual,

@@ -119,6 +119,11 @@ pub(super) struct RecordingPlatform {
     pub(super) screen: Arc<ScreenSink>,
     pub(super) webcam_asks: Mutex<Vec<String>>,
     pub(super) webcam: Arc<TestWebcamSink>,
+    /// What a phone's camera answers a PC's controls with; a refusal when none is set.
+    pub(super) webcam_control_answer: Mutex<Option<nectarlink_core::WebcamControls>>,
+    /// The controls a phone was asked for, and the ones a PC was told.
+    pub(super) webcam_control_asks: Mutex<Vec<nectarlink_core::WebcamControl>>,
+    pub(super) webcam_controls_told: Mutex<Vec<nectarlink_core::WebcamControls>>,
     camera_asks: Mutex<Vec<String>>,
     /// Photos `open_photo` finds, by ID.
     pub(super) photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
@@ -598,6 +603,25 @@ impl Platform for RecordingPlatform {
     }
     fn webcam_keyframe_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.webcam_asks.lock().unwrap().push("keyframe".into());
+    }
+    fn webcam_control_requested(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        control: &nectarlink_core::WebcamControl,
+    ) -> Result<nectarlink_core::WebcamControls, nectarlink_core::WebcamControlRefusal> {
+        self.webcam_control_asks.lock().unwrap().push(control.clone());
+        self.webcam_control_answer
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or(nectarlink_core::WebcamControlRefusal::NotStreaming)
+    }
+    fn webcam_controls_reported(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        controls: &nectarlink_core::WebcamControls,
+    ) {
+        self.webcam_controls_told.lock().unwrap().push(controls.clone());
     }
     fn camera_capture_requested(
         &self,

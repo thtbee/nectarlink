@@ -274,7 +274,7 @@ internal fun phoneCapabilities(phone: PhoneAnswers, elevated: ElevatedAnswers, b
         } else {
             emptyList()
         }) +
-        (if (phone.cameraAllowed) listOf(CapabilityIds.CAMERA_STREAM) else emptyList()) +
+        (if (phone.cameraAllowed) listOf(CapabilityIds.CAMERA_STREAM, CapabilityIds.CAMERA_CONTROLS) else emptyList()) +
         (if (phone.camera) listOf(CapabilityIds.CAMERA_CAPTURE) else emptyList()) +
         (if (phone.assistRunning || elevated.input) {
             listOf(CapabilityIds.MIRROR_INPUT)

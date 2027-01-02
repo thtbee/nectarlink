@@ -41,6 +41,9 @@ import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.UnlockRefusal
 import app.nectarlink.core.WatchFileOffer
+import app.nectarlink.core.WebcamControlFailure
+import app.nectarlink.core.WebcamControlRequest
+import app.nectarlink.core.WebcamControlsInfo
 import app.nectarlink.core.WebcamOptions
 import java.io.IOException
 
@@ -288,6 +291,12 @@ internal class GuardedPlatform internal constructor(
     override fun callAudioStopRequested(pcId: String) = guard("callAudioStopRequested", Unit) { inner.callAudioStopRequested(pcId) }
 
     override fun webcamKeyframeRequested(pcId: String) = guard("webcamKeyframeRequested", Unit) { inner.webcamKeyframeRequested(pcId) }
+
+    override fun webcamControlRequested(pcId: String, control: WebcamControlRequest): WebcamControlsInfo = guardThrowing(
+        "webcamControlRequested",
+        isExpected = { it is WebcamControlFailure },
+        translate = { WebcamControlFailure.Failed(it.javaClass.name) },
+    ) { inner.webcamControlRequested(pcId, control) }
 
     override fun cameraCaptureRequested(pcId: String, requestId: String, mode: String): Boolean = guard("cameraCaptureRequested", false) { inner.cameraCaptureRequested(pcId, requestId, mode) }
 

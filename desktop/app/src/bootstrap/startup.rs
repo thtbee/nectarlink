@@ -262,6 +262,13 @@ impl Platform for DesktopPlatform {
     ) -> Option<std::sync::Arc<dyn nectarlink_core::WebcamSink>> {
         webcam::sink(peer)
     }
+    fn webcam_controls_reported(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        controls: &nectarlink_core::WebcamControls,
+    ) {
+        webcam::controls_reported(*peer, controls.clone());
+    }
     fn remote_input(
         &self,
         peer: &nectarlink_core::DeviceId,

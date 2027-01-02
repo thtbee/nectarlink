@@ -34,6 +34,9 @@ import app.nectarlink.android.mirror.KeyframeAsks
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
+import app.nectarlink.core.WebcamControlFailure
+import app.nectarlink.core.WebcamControlRequest
+import app.nectarlink.core.WebcamControlsInfo
 import app.nectarlink.core.webcamConfigPicture
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -71,6 +74,8 @@ internal class CameraEncoder(
     private val preferredCodec: String = "h264",
     initialZoomRatio: Float = 1f,
     private val onStateChanged: (CameraLiveState) -> Unit,
+    /** The camera in use changed, so what it can do did (`webcam.controls`); on the main thread. */
+    private val onControlsChanged: (WebcamControlsInfo) -> Unit = {},
     /** A picture went to the PC; called for each, on the encoder's thread. */
     private val onSent: () -> Unit,
     /** It's over; whether any video reached the PC's side of the stream. */
@@ -117,6 +122,7 @@ internal class CameraEncoder(
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var boundCamera: Camera? = null
+    private var controls: CameraControls? = null
     private var encoderPreview: Preview? = null
     @Volatile private var pendingUiPreview: WebcamPreviewTarget? = null
     private var liveState = CameraLiveState(
@@ -200,6 +206,7 @@ internal class CameraEncoder(
             // Only its own: the pairing scanner and the photo screen use the same provider.
             encoderPreview?.let { runCatching { cameraProvider?.unbind(it) } }
             boundCamera = null
+            controls = null
             encoderPreview = null
         }
         surfaceExecutor.execute {
@@ -213,6 +220,31 @@ internal class CameraEncoder(
 
     fun requestKeyframe() {
         keyframeWanted = true
+    }
+
+    /**
+     * Changes the camera's focus, exposure and white balance as a PC asked
+     * (`webcam.control`), all of it or none, and gives what the camera can do
+     * now and where its controls are. Waits for the main thread, so not for
+     * it to call.
+     */
+    fun applyControl(request: WebcamControlRequest): WebcamControlsInfo {
+        val change = {
+            val current = controls
+            if (!running || current == null) throw WebcamControlFailure.NotStreaming()
+            current.apply(request)
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) return change()
+        val task = java.util.concurrent.FutureTask(change)
+        main.post(task)
+        try {
+            return task.get(CONTROL_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw e.cause ?: e
+        } catch (e: java.util.concurrent.TimeoutException) {
+            task.cancel(false)
+            throw WebcamControlFailure.Failed("the camera didn't answer")
+        }
     }
 
     fun setCamera(camera: String) {
@@ -373,6 +405,11 @@ internal class CameraEncoder(
             return
         }
         boundCamera = camera
+        // Bound again, the controls are the camera's own: the PC is told what this one can do.
+        val cameraControls = runCatching { CameraControls(camera, encPreview) }
+            .onFailure { Log.w(TAG, "can't read the camera's controls", it) }.getOrNull()
+        controls = cameraControls
+        cameraControls?.let { onControlsChanged(it.info()) }
         val zoomState = camera.cameraInfo.zoomState.value
         val minZ = zoomState?.minZoomRatio ?: 1f
         val maxZ = (zoomState?.maxZoomRatio ?: cameraMaxZoom(context, cameraFacing)).coerceAtLeast(minZ)
@@ -620,6 +657,7 @@ internal class CameraEncoder(
     companion object {
         private const val TAG = "CameraEncoder"
         private const val WAIT_US = 40_000L
+        private const val CONTROL_TIMEOUT_SECONDS = 5L
         private const val MAX_H264_RESTARTS = 1
         private const val I_FRAME_INTERVAL_SEC = 2
 

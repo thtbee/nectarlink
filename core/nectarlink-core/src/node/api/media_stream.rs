@@ -644,6 +644,33 @@ impl Node {
         }
     }
 
+    /// Asks a phone to change how its camera focuses, exposes and balances
+    /// white (`webcam.control`); the answer has what the camera can do now and
+    /// where its controls are.
+    pub async fn webcam_control(
+        &self,
+        peer: DeviceId,
+        control: crate::WebcamControl,
+    ) -> Result<crate::WebcamControls> {
+        let session = self.connected(&peer)?;
+        crate::webcam::control(&self.shared, &session, control).await
+    }
+
+    /// Tells a PC what this phone's camera can do and where its controls are
+    /// (`webcam.controls`), when the stream starts, the camera changes or the
+    /// phone's user changes a control.
+    pub async fn webcam_controls_changed(
+        &self,
+        peer: DeviceId,
+        controls: crate::WebcamControls,
+    ) -> Result<()> {
+        if !self.shared.we_offer(nectarlink_protocol::messages::webcam::CONTROLS) {
+            return Err(Error::Unsupported);
+        }
+        let session = self.connected(&peer)?;
+        crate::webcam::report_controls(&session, &controls).await
+    }
+
     /// Opens this phone's camera stream to a paired PC.
     pub async fn webcam_open(&self, peer: DeviceId) -> Result<crate::MirrorStream> {
         let session = self.connected(&peer)?;

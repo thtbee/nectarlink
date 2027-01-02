@@ -1395,6 +1395,28 @@ pub trait Platform: Send + Sync + 'static {
     /// The PC's webcam decoder needs a fresh keyframe (`webcam.keyframe`).
     fn webcam_keyframe_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
+    /// A PC asked this phone to change how its camera focuses, exposes and
+    /// balances white (`webcam.control`, `docs/protocol/webcam.md` §5): apply
+    /// all of it or none, and answer with what the camera can do now and
+    /// where its controls are. Only called when the phone offers `camera.controls`.
+    fn webcam_control_requested(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _control: &crate::WebcamControl,
+    ) -> Result<crate::WebcamControls, crate::WebcamControlRefusal> {
+        Err(crate::WebcamControlRefusal::Unsupported)
+    }
+
+    /// A phone told this PC what its camera can do and where its controls are
+    /// (`webcam.controls`), on its own: the stream started, the camera
+    /// changed or its user changed a control on the phone.
+    fn webcam_controls_reported(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _controls: &crate::WebcamControls,
+    ) {
+    }
+
     /// A paired PC requested a Continuity Camera capture (`camera.capture.request`).
     /// Return `Ok(())` if the phone launched or queued the capture UI, or `Err(reason)` if unavailable.
     fn camera_capture_requested(

@@ -77,6 +77,8 @@ import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
+import app.nectarlink.core.WebcamControlRequest
+import app.nectarlink.core.WebcamControlsInfo
 import app.nectarlink.core.WebcamOptions
 
 /** How long the owner has to agree to enrolling, and to an unlock (inside the core's 90 s and 30 s). */
@@ -796,6 +798,9 @@ internal class PhonePlatform(
 
     override fun webcamKeyframeRequested(pcId: String) =
         WebcamService.keyframe(pcId)
+
+    override fun webcamControlRequested(pcId: String, control: WebcamControlRequest): WebcamControlsInfo =
+        WebcamService.control(pcId, control)
 
     override fun cameraCaptureRequested(pcId: String, requestId: String, mode: String): Boolean {
         // In the background with notifications off, the camera screen can't be shown or

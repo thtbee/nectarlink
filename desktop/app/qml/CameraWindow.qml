@@ -25,6 +25,24 @@ Window {
     // Pictures are only made for the window while it can show them.
     readonly property bool previewWanted: streaming && visible && !minimized && visibility !== Window.Hidden
 
+    // Whether a tap on the picture can focus the phone's camera there.
+    readonly property bool canTapFocus: streaming && Webcam.activeSource === "camera" && Webcam.controls.length > 0
+        && JSON.parse(Webcam.controls).focus !== null && JSON.parse(Webcam.controls).focus.tap
+
+    // Focus where `at` (in the picture's own space) was tapped: a fraction of the
+    // picture as it's shown, whichever way this window has turned it.
+    function focusAtPoint(at, hold) {
+        const r = video.pictureRect()
+        if (r.width <= 0 || r.height <= 0)
+            return
+        const x = (at.x - r.x) / r.width
+        const y = (at.y - r.y) / r.height
+        if (x < 0 || x > 1 || y < 0 || y > 1)
+            return
+        Webcam.focusAt(x, y, hold)
+        focusRing.showAt(video.mapToItem(content, at.x, at.y), hold)
+    }
+
     // Whether the phone is connected, as far as the list of devices says.
     readonly property bool deviceOnline: {
         const row = DeviceList.revision >= 0 ? DeviceList.rowOf(Webcam.windowDevice) : -1
@@ -322,6 +340,41 @@ Window {
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
             keepShape: true
             shapeTurned: win.turned
+
+            // A tap focuses the phone's camera there; press and hold keeps the focus.
+            TapHandler {
+                objectName: "cameraFocusTap"
+                enabled: win.canTapFocus
+                onTapped: (eventPoint) => win.focusAtPoint(eventPoint.position, false)
+                onLongPressed: win.focusAtPoint(point.position, true)
+            }
+        }
+
+        // Where the camera was asked to focus, for a moment.
+        Rectangle {
+            id: focusRing
+            objectName: "cameraFocusRing"
+            width: 64
+            height: 64
+            radius: 8
+            color: "transparent"
+            border.width: 2
+            border.color: "white"
+            opacity: 0
+            visible: opacity > 0
+            function showAt(pos, hold) {
+                x = pos.x - width / 2
+                y = pos.y - height / 2
+                ringFade.stop()
+                opacity = 1
+                ringFade.interval = hold ? 2500 : 900
+                ringFade.restart()
+            }
+            Timer {
+                id: ringFade
+                onTriggered: focusRing.opacity = 0
+            }
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
         }
 
         // Dragging the picture moves the window. Where the system can't

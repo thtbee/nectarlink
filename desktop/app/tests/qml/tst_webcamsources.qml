@@ -93,6 +93,53 @@ Item {
             verify(!row.visible)
         }
 
+        function test_the_cameras_controls_show_only_when_it_has_them() {
+            const page = makeCameraPage()
+            const focusRow = findChild(page, "webcamFocusRow")
+            const distanceRow = findChild(page, "webcamFocusDistanceRow")
+            const exposureRow = findChild(page, "webcamExposureRow")
+            const lockRow = findChild(page, "webcamExposureLockRow")
+            const balanceRow = findChild(page, "webcamBalanceRow")
+            verify(focusRow && distanceRow && exposureRow && lockRow && balanceRow)
+            verify(!focusRow.visible && !exposureRow.visible && !balanceRow.visible, "nothing streams")
+
+            Webcam.controls = JSON.stringify({
+                focus: { tap: true, modes: ["continuous", "locked", "manual"], mode: "continuous", distance: 500 },
+                exposure: { min: -200, max: 200, step: 50, value: 50, canLock: true, locked: false },
+                whiteBalance: { modes: ["auto", "daylight"], mode: "auto" }
+            })
+            verify(focusRow.visible)
+            verify(!distanceRow.visible, "only for manual focus")
+            verify(exposureRow.visible)
+            verify(lockRow.visible)
+            verify(balanceRow.visible)
+
+            findChild(page, "webcamFocusSegmented").picked("locked")
+            compare(Webcam.focusModes, ["locked"])
+            findChild(page, "webcamExposureSlider").moved(100)
+            compare(Webcam.exposures, [100])
+            findChild(page, "webcamExposureLockToggle").toggled(true)
+            compare(Webcam.exposureLocks, [true])
+            findChild(page, "webcamBalanceSegmented").picked("daylight")
+            compare(Webcam.whiteBalances, ["daylight"])
+
+            // Manual focus has a distance; a camera with no lock has no lock row.
+            Webcam.controls = JSON.stringify({
+                focus: { tap: false, modes: ["continuous", "manual"], mode: "manual", distance: 300 },
+                exposure: { min: 0, max: 0, step: 1, value: 0, canLock: false, locked: false },
+                whiteBalance: null
+            })
+            verify(distanceRow.visible)
+            findChild(page, "webcamFocusDistanceSlider").moved(400)
+            compare(Webcam.focusDistances, [400])
+            verify(!lockRow.visible)
+            verify(!balanceRow.visible)
+
+            // The stream ends, and the controls go.
+            Webcam.controls = ""
+            verify(!focusRow.visible && !exposureRow.visible && !balanceRow.visible)
+        }
+
         function test_selecting_sources_toggles_source_specific_rows() {
             const page = makeCameraPage()
             const seg = findChild(page, "webcamSourceSegmented")

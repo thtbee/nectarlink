@@ -203,6 +203,7 @@ impl Video {
 
 impl WebcamSink for Sink {
     fn config(&self, config: WebcamConfig) {
+        picture_seen(&config);
         // Another phone took its place, or started at the same moment.
         if state(|s| another_phone_is_on(s, self.device)) {
             second_phone::say_in_use(second_phone::Use::Webcam, self.device);
@@ -360,6 +361,7 @@ fn give_up(device: DeviceId, source: Source, codec: &str) {
     let reason = crate::mirror::cant_decode(codec);
     let remote = state(|s| end_undecodable(s, device, source, reason));
     spawn_remote_stop(remote);
+    controls_forget(device);
     refresh_idle_frame();
     core_host::host().hub.changed(Changes::WEBCAM);
 }

@@ -372,6 +372,15 @@ impl NectarlinkNode {
         self.run(async move { Ok(Arc::new(MirrorStream(node.webcam_open(id).await?))) }).await
     }
 
+    /// Tells a PC what this phone's camera can do and where its controls are
+    /// (`webcam.controls`): when the stream starts, the camera changes or its
+    /// user changes a control on the phone.
+    pub async fn webcam_controls_changed(&self, pc_id: String, controls: WebcamControlsInfo) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.webcam_controls_changed(id, controls.into()).await?) }).await
+    }
+
     /// Opens this phone's microphone stream to a paired PC (`docs/protocol/mic.md`):
     /// a config packet (`mirror_audio_config`) first, then 16-bit PCM.
     pub async fn mic_open(&self, pc_id: String) -> Result<Arc<MirrorStream>> {

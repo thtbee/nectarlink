@@ -103,6 +103,34 @@ impl From<MediaFailure> for core::MediaError {
     }
 }
 
+/// Why the camera's controls can't be changed as a PC asked
+/// (`docs/protocol/webcam.md` §5).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
+pub enum WebcamControlFailure {
+    #[error("the camera isn't streaming to this PC")]
+    NotStreaming,
+    #[error("the camera can't do that")]
+    Unsupported,
+    #[error("failed: {reason}")]
+    Failed { reason: String },
+}
+
+impl From<uniffi::UnexpectedUniFFICallbackError> for WebcamControlFailure {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        WebcamControlFailure::Failed { reason: e.reason }
+    }
+}
+
+impl From<WebcamControlFailure> for core::WebcamControlRefusal {
+    fn from(f: WebcamControlFailure) -> Self {
+        match f {
+            WebcamControlFailure::NotStreaming => core::WebcamControlRefusal::NotStreaming,
+            WebcamControlFailure::Unsupported => core::WebcamControlRefusal::Unsupported,
+            WebcamControlFailure::Failed { reason } => core::WebcamControlRefusal::Failed(reason),
+        }
+    }
+}
+
 /// Why a phone storage operation failed (`docs/protocol/storage.md`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
 pub enum StorageFailure {
@@ -396,6 +424,15 @@ pub trait Platform: Send + Sync {
     fn call_audio_stop_requested(&self, pc_id: String);
     /// The PC needs a fresh H.264 keyframe on the webcam stream.
     fn webcam_keyframe_requested(&self, pc_id: String);
+    /// A PC asked to change how the camera focuses, exposes and balances
+    /// white (`webcam.control`): change all of it or none, and answer with
+    /// what the camera can do now and where its controls are. Only asked
+    /// while this phone offers `camera.controls`.
+    fn webcam_control_requested(
+        &self,
+        pc_id: String,
+        control: WebcamControlRequest,
+    ) -> Result<WebcamControlsInfo, WebcamControlFailure>;
     /// A PC asked this phone to capture a photo or scan a document (`mode` is
     /// `"photo"` or `"scan"`). Return `true` if the capture UI was launched.
     fn camera_capture_requested(&self, pc_id: String, request_id: String, mode: String) -> bool;

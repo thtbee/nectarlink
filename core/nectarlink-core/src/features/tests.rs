@@ -34,6 +34,7 @@ const BASIC_PHONE: &[&str] = &[
     "media.control",
     "media.remote",
     "camera.stream",
+    "camera.controls",
     "camera.capture",
     "toggles.read",
     "toggles.ringer",
