@@ -161,25 +161,25 @@ enum Attempt {
 
 /// Registering as this user turns a locked folder's inheritance back on, and
 /// only an administrator can turn it off again, so a locked folder goes to the
-/// elevated helper ([`register_keeping_lock`]). Without Developer Mode that
-/// would fail too (0x80073CFF), so it isn't asked for. Other folders go as
-/// before.
+/// elevated helper ([`register_keeping_lock`]). Without Developer Mode Windows
+/// refuses either way (0x80073CFF), so nothing is started for it: it was
+/// PowerShell, at every start of most PCs.
 fn first_attempt(locked: bool, developer_mode: bool) -> Attempt {
     match (locked, developer_mode) {
-        (false, _) => Attempt::AsUser,
+        (false, true) => Attempt::AsUser,
         (true, true) => Attempt::Elevated,
-        (true, false) => Attempt::Skip,
+        (_, false) => Attempt::Skip,
     }
 }
 
-/// Whether Developer Mode is on, which an unsigned package needs to register.
+/// Whether Developer Mode is on, which an unsigned package needs to register: in Windows'
+/// Settings, or by a policy, which counts before those.
 fn developer_mode() -> bool {
     use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
-    super::reg_dword(
-        HKEY_LOCAL_MACHINE,
-        r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock",
-        "AllowDevelopmentWithoutDevLicense",
-    ) == Some(1)
+    let says = |key| super::reg_dword(HKEY_LOCAL_MACHINE, key, "AllowDevelopmentWithoutDevLicense");
+    says(r"SOFTWARE\Policies\Microsoft\Windows\Appx")
+        .or_else(|| says(r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock"))
+        == Some(1)
 }
 
 /// The elevated helper ([`REGISTER_ARG`]): registers the package next to this exe.
@@ -652,10 +652,9 @@ mod tests {
     #[test]
     fn a_locked_folder_registers_only_through_the_elevated_helper() {
         assert_eq!(first_attempt(false, true), Attempt::AsUser);
-        // Unlocked folders keep trying as the user, which logs why it can't.
-        assert_eq!(first_attempt(false, false), Attempt::AsUser);
         assert_eq!(first_attempt(true, true), Attempt::Elevated);
-        // No prompt for a registration Windows would refuse anyway.
+        // No prompt and no PowerShell for a registration Windows would refuse anyway.
+        assert_eq!(first_attempt(false, false), Attempt::Skip);
         assert_eq!(first_attempt(true, false), Attempt::Skip);
     }
 

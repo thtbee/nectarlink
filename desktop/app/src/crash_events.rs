@@ -117,9 +117,18 @@ pub fn take_note(diag_dir: &Path) -> Option<FaultNote> {
 
 /// What's known of this app crashing since `started` (seconds since 1970),
 /// as a crash record: Windows' record with the run's own `note` added, or
-/// either alone. `None` when there's neither.
-pub fn native_crash_since(started: u64, version: &str, note: Option<FaultNote>) -> Option<CrashRecord> {
+/// either alone. `None` when there's neither. `told_to_end`: Windows shut down and the
+/// run ended with it, so without a note there's no crash to look for.
+pub fn native_crash_since(
+    started: u64,
+    version: &str,
+    note: Option<FaultNote>,
+    told_to_end: bool,
+) -> Option<CrashRecord> {
     let note = note.filter(|n| n.at >= started);
+    if told_to_end && note.is_none() {
+        return None;
+    }
     let exe = std::env::current_exe().ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
     let event = exe.and_then(|exe| newest_crash(&query_events()?, &exe, started, version));
     let record = combine(event, note, version);

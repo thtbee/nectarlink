@@ -490,9 +490,12 @@ pub(crate) fn note_previous_run(diag_dir: &Path) {
         health::count(Feature::Crash, Code::Ok);
         return;
     }
+    // Asking Windows for its record of a crash starts a program, at the busiest time there is:
+    // not after every ordinary shutdown.
+    let told_to_end = previous.ending == Some(crash::Ending::Shutdown);
     std::thread::Builder::new()
         .name("crash-events".into())
-        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version, note) {
+        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version, note, told_to_end) {
             Some(record) => {
                 tracing::warn!(sig = %record.sig, kind = %record.kind, version = %previous.version, "the last run crashed");
                 // A crash in a vendor's video encoder: screen sharing steps around it from now on.
