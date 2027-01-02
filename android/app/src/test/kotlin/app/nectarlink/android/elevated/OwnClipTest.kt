@@ -9,9 +9,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.ConscryptMode
 
 /** The helper tells NectarLink's own copies by their description, without reading them (#1955). */
 @RunWith(RobolectricTestRunner::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class OwnClipTest {
     /** As Android's clipboard service has it: the caller, its tag, the user and the device. */
     class Clipboard(private val description: ClipDescription?) {
