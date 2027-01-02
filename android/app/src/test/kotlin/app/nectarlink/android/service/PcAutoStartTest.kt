@@ -69,4 +69,51 @@ class PcAutoStartTest {
         assertFalse(PcAutoStart.takeIf(older))
         assertEquals(newer, PcAutoStart.take(now = 101_000L))
     }
+
+    /** What [PcAutoStart.openOrAsk] does with a helper that says [opens], and how often it asked. */
+    private class Tried(kind: PcAutoStart.Kind, opens: Boolean) {
+        var asked = 0
+        var overdue: () -> Unit = {}
+        val waiting = PcAutoStart.Pending(kind, "pc", at = 100_000L, ask = { asked++ })
+
+        init {
+            PcAutoStart.openOrAsk(waiting, open = { opens }) { delayMs, task ->
+                assertEquals(PcAutoStart.OPEN_MS, delayMs)
+                overdue = task
+            }
+        }
+    }
+
+    @Test
+    fun `a request that starts by itself is never asked about`() {
+        val mic = Tried(PcAutoStart.Kind.MIC, opens = true)
+        assertEquals("no notification that only flashes by", 0, mic.asked)
+        assertEquals(mic.waiting, PcAutoStart.take(now = 100_400L))
+        mic.overdue()
+        assertEquals(0, mic.asked)
+    }
+
+    @Test
+    fun `a request the helper can't open is asked about at once`() {
+        val mic = Tried(PcAutoStart.Kind.MIC, opens = false)
+        assertEquals(1, mic.asked)
+        assertNull(PcAutoStart.take(now = 100_400L))
+    }
+
+    @Test
+    fun `a request whose screen doesn't open is asked about, and still starts if it does later`() {
+        val webcam = Tried(PcAutoStart.Kind.WEBCAM, opens = true)
+        webcam.overdue()
+        assertEquals(1, webcam.asked)
+        assertEquals(webcam.waiting, PcAutoStart.take(now = 110_000L))
+    }
+
+    @Test
+    fun `the camera and the microphone asked for at once both start`() {
+        val webcam = Tried(PcAutoStart.Kind.WEBCAM, opens = true)
+        val mic = Tried(PcAutoStart.Kind.MIC, opens = true)
+        assertEquals(webcam.waiting, PcAutoStart.take(now = 101_000L))
+        assertEquals(mic.waiting, PcAutoStart.take(now = 101_000L))
+        assertNull(PcAutoStart.take(now = 101_000L))
+    }
 }

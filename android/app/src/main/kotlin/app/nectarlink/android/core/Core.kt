@@ -206,8 +206,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onMic = { pc ->
             // Asked on Home too, so it's seen with notifications off or while the app is open.
             _state.update { it.copy(micRequestFrom = pc) }
-            app.nectarlink.android.mic.MicRequests.show(this.context, pc, _state.value.distinctName(pc))
-            PcAutoStart.tryStart(this.context, PcAutoStart.Kind.MIC, pc)
+            PcAutoStart.startOrAsk(this.context, PcAutoStart.Kind.MIC, pc) {
+                if (_state.value.micRequestFrom == pc) {
+                    app.nectarlink.android.mic.MicRequests.show(this.context, pc, _state.value.distinctName(pc))
+                }
+            }
             true
         },
         onMicStop = { pc -> clearMicRequest(pc) },
@@ -244,8 +247,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 WebcamService.start(this.context, pc, request.height, request.fps, request.camera)
             if (!updated) {
                 _state.update { it.copy(webcamRequest = request) }
-                WebcamRequests.show(this.context, request, _state.value.distinctName(pc))
-                PcAutoStart.tryStart(this.context, PcAutoStart.Kind.WEBCAM, pc)
+                PcAutoStart.startOrAsk(this.context, PcAutoStart.Kind.WEBCAM, pc) {
+                    if (_state.value.webcamRequest == request) {
+                        WebcamRequests.show(this.context, request, _state.value.distinctName(pc))
+                    }
+                }
             }
             true
         },
