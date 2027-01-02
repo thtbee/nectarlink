@@ -233,7 +233,7 @@ class AppWindows(
             return false
         }
         if (pkg == DesktopMode.APP) {
-            windows[pc to options.session]?.takeIf { it.isDesktop && it.shown }?.let { return takeUp(it, options, stops) }
+            windows[pc to options.session]?.takeIf { it.isDesktop && it.shown && isOpen(it) }?.let { return takeUp(it, options, stops) }
             // The apps went with the one from before: its PC says so, rather than show an empty one.
             if (options.noPrompt) return false
             // One from before its PC's app started again.
@@ -406,7 +406,7 @@ class AppWindows(
                 return@launch
             }
             window.next.getAndSet(stream)?.end()
-            if (windows[window.pc to window.session] === window) {
+            if (isOpen(window)) {
                 // Wakes [forward], which may wait for a picture.
                 keyframe(window)
             } else {
