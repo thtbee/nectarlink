@@ -25,7 +25,8 @@ program (checked on 1 January 2027), so a script has to get its number elsewhere
    ./island-status.sh '{ "program": "My quota", "icon": "sparkle", "text": "62% left", "value": 62 }'
    ```
 
-3. NectarLink asks you once whether **My quota** may show a status. Click **Allow**.
+3. NectarLink asks you once whether **My quota** may show a status. Click **Allow**. The question stays for two minutes;
+   if you miss it, it comes back when the script sends again an hour later.
 4. Take it away:
 
    ```powershell
@@ -43,7 +44,11 @@ leaves nothing behind. To keep it, send it again before then, from Task Schedule
 while ($true) {
     $drive = Get-PSDrive C
     $used = 100 * $drive.Used / ($drive.Used + $drive.Free)
-    .\island-status.ps1 -Program "Disk C" -Icon folder -Text ("{0:N0} GB free" -f ($drive.Free / 1GB)) -Value $used -Seconds 120
+    try {
+        .\island-status.ps1 -Program "Disk C" -Icon folder -Text ("{0:N0} GB free" -f ($drive.Free / 1GB)) -Value $used -Seconds 120
+    } catch {
+        Write-Warning $_  # not allowed yet, or NectarLink is starting again: the next round tries once more
+    }
     Start-Sleep 60
 }
 ```

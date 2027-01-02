@@ -5,12 +5,12 @@
 //! sends is checked and cleaned in [`crate::island_status`].
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{Mutex, PoisonError},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
-use nectarlink_actions::{ActionError, Code};
+use nectarlink_actions::{ActionError, Code, gateway::CONFIRM_EXPIRES_S};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -48,6 +48,42 @@ impl Drop for Asking {
             asking.remove(&self.0);
         }
     }
+}
+
+/// When each program was last asked about without an answer. One that sends every minute would
+/// have a new question come up, with its sound, every two minutes until someone is at the PC.
+static UNANSWERED: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
+
+/// How long a question is open for an answer.
+const OPEN_FOR: Duration = Duration::from_secs(CONFIRM_EXPIRES_S);
+/// From when to when it's not asked again.
+const ASK_AGAIN: Duration = Duration::from_secs(60 * 60);
+
+/// Whether a program asked about this long ago is left alone now. While its question is still
+/// open it isn't: the request then waits for that answer.
+fn rests(since: Duration) -> bool {
+    (OPEN_FOR..ASK_AGAIN).contains(&since)
+}
+
+/// Whether the question about `program` ended unanswered not long ago. `answered`: there's an
+/// answer by now, and what's noted here goes.
+fn left_alone(program: &str, answered: bool, now: Instant) -> bool {
+    let key = program.to_lowercase();
+    let mut unanswered = UNANSWERED.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(unanswered) = unanswered.as_mut() else { return false };
+    if answered {
+        unanswered.remove(&key);
+    }
+    unanswered.get(&key).is_some_and(|asked| rests(now.duration_since(*asked)))
+}
+
+/// Notes that `program` was asked about at `asked` and nobody has answered yet.
+fn note_unanswered(program: &str, asked: Instant) {
+    let mut unanswered = UNANSWERED.lock().unwrap_or_else(PoisonError::into_inner);
+    let unanswered = unanswered.get_or_insert_default();
+    unanswered.retain(|_, before| asked.duration_since(*before) < ASK_AGAIN);
+    // A second request for the same question: it began with the first.
+    unanswered.entry(program.to_lowercase()).or_insert(asked);
 }
 
 /// Whether there's a pill to show it in. In a Mac's menu bar there's none.
@@ -90,9 +126,21 @@ pub(super) async fn status(body: &[u8]) -> Reply {
         Ok(gateway) => gateway,
         Err(reply) => return reply,
     };
+    let asked = Instant::now();
+    let answered = matches!(gateway.store().island_program(&program), Ok(Some(_)));
+    if left_alone(&program, answered, asked) {
+        let waits =
+            ActionError::new(Code::ConfirmationPending, "Nobody answered. The user is asked again later.");
+        return leave::refused(&waits, "invalid_program");
+    }
     let program = match gateway.island(&program).await {
         Ok(program) => program,
-        Err(e) => return leave::refused(&e, "invalid_program"),
+        Err(e) => {
+            if matches!(e.code, Code::ConfirmationPending | Code::ConfirmTimeout) {
+                note_unanswered(&program, asked);
+            }
+            return leave::refused(&e, "invalid_program");
+        }
     };
     drop(asking);
     match island_status::show(&program, status, Instant::now()) {
@@ -136,6 +184,24 @@ mod tests {
         assert_eq!(post(sent).await, (429, json!("too_often")));
         assert_eq!(post(json!({ "program": "Route on", "remove": true })).await.0, 200);
         assert!(!shows());
+    }
+
+    #[test]
+    fn a_question_nobody_answers_comes_back_after_an_hour_not_every_two_minutes() {
+        let asked = Instant::now();
+        let after = |seconds: u64| asked + Duration::from_secs(seconds);
+        let left = |seconds: u64| left_alone("Route away", false, after(seconds));
+        assert!(!left(0), "never asked about");
+        note_unanswered("Route Away", asked);
+        note_unanswered("Route away", after(60));
+        assert!(!left(100), "the question is still open");
+        assert!(left(130) && left(3_500));
+        assert!(!left(3_700), "asked again");
+        note_unanswered("Route away", after(3_700));
+        assert!(!left(3_750) && left(3_900));
+        // Allowed meanwhile, then taken off the list: asked about again at once.
+        assert!(!left_alone("Route away", true, after(3_900)));
+        assert!(!left(3_901));
     }
 
     #[tokio::test]

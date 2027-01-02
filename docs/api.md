@@ -374,7 +374,8 @@ The first status of a program [asks you](#questions-and-the-activity-log), and t
 | `403` `denied` | You turned this program off |
 | `403` `paused` | As [for the rest of the API](#questions-and-the-activity-log) |
 | `409` `island_off` | Nectar Island is off, or in the Mac's menu bar |
-| `409` `waiting_for_user` | No answer yet, or another request of this program waits for it |
+| `409` `waiting_for_user` | No answer yet, or another request of this program waits for it. When nobody answers for two minutes, the question goes, and comes back with a request an hour after it was asked |
+| `409` `not_answered` | Nobody answered in time |
 | `429` `too_often` | Less than a second after its last one |
 | `429` `too_many` | Four programs show something already |
 | `429` `rate_limited` | Three questions are waiting already, or 30 programs are on the list |
