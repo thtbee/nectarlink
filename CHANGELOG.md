@@ -445,6 +445,12 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   ([#1917](https://github.com/thtbee/nectarlink/issues/1917)).
 - **Your own message no longer comes back as a notification** when a messaging app adds it to the conversation
   ([#1917](https://github.com/thtbee/nectarlink/issues/1917)).
+- **Smaller fixes by [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin):** a message from someone with the
+  same name as you shows as a notification ([#1937](https://github.com/offhive/nectarlink/pull/1937)). The phone's volume
+  buttons set the PC's volume again when a music app on the phone plays on the PC
+  ([#1938](https://github.com/offhive/nectarlink/pull/1938)). An extra monitor keeps its number when another one goes
+  ([#1940](https://github.com/offhive/nectarlink/pull/1940)). Searching texts while you're away from the PC finds older
+  ones too ([#1941](https://github.com/offhive/nectarlink/pull/1941)).
 - **Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app.** Messages,
   notifications and songs had the system's letters unless NectarLink itself was in Persian or Arabic. Thanks to
   [@mohammadmahdim1](https://github.com/mohammadmahdim1) for the report
