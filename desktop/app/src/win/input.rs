@@ -821,11 +821,39 @@ fn mod_vk(m: KeyMod) -> (VIRTUAL_KEY, bool) {
     }
 }
 
+/// How long the Windows key stays down when it's pressed on its own: about as
+/// long as a quick tap by hand.
+const WIN_TAP: Duration = Duration::from_millis(50);
+
+/// The Windows key going down and up, as a keyboard sends it: with its scan code.
+fn win_tap() -> [INPUT; 2] {
+    [false, true].map(|up| {
+        let mut input = layout_key_input(VK_LWIN, 0x5B, up);
+        // SAFETY: `layout_key_input` makes a keyboard event.
+        unsafe { input.Anonymous.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY };
+        input
+    })
+}
+
+/// Presses the Windows key on its own, which opens Start: down, a moment, and up,
+/// since a press that's let go in the same instant may not open it (#1807). Nothing
+/// is typed here meanwhile: with another key in between it's a shortcut to Windows.
+fn tap_win() {
+    let [down, up] = win_tap();
+    wait_for_last_keystroke(WIN_TAP + AFTER_KEY);
+    send_inputs(&[down]);
+    std::thread::sleep(WIN_TAP);
+    send_inputs(&[up]);
+}
+
 /// Presses a named key or shortcut with optional modifiers.
 pub fn press_key(key: &str, mods: &[KeyMod]) {
     if key == "lock" {
         let _ = crate::links::power(PowerAction::Lock);
         return;
+    }
+    if matches!(key, "win" | "meta") && mods.is_empty() {
+        return tap_win();
     }
     // A sign is where this keyboard has it, with the Shift or AltGr it takes.
     let sign = nectarlink_core::remote_keys::SIGNS.contains(&key).then(|| held_key(key)).flatten();
@@ -1388,6 +1416,64 @@ mod tests {
         assert_ne!(ki.dwFlags.contains(KEYEVENTF_SCANCODE), ki.wVk.0 != 0, "by one or the other");
         let is = |flag| ki.dwFlags.contains(flag);
         (ki.wVk.0, ki.wScan, is(KEYEVENTF_EXTENDEDKEY), is(KEYEVENTF_KEYUP))
+    }
+
+    #[test]
+    fn the_windows_key_alone_goes_as_a_keyboard_sends_it() {
+        assert_eq!(
+            win_tap().each_ref().map(event),
+            [(VK_LWIN.0, 0x5B, true, false), (VK_LWIN.0, 0x5B, true, true)]
+        );
+    }
+
+    /// Whether Start opens for the Windows key as it was sent before #1807 (no scan code, down
+    /// and up at once), for each of the two differences alone, and as it's sent now. Needs a
+    /// desktop with a taskbar that nobody uses meanwhile. Run it alone, with `--ignored --nocapture`.
+    #[test]
+    #[ignore = "opens the Start menu"]
+    fn the_windows_key_alone_opens_start() {
+        use windows::Win32::{
+            System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx},
+            UI::Shell::{AppVisibility, IAppVisibility},
+        };
+        // SAFETY: COM for this test's own thread, which ends with it.
+        let shell: IAppVisibility = unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            CoCreateInstance(&AppVisibility, None, CLSCTX_ALL).expect("the shell says what's shown")
+        };
+        // SAFETY: a plain query.
+        let is_open = || unsafe { shell.IsLauncherVisible() }.is_ok_and(|open| open.as_bool());
+        let becomes = |open: bool| {
+            let until = Instant::now() + Duration::from_secs(5);
+            while is_open() != open && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            is_open() == open
+        };
+        let opens = |name: &str, tap: &dyn Fn()| {
+            assert!(becomes(false), "Start is open already");
+            tap();
+            let opened = becomes(true);
+            println!("{name}: {}", if opened { "opens Start" } else { "nothing" });
+            if opened {
+                press_key("escape", &[]);
+                assert!(becomes(false), "Escape closes it");
+            }
+            std::thread::sleep(Duration::from_secs(1));
+            opened
+        };
+        let bare = || [vk_input(VK_LWIN, true, false), vk_input(VK_LWIN, true, true)];
+        for _ in 0..3 {
+            opens("no scan code, at once (before)", &|| send_inputs(&bare()));
+            opens("scan code, at once", &|| send_inputs(&win_tap()));
+            opens("no scan code, held for a moment", &|| {
+                let [down, up] = bare();
+                send_inputs(&[down]);
+                std::thread::sleep(WIN_TAP);
+                send_inputs(&[up]);
+            });
+            assert!(opens("as it's sent now", &|| press_key("win", &[])));
+        }
     }
 
     #[test]
