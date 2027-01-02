@@ -337,6 +337,10 @@ missing.
   手机播放电脑声音时，电脑扬声器不再重新出声
 - The PC's log says where the window is stuck
   窗口停止响应时，日志会记录卡在哪里
+- The phone's microphone and camera start sooner for an app on the PC
+  电脑应用打开时，手机麦克风和摄像头启动更快
+- One notification for a call on the PC
+  通话时电脑上只显示一个通知
 - The New label stands out in every theme
   “新”标签在每种主题中都更醒目
 - A song your PC plays is listed once
