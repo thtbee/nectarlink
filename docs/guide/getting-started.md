@@ -248,6 +248,7 @@ Where a phone and PC may not use Wi-Fi together, as in some offices, they can do
 - It carries what the link above does. Files and copied pictures wait, and photos, mirroring, the webcam, **Phone as speaker**, the gamepad, moving the PC's mouse from the phone, and waking or unlocking the PC from it don't work until you turn it off.
 - It's one setting for the two: once they're connected over Bluetooth, the other device has it on as well, and you can turn it off on either.
 - If Bluetooth doesn't connect them after all, turn it off where you turned it on. When it's already on for both and they can't meet over Bluetooth any more, turn it off on each. Until then, the one where it's off says that it's still on for the other.
+- Before you go back to a version older than 0.1.9 on one of them, turn it off. If you already went back, turn it off on the other one.
 - **USB only** on the phone and **Bluetooth only** exclude each other, and **Bluetooth when there's no network** stays on while a device needs it.
 - Pairing goes over a network or a cable, never over Bluetooth. Pairing the two again turns **Bluetooth only** off.
 - It needs NectarLink 0.1.9 or newer on both. A Mac, an iPhone and a second PC have no such link.
