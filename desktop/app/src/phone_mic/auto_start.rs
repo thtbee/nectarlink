@@ -5,7 +5,7 @@
 //! stops it when the last one closes it (#1665), with the switch in Settings on.
 //!
 //! One thread looks whether something records there ([`MicUse`]); when to act
-//! is [`CameraDemand`]'s to say, by the same rules as for the camera. The phone
+//! is [`CameraDemand`]'s to say, by the same rules as for the camera, only sooner. The phone
 //! is asked exactly as with **Start**: it shows its request, or starts at once
 //! if its user chose that for this PC.
 
@@ -26,7 +26,7 @@ use crate::{
     state::DeviceView,
 };
 
-static DEMAND: Mutex<CameraDemand> = Mutex::new(CameraDemand::new());
+static DEMAND: Mutex<CameraDemand> = Mutex::new(CameraDemand::for_microphone());
 /// Wakes the running thread, if there's one.
 static WATCH: Mutex<Option<Sender<()>>> = Mutex::new(None);
 /// The output, the switch or what plays changed since the thread looked at them.
@@ -107,10 +107,10 @@ fn run(woken: &Receiver<()>, wake: Sender<()>) {
     let mut was_in_use = false;
     loop {
         // Woken, or it's time: the rest of a burst says nothing new.
-        let wait = demand(|d| d.look_in()).or(LOOK_EVERY);
+        let wait = demand(|d| d.look_in(Instant::now())).or(LOOK_EVERY);
         // Without an output nothing looks.
-        #[cfg(target_os = "linux")]
-        let wait = wait.or_else(|| output.as_deref().and_then(|_| uses.look_again()));
+        let again = output.as_deref().and_then(|_| uses.look_again());
+        let wait = wait.into_iter().chain(again).min();
         match wait {
             Some(wait) => {
                 let _ = woken.recv_timeout(wait);
@@ -149,7 +149,12 @@ fn look(in_use: bool, changed: bool) {
     let microphone = Webcam { running: phase() != Phase::Off, may_start: phone.is_ok(), watched: false };
     let now = Instant::now();
     let (act, waiting, explain) = demand(|d| {
-        let act = if in_use { d.beat(now, microphone) } else { d.tick(now, microphone) };
+        let act = if in_use {
+            d.beat(now, microphone)
+        } else {
+            d.closed();
+            d.tick(now, microphone)
+        };
         (act, d.waiting(), act == Act::Nothing && d.explain(microphone))
     });
     if changed {

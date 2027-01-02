@@ -57,7 +57,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 
 On Windows, the phone's camera can start by itself when an app opens **NectarLink Webcam**. Turn on **Start when an app opens the camera** in PC **Settings › Camera** (off by default).
 
-- It starts once an app has had the camera open for about two seconds, so an app that only lists your cameras, or a page that looks at one for a moment, doesn't turn it on. Until the picture arrives, the app shows that the camera is starting.
+- It starts once an app has had the camera open for about a second, so an app that only lists your cameras, or a page that looks at one for a moment, doesn't turn it on. Until the picture arrives, the app shows that the camera is starting.
 - It stops about ten seconds after the last app closes the camera. Going from a call's lobby into the call doesn't restart it.
 - **The phone still decides.** It shows the same request as **Start webcam**, and the camera starts when you tap it. For no tap at all, even with the phone locked, turn on **Start the camera and microphone without asking** for that PC on the phone (`Elevated`). If the screen doesn't open in time, with the phone in a pocket for example, the request stays on the phone for you to tap. The **Stop** notification and Android's camera dot show as always.
 - When the phone loses its connection for a moment, its camera starts again as soon as it's back, as long as the app still has the camera open. If the phone asks first, it asks again.
@@ -175,7 +175,7 @@ To remove a VB-CABLE that NectarLink installed, stop the microphone and choose *
 
 On Windows and Linux, the phone's microphone can start by itself when an app opens the one it plays into: **NectarLink Microphone** or **CABLE Output** with VB-CABLE, or `NectarLink Phone Microphone` on Linux. Turn on **Start when an app opens the microphone** in PC **Settings › Sound and media** (off by default). It needs a virtual audio cable or virtual microphone as the **Output**, since apps can't record from speakers.
 
-- It starts once an app has recorded for two to three seconds, so a page that only asks for permission doesn't turn it on. Until the phone's microphone is on, the app hears silence.
+- It starts once an app has recorded for about half a second, so a page that only asks for permission doesn't turn it on. Until the phone's microphone is on, the app hears silence.
 - It stops about ten seconds after the last app closes the microphone.
 - **The phone still decides.** It shows the same request as **Start**, and the microphone starts when you tap it, or right away with **Start the camera and microphone without asking** on for that PC (`Elevated`). The **Stop** notification and Android's microphone dot show as always.
 - When the phone loses its connection for a moment, its microphone starts again as soon as it's back, as long as the app still records. If the phone asks first, it asks again.
