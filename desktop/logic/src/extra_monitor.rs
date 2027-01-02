@@ -221,7 +221,10 @@ impl Extras {
             };
             if id == 0 || used(id) {
                 // Windows counts from below.
-                let free = (0..=u32::MAX).rev().find(|&id| !used(id) && !taken.contains(&id));
+                let free = (1..=u32::MAX).rev().find(|&cand| {
+                    !taken.contains(&cand)
+                        && !self.list.iter().enumerate().any(|(i, extra)| i != at && extra.id == cand)
+                });
                 self.list[at].id = free.unwrap_or(id);
             }
         }
