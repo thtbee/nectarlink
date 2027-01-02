@@ -214,6 +214,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             true
         },
         onMicStop = { pc -> clearMicRequest(pc) },
+        onWebcamStop = { pc -> clearWebcamRequest(pc) },
         onWatch = { pc, player, title, file ->
             app.nectarlink.android.media.WatchOffers.show(
                 this.context,
@@ -863,6 +864,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         NotificationListener.instance?.refreshActive()
         startBluetoothLink(started)
         refreshBluetoothLinkStatus()
+        if (initialUsbOnly) {
+            // From the tile while the core wasn't running: it couldn't know of a PC that's
+            // only reached over Bluetooth, which USB only would cut off.
+            scope.launch(Dispatchers.IO) {
+                startJob?.join()
+                if (runCatching { node?.anyBluetoothOnly() }.getOrNull() == true) setUsbOnly(false)
+            }
+        }
         proximityMonitor = app.nectarlink.android.proximity.ProximityMonitor(context, started).also {
             it.start(currentRunScope)
         }
@@ -2586,6 +2595,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val currentNode = node ?: return@launch
             runCatching { currentNode.setBluetoothOnly(pcId, on) }
                 .onFailure { Log.w(TAG, "set Bluetooth only failed", it) }
+            if (!bluetoothLinkWanted(currentNode)) bluetoothLink.stop()
             refreshBluetoothLinkStatus()
         }
     }
