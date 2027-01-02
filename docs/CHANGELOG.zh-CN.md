@@ -351,6 +351,8 @@ missing.
   Nectar Island 只显示刚收到的通知，不再弹出旧通知
 - Your own message no longer comes back as a notification
   自己发出的消息不会再作为通知弹出
+- Smaller fixes by @UnnamedPeople-Chin
+  @UnnamedPeople-Chin 的几处小修复
 - Persian and Arabic texts on the PC use their own font, Vazirmatn, in every language of the app
   电脑上的波斯语和阿拉伯语文字始终使用 Vazirmatn 字体
 - In Persian and Arabic, letters are no longer cut off below while you type on the PC
