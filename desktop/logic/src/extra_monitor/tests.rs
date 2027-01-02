@@ -96,6 +96,25 @@ fn a_monitor_keeps_its_id_and_shares_it_with_no_other() {
     assert!(ids[0] != ids[1] && ids.iter().all(|id| ![0, 1, u32::MAX].contains(id)), "{ids:?}");
 }
 
+#[test]
+fn sorting_out_an_earlier_monitor_doesnt_take_a_later_ones_id() {
+    let mut extras = Extras::new();
+    extras.used(VDD, None, 7);
+    extras.used(OTHER, None, 8);
+    // OTHER's original ID is taken by Windows, so it gets u32::MAX.
+    extras.goes(OTHER, setup());
+    extras.sort_out_ids(&[1, 7, 8]);
+    let other_id = extras.away()[0].id;
+    assert_eq!(other_id, u32::MAX);
+    // Later, VDD's ID is also taken by Windows: VDD picks another free ID
+    // instead of taking OTHER's stable ID.
+    extras.goes(VDD, setup());
+    extras.sort_out_ids(&[1, 7, 8]);
+    assert_eq!(extras.with_id(other_id).unwrap().monitor, OTHER, "OTHER keeps its stable ID");
+    let ids: Vec<u32> = extras.away().iter().map(|extra| extra.id).collect();
+    assert!(ids[0] != ids[1] && ids.iter().all(|id| ![0, 1, 7, 8].contains(id)), "{ids:?}");
+}
+
 /// The desk of #1808: three real ones and the virtual one on the left.
 #[test]
 fn nothing_goes_that_the_others_need_to_stay_where_they_are() {
