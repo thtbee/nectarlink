@@ -121,7 +121,7 @@ fn finished(watch: &Arc<CameraWatch>) -> bool {
 
 fn run(watch: &Arc<CameraWatch>, directshow: bool) {
     loop {
-        let woke = watch.wait(demand(|d| d.look_in()));
+        let woke = watch.wait(demand(|d| d.look_in(Instant::now())));
         if woke == Woke::Closed {
             break;
         }

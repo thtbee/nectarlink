@@ -9,7 +9,7 @@
 //! nothing here waits for a goodbye.
 //!
 //! The phone's microphone follows the same rules, with "an app records from it"
-//! in place of the frames (the app's `phone_mic::auto_start`).
+//! in place of the frames and a shorter wait (the app's `phone_mic::auto_start`).
 
 use std::time::{Duration, Instant};
 
@@ -17,9 +17,22 @@ use std::time::{Duration, Instant};
 /// Listing the cameras takes no frames at all. A page that opens the camera to
 /// ask for permission or read its name, and a settings page that's clicked
 /// past, let go within a second or so, and would otherwise turn the phone's
-/// camera on, or send it a request, for nothing. The phone's camera takes a
-/// second or two to show a picture anyway.
-pub const START_AFTER: Duration = Duration::from_secs(2);
+/// camera on, or send it a request, for nothing.
+///
+/// In practice it's the second word from the camera that starts it, a second
+/// after the first. A little less here, so that one that comes a moment early
+/// counts too, and the wait doesn't become two seconds.
+pub const START_AFTER: Duration = Duration::from_millis(900);
+
+/// The same for the microphone. Apps that only ask for its name or for
+/// permission stop recording as soon as it runs. A start for nothing costs
+/// less than the camera's, and what's said at the start of a call is lost for
+/// good. Sound has to be there all that time: [`CameraDemand::closed`].
+pub const MIC_START_AFTER: Duration = Duration::from_millis(500);
+
+/// Words from the camera that are further apart than this are two looks at it,
+/// not one that lasts: nobody took frames in between.
+const APART: Duration = Duration::from_millis(1500);
 
 /// How long after the last frame an app counts as gone. The camera speaks up
 /// once a second, so this is two missed in a row and some slack.
@@ -111,28 +124,49 @@ struct Opening {
     explained: bool,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct CameraDemand {
+    start_after: Duration,
     opening: Option<Opening>,
     last_frame: Option<Instant>,
     ours: Ours,
 }
 
+impl Default for CameraDemand {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CameraDemand {
     pub const fn new() -> Self {
-        Self { opening: None, last_frame: None, ours: Ours::No }
+        Self::after(START_AFTER)
+    }
+
+    /// For the phone's microphone.
+    pub const fn for_microphone() -> Self {
+        Self::after(MIC_START_AFTER)
+    }
+
+    const fn after(start_after: Duration) -> Self {
+        Self { start_after, opening: None, last_frame: None, ours: Ours::No }
     }
 
     /// An app is taking frames.
     pub fn beat(&mut self, now: Instant, webcam: Webcam) -> Act {
         self.note(now, webcam);
+        let apart = self.idle_for(now) >= APART;
         self.last_frame = Some(now);
+        let start_after = self.start_after;
         let opening = self.opening.get_or_insert(Opening { since: now, settled: false, explained: false });
         if webcam.running {
             // Started by hand, or still on from a moment ago.
             opening.settled = true;
         }
-        if opening.settled || !webcam.may_start || now.saturating_duration_since(opening.since) < START_AFTER
+        if apart && !opening.settled {
+            opening.since = now;
+        }
+        if opening.settled || !webcam.may_start || now.saturating_duration_since(opening.since) < start_after
         {
             return Act::Nothing;
         }
@@ -155,6 +189,12 @@ impl CameraDemand {
         }
         self.ours = Ours::No;
         Act::Stop
+    }
+
+    /// No app uses it any more, for certain (the sound system says so; the camera
+    /// can't). One that only looked is over, and the next has to last by itself.
+    pub fn closed(&mut self) {
+        self.opening.take_if(|opening| !opening.settled);
     }
 
     /// The user started or stopped the webcam: it's theirs from here on, and
@@ -182,7 +222,7 @@ impl CameraDemand {
     /// Nobody will look any more. Whether a webcam started here still runs.
     pub fn end(&mut self) -> bool {
         let running = self.ours == Ours::Running;
-        *self = Self::new();
+        *self = Self::after(self.start_after);
         running
     }
 
@@ -195,7 +235,7 @@ impl CameraDemand {
     /// phone: once each time it's opened, and not for a short look.
     pub fn explain(&mut self, webcam: Webcam) -> bool {
         let (Some(opening), Some(last)) = (&mut self.opening, self.last_frame) else { return false };
-        let waits = !webcam.running && last.saturating_duration_since(opening.since) >= START_AFTER;
+        let waits = !webcam.running && last.saturating_duration_since(opening.since) >= self.start_after;
         waits && !std::mem::replace(&mut opening.explained, true)
     }
 
@@ -205,9 +245,15 @@ impl CameraDemand {
     }
 
     /// How long to sleep at most before the next [`Self::tick`]. `None`: until
-    /// the camera is used.
-    pub fn look_in(&self) -> Option<Duration> {
-        (self.opening.is_some() || self.has_ours()).then_some(LOOK_EVERY)
+    /// the camera is used. Sooner while an app waits: as soon as it has waited enough.
+    pub fn look_in(&self, now: Instant) -> Option<Duration> {
+        let enough = self
+            .opening
+            .filter(|opening| !opening.settled)
+            .and_then(|opening| self.start_after.checked_sub(now.saturating_duration_since(opening.since)));
+        let enough = enough.filter(|left| !left.is_zero());
+        (self.opening.is_some() || self.has_ours())
+            .then(|| enough.map_or(LOOK_EVERY, |left| left.min(LOOK_EVERY)))
     }
 
     fn idle_for(&self, now: Instant) -> Duration {
@@ -252,12 +298,14 @@ mod tests {
         fn tick(&mut self, ms: u64, webcam: Webcam) -> Act {
             self.demand.tick(self.start + Duration::from_millis(ms), webcam)
         }
-        /// An app opens the camera at `ms` and it starts two seconds later.
+        fn look_in(&self, ms: u64) -> Option<Duration> {
+            self.demand.look_in(self.start + Duration::from_millis(ms))
+        }
+        /// An app opens the camera at `ms` and it starts a second later.
         fn started_at(ms: u64) -> Self {
             let mut clock = Self::new();
             assert_eq!(clock.beat(ms, READY), Act::Nothing);
-            assert_eq!(clock.beat(ms + 1000, READY), Act::Nothing);
-            assert_eq!(clock.beat(ms + 2000, READY), Act::Start);
+            assert_eq!(clock.beat(ms + 1000, READY), Act::Start);
             clock
         }
     }
@@ -273,15 +321,70 @@ mod tests {
     fn a_short_look_at_the_camera_starts_nothing() {
         let mut clock = Clock::new();
         assert_eq!(clock.beat(0, READY), Act::Nothing);
-        assert_eq!(clock.beat(1000, READY), Act::Nothing);
-        for ms in (2000..30_000).step_by(1000) {
+        for ms in (1000..30_000).step_by(1000) {
             assert_eq!(clock.tick(ms, READY), Act::Nothing);
         }
-        assert_eq!(clock.demand.look_in(), None, "back to sleep");
+        assert_eq!(clock.look_in(30_000), None, "back to sleep");
         // The next look counts from its own start.
         assert_eq!(clock.beat(40_000, READY), Act::Nothing);
-        assert_eq!(clock.beat(41_000, READY), Act::Nothing);
-        assert_eq!(clock.beat(42_000, READY), Act::Start);
+        assert_eq!(clock.beat(41_000, READY), Act::Start);
+    }
+
+    #[test]
+    fn two_short_looks_arent_one_that_lasts() {
+        let mut clock = Clock::new();
+        assert_eq!(clock.beat(0, READY), Act::Nothing);
+        assert_eq!(clock.beat(2000, READY), Act::Nothing);
+        assert_eq!(clock.beat(4500, READY), Act::Nothing);
+        assert_eq!(clock.beat(5500, READY), Act::Start, "this one lasts");
+    }
+
+    #[test]
+    fn a_word_from_the_camera_that_comes_a_moment_early_counts() {
+        let mut clock = Clock::new();
+        assert_eq!(clock.beat(20, READY), Act::Nothing);
+        assert_eq!(clock.beat(1000, READY), Act::Start);
+    }
+
+    #[test]
+    fn the_microphone_starts_after_half_a_second_of_recording() {
+        let mut clock = Clock::new();
+        clock.demand = CameraDemand::for_microphone();
+        assert_eq!(clock.beat(0, READY), Act::Nothing);
+        assert_eq!(clock.look_in(0), Some(MIC_START_AFTER), "no later than it's due");
+        assert_eq!(clock.beat(200, READY), Act::Nothing);
+        assert_eq!(clock.look_in(200), Some(Duration::from_millis(300)));
+        assert_eq!(clock.beat(500, READY), Act::Start);
+        assert_eq!(clock.look_in(500), Some(LOOK_EVERY));
+    }
+
+    #[test]
+    fn an_app_that_records_for_a_moment_again_and_again_starts_no_microphone() {
+        let mut clock = Clock::new();
+        clock.demand = CameraDemand::for_microphone();
+        for ms in (0..5000).step_by(400) {
+            assert_eq!(clock.beat(ms, READY), Act::Nothing);
+            clock.demand.closed();
+            assert_eq!(clock.tick(ms + 100, READY), Act::Nothing);
+        }
+        assert_eq!(clock.look_in(5000), None, "nobody waits");
+        // One that runs already stays over a short break.
+        assert_eq!(clock.beat(6000, READY), Act::Nothing);
+        assert_eq!(clock.beat(6500, READY), Act::Start);
+        clock.demand.closed();
+        assert_eq!(clock.tick(7000, ON), Act::Nothing);
+        assert_eq!(clock.beat(8000, ON), Act::Nothing);
+        assert_eq!(clock.tick(18_000, ON), Act::Stop);
+    }
+
+    #[test]
+    fn a_camera_thats_due_isnt_looked_at_without_a_rest() {
+        let mut clock = Clock::new();
+        clock.beat(0, READY);
+        assert_eq!(clock.look_in(0), Some(START_AFTER));
+        // Due, but the camera hasn't spoken up again yet.
+        assert_eq!(clock.look_in(900), Some(LOOK_EVERY));
+        assert_eq!(clock.look_in(950), Some(LOOK_EVERY));
     }
 
     #[test]
@@ -289,9 +392,9 @@ mod tests {
         let mut clock = Clock::started_at(0);
         clock.beat(3000, ON);
         assert_eq!(clock.tick(3000 + 9_999, ON), Act::Nothing);
-        assert!(clock.demand.look_in().is_some());
+        assert!(clock.look_in(12_999).is_some());
         assert_eq!(clock.tick(3000 + 10_000, ON), Act::Stop);
-        assert_eq!(clock.demand.look_in(), None);
+        assert_eq!(clock.look_in(13_000), None);
         assert_eq!(clock.tick(20_000, READY), Act::Nothing);
     }
 
@@ -353,8 +456,7 @@ mod tests {
         // Closed, then opened anew.
         assert_eq!(clock.tick(63_000, READY), Act::Nothing);
         assert_eq!(clock.beat(64_000, READY), Act::Nothing);
-        assert_eq!(clock.beat(65_000, READY), Act::Nothing);
-        assert_eq!(clock.beat(66_000, READY), Act::Start);
+        assert_eq!(clock.beat(65_000, READY), Act::Start);
     }
 
     #[test]
@@ -390,7 +492,7 @@ mod tests {
         clock.demand.lost();
         assert_eq!(clock.tick(8000, READY), Act::Nothing);
         assert_eq!(clock.tick(30_000, READY), Act::Nothing);
-        assert_eq!(clock.demand.look_in(), None, "back to sleep");
+        assert_eq!(clock.look_in(30_000), None, "back to sleep");
     }
 
     #[test]
@@ -453,22 +555,19 @@ mod tests {
             clock.demand.explain(webcam)
         };
         assert!(!explain(&mut clock, 0, NOT_ALLOWED), "maybe only a short look");
-        assert!(!explain(&mut clock, 1000, NOT_ALLOWED));
         clock.tick(3500, NOT_ALLOWED);
         assert!(!clock.demand.explain(NOT_ALLOWED), "it was one");
         clock.tick(4000, NOT_ALLOWED);
         explain(&mut clock, 10_000, NOT_ALLOWED);
-        explain(&mut clock, 11_000, NOT_ALLOWED);
-        assert!(explain(&mut clock, 12_000, NOT_ALLOWED));
-        for ms in (13_000..20_000).step_by(1000) {
+        assert!(explain(&mut clock, 11_000, NOT_ALLOWED));
+        for ms in (12_000..20_000).step_by(1000) {
             assert!(!explain(&mut clock, ms, NOT_ALLOWED));
         }
         // Closed, and opened again.
         clock.tick(30_000, NOT_ALLOWED);
         assert!(!clock.demand.explain(NOT_ALLOWED));
         assert!(!explain(&mut clock, 40_000, NOT_ALLOWED));
-        assert!(!explain(&mut clock, 41_000, NOT_ALLOWED));
-        assert!(explain(&mut clock, 42_000, NOT_ALLOWED));
+        assert!(explain(&mut clock, 41_000, NOT_ALLOWED));
 
         // Nothing to say while the camera is on; declined, it says that.
         let mut clock = Clock::started_at(0);
@@ -494,7 +593,6 @@ mod tests {
         clock.beat(0, READY);
         assert!(clock.demand.waiting());
         clock.beat(1000, READY);
-        clock.beat(2000, READY);
         assert!(!clock.demand.waiting());
     }
 }

@@ -123,9 +123,10 @@ impl Video {
         let watch = Arc::new(Watch::new(move |watch| hung(&stream, watch)));
         let watched = watch.clone();
         decoder_hangs::look_after(&watch);
+        let first = config.clone();
         let started = std::thread::Builder::new()
             .name("webcam-decoder".into())
-            .spawn(move || decode(device, source, &items, &counter, &decoder_asks, &watched));
+            .spawn(move || decode(device, source, &first, &items, &counter, &decoder_asks, &watched));
         if let Err(e) = started {
             tracing::error!(error = %e, "can't start the webcam decoder");
         }
@@ -367,15 +368,19 @@ fn give_up(device: DeviceId, source: Source, codec: &str) {
 pub(super) fn decode(
     device: DeviceId,
     source: Source,
+    first: &WebcamConfig,
     items: &Receiver<Item>,
     waiting: &AtomicUsize,
     asks: &KeyframeAsks,
     watch: &Watch,
 ) {
+    // For the first config, so an H.265 stream doesn't start an H.264
+    // decoder only to replace it at once.
     let cards = cards_decode();
     watch.last_try(!cards);
     let starting = watch.starting(cards);
-    let made = crate::mirror::new_decoder("h264", PREVIEW_STREAM, (0, 0), cards, watch);
+    let made =
+        crate::mirror::new_decoder(&first.codec, PREVIEW_STREAM, (first.width, first.height), cards, watch);
     drop(starting);
     if watch.was_left() {
         return;
@@ -383,12 +388,17 @@ pub(super) fn decode(
     let mut decoder = match made {
         Ok(decoder) => decoder,
         Err(e) => {
-            tracing::error!(error = %e, "no H.264 decoder for webcam");
-            give_up(device, source, "h264");
+            tracing::error!(error = %e, codec = %first.codec, "no decoder for the webcam");
+            give_up(device, source, &first.codec);
             return;
         }
     };
-    tracing::info!(gpu = decoder.gpu_known(), source = source.as_str(), "webcam decoder ready");
+    tracing::info!(
+        gpu = decoder.gpu_known(),
+        codec = decoder.codec(),
+        source = source.as_str(),
+        "webcam decoder ready"
+    );
     let keyframe_please = || {
         if asks.take(Instant::now()) {
             ask_keyframe(device, source);
