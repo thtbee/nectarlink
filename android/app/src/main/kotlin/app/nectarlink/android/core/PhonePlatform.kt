@@ -99,6 +99,7 @@ internal class PhonePlatform(
     private val onMic: (String) -> Boolean,
     /** The PC stopped asking for (or listening to) the microphone: PC's ID. */
     private val onMicStop: (String) -> Unit,
+    private val onWebcamStop: (String) -> Unit,
     /** Shows or updates a watched task from a PC: (PC's ID, task) → shown. */
     private val onTask: (String, TaskNotify) -> Boolean,
     /** The phone's calls (created after this). */
@@ -790,7 +791,8 @@ internal class PhonePlatform(
         app.nectarlink.android.calls.CallAudioService.stop(pcId)
 
     override fun webcamStopRequested(pcId: String) {
-        WebcamRequests.dismiss(context, pcId)
+        // The request too: it may still wait to be asked (PcAutoStart.OPEN_MS).
+        onWebcamStop(pcId)
         WebcamService.stopForPc(context, pcId)
     }
 
