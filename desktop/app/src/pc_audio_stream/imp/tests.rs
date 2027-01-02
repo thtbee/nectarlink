@@ -39,6 +39,19 @@ fn a_phone_that_watched_leaves_phone_as_speaker_as_it_was() {
 }
 
 #[test]
+fn a_phone_on_bluetooth_gets_no_sound() {
+    use nectarlink_core::{ConnectionPath, LinkState};
+    let on = |path| LinkState::Online { path, rtt_ms: 5 };
+    for path in [ConnectionPath::Lan, ConnectionPath::Usb, ConnectionPath::UsbNetwork, ConnectionPath::Relay]
+    {
+        assert!(carries_sound(&on(path)), "{path:?}");
+    }
+    assert!(!carries_sound(&on(ConnectionPath::Bluetooth)));
+    assert!(!carries_sound(&LinkState::Connecting));
+    assert!(!carries_sound(&LinkState::Offline { last_seen: None }));
+}
+
+#[test]
 fn the_sound_goes_as_it_is_unless_boosted() {
     let mut enhancer = SpeakerEnhancer::new(48_000);
     let samples = [0.0f32, 0.5, -0.5, 1.0, 1.5, f32::NAN];
