@@ -341,6 +341,8 @@ missing.
   “新”标签在每种主题中都更醒目
 - A song your PC plays is listed once
   电脑正在播放的歌曲只会显示一次
+- GNOME shows the icon of the phone's app on its notifications
+  GNOME 的通知显示手机应用自己的图标
 - Nectar Island shows the notification that just came
   Nectar Island 只显示刚收到的通知，不再弹出旧通知
 - Your own message no longer comes back as a notification
