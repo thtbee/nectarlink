@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +75,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.AdminCodeAsk
 import app.nectarlink.android.core.AdminPrompt
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.KeepUncovered
 import app.nectarlink.android.ui.pairing.rememberAnswerReady
 import app.nectarlink.android.unlock.FingerCheck
@@ -144,12 +147,12 @@ internal fun AdminPromptHost(core: Core, pcName: (String) -> String) {
                     live = shown.live,
                     answered = shown.answered,
                     asking = asking,
+                    says = if (keyGone) stringResource(R.string.pc_secure_desktop_key_gone, name) else null,
                     // Android's own question says it, unless only the sensor waits.
-                    says = when {
-                        keyGone -> stringResource(R.string.pc_secure_desktop_key_gone, name)
-                        asking && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FingerCheck.sensorOnly(context) ->
-                            stringResource(R.string.pc_secure_desktop_finger_touch, name)
-                        else -> null
+                    finger = if (asking && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FingerCheck.sensorOnly(context)) {
+                        stringResource(R.string.pc_secure_desktop_finger_touch, name)
+                    } else {
+                        null
                     },
                     onYes = { sayYes() },
                     onNo = { prompts.no(shown) },
@@ -212,7 +215,8 @@ private fun rememberPromptPicture(picture: AdminPrompt.Picture?): ImageBitmap? {
 /**
  * The prompt as the PC shows it, to look at: two fingers zoom and move it. Yes and No are the
  * phone's own buttons, so it's always clear which of the two a finger is asked for. Both wait for a
- * live picture, and a moment after it all came up. [says] goes before the usual hint.
+ * live picture, and a moment after it all came up. [says] goes before the usual hint. [finger] asks
+ * for the finger beside the buttons, where Yes was just pressed: nothing else on the phone does.
  */
 @Composable
 internal fun AdminPromptView(
@@ -225,6 +229,7 @@ internal fun AdminPromptView(
     onYes: () -> Unit,
     onNo: () -> Unit,
     onStop: () -> Unit,
+    finger: String? = null,
 ) {
     val settled = rememberAnswerReady(Unit)
     val words: @Composable () -> Unit = {
@@ -243,7 +248,8 @@ internal fun AdminPromptView(
     }
     val buttons: @Composable () -> Unit = {
         val open = picture != null && live && settled && !answered
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (finger != null && open) FingerAsk(finger)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // No goes on working while the finger is asked for.
                 OutlinedButton(onClick = onNo, modifier = Modifier.weight(1f), enabled = open) {
@@ -278,6 +284,24 @@ internal fun AdminPromptView(
                     buttons()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FingerAsk(text: String) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Row(
+            Modifier.padding(12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(NectarIcons.Pref.Fingerprint), contentDescription = null, modifier = Modifier.size(32.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -10,17 +10,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.AdminCodeAsk
 import app.nectarlink.android.ui.pairing.ANSWER_DELAY_MS
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +52,7 @@ class AdminPromptDialogsTest {
     private var live by mutableStateOf(true)
     private var answered by mutableStateOf(false)
     private var asking by mutableStateOf(false)
+    private var finger by mutableStateOf<String?>(null)
     private val pressed = mutableListOf<String>()
 
     /** A phone grants it with the app. */
@@ -72,7 +77,7 @@ class AdminPromptDialogsTest {
 
     private fun showPrompt() = compose.setContent {
         MaterialTheme {
-            AdminPromptView("Prompt", picture, live, answered, asking, null, { pressed += "yes" }, { pressed += "no" }, {})
+            AdminPromptView("Prompt", picture, live, answered, asking, null, { pressed += "yes" }, { pressed += "no" }, {}, finger)
         }
     }
 
@@ -122,6 +127,20 @@ class AdminPromptDialogsTest {
         compose.onNodeWithText(yes).assertIsNotEnabled()
         compose.onNodeWithText(no).assertIsEnabled().performClick()
         assertEquals(listOf("no"), pressed)
+    }
+
+    @Test
+    fun theFingerIsAskedForRightAboveTheButtons() {
+        picture = ImageBitmap(160, 90)
+        showPrompt()
+        compose.mainClock.advanceTimeBy(ANSWER_DELAY_MS + 100)
+        compose.onNodeWithText("Touch the sensor").assertDoesNotExist()
+        asking = true
+        finger = "Touch the sensor"
+        compose.waitForIdle()
+        val ask = compose.onNodeWithText("Touch the sensor").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText(yes).getUnclippedBoundsInRoot()
+        assertTrue("$ask above $button", ask.bottom <= button.top && button.top - ask.bottom < 48.dp)
     }
 
     @Test
