@@ -173,6 +173,10 @@ impl Pace {
     }
 
     fn rang(&mut self, newest: i64, reached: bool, now: Instant) {
+        if newest > self.newest {
+            self.tries = 0;
+            self.left_over = false;
+        }
         self.last = Some(now);
         self.tries += 1;
         self.reached = reached;
@@ -693,6 +697,27 @@ mod tests {
         pace.in_reach();
         assert_eq!(pace.due(Some(7), start), Some(start + hour), "Bluetooth came back");
         assert_eq!(pace.due(Some(8), start), Some(start + RING_GAP), "something new");
+    }
+
+    #[test]
+    fn something_new_after_a_visit_or_backoff_starts_its_own_pace() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        pace.rang(7, true, start);
+        pace.came_by(Some(7), start);
+        let next = start + RING_GAP;
+        pace.rang(8, false, next);
+        assert_eq!(pace.due(Some(8), next), Some(next + RING_AGAIN[0]));
+        pace.in_reach();
+        assert_eq!(pace.due(Some(8), next), Some(next), "Bluetooth came back for the new one");
+
+        // After full backoff on one item, a newer item also restarts at RING_AGAIN[0].
+        let mut pace = Pace::default();
+        for _ in 0..=RING_AGAIN.len() {
+            pace.rang(1, true, start);
+        }
+        pace.rang(2, true, next);
+        assert_eq!(pace.due(Some(2), next), Some(next + RING_AGAIN[0]));
     }
 
     /// At the edge of reach Bluetooth has it back every few seconds.
