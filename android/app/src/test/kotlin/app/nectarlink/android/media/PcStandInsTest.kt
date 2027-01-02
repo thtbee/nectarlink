@@ -98,4 +98,28 @@ class PcStandInsTest {
         standIns.phone(listOf(player("music", "One")), remote = emptySet())
         assertEquals(listOf("music"), shared.last())
     }
+
+    @Test
+    fun `a PC stand-in playing does not report the phone itself as playing`() {
+        val phonePlaying = mutableListOf<Boolean>()
+        val filtered = PcStandIns(
+            now = { clock },
+            later = { delay, task -> tasks += clock + delay to task },
+        ) { players -> phonePlaying += players.any { it.playing } }
+
+        filtered.phone(listOf(player("music", "One More Time", playing = true)), remote = setOf("music"))
+        filtered.pcs(listOf(player("chromium", "One More Time", playing = true)))
+        assertEquals(listOf(true, false), phonePlaying)
+
+        // Local playback still marks the phone as playing, and pausing clears it.
+        filtered.phone(
+            listOf(player("music", "One More Time", playing = true), player("podcast", "Episode 1", playing = true)),
+            remote = setOf("music"),
+        )
+        filtered.phone(
+            listOf(player("music", "One More Time", playing = true), player("podcast", "Episode 1", playing = false)),
+            remote = setOf("music"),
+        )
+        assertEquals(listOf(true, false, true, false), phonePlaying)
+    }
 }

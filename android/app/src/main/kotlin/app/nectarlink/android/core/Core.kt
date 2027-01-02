@@ -185,12 +185,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 task()
             }
         },
-    ) { players -> enqueueNotificationOp { it.mediaChanged(players) } }
+    ) { players ->
+        // The phone's own playback keeps its volume buttons (#643); a PC's stand-in does not (#1909).
+        pcMedia.phonePlaying(players.any { it.playing })
+        enqueueNotificationOp { it.mediaChanged(players) }
+    }
 
     /** What plays on this phone, for PCs (needs notification access), and for the media center (#536). */
     val phoneMedia = PhoneMedia(this.context) { players, remote ->
-        // The phone's own playback keeps its volume buttons (#643).
-        pcMedia.phonePlaying(players.any { it.playing })
         // While the phone's sound plays on a PC, a player starting takes the keys back (#1043).
         PcSoundVolume.phonePlaying(players.filter { it.playing }.map { it.id }.toSet())
         syncActiveMediaColor()
