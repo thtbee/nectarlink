@@ -637,15 +637,18 @@ fn search_page(
     newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
 ) -> std::result::Result<SmsResults, String> {
     let mut results = SmsResults::default();
+    let mut checked = std::collections::HashSet::new();
     while results.found.len() < limit as usize {
         let page = read(before.as_ref(), limit)?;
         // A phone gives as many as it's asked for, while it has them.
         let is_last = page.found.len() < limit as usize;
         before = page.found.last().map(|f| f.place());
-        for t in page.threads {
-            if !results.threads.iter().any(|known| known.id == t.id) {
-                results.threads.push(t);
-            }
+        let fresh: Vec<SmsThread> =
+            page.threads.into_iter().filter(|t| checked.insert(t.id.clone())).collect();
+        if let Some(since) = away_since {
+            results.threads.extend(as_they_were(fresh, since, &newest)?);
+        } else {
+            results.threads.extend(fresh);
         }
         let shows = |f: &SmsFound| {
             (f.outgoing || away_since.is_none_or(|since| f.date < since))
@@ -658,11 +661,10 @@ fn search_page(
         }
     }
     results.found.truncate(limit as usize);
-    if let Some(since) = away_since {
-        results.threads = as_they_were(results.threads, since, newest)?;
-    }
-    results.found.retain(|f| results.threads.iter().any(|t| t.id == f.thread));
     results.threads.retain(|t| results.found.iter().any(|f| f.thread == t.id));
+    if away_since.is_some() {
+        results.threads.sort_by_key(|t| std::cmp::Reverse(SmsPlace::order(t.date, &t.id)));
+    }
     Ok(results)
 }
 
@@ -915,6 +917,39 @@ mod tests {
         assert_eq!(search(None, 2, Some(55)).0, [60, 50]);
         assert_eq!(search(Some(found(50, "1", false).place()), 2, Some(55)).0, [30, 20]);
         assert_eq!(search(None, 10, Some(0)).0, [60], "all that came in, came while away");
+    }
+
+    #[test]
+    fn a_search_reads_on_when_a_pages_only_hits_are_in_a_hidden_conversation() {
+        // Conversation "2" started while away (outgoing at 60, then an incoming reply at 65 that
+        // didn't match the search). Its newest text came in while away and it has nothing older,
+        // so the conversation is hidden and its outgoing hit must not fill a page and stop before
+        // older hits in conversation "1".
+        let all = [found(60, "2", true), found(50, "1", false)];
+        let read = |before: Option<&SmsPlace>, limit: u32| {
+            let found: Vec<SmsFound> = all
+                .iter()
+                .filter(|f| before.is_none_or(|b| b.is_followed_by(f.date, &f.message)))
+                .take(limit as usize)
+                .cloned()
+                .collect();
+            let threads = [conversation("2", 65), conversation("1", 50)]
+                .into_iter()
+                .filter(|t| found.iter().any(|f| f.thread == t.id))
+                .collect();
+            Ok(SmsResults { found, threads })
+        };
+        let newest = |thread: &str, before: Option<i64>| {
+            let of = match thread {
+                "2" => vec![text(65, false), text(60, true)],
+                _ => vec![text(50, false)],
+            };
+            Ok(self::read(&of, before, 1))
+        };
+
+        let r = search_page(None, 1, Some(55), read, newest).unwrap();
+        assert_eq!(r.found.iter().map(|f| f.date).collect::<Vec<_>>(), [50]);
+        assert_eq!(r.threads.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["1"]);
     }
 
     #[test]
