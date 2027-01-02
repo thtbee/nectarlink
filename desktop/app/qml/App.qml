@@ -306,14 +306,41 @@ QtObject {
         // A pin or shortcut of a phone's app or screen opens only that window (#1829).
         || /^open-(app|screen):/.test(Qt.application.arguments[Qt.application.arguments.indexOf("--task") + 1])
 
+    function allWindowsIdle() {
+        return !app.mainWindow
+            && Object.keys(app.openMirrors).length === 0
+            && !ClipboardOverlays.shelfOpen
+            && !ClipboardOverlays.mediaFlyoutOpen
+            && !ClipboardOverlays.edgeDropOpen
+            && !Webcam.windowOpen
+            && (!app.islandWindow || !app.islandWindow.visible)
+    }
+
+    readonly property Connections islandVisibility: Connections {
+        target: app.islandWindow
+        function onVisibleChanged() {
+            if (app.islandWindow && !app.islandWindow.visible && app.allWindowsIdle())
+                app.trayTrimTimer.restart()
+        }
+    }
+
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !ClipboardOverlays.shelfOpen && !ClipboardOverlays.mediaFlyoutOpen && !ClipboardOverlays.edgeDropOpen
-                    && !Webcam.windowOpen) {
+            if (app.allWindowsIdle()) {
                 gc()
                 AppController.trimWorkingSet()
             }
+        }
+    }
+
+    readonly property Timer linuxIdleTrimTimer: Timer {
+        interval: 5 * 60 * 1000
+        repeat: true
+        running: Qt.platform.os === "linux" && app.allWindowsIdle()
+        onTriggered: {
+            if (app.allWindowsIdle())
+                AppController.trimWorkingSet()
         }
     }
 
