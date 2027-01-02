@@ -864,13 +864,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         NotificationListener.instance?.refreshActive()
         startBluetoothLink(started)
         refreshBluetoothLinkStatus()
-        if (initialUsbOnly) {
-            // From the tile while the core wasn't running: it couldn't know of a PC that's
-            // only reached over Bluetooth, which USB only would cut off.
-            scope.launch(Dispatchers.IO) {
-                startJob?.join()
-                if (runCatching { node?.anyBluetoothOnly() }.getOrNull() == true) setUsbOnly(false)
-            }
+        // USB only from the tile while the core wasn't running: it couldn't know of a PC that's
+        // only reached over Bluetooth, which that would cut off.
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            if (_state.value.usbOnly && runCatching { node?.anyBluetoothOnly() }.getOrNull() == true) setUsbOnly(false)
         }
         proximityMonitor = app.nectarlink.android.proximity.ProximityMonitor(context, started).also {
             it.start(currentRunScope)
