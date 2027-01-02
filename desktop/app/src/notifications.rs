@@ -901,6 +901,10 @@ fn show(device: DeviceId, n: &Notification) {
     if !pops_up || (SYNC_DND.load(Ordering::Relaxed) && phone_dnd) || crate::state::is_own_message(n) {
         return;
     }
+    // The phone app's notification of a call that NectarLink shows itself.
+    if crate::calls::is_phone_call_notification(n) && crate::calls::shows_phone_call(device) {
+        return;
+    }
     // One of our own that's up takes every change where it is, and only it does.
     // It isn't seen while it's quiet here, and mustn't come back with old words. A new one
     // waits for the end of a pause.
@@ -1041,6 +1045,23 @@ fn take_down(device: DeviceId, key: &str) {
     live_toasts(|l| l.remove(&(device, key.to_owned())));
     if toasted(|t| t.get_mut(&device).is_some_and(|keys| keys.remove(key))) {
         remove_popup(device, key);
+    }
+}
+
+/// NectarLink shows `device`'s call now: the phone app's pop-up of it goes, if it came first.
+pub fn phone_call_shown(device: DeviceId) {
+    if !crate::calls::shows_phone_call(device) {
+        return;
+    }
+    let keys: Vec<String> = core_host::host().hub.read(|s| {
+        s.notifications
+            .iter()
+            .filter(|n| n.device == device && crate::calls::is_phone_call_notification(&n.notification))
+            .map(|n| n.notification.key.clone())
+            .collect()
+    });
+    for key in keys {
+        take_down(device, &key);
     }
 }
 

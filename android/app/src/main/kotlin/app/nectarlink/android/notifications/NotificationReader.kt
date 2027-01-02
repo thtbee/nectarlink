@@ -28,6 +28,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
+import app.nectarlink.android.calls.AppCallRules
 import app.nectarlink.android.core.whole
 import app.nectarlink.android.files.OutgoingFiles
 import java.io.ByteArrayOutputStream
@@ -240,7 +241,13 @@ internal class NotificationReader(private val context: Context) {
     private fun Bundle.text(key: String): String? = getCharSequence(key)?.toString()?.trim()?.ifEmpty { null }
 
     /** Buttons, with their index (and kind when read/reply) as ID; reply actions take free text. */
-    private fun actions(n: Notification): List<MirroredAction> =
+    private fun actions(n: Notification): List<MirroredAction> {
+        val all = allActions(n)
+        val callType = n.extras?.getInt(EXTRA_CALL_TYPE, AppCallRules.CALL_TYPE_NONE) ?: AppCallRules.CALL_TYPE_NONE
+        return if (AppCallRules.mayBeCall(n.category, callType)) withoutRepeats(all) else all
+    }
+
+    private fun allActions(n: Notification): List<MirroredAction> =
         n.actions.orEmpty().mapIndexedNotNull { index, action ->
             if (action == null) return@mapIndexedNotNull null
             val title = action.title?.toString()?.trim()
@@ -637,6 +644,19 @@ internal class NotificationReader(private val context: Context) {
             val ongoingSkipped = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
             return clearable && flags and ongoingSkipped == 0 && category != Notification.CATEGORY_PROGRESS
         }
+
+        /** `Notification.EXTRA_CALL_TYPE` (CallStyle, Android 12+). */
+        private const val EXTRA_CALL_TYPE = "android.callType"
+
+        /**
+         * A call's buttons, each name once: Android's CallStyle puts its own Hang up in front
+         * of the phone app's, and some of those (Xiaomi's) bring one too (#1857). Both end
+         * the call; the first is Android's.
+         */
+        internal fun withoutRepeats(actions: List<MirroredAction>): List<MirroredAction> =
+            actions.filterIndexed { at, action ->
+                action.reply || actions.take(at).none { !it.reply && it.title == action.title }
+            }
 
         internal fun canSenderReadUri(
             scheme: String?,

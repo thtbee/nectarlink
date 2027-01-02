@@ -382,6 +382,50 @@ fn dialers_and_in_call_screens_are_call_notifications_but_message_apps_are_not()
 }
 
 #[test]
+fn only_the_phone_apps_call_gives_way_to_nectarlinks() {
+    use nectarlink_core::{Notification, NotificationLive};
+    let note = |app: &str, live: Option<NotificationLive>| Notification {
+        key: "k".into(),
+        app: app.into(),
+        app_name: "Phone".into(),
+        title: Some("Carrier".into()),
+        text: Some("10000".into()),
+        sub: None,
+        when: 1_760_000_000_000,
+        actions: Vec::new(),
+        silent: false,
+        ongoing: live.is_some(),
+        sounded: false,
+        lock_screen: Default::default(),
+        icon: None,
+        image: None,
+        live,
+        conversation: None,
+    };
+    let clock = NotificationLive { chronometer: true, ..Default::default() };
+    assert!(is_phone_call_notification(&note("com.android.incallui", Some(clock.clone()))));
+    // Android 16's live update of a ringing call has no clock yet.
+    assert!(is_phone_call_notification(&note("com.google.android.dialer", Some(Default::default()))));
+    // A missed call, a voicemail on its way, and another app's clock.
+    assert!(!is_phone_call_notification(&note("com.google.android.dialer", None)));
+    let download = NotificationLive { progress: Some(1), max: Some(5), ..Default::default() };
+    assert!(!is_phone_call_notification(&note("com.google.android.dialer", Some(download))));
+    assert!(!is_phone_call_notification(&note("com.example.recorder", Some(clock))));
+}
+
+#[test]
+fn the_phone_apps_call_stays_while_nectarlink_shows_none() {
+    let phone = call(None, Some("10000"));
+    let whatsapp = CallState { id: "app:1".into(), app: Some("WhatsApp".into()), ..phone.clone() };
+    assert!(!shown_here(None, None, None), "calls aren't allowed for this PC");
+    assert!(shown_here(Some(&phone), None, None));
+    assert!(shown_here(None, Some(&phone), Some("1")));
+    assert!(!shown_here(None, Some(&phone), None), "this PC can't end it");
+    assert!(!shown_here(None, Some(&phone), Some("0")), "the one before");
+    assert!(!shown_here(Some(&whatsapp), Some(&whatsapp), Some("app:1")));
+}
+
+#[test]
 fn only_a_clear_no_to_an_answer_counts() {
     for refused in [Error::Denied, Error::Unsupported, Error::Declined, Error::NotFound] {
         assert!(super::state::answer_refused(&refused), "{refused}");
