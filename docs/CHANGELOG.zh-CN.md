@@ -143,6 +143,8 @@ missing.
   Android 上的“在文件夹中显示”直接打开收到的文件夹
 - Clicking twice for a file picker no longer closes the PC app on Windows
   在 Windows 上连点两次打开文件选择器时，电脑端不再崩溃
+- The switch between Photos and Files slides like the others
+  “照片”与“文件”的切换开关现在也会平滑滑动
 - Instant is instant at the top and bottom edges too
   边缘延迟选“即时”时，在屏幕上下边缘也会立即过去
 - Control PC no longer says that sharing failed while the PC still asks

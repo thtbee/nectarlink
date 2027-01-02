@@ -18,7 +18,6 @@ Item {
         anchors.fill: parent
         deviceId: "phone"
         deviceName: "Pixel"
-        sections: [{ value: "photos", label: "Photos" }, { value: "files", label: "Files" }]
     }
 
     function find(item, name) {

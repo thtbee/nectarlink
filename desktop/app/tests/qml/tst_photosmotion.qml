@@ -184,6 +184,29 @@ Item {
             }
         }
 
+        // Photos and Files have one switch between them: its highlight slides
+        // over, and both views leave it free to click.
+        function test_the_photos_files_switch_slides_both_ways() {
+            AppController.featureStates = ({ "files.browse_phone": { state: "available" } })
+            const sections = findChild(page, "photosSections")
+            const mark = findChild(sections, "segmentedHighlight")
+            tryVerify(() => sections.visible && mark.width > 0)
+            waitForPolish(sections)
+            tryCompare(mark, "moving", false, 2000)
+            const start = mark.x
+            mouseClick(sections, sections.width * 0.8, sections.height / 2)
+            verify(page.showingFiles)
+            verify(mark.moving, "it slides to Files")
+            tryCompare(mark, "moving", false, 2000)
+            verify(sections.visible && mark.x > start + 20, "under Files")
+            mouseClick(sections, sections.width * 0.2, sections.height / 2)
+            verify(!page.showingFiles)
+            verify(mark.moving, "it slides back to Photos")
+            tryCompare(mark, "moving", false, 2000)
+            compare(mark.x, start)
+            AppController.featureStates = ({})
+        }
+
         function test_another_album_moves_the_mark_and_keeps_the_rows() {
             Photos.albums = JSON.stringify([{ id: "a", name: "A", count: 1 }, { id: "b", name: "B", count: 2 }])
             const mark = findChild(page, "albumMarker")

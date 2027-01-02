@@ -867,6 +867,25 @@ Item {
         offline: page.deviceId.length > 0 && !page.notHere && !page.asleep
     }
 
+    // ---- Photos | Files ----
+    // One for both views, in the header each leaves free for it, so its
+    // highlight slides over. Before them: their sheets open over it.
+    Item {
+        enabled: !viewer.covers
+        visible: page.filesOffered && (page.showingFiles || !page.phoneOffline)
+        width: albumPane.width
+        height: 56
+        Segmented {
+            objectName: "photosSections"
+            anchors.left: parent.left
+            anchors.leftMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            options: page.sections
+            value: page.showingFiles ? "files" : "photos"
+            onPicked: (value) => page.showSection(value)
+        }
+    }
+
     // ---- Left pane: Albums list ----
     Item {
         id: albumPane
@@ -889,16 +908,6 @@ Item {
                 role: "label"
                 muted: true
                 text: qsTr("Albums")
-            }
-            Segmented {
-                objectName: "photosSections"
-                anchors.left: parent.left
-                anchors.leftMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                visible: page.filesOffered
-                options: page.sections
-                value: "photos"
-                onPicked: (value) => page.showSection(value)
             }
             IconButton {
                 anchors.right: parent.right
@@ -1736,8 +1745,6 @@ Item {
         active: page.active && page.showingFiles
         deviceId: page.deviceId
         deviceName: page.deviceName
-        sections: page.sections
-        onSectionPicked: (value) => page.showSection(value)
     }
 
     ContextMenu {

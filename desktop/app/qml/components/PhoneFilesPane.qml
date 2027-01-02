@@ -22,9 +22,6 @@ Item {
     property bool active: false
     property string deviceId
     property string deviceName
-    // The Photos | Files choice the Photos page shows in the header.
-    property var sections: []
-    signal sectionPicked(string value)
 
     readonly property var filesFeature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "files.browse_phone") : ({})
@@ -621,19 +618,11 @@ Item {
         width: pane.width < 760 ? 200 : 248
         height: parent.height
 
+        // The Photos page has its Photos | Files choice on the left here.
         Item {
             id: placesHeader
             width: parent.width
             height: 56
-            Segmented {
-                anchors.left: parent.left
-                anchors.leftMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                visible: pane.sections.length > 1
-                options: pane.sections
-                value: "files"
-                onPicked: (value) => pane.sectionPicked(value)
-            }
             IconButton {
                 objectName: "filesRefresh"
                 anchors.right: parent.right
