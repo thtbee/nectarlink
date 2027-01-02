@@ -318,26 +318,29 @@ fn ensure_worker() {
     }
 }
 
+/// Whether `link` carries sound: one over Bluetooth takes light messages only,
+/// and this PC would go quiet for a phone that plays nothing.
+fn carries_sound(link: &nectarlink_core::LinkState) -> bool {
+    use nectarlink_core::{ConnectionPath, LinkState};
+    matches!(link, LinkState::Online { path, .. } if *path != ConnectionPath::Bluetooth)
+}
+
 /// The connected phones that play it. Another PC isn't one: it would leave this PC muted and play nothing.
 fn online_peers(node: &nectarlink_core::Node) -> Vec<nectarlink_core::DeviceId> {
     node.paired_devices()
         .unwrap_or_default()
         .into_iter()
         .map(crate::state::DeviceView::from)
-        .filter(|d| !d.is_pc() && d.is_online() && !cant_play(&d.id))
+        .filter(|d| !d.is_pc() && carries_sound(&d.link) && !cant_play(&d.id))
         .map(|d| d.id)
         .collect()
 }
 
-/// Whether `peer` is still online, as far as the app knows; one it doesn't
-/// know (yet) counts as online.
+/// Whether `peer` is still online and can be sent sound, as far as the app
+/// knows; one it doesn't know (yet) counts as online.
 #[cfg(not(target_os = "macos"))]
 fn online(peer: &nectarlink_core::DeviceId) -> bool {
-    core_host::host().hub.read(|s| {
-        !s.devices
-            .iter()
-            .any(|d| d.id == *peer && !matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-    })
+    core_host::host().hub.read(|s| !s.devices.iter().any(|d| d.id == *peer && !carries_sound(&d.link)))
 }
 
 /// An iPhone whose app plays no PC sound yet: it comes with its microphone.
