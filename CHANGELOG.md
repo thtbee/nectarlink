@@ -258,6 +258,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Clicking twice for a file picker no longer closes the PC app on Windows.** A double-click on **Send files**, or a
   second click before the picker came up, could crash it
   ([#1948](https://github.com/offhive/nectarlink/issues/1948)).
+- **The switch between Photos and Files slides like the others.** On the PC's Photos page, its highlight jumped from
+  one side to the other. Thanks to Cloud on Discord.
 - **Instant is instant at the top and bottom edges too.** With **Edge delay** on **Instant**, the mouse goes straight
   over to the device above or below, also over a maximized window or the taskbar. A taskbar that hides still comes out
   first. The first time over after a pause is quicker, and a hand that slips back a little no longer calls it off.
