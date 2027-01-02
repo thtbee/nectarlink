@@ -798,6 +798,13 @@ Window {
     // The program picked with the switch button, by `start`.
     property int statusPick: 0
     readonly property var status: visibleStatuses.find(s => s.start === statusPick) || visibleStatuses[0] || null
+    // The open menu names the program it was opened for: with another one shown, its entries
+    // would hide or turn off that one.
+    readonly property int statusStart: status !== null ? status.start : 0
+    onStatusStartChanged: {
+        if (mode === "status" && islandMenu.opened)
+            islandMenu.close()
+    }
     onStatusesChanged: {
         const kept = {}
         for (const s of statuses)

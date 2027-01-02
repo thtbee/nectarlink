@@ -308,6 +308,19 @@ Item {
             compare(Agents.calls, [["allowIslandProgram", "CC Switch", false]])
         }
 
+        // The menu says "Turn off for CC Switch": it may not stay open over another program.
+        function test_the_menu_closes_when_another_program_shows() {
+            programs({ start: 5 })
+            island.contextMenuWindow.openAt(10, 10, island.menuEntries(), false)
+            verify(island.contextMenuWindow.opened)
+            programs({ start: 5, text: "61% left" })
+            verify(island.contextMenuWindow.opened, "a new text of the same one leaves it open")
+            programs({ program: "Build", start: 6 }, { start: 5 })
+            compare(island.primaryLabel, "Build")
+            verify(!island.contextMenuWindow.opened)
+            compare(Agents.calls, [])
+        }
+
         function test_in_the_menu_bar_programs_show_nothing() {
             inTheMenuBar()
             programs({})
