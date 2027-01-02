@@ -423,6 +423,14 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   when it opens slowly. The window also waits less for other programs when it opens or comes to the front, and the start
   no longer waits for Windows' camera service. Thanks to [@VictorBashayi](https://github.com/VictorBashayi) for the report
   and the numbers ([#1923](https://github.com/thtbee/nectarlink/issues/1923)).
+- **The phone's microphone and camera start sooner for an app on the PC:** about half a second after it opens the
+  microphone and a second after it opens the camera, where it took two to three. With **Start the camera and microphone
+  without asking** on, the phone also no longer shows the request for a split second, and an app that opens both gets
+  both. Thanks to [@biswassudipta05](https://github.com/biswassudipta05) for testing and measuring
+  ([#1665](https://github.com/offhive/nectarlink/issues/1665)).
+- **One notification for a call on the PC.** The phone app's own came up beside NectarLink's, with two Hang up buttons.
+  Thanks to [@xcjkk](https://github.com/xcjkk) for the report
+  ([#1857](https://github.com/offhive/nectarlink/issues/1857)).
 - **The New label stands out in every theme.** In dark Graphite it was grey on grey. Thanks to
   [@jed84](https://github.com/jed84) for pointing it out ([#1928](https://github.com/offhive/nectarlink/issues/1928)).
 - **A song your PC plays is listed once** when a music app on the phone shows it too. Play and pause also go only once
