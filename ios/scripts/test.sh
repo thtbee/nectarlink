@@ -109,7 +109,7 @@ from_phone="from the iPhone $RANDOM$RANDOM"
 
 status=0
 # xcodebuild hands variables that start with TEST_RUNNER_ to the tests, without it.
-TEST_RUNNER_NL_PHOTOS=$photos TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
+TEST_RUNNER_NL_FILES_PC=$files_pc TEST_RUNNER_NL_PC_LINK=$link TEST_RUNNER_NL_PC_TEXT=$from_pc TEST_RUNNER_NL_PHONE_TEXT=$from_phone \
     xcode unit-tests test-without-building "${common[@]}" "${test_options[@]}" -only-testing:NectarLinkTests \
     -resultBundlePath "$out/unit.xcresult" || status=1
 if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then
@@ -118,6 +118,23 @@ if ! grep -qF "$from_phone" "$pc/files/clipboard.txt" 2>/dev/null; then
 fi
 grep -h -o 'NL-MEASURED .*' "$out/unit-tests.log" >>"$out/measured.txt" || true
 export_pictures unit
+
+# The tests that put something into Photos and read it, by themselves and with little time:
+# while the simulator's Photos service works on what a test has just added, it locks itself up
+# now and then, and whoever asks it anything waits for ever. Then it's started afresh, and the
+# tests get one more try.
+photos_tests() {
+    TEST_RUNNER_NL_PHOTOS=1 xcode "$1" test-without-building "${common[@]}" \
+        -parallel-testing-enabled NO -test-timeouts-enabled YES \
+        -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120 \
+        -only-testing:NectarLinkTests/PhotoReadsTests -resultBundlePath "$out/$1.xcresult"
+}
+if [ -n "$photos" ] && ! photos_tests photos; then
+    echo "The tests with Photos failed: once more, with its service started afresh." >&2
+    export_pictures photos
+    photos_service_restart
+    photos_tests photos-again || status=1
+fi
 if $screens; then
     scripts/test-screens.sh "$out/DerivedData/Build/Products" || status=1
 fi
