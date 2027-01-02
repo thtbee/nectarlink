@@ -628,6 +628,12 @@ fn a_macs_modifiers_sit_as_on_a_pc_when_picked() {
     assert_eq!(press(&with(control)), c(&[KeyMod::Ctrl]));
     assert_eq!(press(&with(option)), c(&[KeyMod::Win]));
     assert_eq!(press(&with(command)), c(&[KeyMod::Alt]));
+    // Option on its own is the Windows key on its own, once. The other two do nothing.
+    let alone = |(code, scan, extended): (u16, u16, bool)| {
+        [(code, scan, extended, true), (code, scan, extended, false)]
+    };
+    assert_eq!(press(&alone(option)), [RemoteInput::Key { key: "win".into(), mods: Vec::new() }]);
+    assert!(press(&alone(control)).is_empty() && press(&alone(command)).is_empty());
 
     // Command+Tab is Alt+Tab there: it goes through the windows, and Control+Tab is Ctrl+Tab.
     let tab = [(vk::TAB, 0x0F, false, true), (vk::TAB, 0x0F, false, false)];

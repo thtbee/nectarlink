@@ -56,3 +56,30 @@ fn what_is_held_and_what_is_pressed_are_the_same_keys() {
     }
     assert_eq!(PcKeys::parse("linux"), PcKeys::AsOnAMac);
 }
+
+/// The key that's the Windows key there, tapped with nothing else: macOS only says that the
+/// modifiers changed, twice, and the other PC hears both (#1807).
+#[test]
+fn the_windows_key_tapped_alone_goes_down_and_up_there() {
+    use crate::mac_input::{FLAG_ALTERNATE, FLAG_CONTROL};
+    for (keys, keycode, flags) in [
+        (PcKeys::AsOnAMac, mac_tap::VK_CONTROL, FLAG_CONTROL | 0x0001),
+        (PcKeys::AsOnAMac, mac_tap::VK_RIGHT_CONTROL, FLAG_CONTROL | 0x2000),
+        (PcKeys::AsOnAPc, mac_tap::VK_OPTION, FLAG_ALTERNATE | 0x0020),
+        (PcKeys::AsOnAPc, mac_tap::VK_RIGHT_OPTION, FLAG_ALTERNATE | 0x0040),
+    ] {
+        let mut owners = KeyOwners::default();
+        // Twice, the second held for longer than a key takes to repeat.
+        for (ms, flags, goes_down) in
+            [(1_000, flags, true), (1_080, 0, false), (2_000, flags, true), (9_000, 0, false)]
+        {
+            let down = mac_tap::modifier_down(keycode, flags);
+            assert_eq!(down, Some(goes_down), "{keycode:#x}");
+            let code = mac_tap::key(keycode, "", false).unwrap().code;
+            let event = KeyEvent { code, down: goes_down, ms, on_phone: true, held_here: false, pc_mods: 0 };
+            assert_eq!(owners.key(event, &[]), KeyTo::Phone, "{keycode:#x}");
+            assert!(matches!(there(keys, keycode), (vk::LWIN | vk::RWIN, _, true)), "{keycode:#x}");
+        }
+        assert!(!owners.any_held());
+    }
+}
