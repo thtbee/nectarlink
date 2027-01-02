@@ -245,7 +245,7 @@ The line under each switch then says where the link stands: **Ready for when the
 Where a phone and PC may not use Wi-Fi together, as in some offices, they can do with Bluetooth alone. First set up the link above, on both devices. Then turn on **Bluetooth only** on one of them: on the PC on the phone's card in **Settings › Devices**, or on the phone on the PC's page in **Settings**.
 
 - From then on that phone and that PC connect over Bluetooth and no other way: no Wi-Fi, mobile data, relay or USB cable, also when one is there. Your other devices connect as before.
-- It carries what the link above does. Files and copied pictures wait, and photos, mirroring, the webcam and waking the PC from the phone don't work until you turn it off.
+- It carries what the link above does. Files and copied pictures wait, and photos, mirroring, the webcam, **Phone as speaker**, the gamepad, moving the PC's mouse from the phone, and waking or unlocking the PC from it don't work until you turn it off.
 - It's one setting for the two: once they're connected over Bluetooth, the other device has it on as well, and you can turn it off on either.
 - If Bluetooth doesn't connect them after all, turn it off where you turned it on. When it's already on for both and they can't meet over Bluetooth any more, turn it off on each. Until then, the one where it's off says that it's still on for the other.
 - **USB only** on the phone and **Bluetooth only** exclude each other, and **Bluetooth when there's no network** stays on while a device needs it.
