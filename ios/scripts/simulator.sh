@@ -57,6 +57,16 @@ quiet_simulator() {
     echo "still there: $(in_simulator launchctl list 2>/dev/null | grep -c intelligencetasksd || true)" >>"$out/simulator.log"
 }
 
+# Ends the service behind Photos, which starts again when it's next asked for something.
+photos_service_restart() {
+    local domain
+    for domain in system user/foreground "user/$(id -u)"; do
+        if in_simulator launchctl kill KILL "$domain/com.apple.assetsd" >>"$out/simulator.log" 2>&1; then
+            echo "ended $domain/com.apple.assetsd" >>"$out/simulator.log"
+        fi
+    done
+}
+
 # While a test looks for something, XCTest writes several lines to the app's log for each
 # value it reads, and xcodebuild takes them off the console slowly. On a busy Mac the app then
 # waits for the console until the test gives up. So the app under test logs nothing here.
