@@ -143,6 +143,10 @@ missing.
   Android 上的“在文件夹中显示”直接打开收到的文件夹
 - Clicking twice for a file picker no longer closes the PC app on Windows
   在 Windows 上连点两次打开文件选择器时，电脑端不再崩溃
+- A video on the Photos page has its sound while the phone is this PC's speaker
+  手机作为电脑扬声器时，照片页面的视频也有声音
+- Phone as speaker no longer silences the PC over Bluetooth
+  仅用蓝牙连接时，“手机作为扬声器”不再让电脑没有声音
 - The switch between Photos and Files slides like the others
   “照片”与“文件”的切换开关现在也会平滑滑动
 - Instant is instant at the top and bottom edges too

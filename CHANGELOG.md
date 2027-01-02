@@ -259,6 +259,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Clicking twice for a file picker no longer closes the PC app on Windows.** A double-click on **Send files**, or a
   second click before the picker came up, could crash it
   ([#1948](https://github.com/offhive/nectarlink/issues/1948)).
+- **A video on the Photos page has its sound while the phone is this PC's speaker.** On Windows, with **Phone as
+  speaker** and **Mute this PC while a phone plays its sound** on, it was heard on neither.
+- **Phone as speaker no longer silences the PC over Bluetooth.** With the phone connected over Bluetooth only, the
+  sound reached nobody. The PC now keeps it until the phone is on a network or a cable again.
 - **The switch between Photos and Files slides like the others.** On the PC's Photos page, its highlight jumped from
   one side to the other. Thanks to Cloud on Discord.
 - **Instant is instant at the top and bottom edges too.** With **Edge delay** on **Instant**, the mouse goes straight
