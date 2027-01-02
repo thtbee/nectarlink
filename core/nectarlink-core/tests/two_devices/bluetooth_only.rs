@@ -202,6 +202,11 @@ async fn a_cable_is_refused_too() {
     pc.node.set_bluetooth_only(phone_id, true).unwrap();
     let refused = with_timeout("open the tunnel", pc.node.connect_usb_tunnel(tunnel, None)).await;
     assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+
+    // The cable that carries nothing doesn't keep the Bluetooth link away.
+    let _in_range = in_range(&pc, &phone);
+    on_bluetooth(&pc, &phone).await;
+    never_elsewhere([&mut pc, &mut phone]);
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
