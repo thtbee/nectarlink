@@ -15,6 +15,10 @@ import app.nectarlink
 //   once, that late answer closes the new picker while Qt is starting it,
 //   and Qt's thread then runs with no picker and the app crashes. Nothing
 //   tells QML when that answer has come, so it stays closed for good.
+// - Asked again within `startMs` of opening, as a double-click does, it's
+//   still coming up and is left alone (#1948). Qt starts Windows' picker with
+//   a timer that close() doesn't stop, so closed before that timer fires, its
+//   thread runs with no picker and the app crashes the same way.
 // - One that closes within `instantMs` of opening never showed: the fallback
 //   opens, when there is one.
 // - Every open, and what happened, goes to the app's log
@@ -24,17 +28,28 @@ QtObject {
 
     // Shorter than anyone could find the Cancel button.
     property int instantMs: 400
+    // How long a picker counts as coming up. A Timer, not the clock: it only
+    // fires once the app handles events again, and by then Qt's own has too.
+    property int startMs: 1000
 
     // The pickers whose `rejected` is watched, and when each last opened.
     property var _watched: []
     property var _openedAt: ({})
     // Pickers closed here while Qt still counted them open: not opened again.
     property var _retired: []
+    // Pickers opened within the last `startMs`: not closed here.
+    property var _starting: []
+    property Timer _started: Timer {
+        interval: opener.startMs
+        onTriggered: opener._starting = []
+    }
 
     // Opens `dialog` for `what` (a short name for the log, such as
     // "send_files"); `fallback` is the same picker drawn by Qt, or null.
     // Returns how it went: "opened", "fallback" or "failed".
     function open(dialog, what, fallback) {
+        if (_comingUp(dialog) || (fallback && _comingUp(fallback)))
+            return "opened"
         let picker = dialog
         let outcome = "opened"
         // Closed on purpose below: not a picker that closed by itself.
@@ -57,10 +72,17 @@ QtObject {
         return _show(picker, what, fallback, outcome)
     }
 
+    function _comingUp(picker) {
+        return picker.visible && _starting.indexOf(picker) >= 0
+    }
+
     function _show(picker, what, fallback, outcome) {
         _watch(picker, what, fallback)
         const opened = Date.now()
         _openedAt[what] = opened
+        if (_starting.indexOf(picker) < 0)
+            _starting.push(picker)
+        _started.restart()
         picker.open()
         // It closed while opening and the fallback has been tried: said already.
         if (_openedAt[what] !== opened)

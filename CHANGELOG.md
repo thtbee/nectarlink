@@ -255,6 +255,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   [@yusufsanverdi](https://github.com/yusufsanverdi) ([#1887](https://github.com/thtbee/nectarlink/pull/1887)) and to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the idea
   ([#1870](https://github.com/thtbee/nectarlink/issues/1870)).
+- **Clicking twice for a file picker no longer closes the PC app on Windows.** A double-click on **Send files**, or a
+  second click before the picker came up, could crash it
+  ([#1948](https://github.com/offhive/nectarlink/issues/1948)).
 - **Instant is instant at the top and bottom edges too.** With **Edge delay** on **Instant**, the mouse goes straight
   over to the device above or below, also over a maximized window or the taskbar. A taskbar that hides still comes out
   first. The first time over after a pause is quicker, and a hand that slips back a little no longer calls it off.
