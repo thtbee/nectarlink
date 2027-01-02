@@ -98,6 +98,40 @@ pub fn is_dialer_app(app: &str) -> bool {
     DIALER_APPS.contains(&app) || app.contains("dialer") || app.contains("incallui")
 }
 
+/// Whether `n` is the phone's own app showing a call that rings or goes on: it
+/// runs a clock, or Android 16 shows it as a live update. A missed call, a
+/// voicemail or a download of one is neither.
+pub fn is_phone_call_notification(n: &nectarlink_core::Notification) -> bool {
+    is_dialer_app(&n.app)
+        && n.live.as_ref().is_some_and(|live| {
+            live.progress.is_none() && live.max.is_none() && !live.indeterminate && !live.countdown
+        })
+}
+
+/// Whether NectarLink shows `device`'s phone call itself, with its buttons: the
+/// phone app's notification of the same call ([`is_phone_call_notification`])
+/// needs no pop-up then (#1857).
+pub fn shows_phone_call(device: DeviceId) -> bool {
+    let shown = notified(|n| n.get(&device).cloned());
+    shown_here(
+        ringing(|r| r.get(&device).cloned()).as_ref(),
+        in_progress(|c| c.get(&device).cloned()).as_ref(),
+        shown.as_deref(),
+    )
+}
+
+/// `shown`: the call in progress that got its notification. One this PC can't
+/// control gets none, and then the phone app's is the only one.
+pub(super) fn shown_here(
+    ringing: Option<&CallState>,
+    in_progress: Option<&CallState>,
+    shown: Option<&str>,
+) -> bool {
+    // A call in another app says nothing about the phone app's.
+    ringing.is_some_and(|c| c.app.is_none())
+        || in_progress.is_some_and(|c| c.app.is_none() && shown == Some(c.id.as_str()))
+}
+
 /// Whether `device`'s call log can be shown here.
 pub fn log_available(device: DeviceId) -> bool {
     // An iPhone's, over Bluetooth, has its limits.
@@ -451,6 +485,7 @@ fn island_shows_call() -> bool {
 }
 
 fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
+    crate::notifications::phone_call_shown(device);
     if island_shows_call() {
         return;
     }
@@ -492,6 +527,7 @@ fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
 /// (for a phone whose calls the PC controls).
 fn show_in_progress(device: DeviceId, call: &CallState) {
     notified(|n| n.insert(device, call.id.clone()));
+    crate::notifications::phone_call_shown(device);
     if island_shows_call() {
         return;
     }

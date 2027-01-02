@@ -92,6 +92,35 @@ class NotificationReaderTest {
         assertTrue(mirrored.actions[0].reply)
     }
 
+    /** As Xiaomi's phone app shows a call: Android's Hang up, its own, and Speaker. */
+    private fun callButtons(callType: Int?): List<String> {
+        val context = RuntimeEnvironment.getApplication()
+        val intent = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent("app.nectarlink.test.ACTION"),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = Notification().apply {
+            extras = Bundle().apply {
+                putCharSequence(Notification.EXTRA_TITLE, "China Telecom")
+                callType?.let { putInt("android.callType", it) }
+            }
+            actions = arrayOf("Hang up", "Hang up", "Speaker")
+                .map { Notification.Action.Builder(null, it, intent).build() }
+                .toTypedArray()
+        }
+        val mirrored = NotificationReader(context).read(sbn(notification, "com.android.incallui"), ranking = null, update = false)
+        return mirrored!!.actions.map { "${it.id} ${it.title}" }
+    }
+
+    @Test
+    fun `a call's Hang up is there once`() {
+        assertEquals(listOf("0 Hang up", "2 Speaker"), callButtons(callType = 2))
+        // No call: two buttons of the same name may do different things.
+        assertEquals(listOf("0 Hang up", "1 Hang up", "2 Speaker"), callButtons(callType = null))
+    }
+
     @Test
     fun `read survives malformed MessagingStyle extras`() {
         val context = RuntimeEnvironment.getApplication()
