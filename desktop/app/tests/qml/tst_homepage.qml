@@ -422,8 +422,9 @@ Item {
 
         // Nightly 6 on Windows 11: Send files on Home opened nothing and
         // logged nothing (#1328). Every press opens a picker through
-        // PickerOpener, which logs it, and a second press while Qt still
-        // counts the first as open brings up Qt's own picker.
+        // PickerOpener, which logs it, and a later press while Qt still
+        // counts the first as open brings up Qt's own picker. A double-click
+        // leaves the first alone: it's still coming up (#1948).
         function test_send_files_always_reports_its_picker() {
             addPhone()
             AppController.featureStates = ({ "files.send": { state: "available" } })
@@ -439,6 +440,9 @@ Item {
             compare(first.what, "send_files")
             verify(first.outcome === "opened" || first.outcome === "failed", first.outcome)
             if (first.outcome === "opened") {
+                quick.run("sendFiles")
+                compare(AppController.filePickerReports.length, 1)
+                wait(1100)
                 quick.run("sendFiles")
                 compare(AppController.filePickerReports.length, 2)
                 compare(AppController.filePickerReports[1].outcome, "fallback")
