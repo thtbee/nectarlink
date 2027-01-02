@@ -201,6 +201,25 @@ class NotificationReaderTest {
     }
 
     @Test
+    fun `another person with the same name but a different key is not the user`() {
+        val reader = NotificationReader(RuntimeEnvironment.getApplication())
+        val me = Person.Builder().setKey("user-self").setName("Alex").build()
+        val other = Person.Builder().setKey("user-other").setName("Alex").build()
+        val style = NotificationCompat.MessagingStyle(me)
+            .addMessage("Are you free?", 1_700_000_000_000L, other)
+        val notification = NotificationCompat.Builder(RuntimeEnvironment.getApplication(), "chats")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setStyle(style)
+            .build()
+
+        val mirrored = reader.read(sbn(notification), ranking = null, update = true, livePost = true)!!
+        assertFalse(mirrored.silent)
+        val msg = mirrored.conversation!!.messages.single()
+        assertFalse(msg.selfSent)
+        assertEquals("Alex", msg.sender)
+    }
+
+    @Test
     fun `NotificationActions targetFrom skips null entries in actions and remoteInputs`() {
         val context = RuntimeEnvironment.getApplication()
         val intent = PendingIntent.getBroadcast(

@@ -210,10 +210,11 @@ internal class NotificationReader(private val context: Context) {
         style: NotificationCompat.MessagingStyle,
     ): Boolean {
         val person = message.person ?: return true
-        val userKey = style.user.key
+        val userKey = style.user.key?.takeIf { it.isNotBlank() }
+        val personKey = person.key?.takeIf { it.isNotBlank() }
+        if (userKey != null && personKey != null) return personKey == userKey
         val userName = style.user.name?.toString()?.trim()
-        return (userKey != null && person.key == userKey) ||
-            (!userName.isNullOrEmpty() && person.name?.toString()?.trim() == userName)
+        return !userName.isNullOrEmpty() && person.name?.toString()?.trim() == userName
     }
 
     private data class Content(val title: String?, val text: String?, val sub: String?)
