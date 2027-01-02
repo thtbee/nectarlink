@@ -199,12 +199,29 @@ internal object HelperClipboard {
     @Volatile private var clipManager: Any? = null
     @Volatile private var clipService: Pair<Any, Method>? = null
     @Volatile private var clipGet: Method? = null
+    @Volatile private var clipDescribe: Method? = null
+
+    /**
+     * Whether what's on the phone's clipboard is a copy NectarLink put there. Goes by its
+     * description alone: reading the clip itself makes Android say "Shell pasted from your
+     * clipboard" when the app set it and not the shell, as with a received file (#1955).
+     * Null when that can't be told.
+     */
+    internal fun ownClipThere(clipboard: Any, describe: Method?): Boolean? {
+        if (describe == null) return null
+        val description = runCatching {
+            describe.invoke(clipboard, *buildClipboardArgs(describe.parameterTypes, null, null)) as? android.content.ClipDescription
+        }.getOrNull()
+        return description?.let(::isOwnClip)
+    }
 
     /** Empties the clipboard if the text (base64) is still what's on it. */
     internal fun clearClipboard(rest: String) {
         val (service, set) = clipService ?: return
         val get = clipGet ?: return
         runCatching {
+            // Something else was copied since: nothing to clear, and nothing to read.
+            if (ownClipThere(service, clipDescribe) == false) return
             val text = String(android.util.Base64.decode(rest, android.util.Base64.NO_WRAP), Charsets.UTF_8)
             val clip = get.invoke(service, *buildClipboardArgs(get.parameterTypes, null, null))
                 as? android.content.ClipData ?: return
@@ -271,6 +288,7 @@ internal object HelperClipboard {
             clipManager = clipboard
             val getMethod = clipboard.javaClass.methods.firstOrNull { it.name == "getPrimaryClip" } ?: return
             clipGet = getMethod
+            clipDescribe = clipboard.javaClass.methods.firstOrNull { it.name == "getPrimaryClipDescription" }
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
             val addMethod = clipboard.javaClass.methods.firstOrNull { it.name == "addPrimaryClipChangedListener" } ?: return
             val proxy = clipListener { readAndSendPrimaryClip(clipboard, getMethod) }
@@ -681,8 +699,13 @@ internal object HelperClipboard {
         val change = clipChanges.incrementAndGet()
         clipExecutor.execute {
             runCatching {
+                if (ownClipThere(clipboard, clipDescribe) == true) {
+                    lastSentClipKey = null
+                    return@runCatching
+                }
                 val clip = getMethod.invoke(clipboard, *buildClipboardArgs(getMethod.parameterTypes, null, null))
                     as? android.content.ClipData ?: return@runCatching
+                // It can have changed since its description was looked at.
                 if (isOwnClip(clip.description)) {
                     lastSentClipKey = null
                     return@runCatching
