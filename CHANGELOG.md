@@ -429,7 +429,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   to a player that plays on another device, as some took the second one as a pause
   ([#1909](https://github.com/thtbee/nectarlink/issues/1909)).
 - **GNOME shows the icon of the phone's app on its notifications,** not NectarLink's own. One with a picture still shows
-  the picture.
+  the picture. Thanks to [@daxrpm](https://github.com/daxrpm)
+  ([#1929](https://github.com/offhive/nectarlink/pull/1929)).
 - **Nectar Island shows the notification that just came.** When it was gone again at once, because you read it on the
   phone, an older one came up as if it were new. Thanks to
   [@mohammadshabannejad](https://github.com/mohammadshabannejad) for the report
