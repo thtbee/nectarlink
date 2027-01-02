@@ -21,6 +21,9 @@ use super::{
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const DESKTOP: &str = "/org/freedesktop/portal/desktop";
 const SHORTCUTS: &str = "org.freedesktop.portal.GlobalShortcuts";
+const REGISTRY: &str = "org.freedesktop.host.portal.Registry";
+/// The app's desktop file, without its ending: what the portal knows apps by.
+const APP_ID: &str = "nectarlink";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 const BUS: &str = "org.freedesktop.DBus";
@@ -259,6 +262,7 @@ impl<'a> Portal<'a> {
             .and_then(|reply| reply.body().deserialize::<String>().ok());
         let Some(owner) = owner else { return End::Unavailable };
         self.owner = owner;
+        self.introduce().await;
         let Some(session) = self.open().await else { return End::Unavailable };
 
         let mut keys = Keys { keys: self.list(&session).await, can_configure: self.can_configure().await };
@@ -348,13 +352,29 @@ impl<'a> Portal<'a> {
         }
     }
 
+    /// Says which app this connection is from. A portal takes no shortcuts from one it can't
+    /// name, as when NectarLink runs as a service, and Qt's word for its own connection doesn't
+    /// count for this one (#1959). It has to come before any other call to this portal. One
+    /// without the registry, or that knows this connection already, says no, and nothing is lost.
+    async fn introduce(&self) {
+        if let Err(error) = self.call(REGISTRY, "Register", &(APP_ID, Options::new())).await {
+            tracing::debug!(%error, "the portal took no app ID");
+        }
+    }
+
     async fn open(&mut self) -> Option<OwnedObjectPath> {
         let token = self.token();
         let options = Options::from([
             ("handle_token", Variant::from(token.as_str())),
             ("session_handle_token", Variant::from(token.as_str())),
         ]);
-        let reply = self.call(SHORTCUTS, "CreateSession", &(options,)).await.ok()?;
+        let reply = match self.call(SHORTCUTS, "CreateSession", &(options,)).await {
+            Ok(reply) => reply,
+            Err(error) => {
+                tracing::info!(%error, "the desktop keeps no global shortcuts for NectarLink");
+                return None;
+            }
+        };
         let request = reply.body().deserialize::<OwnedObjectPath>().ok()?;
         let answer = self.answer(&request).await?;
         // A string by the documentation; some portals send a path.
@@ -465,6 +485,24 @@ mod tests {
     struct FakePortal {
         calls: Arc<Mutex<Vec<String>>>,
         kept: Arc<Mutex<Vec<(String, String)>>>,
+        /// The app the caller said it is.
+        app: Arc<Mutex<String>>,
+    }
+
+    struct FakeRegistry(Arc<Mutex<String>>);
+
+    #[zbus::interface(name = "org.freedesktop.host.portal.Registry")]
+    impl FakeRegistry {
+        fn register(&self, app: String, _options: Response) -> zbus::fdo::Result<()> {
+            let mut known = self.0.lock().unwrap();
+            if !known.is_empty() {
+                return Err(zbus::fdo::Error::Failed(
+                    "Connection already associated with an application ID".into(),
+                ));
+            }
+            *known = app;
+            Ok(())
+        }
     }
 
     impl FakePortal {
@@ -502,12 +540,15 @@ mod tests {
             &self,
             #[zbus(connection)] conn: &Connection,
             options: Response,
-        ) -> OwnedObjectPath {
+        ) -> zbus::fdo::Result<OwnedObjectPath> {
+            if *self.app.lock().unwrap() != APP_ID {
+                return Err(zbus::fdo::Error::AccessDenied("An app id is required".into()));
+            }
             self.note("create");
             let session = format!("{DESKTOP}/session/{}", text(&options, "session_handle_token"));
             conn.object_server().at(session.as_str(), FakeSession(self.calls.clone())).await.unwrap();
             let results = Options::from([("session_handle", Variant::from(session))]);
-            self.respond(conn, &text(&options, "handle_token"), results).await
+            Ok(self.respond(conn, &text(&options, "handle_token"), results).await)
         }
 
         async fn list_shortcuts(
@@ -598,7 +639,9 @@ mod tests {
     fn the_desktop_keeps_the_keys_and_new_shortcuts_are_bound_at_once() {
         let Some(bus) = TestBus::start() else { return };
         let portal = FakePortal::default();
-        let desktop = bus.open(|b| b.name(PORTAL).serve_at(DESKTOP, portal.clone()));
+        let registry = FakeRegistry(portal.app.clone());
+        let desktop =
+            bus.open(|b| b.name(PORTAL).serve_at(DESKTOP, portal.clone()).serve_at(DESKTOP, registry));
         let calls = || portal.calls.lock().unwrap().clone();
 
         let (stop, wake, configure) = (AtomicBool::new(false), Notify::new(), AtomicBool::new(false));
