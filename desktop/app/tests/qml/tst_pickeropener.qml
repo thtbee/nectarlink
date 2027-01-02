@@ -49,6 +49,9 @@ Item {
                 return
             visible = false
             rejected()
+            // Closed while Qt is still starting it: Qt starts it all the same.
+            if (starting)
+                crashed = true
             if (windows)
                 Qt.callLater(lateAnswer)
         }
@@ -120,6 +123,37 @@ Item {
             compare(picker.opens, 0)
             compare(qt.opens, 2)
             compare(outcomes(), ["handoff:fallback", "handoff:fallback"])
+        }
+
+        function test_a_double_click_leaves_the_picker_that_is_coming_up() {
+            const opener = createTemporaryObject(openerComponent, root, { startMs: 100 })
+            const picker = createTemporaryObject(pickerComponent, root, { windows: true })
+            const qt = createTemporaryObject(pickerComponent, root)
+            compare(opener.open(picker, "send_files", qt), "opened")
+            compare(opener.open(picker, "send_files", qt), "opened")
+            wait(20)
+            verify(!picker.crashed)
+            verify(picker.visible)
+            verify(!qt.visible)
+            compare(picker.opens, 1)
+            compare(outcomes(), ["send_files:opened"])
+            // Still counted as open much later, it isn't on screen: Qt's own opens.
+            wait(200)
+            compare(opener.open(picker, "send_files", qt), "fallback")
+            verify(qt.visible)
+            // And a double-click on that one leaves it too.
+            opener.open(picker, "send_files", qt)
+            verify(qt.visible)
+            compare(qt.opens, 1)
+        }
+
+        function test_a_picker_cancelled_quickly_opens_again_at_once() {
+            const opener = createTemporaryObject(openerComponent, root, { instantMs: 0 })
+            const picker = createTemporaryObject(pickerComponent, root)
+            opener.open(picker, "send_files", null)
+            picker.closeNow()
+            compare(opener.open(picker, "send_files", null), "opened")
+            compare(picker.opens, 2)
         }
 
         function test_without_qts_own_a_picker_counted_open_is_told() {
